@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { SiteMotion } from '@/components/animations'
+import PwaRegister from '@/components/pwa-register'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -33,7 +34,12 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.adiwiyata55jkt.my.id' },
   icons: {
     icon: '/adiwiyata-logo.png',
-    apple: '/adiwiyata-logo.png',
+    apple: '/icons/apple-touch-icon-180.png',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Adiwiyata55',
+    statusBarStyle: 'default',
   },
 }
 
@@ -70,6 +76,7 @@ export default function RootLayout({
         <SiteMotion>
           {children}
         </SiteMotion>
+        <PwaRegister />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
