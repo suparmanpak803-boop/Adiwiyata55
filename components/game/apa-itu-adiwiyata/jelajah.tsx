@@ -2032,14 +2032,16 @@ export function Jelajah({
     const npc = npcsRef.current.find((n) => Math.hypot(n.x - wx, n.y - wy) < 46)
     if (npc) {
       if (Math.hypot(npc.x - p.x, npc.y - p.y) <= JARAK_BICARA) bukaDialog(npc)
-      else if (e.pointerType === 'mouse') {
-        // Click-to-move: jalan mendekat, dialog terbuka otomatis saat sampai.
+      else {
+        // Ketuk/klik dari jauh: jalan mendekat, dialog terbuka otomatis
+        // saat sampai. Sebelumnya hanya mouse yang bisa — sentuhan hanya
+        // mendapat toast "dekati dulu" sehingga interaksi di HP terasa mati.
         tujuanRef.current = { x: npc.x, y: npc.y, npcId: npc.id, macet: 0, terakhirX: p.x, terakhirY: p.y }
-      } else showToast(`Dekati ${npc.nama} dulu untuk bicara`)
+      }
       return
     }
 
-    // Portal: ketuk untuk pindah bila sudah dekat; klik mouse dari jauh
+    // Portal: ketuk untuk pindah bila sudah dekat; ketuk dari jauh
     // berjalan mendekat dulu (tombol pindah muncul saat sampai).
     const portal = peta.portal.find((pp) => {
       const pcx = pp.x + pp.w / 2
@@ -2051,10 +2053,9 @@ export function Jelajah({
       const portalCy = portal.y + portal.h / 2
       if (Math.hypot(portalCx - p.x, portalCy - p.y) <= 70) {
         pindahPortal(portal)
-      } else if (e.pointerType === 'mouse') {
-        tujuanRef.current = { x: portalCx, y: portalCy, macet: 0, terakhirX: p.x, terakhirY: p.y }
       } else {
-        showToast(`Dekati ${portal.label} dulu`)
+        // Ketuk/klik dari jauh: jalan mendekat dulu.
+        tujuanRef.current = { x: portalCx, y: portalCy, macet: 0, terakhirX: p.x, terakhirY: p.y }
       }
       return
     }
@@ -2074,12 +2075,8 @@ export function Jelajah({
       wy <= pilahPos.y + 36
     ) {
       if (!dekatObjek(pilahPos.x, pilahPos.y)) {
-        if (e.pointerType === 'mouse') {
-          // Click-to-move: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-          tujuanRef.current = { x: pilahPos.x, y: pilahPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
-        } else {
-          showToast('Dekati Tempat Sampah Terpilah dulu untuk memilah')
-        }
+        // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
+        tujuanRef.current = { x: pilahPos.x, y: pilahPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       bukaPilah()
@@ -2097,12 +2094,8 @@ export function Jelajah({
       wy <= bankPos.y + 15
     ) {
       if (!dekatObjek(bankPos.x, bankPos.y)) {
-        if (e.pointerType === 'mouse') {
-          // Click-to-move: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-          tujuanRef.current = { x: bankPos.x, y: bankPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
-        } else {
-          showToast('Dekati Bank Sampah dulu untuk menyetor')
-        }
+        // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
+        tujuanRef.current = { x: bankPos.x, y: bankPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       bukaBank()
@@ -2120,12 +2113,8 @@ export function Jelajah({
       wy <= ecoPos.y + 15
     ) {
       if (!dekatObjek(ecoPos.x, ecoPos.y)) {
-        if (e.pointerType === 'mouse') {
-          // Click-to-move: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-          tujuanRef.current = { x: ecoPos.x, y: ecoPos.y + 64, macet: 0, terakhirX: p.x, terakhirY: p.y }
-        } else {
-          showToast('Dekati Booth Eco-Shop dulu untuk berbelanja')
-        }
+        // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
+        tujuanRef.current = { x: ecoPos.x, y: ecoPos.y + 64, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       bukaEco()
@@ -2138,7 +2127,8 @@ export function Jelajah({
       if (!posPetak) continue
       if (Math.hypot(posPetak.x - wx, posPetak.y - wy) >= 30) continue
       if (!dekatObjek(posPetak.x, posPetak.y)) {
-        showToast(`Dekati petak ${NAMA_TANAMAN[petak.jenis]} dulu untuk merawatnya`)
+        // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk merawat.
+        tujuanRef.current = { x: posPetak.x, y: posPetak.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       if (petak.tahap === 3) {
@@ -2174,7 +2164,8 @@ export function Jelajah({
     // Kotak maggot: tahap 2 panen kasgot, selain itu beri makan.
     if (kotakPos && Math.hypot(kotakPos.x - wx, kotakPos.y - wy) < 30) {
       if (!dekatObjek(kotakPos.x, kotakPos.y)) {
-        showToast('Dekati kotak maggot dulu untuk merawat Magi')
+        // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk merawat.
+        tujuanRef.current = { x: kotakPos.x, y: kotakPos.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       if (dunia.maggot.tahap === 2) {
@@ -2224,12 +2215,8 @@ export function Jelajah({
       if (s.idx >= dunia.sampahLiar || trashRef.current[i]) continue
       if (Math.hypot(s.x - wx, s.y - wy) >= 30) continue
       if (!dekatObjek(s.x, s.y)) {
-        if (e.pointerType === 'mouse') {
-          // Click-to-move: pungut otomatis begitu sampai (radius 26 di update).
-          tujuanRef.current = { x: s.x, y: s.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
-        } else {
-          showToast('Dekati sampahnya dulu untuk memungutnya')
-        }
+        // Ketuk/klik dari jauh: jalan mendekat dulu, pungut otomatis begitu sampai (radius 26 di update).
+        tujuanRef.current = { x: s.x, y: s.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
         return
       }
       trashRef.current[i] = true
