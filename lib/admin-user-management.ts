@@ -34,6 +34,9 @@ function toPortalRole(dbRole: string | null | undefined): ManagedPortalRole {
 // { success, accounts } dibuat server action searchAdminUsers.
 export async function getManagedAccounts(search?: string): Promise<ManagedAccount[]> {
   const query = (search ?? '').trim()
+  // Escape wildcard LIKE (% dan _) supaya pencarian '%' tidak cocok
+  // dengan semua baris — pola yang sama dengan pencarian laporan.
+  const escaped = query.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
   const result = await pool.query<{
     id: string
     name: string | null
@@ -45,10 +48,10 @@ export async function getManagedAccounts(search?: string): Promise<ManagedAccoun
     `SELECT u.id::text AS id, u.name, u.email, r.role, r.class_name, r.expires_on::text AS expires_on
        FROM neon_auth."user" u
        LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = u.id
-      WHERE ($1::text = '' OR u.name ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%')
+      WHERE ($1::text = '' OR u.name ILIKE $2 ESCAPE '\\' OR u.email ILIKE $2 ESCAPE '\\')
       ORDER BY u.name ASC NULLS LAST, u.email ASC
       LIMIT 250`,
-    [query],
+    [query, `%${escaped}%`],
   )
   // Jenis pengguna dibaca lewat query kedua: kolomnya baru ada di DB
   // setelah migrasi Worker 1 tayang, jadi kegagalan di sini tidak boleh
