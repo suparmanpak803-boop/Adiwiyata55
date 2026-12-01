@@ -102,11 +102,11 @@ export interface CampaignSave {
   cerita: Record<string, string>
   /** Status Pak Plastik dalam alur Cerita Bercabang. */
   pakPlastik: PakPlastikStatus
-  /** Skor terbaik dua game arkade di dunia (Tangkap Sampah, Kuis Adiwiyata). */
-  arkade: { tangkap: number; kuis: number }
+  /** Skor terbaik tiga game arkade di dunia (Tangkap Sampah, Kuis Adiwiyata, Trashketball). */
+  arkade: { tangkap: number; kuis: number; trashketball: number }
   /** Batas harian arkade (F13): tanggal lokal (YYYY-MM-DD) terakhir koin
    * arkade diberikan + total Koin Hijau arkade hari itu (maks 150/hari
-   * gabungan kedua game). Save lama tanpa field ini -> null / 0. */
+   * gabungan ketiga game). Save lama tanpa field ini -> null / 0. */
   arkadeTanggal: string | null
   arkadeKoinHariIni: number
   /** Bar lapar & haus (0-100). Berkurang tiap tahap selesai dan tiap hari

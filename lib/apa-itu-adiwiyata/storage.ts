@@ -69,7 +69,7 @@ export function freshSave(nickname = ''): CampaignSave {
     dunia: freshDunia(),
     cerita: {},
     pakPlastik: 'netral',
-    arkade: { tangkap: 0, kuis: 0 },
+    arkade: { tangkap: 0, kuis: 0, trashketball: 0 },
     arkadeTanggal: null,
     arkadeKoinHariIni: 0,
     lapar: 100,
@@ -258,9 +258,14 @@ export function loadSave(): CampaignSave {
       typeof merged.arkade !== 'object' ||
       merged.arkade === null ||
       typeof merged.arkade.tangkap !== 'number' ||
-      typeof merged.arkade.kuis !== 'number'
+      typeof merged.arkade.kuis !== 'number' ||
+      typeof merged.arkade.trashketball !== 'number'
     ) {
-      merged.arkade = { tangkap: 0, kuis: 0 }
+      merged.arkade = {
+        tangkap: typeof merged.arkade?.tangkap === 'number' ? merged.arkade.tangkap : 0,
+        kuis: typeof merged.arkade?.kuis === 'number' ? merged.arkade.kuis : 0,
+        trashketball: 0,
+      }
     }
     // Pengaman batas harian arkade (F13): pola yang sama seperti
     // ibuTanggal/kasurTanggal — hanya tanggal lokal YYYY-MM-DD atau null,

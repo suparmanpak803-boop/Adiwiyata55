@@ -32,6 +32,7 @@ import { MisiShell } from './misi-shell'
 import { Tamat } from './tamat'
 import { TangkapSampah } from '../tangkap-sampah'
 import { KuisAdiwiyata } from '../kuis-adiwiyata'
+import { Trashketball } from '../trashketball'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkade, koinArkadeDiberikan, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
 import { Ensiklopedia } from './ensiklopedia'
 import { Leaderboard } from './leaderboard'
@@ -46,7 +47,7 @@ import '../game.css'
 
 const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
 
-type Screen = 'awal' | 'peta' | 'misi' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'toko'
+type Screen = 'awal' | 'peta' | 'misi' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko'
 
 export function ApaItuAdiwiyata() {
   return (
@@ -200,6 +201,11 @@ function Shell() {
     setScreen('kuis')
   }
 
+  const mainTrashketball = () => {
+    setPesanMisi(null)
+    setScreen('trashketball')
+  }
+
   // Selesai game arkade: ubah skor jadi Koin Hijau + simpan rekor terbaik.
   // Hanya memberi hadiah — navigasi kembali ke dunia lewat tombol "Kembali
   // ke dunia" di layar hasil game, supaya pemain sempat melihat skornya.
@@ -227,6 +233,20 @@ function Shell() {
     dispatch({ type: 'ARKADE_KOIN', game: 'kuis', skor: benar, koin })
     setPesanMisi(
       `Kuis Adiwiyata selesai! Benar ${benar} dari 12, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
+        koin < koinDiminta ? ` Batas harian arkade tercapai (${BATAS_KOIN_ARKADE_HARIAN} Koin Hijau/hari), coba lagi besok.` : ''
+      }`,
+    )
+  }
+
+  const selesaiTrashketball = (skor: number) => {
+    const koinDiminta = koinArkade('trashketball', skor)
+    // F13: jepit ke sisa batas harian arkade (150 koin/hari gabungan).
+    // Satu dispatch atomik ARKADE_KOIN: koin + total harian + rekor.
+    const koin = koinArkadeDiberikan(koinDiminta, save.arkadeTanggal ?? null, save.arkadeKoinHariIni ?? 0, tanggalHariIni())
+    const rekorBaru = skor > (save.arkade?.trashketball ?? 0)
+    dispatch({ type: 'ARKADE_KOIN', game: 'trashketball', skor, koin })
+    setPesanMisi(
+      `Trashketball selesai! Skor ${skor}, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
         koin < koinDiminta ? ` Batas harian arkade tercapai (${BATAS_KOIN_ARKADE_HARIAN} Koin Hijau/hari), coba lagi besok.` : ''
       }`,
     )
@@ -441,6 +461,7 @@ function Shell() {
           onPlayTugas={mainTugas}
           onPlayTangkap={mainTangkap}
           onPlayKuis={mainKuis}
+          onPlayTrashketball={mainTrashketball}
           onOpenMisi={() => gantiTab('misi')}
           onOpenPanduan={bukaPanduan}
           onOpenToko={() => {
@@ -498,11 +519,15 @@ function Shell() {
       {screen === 'kuis' && (
         <KuisAdiwiyata onExit={() => setScreen('peta')} onFinished={selesaiKuis} />
       )}
+      {screen === 'trashketball' && (
+        <Trashketball onExit={() => setScreen('peta')} onFinished={selesaiTrashketball} />
+      )}
       {screen !== 'bab' &&
         screen !== 'tugas' &&
         screen !== 'tamat' &&
         screen !== 'tangkap' &&
         screen !== 'kuis' &&
+        screen !== 'trashketball' &&
         screen !== 'toko' &&
         screen !== 'awal' &&
         <BottomNav tab={screen} onChange={gantiTab} />}

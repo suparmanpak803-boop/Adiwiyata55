@@ -54,8 +54,8 @@ export interface NpcDunia {
   chapterId: ChapterId | null
   /** Misi yang diberikan NPC ini (bila ada); NPC bab utama tidak punya. */
   tugasId?: TugasKaderId
-  /** Game arkade yang dibuka NPC ini (khusus penjaga Tangkap Sampah / Kuis). */
-  aktivitas?: 'tangkap-sampah' | 'kuis-adiwiyata'
+  /** Game arkade yang dibuka NPC ini (khusus penjaga Tangkap Sampah / Kuis / Trashketball). */
+  aktivitas?: 'tangkap-sampah' | 'kuis-adiwiyata' | 'trashketball'
   /** Peta tempat NPC ini berdiri. */
   petaId: PetaId
   x: number
@@ -257,6 +257,17 @@ export const PETA: Record<PetaId, PetaDunia> = {
         x: 110,
         y: 300,
         warna: '#6a1b9a',
+        gerak: false,
+      },
+      {
+        id: 'npc-trashketball',
+        nama: 'Kak Bimo',
+        peran: 'Penjaga Trashketball',
+        chapterId: null,
+        aktivitas: 'trashketball',
+        x: 110,
+        y: 140,
+        warna: '#2e7fa8',
         gerak: false,
       },
     ]),

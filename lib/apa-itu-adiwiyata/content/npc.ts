@@ -113,6 +113,16 @@ export const DIALOG_NPC: Record<string, DialogNpc> = {
     ],
     tips: 'Kamu bisa main kuis berkali-kali. Rekor terbaikmu tersimpan, jadi coba kalahkan skor sendiri!',
   },
+  // Penjaga game arkade ketiga di dunia.
+  'npc-trashketball': {
+    sapaan: 'Halo, aku Kak Bimo!',
+    baris: [
+      'Ini lapangan Trashketball. Jawab dulu sampah itu masuk bak apa, baru lempar bola kertasnya ke bak itu.',
+      'Sepuluh ronde. Jawaban benar sepuluh poin, lemparan masuk tambah sepuluh, dua puluh, atau tiga puluh — makin jauh garisnya, makin besar.',
+      'Seret bola ke belakang, lepas untuk melempar. Titik-titiknya menunjukkan arah lemparanmu.',
+    ],
+    tips: 'Garis Jauh memang menggoda, tapi bola yang masuk dari Dekat tetap sepuluh poin. Pilih yang paling kamu yakin.',
+  },
   // Pemberi Misi Kader (dialog dari DIALOG_TUGAS, lihat atas).
   ...DIALOG_TUGAS_NPC,
 }

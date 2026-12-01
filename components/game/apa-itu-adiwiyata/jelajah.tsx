@@ -847,6 +847,7 @@ export function Jelajah({
   onPlayTugas,
   onPlayTangkap,
   onPlayKuis,
+  onPlayTrashketball,
   onOpenMisi,
   onOpenPanduan,
   onOpenToko,
@@ -865,6 +866,8 @@ export function Jelajah({
   onPlayTangkap: () => void
   /** Buka game arkade Kuis Adiwiyata (lewat NPC Kak Dara). */
   onPlayKuis: () => void
+  /** Buka game arkade Trashketball (lewat NPC Kak Bimo). */
+  onPlayTrashketball: () => void
   onOpenMisi: () => void
   /** Buka panduan Cara Bermain (overlay dari runner). */
   onOpenPanduan: () => void
@@ -2558,6 +2561,17 @@ export function Jelajah({
                       >
                         Main Kuis Adiwiyata
                       </button>
+                    ) : dialogNpc.aktivitas === 'trashketball' ? (
+                      <button
+                        type="button"
+                        className="aia-btn aia-btn-aksi"
+                        onClick={() => {
+                          klik()
+                          onPlayTrashketball()
+                        }}
+                      >
+                        Main Trashketball
+                      </button>
                     ) : null}
                     {(dialogNpc.id === 'kang-kantin' || dialogNpc.id === 'npc-kantin-hijau') && (
                       <button
@@ -2757,7 +2771,7 @@ export function Jelajah({
         memberi makan Magi, dan pungut sampah liar yang berserakan, lalu pilah di Tempat Sampah Terpilah di Gerbang
         atau setor sekaligus ke Bank Sampah di Kebun untuk Koin Hijau dan uang. Booth Eco-Shop di Kebun
         menjual Sepatu Eco-Runner, Pin Duta, dan Panel Surya pakai Koin Hijau. Mau main santai? Temui Kak Yoga di Gerbang untuk Tangkap Sampah,
-        atau Kak Dara di Gerbang untuk Kuis Adiwiyata. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
+        Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
       </p>
     </div>
   )

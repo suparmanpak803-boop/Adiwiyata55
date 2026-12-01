@@ -82,9 +82,9 @@ export type CampaignAction =
     }
   | { type: 'PILIH_CERITA'; kunci: string; opsi: string; pakPlastik?: PakPlastikStatus }
   /** Hadiah koin arkade (F13, atomik): koin yang diminta dijepit ke sisa
-   * batas harian (150 koin/hari gabungan Tangkap + Kuis), total harian
-   * dicatat, dan skor terbaik game diperbarui (hanya naik). */
-  | { type: 'ARKADE_KOIN'; game: 'tangkap' | 'kuis'; skor: number; koin: number }
+   * batas harian (150 koin/hari gabungan Tangkap + Kuis + Trashketball),
+   * total harian dicatat, dan skor terbaik game diperbarui (hanya naik). */
+  | { type: 'ARKADE_KOIN'; game: 'tangkap' | 'kuis' | 'trashketball'; skor: number; koin: number }
   /** Kantin: uang (Rp) dan Koin Daun. */
   | { type: 'EARN_UANG'; amount: number }
   | { type: 'EARN_KOIN_DAUN'; amount: number }
@@ -401,7 +401,7 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       })
     }
     case 'ARKADE_KOIN': {
-      // F13: koin arkade dibatasi 150/hari gabungan kedua game. Batas
+      // F13: koin arkade dibatasi 150/hari gabungan ketiga game. Batas
       // dihitung ulang di sini (sumber kebenaran) dari tanggal + total
       // hari ini yang tersimpan — pemanggil boleh mengirim koin yang
       // sudah dijepit, tapi kelebihan tetap dipotong di sini. Hari baru
@@ -410,12 +410,12 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       const hariIni = hariLokal(new Date())
       const sudah = save.arkadeTanggal === hariIni ? (save.arkadeKoinHariIni ?? 0) : 0
       const koin = Math.max(0, Math.min(Math.max(0, action.koin), BATAS_KOIN_ARKADE_HARIAN - sudah))
-      const arkade = save.arkade ?? { tangkap: 0, kuis: 0 }
+      const arkade = save.arkade ?? { tangkap: 0, kuis: 0, trashketball: 0 }
       return touch(save, {
         coins: save.coins + koin,
         arkadeTanggal: hariIni,
         arkadeKoinHariIni: sudah + koin,
-        arkade: { ...arkade, [action.game]: Math.max(arkade[action.game], Math.max(0, action.skor)) },
+        arkade: { ...arkade, [action.game]: Math.max(arkade[action.game] ?? 0, Math.max(0, action.skor)) },
       })
     }
     case 'EARN_UANG':
