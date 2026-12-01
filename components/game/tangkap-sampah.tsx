@@ -8,7 +8,22 @@ import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinTangkapSampah, tangg
 
 const W = 360, H = 480, BASKET_W = 84, BASKET_Y = H - 34
 const DURASI_DETIK = 60
-type Falling = { x: number; y: number; vy: number; name: string; bin: Bin }
+const IKON = 46
+type Falling = { x: number; y: number; vy: number; name: string; bin: Bin; icon: string }
+
+// Ikon sampah (PNG transparan di public/game/sampah/) dimuat sekali dan
+// dipakai ulang tiap frame; kalau ada yang gagal dimuat, gambar jatuh
+// kembali ke pil putih + teks seperti sebelumnya, jadi game tidak rusak.
+const ikonCache = new Map<string, HTMLImageElement>()
+function muatIkon(nama: string): HTMLImageElement | null {
+  const siap = ikonCache.get(nama)
+  if (siap) return siap
+  if (typeof window === 'undefined') return null
+  const img = new Image()
+  img.src = `/game/sampah/${nama}.png`
+  ikonCache.set(nama, img)
+  return img
+}
 
 // Suara dibuat dengan Web Audio API (tanpa file audio): nada pendek untuk
 // tangkapan benar, bunyi rendah untuk salah, dan jingle saat mulai/selesai.
@@ -83,6 +98,13 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   const saveRef = useRef(save)
   saveRef.current = save
   const sound = useGameSound()
+
+  // Panaskan cache ikon begitu layar game dibuka, supaya ronde pertama
+  // sudah menampilkan gambar, bukan pil teks.
+  useEffect(() => {
+    for (const item of WASTE_ITEMS) muatIkon(item.icon)
+    for (const b of BINS) muatIkon(b.contoh)
+  }, [])
 
   // Selesai lokal: dipanggil tepat satu kali per ronde — simpan skor akhir,
   // tampilkan layar hasil, dan beri tahu runner (koin + rekor terbaik).
@@ -160,6 +182,17 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
       ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'
       for (const item of items) {
         const color = BINS.find((b) => b.id === item.bin)?.color ?? '#555'
+        const img = muatIkon(item.icon)
+        if (img && img.complete && img.naturalWidth > 0) {
+          // Gambar ikon + nama kecil di bawahnya (zona tangkap tetap di
+          // tengah ikon, sama seperti pil sebelumnya).
+          ctx.drawImage(img, item.x - IKON / 2, item.y - IKON / 2, IKON, IKON)
+          ctx.font = '700 10px sans-serif'
+          ctx.fillStyle = '#1d2b1d'
+          ctx.fillText(item.name, item.x, item.y + IKON / 2 + 12)
+          ctx.font = '600 11px sans-serif'
+          continue
+        }
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = color; ctx.lineWidth = 2
         ctx.beginPath(); ctx.roundRect(item.x - 50, item.y - 12, 100, 24, 8); ctx.fill(); ctx.stroke()
         ctx.fillStyle = '#1d2b1d'; ctx.fillText(item.name, item.x, item.y + 4)
@@ -199,7 +232,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         const matching = WASTE_ITEMS.filter((i) => i.bin === active.id), other = WASTE_ITEMS.filter((i) => i.bin !== active.id)
         const pool = Math.random() < 0.5 ? matching : other
         const item = pool[Math.floor(Math.random() * pool.length)]
-        items.push({ x: 50 + Math.random() * (W - 100), y: -14, vy: Math.min(300, 110 + elapsed * 3), name: item.name, bin: item.bin })
+        items.push({ x: 50 + Math.random() * (W - 100), y: -30, vy: Math.min(300, 110 + elapsed * 3), name: item.name, bin: item.bin, icon: item.icon })
         nextSpawn = elapsed + Math.max(0.9, 1.5 - elapsed / 90)
       }
       basketX = Math.min(W - BASKET_W / 2, Math.max(BASKET_W / 2, basketX + direction * 300 * dt))
@@ -215,7 +248,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
             sound.playCatch()
             setHud((h) => ({ ...h, score }))
           } else fail()
-        } else if (item.y > H + 10) {
+        } else if (item.y > H + 46) {
           items.splice(i, 1)
           if (item.bin === active.id) fail()
         }
@@ -242,7 +275,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         <p className="game-hint">Tangkap sampah yang jatuh dan masukkan ke bak yang tepat sebelum waktu habis.</p>
         <div className="game-bak-row" aria-label="Lima bak sampah">
           {BINS.map((b) => (
-            <span key={b.id} className="game-bak-chip"><span className="game-bak-dot" style={{ background: b.color }} aria-hidden="true" />{b.label}</span>
+            <span key={b.id} className="game-bak-chip"><img src={`/game/sampah/${b.contoh}.png`} alt="" width={22} height={22} draggable={false} />{b.label}</span>
           ))}
         </div>
         <div className="game-fakta">

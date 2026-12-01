@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
   // di halaman masuk/daftar, dan tag GA4 (googletagmanager +
   // google-analytics). Bila login/slider rusak setelah
   // deploy, periksa console browser untuk pelanggaran CSP.
+  // Pindah domain (1 Des 2026): alamat Vercel lama dialihkan permanen
+  // (308) ke domain utama, supaya indeks Google ikut pindah ke
+  // www.adiwiyata55jkt.my.id. Redirect config jalan sebelum
+  // middleware auth, jadi semua path di domain lama ikut pindah.
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'adiwiyata55-cwpr.vercel.app' }],
+        destination: 'https://www.adiwiyata55jkt.my.id/:path*',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {
