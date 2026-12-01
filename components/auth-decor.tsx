@@ -1,0 +1,49 @@
+// Dekorasi halaman masuk gaya login Adiwiyata (disetujui user 2 Des 2026):
+// bukit hijau, bintang kuning, lima bak mini, tumbler, dan Magi di atas
+// daun. Murni hiasan: aria-hidden + pointer-events none (CSS), jadi
+// tidak mengganggu fokus, klik, atau pembaca layar. Dipakai di
+// auth-form (masuk/daftar) dan auth-recovery-form (lupa kata sandi).
+export function AuthDecor() {
+  return (
+    <div className="auth-decor" aria-hidden="true">
+      <div className="auth-hill" />
+      <svg className="auth-decor-sparkles" viewBox="0 0 180 140">
+        <path fill="#FBBF24" d="M60 10 L72 52 L114 64 L72 76 L60 118 L48 76 L6 64 L48 52 Z" />
+        <path fill="#F59E0B" d="M140 40 L147 68 L175 75 L147 82 L140 110 L133 82 L105 75 L133 68 Z" />
+        <path fill="#FBBF24" d="M30 100 L35 120 L55 125 L35 130 L30 150 L25 130 L5 125 L25 120 Z" />
+      </svg>
+      <svg className="auth-decor-bins" viewBox="0 0 230 110">
+        <g>
+          <rect x="8" y="45" width="26" height="55" rx="8" fill="#3b7ea1" />
+          <rect x="12" y="38" width="18" height="10" rx="4" fill="#2c6280" />
+          <rect x="18" y="18" width="6" height="22" rx="3" fill="#F2B705" />
+        </g>
+        <g>
+          <rect x="44" y="55" width="30" height="45" rx="6" fill="#4d8a4f" />
+          <rect x="42" y="50" width="34" height="9" rx="4" fill="#3c6e3e" />
+          <rect x="80" y="55" width="30" height="45" rx="6" fill="#3b7ea1" />
+          <rect x="78" y="50" width="34" height="9" rx="4" fill="#2c6280" />
+          <rect x="116" y="55" width="30" height="45" rx="6" fill="#c98a2e" />
+          <rect x="114" y="50" width="34" height="9" rx="4" fill="#a06e22" />
+          <rect x="152" y="55" width="30" height="45" rx="6" fill="#a13b3b" />
+          <rect x="150" y="50" width="34" height="9" rx="4" fill="#7e2e2e" />
+          <rect x="188" y="55" width="30" height="45" rx="6" fill="#7a7a7a" />
+          <rect x="186" y="50" width="34" height="9" rx="4" fill="#5f5f5f" />
+        </g>
+        <path fill="#4d8a4f" d="M60 40 q14 -18 30 -8 q-6 18 -30 8z" />
+        <path fill="#2E7D32" d="M170 38 q16 -14 28 -2 q-8 14 -28 2z" />
+      </svg>
+      <svg className="auth-decor-magi" viewBox="0 0 190 110">
+        <path fill="#2E7D32" d="M10 100 q80 -30 170 -6 q-80 26 -170 6z" />
+        <g>
+          <ellipse cx="95" cy="72" rx="42" ry="22" fill="#FFF7E6" />
+          <path d="M60 60 q6 12 0 24 M80 56 q6 16 0 32 M100 56 q6 16 0 32 M120 58 q6 14 0 28" stroke="#E8D9B0" strokeWidth="3" fill="none" />
+          <circle cx="128" cy="62" r="4" fill="#14532D" />
+          <circle cx="140" cy="66" r="4" fill="#14532D" />
+          <path d="M128 76 q8 7 16 0" stroke="#14532D" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+        <path fill="#4d8a4f" d="M150 44 q18 -16 30 -4 q-8 16 -30 4z" />
+      </svg>
+    </div>
+  )
+}

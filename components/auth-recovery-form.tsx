@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
+import { AuthDecor } from '@/components/auth-decor'
 import { authClient } from '@/lib/auth/client'
 
 type AuthRecoveryFormProps = {
@@ -64,6 +65,7 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
 
   return (
     <main className="auth-page">
+      <AuthDecor />
       <section className="auth-card" aria-labelledby="recovery-heading">
         <Link className="auth-brand" href="/" aria-label="Adiwiyata 55 SMAN 55 Jakarta">
           <span className="brand-emblem"><AdiwiyataLogoMark /></span>
