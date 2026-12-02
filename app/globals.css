@@ -351,11 +351,15 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 
 .hero-section { position: relative; display: grid; grid-template-columns: 1fr .93fr; align-items: center; width: min(1240px, calc(100% - 64px)); min-height: 572px; margin: 0 auto; padding: 63px 0 77px; border-bottom: 1px solid var(--line); }
 .hero-copy { position: relative; z-index: 2; max-width: 560px; padding: 4px 0 18px 6.5%; }
-.hero-kicker { display: inline-flex; align-items: center; gap: 9px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.7px; }
+.hero-kicker { display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.7px; transform: rotate(-2deg); }
 /* .pulse-dot dihapus (R-31): titik dekoratif meniru indikator status. */
-.hero-copy h1 { margin: 28px 0 17px; color: var(--forest); font-family: var(--font-display), Georgia, 'Times New Roman', serif; font-size: clamp(56px, 7.4vw, 94px); font-weight: 400; letter-spacing: -5.8px; line-height: .99; }
+/* Minimalis Berani (beranda portal saja): H1 Fredoka seperti game. */
+.hero-copy h1 { margin: 28px 0 17px; color: var(--forest); font-family: var(--font-game-display), 'Fredoka', sans-serif; font-size: clamp(56px, 7.4vw, 94px); font-weight: 600; letter-spacing: -.02em; line-height: .99; }
 :root[data-theme='dark'] .hero-copy h1 { color: var(--foreground); }
-.hero-copy h1 em { color: var(--green); font-weight: 400; }
+.hero-copy h1 em { color: var(--terra-text); font-weight: 600; }
+/* Magi kecil di pojok kanan atas .hero-copy (aria-hidden, tanpa teks). */
+.hero-magi { position: absolute; top: 0; right: 0; width: 68px; height: 60px; color: var(--foreground); pointer-events: none; transform: rotate(6deg); }
+.hero-magi svg { display: block; width: 100%; height: 100%; }
 .hero-copy > p { max-width: 414px; margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.85; }
 .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 23px; margin-top: 27px; }
 .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 46px; padding: 0 17px; border: 1px solid var(--primary); border-radius: 5px; background: var(--primary); color: var(--primary-foreground); font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .2s ease, background .2s ease; }
@@ -363,6 +367,17 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 .primary-button svg, .text-button svg { width: 15px; height: 15px; }
 .text-button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 0; border: 0; background: none; color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; }
 .text-button:hover { color: var(--green); }
+/* Minimalis Berani: tombol hero + story-cta membulat penuh (global
+   .primary-button/.text-button TIDAK diubah). */
+.hero-section .primary-button, .story-cta .primary-button { border-radius: 999px; min-height: 52px; box-shadow: 0 4px 0 var(--sage); }
+.hero-section .text-button, .story-cta .text-button { border: 2px solid var(--foreground); border-radius: 999px; min-height: 52px; padding: 0 18px; }
+/* Minimalis Berani: pita berjalan di bawah hero beranda (dua span
+   identik di portal.tsx supaya loop mulus). */
+.home-marquee { width: 100%; overflow: hidden; white-space: nowrap; padding: 12px 0; background: #0A3323; color: #F7F4D5; font-size: 14px; font-weight: 800; letter-spacing: .12em; }
+:root[data-theme='dark'] .home-marquee { background: var(--card); }
+.home-marquee span { display: inline-block; padding-left: 12px; animation: home-marquee-scroll 14s linear infinite; }
+@keyframes home-marquee-scroll { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .home-marquee span { animation: none; } }
 .hero-caption { display: flex; align-items: center; gap: 11px; margin-top: 50px; color: var(--ink-soft); font-size: 11px; font-weight: 700; letter-spacing: 1.35px; }
 .hero-caption-line { width: 29px; height: 1px; background: color-mix(in srgb, var(--green) 45%, transparent); }
 .hero-art { position: relative; display: grid; min-height: 390px; place-items: center; }
@@ -442,7 +457,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 
 .portal-bento { padding-top: 94px; padding-bottom: 95px; }
 .story-cta { padding: 8px 22px 90px; text-align: center; }
-.story-cta h2 { max-width: 560px; margin: 12px auto; font-size: clamp(24px, 6vw, 34px); line-height: 1.2; }
+.story-cta h2 { max-width: 560px; margin: 12px auto; font-family: var(--font-game-display), 'Fredoka', sans-serif; font-size: clamp(24px, 6vw, 34px); font-weight: 600; line-height: 1.2; }
 .story-cta p { max-width: 520px; margin: 0 auto 8px; color: var(--ink-soft); font-size: 15px; line-height: 1.7; }
 
 /* Kartu dokumen SK (dipakai di poin 9 halaman Syarat dan Ketentuan
@@ -476,7 +491,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 .syarat-note { margin: 24px 0 0; color: var(--ink-soft); font-size: 16px; line-height: 1.75; }
 .story-cta .hero-actions { justify-content: center; margin-top: 20px; }
 .bento-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
-.bento-card { position: relative; display: flex; min-height: 248px; overflow: hidden; flex-direction: column; align-items: flex-start; padding: 22px; border: 1px solid var(--line); border-radius: 8px; text-align: left; }
+.bento-card { position: relative; display: flex; min-height: 248px; overflow: hidden; flex-direction: column; align-items: flex-start; padding: 22px; border: 2px solid var(--foreground); border-radius: 20px; text-align: left; }
 button.bento-card { cursor: pointer; }
 .bento-class { background: var(--sage); color: var(--foreground); }
 .bento-monitor { background: color-mix(in srgb, var(--sage) 65%, var(--card)); color: var(--foreground); }
@@ -487,7 +502,7 @@ button.bento-card { cursor: pointer; }
 .bento-icon { display: grid; width: 36px; height: 36px; margin-bottom: 21px; place-items: center; border: 1px solid color-mix(in srgb, var(--foreground) 19%, transparent); border-radius: 50%; }
 .bento-icon svg { width: 16px; height: 16px; }
 .bento-card .eyebrow { color: var(--edu-muted); font-size: 11px; }
-.bento-card > strong { position: relative; z-index: 1; margin-top: 9px; font-family: var(--font-display), Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.7px; line-height: 1.15; }
+.bento-card > strong { position: relative; z-index: 1; margin-top: 9px; font-family: var(--font-game-display), 'Fredoka', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.7px; line-height: 1.15; }
 .bento-link { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 20px; font-size: 11px; font-weight: 700; }
 .bento-link svg { width: 13px; height: 13px; }
 .bento-decoration { position: absolute; right: 13px; bottom: -51px; color: color-mix(in srgb, var(--foreground) 5%, transparent); font-family: var(--font-display), Georgia, serif; font-size: 190px; line-height: 1; }
@@ -1599,6 +1614,9 @@ button.bento-card { cursor: pointer; }
      edukasi) dan -5.8px (judul beranda, -3.7px di <=767px) terlalu rapat
      di layar kecil; longgarkan ke -.03em supaya tetap terbaca. */
   .hero-copy h1, .education-hero h1 { letter-spacing: -.03em; }
+  /* Minimalis Berani: H1 hero beranda di HP ~53px (390px) / ~49px
+     (360px); "menumpuk." muat tanpa meluber, membungkus 3-4 baris. */
+  .hero-copy h1 { font-size: clamp(48px, 13.5vw, 54px); letter-spacing: -.02em; }
   /* E-G11: tombol admin video 34-39px -> 44px. */
   .video-icon-button { width: 44px; height: 44px; }
   .video-editor-cancel, .video-visibility-button { min-height: 44px; }
