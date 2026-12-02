@@ -85,6 +85,23 @@ function tanggalISO(value: unknown): string | null {
   return null
 }
 
+/**
+ * Penjaga "yang terbaru menang" — cerminan `bandingkanSimpanan` di
+ * lib/apa-itu-adiwiyata/sync.ts (toleransi 5000 ms): selisih
+ * disimpan_pada − updatedAt > 5000 ms berarti simpanan server JELAS
+ * lebih baru; dalam ±5000 ms berarti sama; tanggal yang tidak bisa
+ * diparse berarti server yang menang (bila ragu, jangan timpa progres
+ * server). Kasus updatedAt tidak bisa diparse sebenarnya sudah ditolak
+ * 400 oleh `isGameSaveValid` sebelum sampai ke sini, jadi cabang itu
+ * hanya jaring pengaman.
+ */
+function simpananServerLebihBaru(updatedAtLokal: string, disimpanPadaServer: Date | string): boolean {
+  const tServer = new Date(disimpanPadaServer).getTime()
+  const tLokal = Date.parse(updatedAtLokal)
+  if (Number.isNaN(tServer) || Number.isNaN(tLokal)) return true
+  return tServer - tLokal > 5_000
+}
+
 export async function GET() {
   const auth = await mintaPengguna()
   if ('error' in auth) return auth.error
@@ -169,6 +186,31 @@ export async function POST(request: Request) {
     // Kunci advisory per pengguna (pola yang sama dengan route skor):
     // dua kiriman bersamaan dari dua tab/HP tidak lolos bersama.
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`simpan:${user.id}`])
+    // Celah Fase 1 (ditutup di sini): POST lama selalu UPSERT menimpa
+    // tanpa perbandingan waktu, jadi kiriman yang lebih tua dari simpanan
+    // server bisa menimpa progres yang lebih baru. Sekarang, bila server
+    // sudah punya simpanan yang JELAS lebih baru (> 5 detik, meniru
+    // `bandingkanSimpanan` di sync.ts), kiriman ditolak 409 dan transaksi
+    // di-ROLLBACK — baris server tidak berubah sama sekali.
+    // Catatan klien (Fase 2, TIDAK diperbaiki di sini): sync.ts belum
+    // menangani 409 secara eksplisit — 409 jatuh ke `!res.ok` (masuk
+    // antrean + coba lagi). Percobaan ulang itu melewati penjaga GET dulu,
+    // jadi klien akhirnya menyadari server lebih baru dan menyalin lokal
+    // ke cadangan; perilaku akhirnya benar, hanya ada percobaan ulang
+    // yang sia-sia di jendela balapan yang jarang terjadi. Susulan yang
+    // disarankan: tangani 409 eksplisit di sync.ts (~7 baris).
+    const lama = await client.query<{ disimpan_pada: Date | string }>(
+      `SELECT disimpan_pada FROM public.game_saves WHERE user_id = $1`,
+      [user.id],
+    )
+    const disimpanPadaLama = lama.rows[0]?.disimpan_pada
+    if (disimpanPadaLama !== undefined && simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)) {
+      await client.query('ROLLBACK')
+      return NextResponse.json(
+        { error: 'server-lebih-baru', disimpanPada: tanggalISO(disimpanPadaLama) },
+        { status: 409, headers: NO_STORE },
+      )
+    }
     const result = await client.query<{ disimpan_pada: Date | string }>(
       `INSERT INTO public.game_saves (user_id, "save", save_version, disimpan_pada, diperbarui_pada)
        VALUES ($1, $2::jsonb, $3, now(), now())
