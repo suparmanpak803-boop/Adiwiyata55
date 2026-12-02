@@ -131,7 +131,9 @@
 .game-option.tb-bin.right { box-shadow: 0 0 0 3px var(--aia-leaf, #2f7d4f) inset; }
 .game-option.tb-bin.wrong { box-shadow: 0 0 0 3px var(--aia-merah, #b83232) inset; opacity: .75; }
 .tb-angin { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 800; }
-.tb-angin svg { width: 15px; height: 15px; }
+.tb-angin svg { width: 15px; height: 15px; animation: tb-angin-goyang 1.6s ease-in-out infinite; }
+@keyframes tb-angin-goyang { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .tb-angin svg { animation: none; } }
 .game-options.tb-jarak-row { display: flex; flex-direction: row; gap: 8px; }
 .game-option.tb-jarak { flex: 1; padding: 10px 4px; text-align: center; }
 .game-option.tb-jarak b { display: block; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 16px; }

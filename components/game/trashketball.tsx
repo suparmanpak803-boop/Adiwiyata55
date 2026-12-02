@@ -224,13 +224,19 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     const imgProyektil = new Image()
     imgProyektil.src = `/game/sampah/${rondeAktif.icon}.png`
     const mulaiX = JARAK[jarak].x
-    const mulaiY = 396
+    // Bola istirahat di tanah (dulu 396, melayang 35px di atas lantai).
+    const mulaiY = LANTAI_Y - BOLA_R // 431
     const bola: { x: number; y: number; vx: number; vy: number } = { x: mulaiX, y: mulaiY, vx: 0, vy: 0 }
     const seret = { aktif: false, x: 0, y: 0 }
     let status: 'siap' | 'terbang' | 'masuk' | 'meleset' = 'siap'
     let raf = 0
     let lastFrame = performance.now()
     let waktuTerbang = 0
+    // Animasi pelempar & sekitar (visual saja, tidak menyentuh fisika).
+    let waktuLepas = -10000 // performance.now() saat pointerup
+    let waktuHasil = -10000 // performance.now() saat masuk/meleset
+    let sudutBola = 0 // putaran proyektil saat terbang
+    const jejak: { x: number; y: number }[] = [] // ~12 posisi terakhir bola
 
     const keKanavas = (event: PointerEvent) => {
       const rect = el.getBoundingClientRect()
@@ -248,6 +254,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
 
     const selesaikanLemparan = (hasil: 'masuk' | 'meleset') => {
       status = hasil
+      waktuHasil = performance.now()
       setLempar(hasil)
       if (hasil === 'masuk') {
         masukRef.current += 1
@@ -285,6 +292,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       bola.vx = v.vx
       bola.vy = v.vy
       status = 'terbang'
+      waktuLepas = performance.now()
       setLempar('terbang')
       waktuTerbang = 0
     }
@@ -292,7 +300,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
 
-    const gambarBak = () => {
+    const gambarBak = (waktu: number) => {
       ctx.fillStyle = binAktif.color
       ctx.beginPath()
       ctx.moveTo(BIN_X + 2, BIN_ATAS)
@@ -310,11 +318,20 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         ctx.lineTo(BIN_X + dx - 2, BIN_ATAS + BIN_TINGGI - 6)
         ctx.stroke()
       }
-      // Bibir bak lebih gelap dari badannya.
+      // Bibir bak lebih gelap dari badannya; bergoyang ~2 dtk setelah
+      // sampah masuk (rotasi meluruh di sekitar tengah bibir).
+      const sejakHasil = (waktu - waktuHasil) / 1000
+      const goyangTutup = status === 'masuk' && sejakHasil < 2
+        ? 0.22 * Math.exp(-sejakHasil / 0.7) * Math.sin(sejakHasil * 11)
+        : 0
+      ctx.save()
+      ctx.translate(BIN_X + BIN_LEBAR / 2, BIN_ATAS - 3)
+      ctx.rotate(goyangTutup)
       ctx.fillStyle = gelapkan(binAktif.color)
       ctx.beginPath()
-      ctx.roundRect(BIN_X - 4, BIN_ATAS - 8, BIN_LEBAR + 8, 10, 5)
+      ctx.roundRect(-BIN_LEBAR / 2 - 4, -5, BIN_LEBAR + 8, 10, 5)
       ctx.fill()
+      ctx.restore()
       ctx.font = '700 11px sans-serif'
       const labelW = ctx.measureText(binAktif.label).width + 14
       ctx.fillStyle = '#ffffff'
@@ -331,63 +348,210 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       ctx.beginPath(); ctx.arc(x - 3, y - 2, 4, 0.4, 2.4); ctx.stroke()
       ctx.beginPath(); ctx.arc(x + 3, y + 3, 3, 3.4, 5.6); ctx.stroke()
     }
-    // Pelempar chibi (bukan boneka garis): kepala, rambut, badan hijau,
-    // kaki, dan satu lengan yang menjulur ke arah sampah di tangan.
-    const gambarPelempar = () => {
+    // Pelempar chibi: kepala, rambut, badan hijau, kaki dua segmen
+    // (paha-betis, lutut menekuk saat menarik), dan lengan yang menjangkau
+    // sampah di tangan. Sepatu SELALU menapak di LANTAI_Y (440) saat diam
+    // — hanya lepas dari tanah selama busur lompat selebrasi.
+    const gambarPelempar = (waktu: number) => {
+      const t = waktu / 1000
+      const sejakLepas = (waktu - waktuLepas) / 1000
+      const sejakHasil = (waktu - waktuHasil) / 1000
+      const napas = Math.sin(t * 2.2) * 1.5 // naik-turun halus badan/kepala
+      const kedip = (t % 3) < 0.12 // mata jadi garis 0,12 dtk tiap ~3 dtk
+      // Kekuatan tarikan (0–1) dari jarak seret terhadap bola.
+      const jarakSeret = seret.aktif ? Math.hypot(bola.x - seret.x, bola.y - seret.y) : 0
+      const tarikan = Math.min(1, jarakSeret / 60)
+      // Follow-through setelah lepas: meluruh ~0,45 dtk.
+      const susulan = sejakLepas < 0.45 ? 1 - sejakLepas / 0.45 : 0
+      // Lompat senang saat masuk: busur parabola ~0,8 dtk, puncak ~30px.
+      const melompat = status === 'masuk' && sejakHasil < 0.8
+      const pLompat = melompat ? sejakHasil / 0.8 : 0
+      const lompatY = melompat ? -30 * 4 * pLompat * (1 - pLompat) : 0
+      const lesu = status === 'meleset' // badan merunduk + mulut sedih
+      // Condong badan di sekitar jangkar kaki (rotasi, bukan translasi):
+      // ke belakang saat menarik, ke depan saat follow-through.
+      const condong = seret.aktif ? -0.1 * tarikan : 0.16 * susulan
+
+      // Bayangan di tanah (mengecil saat melompat).
+      const lebarBayangan = 20 - (melompat ? 6 * Math.sin(pLompat * Math.PI) : 0)
       ctx.fillStyle = 'rgba(0,0,0,0.12)'
-      ctx.beginPath(); ctx.ellipse(mulaiX, LANTAI_Y + 4, 20, 5, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#26301f'
-      ctx.fillRect(mulaiX - 8, 372, 7, 28)
-      ctx.fillRect(mulaiX + 1, 372, 7, 28)
+      ctx.beginPath(); ctx.ellipse(mulaiX, LANTAI_Y + 4, lebarBayangan, 5, 0, 0, Math.PI * 2); ctx.fill()
+
+      ctx.save()
+      ctx.translate(mulaiX, LANTAI_Y)
+      ctx.rotate(condong)
+      ctx.translate(-mulaiX, -LANTAI_Y)
+      ctx.translate(0, lompatY)
+      const turun = (lesu ? 4 : 0) + napas // badan/kepala (kaki tidak ikut napas)
+      const tekuk = seret.aktif ? 5 * tarikan : 1 // lutut bergeser ke depan
+      const pinggulY = 404 + turun
+      const lututY = 422
+      // Kaki dua segmen: pinggul -> lutut -> sepatu di tanah (y 438-440).
+      ctx.strokeStyle = '#26301f'
+      ctx.lineWidth = 7
+      ctx.lineCap = 'round'
+      for (const sisi of [-1, 1]) {
+        const px = mulaiX + sisi * 5
+        ctx.beginPath()
+        ctx.moveTo(px, pinggulY)
+        ctx.lineTo(px + tekuk, lututY)
+        ctx.lineTo(px, LANTAI_Y - 2)
+        ctx.stroke()
+      }
+      // Sepatu menapak: alasnya di LANTAI_Y.
+      ctx.fillStyle = '#1d2b1d'
+      for (const sisi of [-1, 1]) {
+        ctx.beginPath()
+        ctx.ellipse(mulaiX + sisi * 5, LANTAI_Y - 3, 7, 3.5, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // Badan hijau.
       ctx.fillStyle = '#236b4d'
-      ctx.beginPath(); ctx.roundRect(mulaiX - 12, 352, 24, 24, 8); ctx.fill()
+      ctx.beginPath(); ctx.roundRect(mulaiX - 12, 378 + turun, 24, 28, 8); ctx.fill()
+      // Lengan kiri (ayunan idle berlawanan dengan napas).
+      const ayun = Math.sin(t * 2.2) * 3
       ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 6; ctx.lineCap = 'round'
-      ctx.beginPath(); ctx.moveTo(mulaiX + 8, 358); ctx.lineTo(mulaiX + 2, 390); ctx.stroke()
+      const bahuKiri = { x: mulaiX - 10, y: 384 + turun }
+      const tanganKiri = melompat
+        ? { x: mulaiX - 22, y: 352 + turun }
+        : lesu
+          ? { x: mulaiX - 13, y: 412 + turun }
+          : { x: mulaiX - 13, y: 398 + turun + ayun }
+      ctx.beginPath(); ctx.moveTo(bahuKiri.x, bahuKiri.y); ctx.lineTo(tanganKiri.x, tanganKiri.y); ctx.stroke()
+      // Lengan kanan: menjangkau bola di tanah, menarik ke belakang saat
+      // seret, mengayun ke depan saat follow-through, terangkat saat lompat.
+      const bahuKanan = { x: mulaiX + 10, y: 384 + turun }
+      let tanganKanan: { x: number; y: number }
+      if (melompat) {
+        tanganKanan = { x: mulaiX + 22, y: 352 + turun }
+      } else if (lesu) {
+        tanganKanan = { x: mulaiX + 13, y: 412 + turun }
+      } else if (seret.aktif) {
+        const dx = seret.x - bahuKanan.x
+        const dy = seret.y - bahuKanan.y
+        const pj = Math.hypot(dx, dy) || 1
+        const jangkau = Math.min(36, pj)
+        tanganKanan = { x: bahuKanan.x + (dx / pj) * jangkau, y: bahuKanan.y + (dy / pj) * jangkau }
+      } else if (susulan > 0) {
+        tanganKanan = {
+          x: mulaiX + 4 + (26 - 4) * susulan,
+          y: 424 + (388 - 424) * susulan,
+        }
+      } else {
+        tanganKanan = { x: mulaiX + 4, y: 424 + Math.sin(t * 2.2) * 1.5 }
+      }
+      ctx.beginPath(); ctx.moveTo(bahuKanan.x, bahuKanan.y); ctx.lineTo(tanganKanan.x, tanganKanan.y); ctx.stroke()
+      // Kepala + rambut (y ~360, duduk di atas badan yang digeser turun).
+      const kepalaY = 366 + turun
       ctx.fillStyle = '#f2c9a0'
-      ctx.beginPath(); ctx.arc(mulaiX, 340, 12, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(mulaiX, kepalaY, 12, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#4e342e'
-      ctx.beginPath(); ctx.arc(mulaiX, 338, 12, Math.PI, 0); ctx.fill()
-      ctx.fillStyle = '#26301f'
-      ctx.beginPath(); ctx.arc(mulaiX - 4, 340, 1.6, 0, Math.PI * 2); ctx.fill()
-      ctx.beginPath(); ctx.arc(mulaiX + 4, 340, 1.6, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(mulaiX, kepalaY - 2, 12, Math.PI, 0); ctx.fill()
+      // Mata: berkedip jadi garis 0,12 dtk; menunduk lesu saat meleset.
       ctx.strokeStyle = '#26301f'; ctx.lineWidth = 1.5
-      ctx.beginPath(); ctx.arc(mulaiX, 344, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+      const mataY = kepalaY + (lesu ? 2 : 0)
+      for (const sisi of [-1, 1]) {
+        if (kedip) {
+          ctx.beginPath()
+          ctx.moveTo(mulaiX + sisi * 4 - 2, mataY)
+          ctx.lineTo(mulaiX + sisi * 4 + 2, mataY)
+          ctx.stroke()
+        } else {
+          ctx.fillStyle = '#26301f'
+          ctx.beginPath(); ctx.arc(mulaiX + sisi * 4, mataY, 1.6, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+      // Mulut: senyum biasa, senyum lebar saat lompat, sedih saat meleset.
+      ctx.strokeStyle = '#26301f'; ctx.lineWidth = 1.5
+      ctx.beginPath()
+      if (lesu) ctx.arc(mulaiX, kepalaY + 9, 4, 1.15 * Math.PI, 1.85 * Math.PI)
+      else if (melompat) ctx.arc(mulaiX, kepalaY + 3, 5, 0.15 * Math.PI, 0.85 * Math.PI)
+      else ctx.arc(mulaiX, kepalaY + 4, 4, 0.15 * Math.PI, 0.85 * Math.PI)
+      ctx.stroke()
+      ctx.restore()
     }
     // Yang dilempar adalah sampah ronde itu (ikon aslinya); kalau ikon
-    // belum termuat, kembali ke bola kertas.
+    // belum termuat, kembali ke bola kertas. Ikon berputar mengikuti vx
+    // saat terbang (sudutBola diakumulasi di frame()).
     const gambarProyektil = (x: number, y: number) => {
       if (imgProyektil.complete && imgProyektil.naturalWidth > 0) {
-        ctx.drawImage(imgProyektil, x - 13, y - 13, 26, 26)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(sudutBola)
+        ctx.drawImage(imgProyektil, -13, -13, 26, 26)
+        ctx.restore()
         return
       }
       gambarBola(x, y)
     }
-    const gambar = () => {
+    const gambar = (waktu: number) => {
+      const t = waktu / 1000
       ctx.clearRect(0, 0, W, H)
-      // Langit + matahari + awan.
+      // Langit + matahari berdenyut halus + awan bergerak pelan melingkar.
       const langit = ctx.createLinearGradient(0, 0, 0, LANTAI_Y)
       langit.addColorStop(0, '#b7e2ee')
       langit.addColorStop(1, '#eef7e6')
       ctx.fillStyle = langit
       ctx.fillRect(0, 0, W, LANTAI_Y)
+      const denyut = 26 + Math.sin(t * 1.2) * 2
       ctx.fillStyle = 'rgba(242,183,5,0.25)'
-      ctx.beginPath(); ctx.arc(312, 52, 34, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(312, 52, denyut + 8, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#f2b705'
-      ctx.beginPath(); ctx.arc(312, 52, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(312, 52, denyut, 0, Math.PI * 2); ctx.fill()
+      // Awan melayang ke kanan pelan, melingkar (wrap) di tepi kanvas.
+      const awan = (dasarX: number, kecepatan: number, lebar: number) =>
+        ((dasarX + t * kecepatan) % (W + lebar * 2)) - lebar
       ctx.fillStyle = 'rgba(255,255,255,0.92)'
-      ctx.beginPath(); ctx.ellipse(70, 62, 34, 12, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.beginPath(); ctx.ellipse(92, 54, 24, 10, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.beginPath(); ctx.ellipse(200, 40, 28, 10, 0, 0, Math.PI * 2); ctx.fill()
-      // Pohon di tepi lapangan.
+      const awan1X = awan(70, 6, 60)
+      ctx.beginPath(); ctx.ellipse(awan1X, 62, 34, 12, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(awan1X + 22, 54, 24, 10, 0, 0, Math.PI * 2); ctx.fill()
+      const awan2X = awan(200, 4, 50)
+      ctx.beginPath(); ctx.ellipse(awan2X, 40, 28, 10, 0, 0, Math.PI * 2); ctx.fill()
+      // Garis angin di dalam kanvas: bergerak mengikuti arah + kecepatan
+      // angin ronde itu (panjang/secepat |angin|); angin 0 = tidak digambar.
+      if (angin !== 0) {
+        const arah = Math.sign(angin)
+        const laju = 30 + Math.abs(angin) * 1.2
+        const panjang = 14 + Math.abs(angin) * 0.35
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'
+        ctx.lineWidth = 2
+        ctx.lineCap = 'round'
+        for (let i = 0; i < 5; i += 1) {
+          const gy = 90 + i * 52
+          const span = W + panjang * 2 + 80
+          const gx = (((i * 97 + t * laju * arah) % span) + span) % span - panjang - 40
+          ctx.beginPath()
+          ctx.moveTo(gx, gy)
+          ctx.lineTo(gx + panjang * arah, gy)
+          ctx.stroke()
+        }
+      }
+      // Pohon di tepi lapangan bergoyang halus.
+      const goyangPohon = Math.sin(t * 1.4) * 0.03
+      ctx.save()
+      ctx.translate(17, LANTAI_Y)
+      ctx.rotate(goyangPohon)
       ctx.fillStyle = '#7a5a3a'
-      ctx.fillRect(14, 408, 6, 32)
+      ctx.fillRect(-3, -32, 6, 32)
       ctx.fillStyle = '#4d8a4f'
-      ctx.beginPath(); ctx.arc(17, 392, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(0, -48, 26, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#5d9b52'
-      ctx.beginPath(); ctx.arc(34, 402, 18, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(17, -38, 18, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
       // Lapangan hijau dengan garis ala basket.
       ctx.fillStyle = '#5d9b52'
       ctx.fillRect(0, LANTAI_Y, W, H - LANTAI_Y)
+      // Rumput bergoyang di strip lapangan.
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'
+      ctx.lineWidth = 1.5
+      for (let i = 0; i < 9; i += 1) {
+        const rx = 12 + i * 42
+        const goyang = Math.sin(t * 2 + i * 1.3) * 2
+        ctx.beginPath()
+        ctx.moveTo(rx, LANTAI_Y + 30)
+        ctx.quadraticCurveTo(rx + goyang, LANTAI_Y + 24, rx + goyang * 2, LANTAI_Y + 18)
+        ctx.stroke()
+      }
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'
       ctx.lineWidth = 3
       ctx.beginPath(); ctx.moveTo(0, LANTAI_Y); ctx.lineTo(W, LANTAI_Y); ctx.stroke()
@@ -410,8 +574,8 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       // Bayangan bak di lantai.
       ctx.fillStyle = 'rgba(0,0,0,0.12)'
       ctx.beginPath(); ctx.ellipse(BIN_X + BIN_LEBAR / 2, LANTAI_Y + 4, 46, 7, 0, 0, Math.PI * 2); ctx.fill()
-      gambarBak()
-      gambarPelempar()
+      gambarBak(waktu)
+      gambarPelempar(waktu)
       if (seret.aktif && status === 'siap') {
         // Garis bidik + prediksi lintasan (titik-titik, sudah termasuk angin).
         ctx.strokeStyle = '#26301f'
@@ -431,6 +595,15 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
           if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill() }
         }
       }
+      // Jejak gerak memudar di belakang proyektil yang terbang.
+      if (status === 'terbang') {
+        jejak.forEach((jejakPos, i) => {
+          ctx.fillStyle = `rgba(38,48,31,${0.05 + (0.3 * i) / Math.max(1, jejak.length)})`
+          ctx.beginPath()
+          ctx.arc(jejakPos.x, jejakPos.y, 3 + (5 * i) / Math.max(1, jejak.length), 0, Math.PI * 2)
+          ctx.fill()
+        })
+      }
       // Sampah yang masuk digambar mengintip dari bibir bak, bukan menimpa
       // badan bak (bak digambar sebelum proyektil).
       if (status === 'masuk') gambarProyektil(BIN_X + BIN_LEBAR / 2, BIN_ATAS - 2)
@@ -447,6 +620,10 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         bola.vx += angin * dt
         bola.x += bola.vx * dt
         bola.y += bola.vy * dt
+        // Putaran + jejak gerak proyektil (visual saja).
+        sudutBola += (bola.vx / BOLA_R) * dt
+        jejak.push({ x: bola.x, y: bola.y })
+        if (jejak.length > 12) jejak.shift()
         // Mulut bak: masuk dari atas dengan kecepatan turun -> gol.
         if (
           bola.vy > 0 &&
@@ -475,7 +652,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         }
         if (status === 'terbang' && waktuTerbang > 6) selesaikanLemparan('meleset')
       }
-      gambar()
+      gambar(now)
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
