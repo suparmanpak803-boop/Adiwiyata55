@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Coins, Info, ListChecks, LogOut, Pause, Play, Target, Timer } from 'lucide-react'
+import { Coins, Info, ListChecks, LogOut, Pause, Play, Target, Timer, Wind } from 'lucide-react'
 import { BINS, WASTE_ITEMS, type Bin } from '@/lib/waste-items'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinTrashketball, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
@@ -16,6 +16,19 @@ const JARAK = {
 } as const
 type Jarak = keyof typeof JARAK
 const BIN_X = 290, BIN_ATAS = 336, BIN_LEBAR = 58, BIN_TINGGI = 104
+// Angin per ronde (px/dtk^2; positif mendorong bola ke kanan, ke arah bak).
+// Kecil saja: cukup terasa, tapi lintasan di titik-titik bidik sudah
+// memperhitungkannya, jadi pemain bisa mengimbanginya.
+const ANGIN_PER_RONDE: number[] = [-45, 30, 60, -60, 15, -30, 50, -15, 40, -50]
+
+// Gelapkan warna hex untuk bibir bak (SVG mini + kanvas).
+function gelapkan(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const r = Math.max(0, Math.round(((n >> 16) & 255) * 0.72))
+  const g = Math.max(0, Math.round(((n >> 8) & 255) * 0.72))
+  const b = Math.max(0, Math.round((n & 255) * 0.72))
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
 
 type Ronde = { name: string; bin: Bin; icon: string }
 
@@ -116,6 +129,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
 
   const rondeAktif = ronde[idx]
   const binAktif = rondeAktif ? BINS.find((b) => b.id === rondeAktif.bin) : undefined
+  const angin = ANGIN_PER_RONDE[idx % ANGIN_PER_RONDE.length]
 
   // Selesai lokal: dipanggil tepat satu kali per permainan.
   const finishLocal = useCallback((skorTotal: number) => {
@@ -205,6 +219,10 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     const el = canvas.current
     const ctx = el?.getContext('2d')
     if (!el || !ctx) return
+    // Ikon sampah ronde itu untuk proyektil (umumnya sudah termuat dari
+    // fase soal, jadi langsung tampil; kalau belum, gambarBola yang jalan).
+    const imgProyektil = new Image()
+    imgProyektil.src = `/game/sampah/${rondeAktif.icon}.png`
     const mulaiX = JARAK[jarak].x
     const mulaiY = 396
     const bola: { x: number; y: number; vx: number; vy: number } = { x: mulaiX, y: mulaiY, vx: 0, vy: 0 }
@@ -283,8 +301,20 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       ctx.lineTo(BIN_X + 8, BIN_ATAS + BIN_TINGGI)
       ctx.closePath()
       ctx.fill()
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'
-      ctx.fillRect(BIN_X, BIN_ATAS - 6, BIN_LEBAR, 8)
+      // Rusuk bak.
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+      ctx.lineWidth = 3
+      for (const dx of [14, 29, 44]) {
+        ctx.beginPath()
+        ctx.moveTo(BIN_X + dx, BIN_ATAS + 8)
+        ctx.lineTo(BIN_X + dx - 2, BIN_ATAS + BIN_TINGGI - 6)
+        ctx.stroke()
+      }
+      // Bibir bak lebih gelap dari badannya.
+      ctx.fillStyle = gelapkan(binAktif.color)
+      ctx.beginPath()
+      ctx.roundRect(BIN_X - 4, BIN_ATAS - 8, BIN_LEBAR + 8, 10, 5)
+      ctx.fill()
       ctx.font = '700 11px sans-serif'
       const labelW = ctx.measureText(binAktif.label).width + 14
       ctx.fillStyle = '#ffffff'
@@ -301,11 +331,71 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       ctx.beginPath(); ctx.arc(x - 3, y - 2, 4, 0.4, 2.4); ctx.stroke()
       ctx.beginPath(); ctx.arc(x + 3, y + 3, 3, 3.4, 5.6); ctx.stroke()
     }
+    // Pelempar chibi (bukan boneka garis): kepala, rambut, badan hijau,
+    // kaki, dan satu lengan yang menjulur ke arah sampah di tangan.
+    const gambarPelempar = () => {
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'
+      ctx.beginPath(); ctx.ellipse(mulaiX, LANTAI_Y + 4, 20, 5, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#26301f'
+      ctx.fillRect(mulaiX - 8, 372, 7, 28)
+      ctx.fillRect(mulaiX + 1, 372, 7, 28)
+      ctx.fillStyle = '#236b4d'
+      ctx.beginPath(); ctx.roundRect(mulaiX - 12, 352, 24, 24, 8); ctx.fill()
+      ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 6; ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(mulaiX + 8, 358); ctx.lineTo(mulaiX + 2, 390); ctx.stroke()
+      ctx.fillStyle = '#f2c9a0'
+      ctx.beginPath(); ctx.arc(mulaiX, 340, 12, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#4e342e'
+      ctx.beginPath(); ctx.arc(mulaiX, 338, 12, Math.PI, 0); ctx.fill()
+      ctx.fillStyle = '#26301f'
+      ctx.beginPath(); ctx.arc(mulaiX - 4, 340, 1.6, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(mulaiX + 4, 340, 1.6, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = '#26301f'; ctx.lineWidth = 1.5
+      ctx.beginPath(); ctx.arc(mulaiX, 344, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+    }
+    // Yang dilempar adalah sampah ronde itu (ikon aslinya); kalau ikon
+    // belum termuat, kembali ke bola kertas.
+    const gambarProyektil = (x: number, y: number) => {
+      if (imgProyektil.complete && imgProyektil.naturalWidth > 0) {
+        ctx.drawImage(imgProyektil, x - 13, y - 13, 26, 26)
+        return
+      }
+      gambarBola(x, y)
+    }
     const gambar = () => {
       ctx.clearRect(0, 0, W, H)
-      ctx.fillStyle = '#e8f1e3'; ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = '#c4d6b4'; ctx.fillRect(0, LANTAI_Y, W, H - LANTAI_Y)
-      // Penanda garis lempar: 1 dekat, 2 sedang, 3 jauh.
+      // Langit + matahari + awan.
+      const langit = ctx.createLinearGradient(0, 0, 0, LANTAI_Y)
+      langit.addColorStop(0, '#b7e2ee')
+      langit.addColorStop(1, '#eef7e6')
+      ctx.fillStyle = langit
+      ctx.fillRect(0, 0, W, LANTAI_Y)
+      ctx.fillStyle = 'rgba(242,183,5,0.25)'
+      ctx.beginPath(); ctx.arc(312, 52, 34, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#f2b705'
+      ctx.beginPath(); ctx.arc(312, 52, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'
+      ctx.beginPath(); ctx.ellipse(70, 62, 34, 12, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(92, 54, 24, 10, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(200, 40, 28, 10, 0, 0, Math.PI * 2); ctx.fill()
+      // Pohon di tepi lapangan.
+      ctx.fillStyle = '#7a5a3a'
+      ctx.fillRect(14, 408, 6, 32)
+      ctx.fillStyle = '#4d8a4f'
+      ctx.beginPath(); ctx.arc(17, 392, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#5d9b52'
+      ctx.beginPath(); ctx.arc(34, 402, 18, 0, Math.PI * 2); ctx.fill()
+      // Lapangan hijau dengan garis ala basket.
+      ctx.fillStyle = '#5d9b52'
+      ctx.fillRect(0, LANTAI_Y, W, H - LANTAI_Y)
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+      ctx.lineWidth = 3
+      ctx.beginPath(); ctx.moveTo(0, LANTAI_Y); ctx.lineTo(W, LANTAI_Y); ctx.stroke()
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'
+      ctx.beginPath(); ctx.arc(180, LANTAI_Y, 40, Math.PI / 2, Math.PI * 1.5); ctx.stroke()
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'
+      ctx.beginPath(); ctx.arc(252, LANTAI_Y, 40, -Math.PI / 2, Math.PI / 2); ctx.stroke()
+      // Penanda garis lempar: Dekat +10, Sedang +20, Jauh +30.
       ctx.font = '700 11px sans-serif'
       ctx.textAlign = 'center'
       for (const [kunci, info] of Object.entries(JARAK) as [Jarak, (typeof JARAK)[Jarak]][]) {
@@ -315,15 +405,15 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         ctx.beginPath(); ctx.moveTo(info.x, LANTAI_Y - 52); ctx.lineTo(info.x, LANTAI_Y); ctx.stroke()
         ctx.setLineDash([])
         ctx.fillStyle = kunci === jarak ? '#26301f' : '#5c7052'
-        ctx.fillText(`${info.poin / 10}`, info.x, LANTAI_Y - 58)
+        ctx.fillText(`+${info.poin}`, info.x, LANTAI_Y - 58)
       }
+      // Bayangan bak di lantai.
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'
+      ctx.beginPath(); ctx.ellipse(BIN_X + BIN_LEBAR / 2, LANTAI_Y + 4, 46, 7, 0, 0, Math.PI * 2); ctx.fill()
       gambarBak()
-      // Sosok pelempar sederhana di garis lempar.
-      ctx.fillStyle = '#26301f'
-      ctx.beginPath(); ctx.arc(mulaiX, 386, 7, 0, Math.PI * 2); ctx.fill()
-      ctx.fillRect(mulaiX - 3, 393, 6, 26)
+      gambarPelempar()
       if (seret.aktif && status === 'siap') {
-        // Garis bidik + prediksi lintasan (titik-titik).
+        // Garis bidik + prediksi lintasan (titik-titik, sudah termasuk angin).
         ctx.strokeStyle = '#26301f'
         ctx.lineWidth = 1.5
         ctx.setLineDash([3, 4])
@@ -333,7 +423,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         let px = bola.x, py = bola.y, pvx = v.vx, pvy = v.vy
         ctx.fillStyle = 'rgba(38,48,31,0.55)'
         for (let i = 0; i < 26; i += 1) {
-          pvx += 0
+          pvx += angin / 30
           pvy += G / 30
           px += pvx / 30
           py += pvy / 30
@@ -341,10 +431,10 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
           if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill() }
         }
       }
-      // Bola yang masuk digambar mengintip dari bibir bak, bukan menimpa
-      // badan bak (bak digambar sebelum bola).
-      if (status === 'masuk') gambarBola(BIN_X + BIN_LEBAR / 2, BIN_ATAS - 2)
-      else gambarBola(bola.x, bola.y)
+      // Sampah yang masuk digambar mengintip dari bibir bak, bukan menimpa
+      // badan bak (bak digambar sebelum proyektil).
+      if (status === 'masuk') gambarProyektil(BIN_X + BIN_LEBAR / 2, BIN_ATAS - 2)
+      else gambarProyektil(bola.x, bola.y)
     }
 
     const frame = (now: number) => {
@@ -354,6 +444,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         waktuTerbang += dt
         const sebelumX = bola.x
         bola.vy += G * dt
+        bola.vx += angin * dt
         bola.x += bola.vx * dt
         bola.y += bola.vy * dt
         // Mulut bak: masuk dari atas dengan kecepatan turun -> gol.
@@ -394,26 +485,27 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
     }
-  }, [stage, fase, idx, jarak, rondeAktif, binAktif, sound.playMasuk, sound.playSalah])
+  }, [stage, fase, idx, jarak, rondeAktif, binAktif, angin, sound.playMasuk, sound.playSalah])
 
   if (stage === 'judul') {
     return (
-      <section className="game-stage" aria-labelledby="trashketball-judul">
-        <div className="game-ikon-judul" aria-hidden="true"><Target /></div>
-        <h2 id="trashketball-judul" className="game-judul">Trashketball</h2>
-        <p className="game-hint">Jawab bak sampah yang benar, lalu lempar bola kertas ke bak itu. Makin jauh garis lemparnya, makin besar poinnya.</p>
-        <div className="game-fakta">
+      <section className="game-stage tb-stage" aria-labelledby="trashketball-judul">
+        <span className="tb-kicker">ARKADE · SMAN 55</span>
+        <h2 id="trashketball-judul" className="tb-judul">TRASH<br /><em>KET</em><span className="tb-judul-bola">BALL</span></h2>
+        <p className="game-hint">Jawab bak sampah yang benar, lalu lempar sampah itu ke baknya. Makin jauh garis lemparnya, makin besar poinnya.</p>
+        <div className="game-fakta tb-fakta">
           <div className="game-fakta-chip"><ListChecks aria-hidden="true" />10<span>ronde</span></div>
           <div className="game-fakta-chip"><Timer aria-hidden="true" />15 dtk<span>per soal</span></div>
           <div className="game-fakta-chip"><Coins aria-hidden="true" />maks +30<span>koin per main</span></div>
         </div>
         <ul className="game-aturan">
-          <li><Info aria-hidden="true" /><span>Jawaban benar +10 poin dan membuka satu lemparan. Garis Dekat +10, Sedang +20, Jauh +30 kalau bola masuk.</span></li>
-          <li><Target aria-hidden="true" /><span>Seret bola kertas ke belakang lalu lepas untuk melempar. Titik-titik menunjukkan arah lemparanmu.</span></li>
+          <li><Info aria-hidden="true" /><span>Jawaban benar +10 poin dan membuka satu lemparan. Garis Dekat +10, Sedang +20, Jauh +30 kalau sampahnya masuk.</span></li>
+          <li><Target aria-hidden="true" /><span>Seret sampahnya ke belakang lalu lepas untuk melempar. Titik-titik menunjukkan arah lemparanmu.</span></li>
+          <li><Wind aria-hidden="true" /><span>Angin bertiup di tiap ronde — perhatikan arah dan kekuatannya sebelum melempar.</span></li>
         </ul>
         <div className="game-actions game-actions--tumpuk">
-          <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={mulai}><Play aria-hidden="true" /> Mulai main</button>
-          <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Kembali ke dunia</button>
+          <button type="button" className="game-play tb-btn" onClick={mulai}><Play aria-hidden="true" /> Mulai main</button>
+          <button type="button" className="game-ghost tb-btn" onClick={onExit}><LogOut aria-hidden="true" /> Kembali ke dunia</button>
         </div>
       </section>
     )
@@ -468,9 +560,9 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
 
   return (
     <section className="game-stage">
-      <div className="game-hud">
+      <div className="game-hud tb-hud">
         <span>Ronde <b>{idx + 1}/{JUMLAH_RONDE}</b></span>
-        <span>Skor <b>{skor}</b></span>
+        <span className="skor">Skor <b>{skor}</b></span>
         <span>Benar <b>{benar}</b></span>
         <span>Masuk <b>{masuk}</b></span>
       </div>
@@ -483,23 +575,28 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       {fase === 'soal' ? (
         <>
           <p className="game-hint">Ronde {idx + 1}: sampah ini masuk bak apa? <b>{terjawab ? '' : `${sisaWaktu} dtk`}</b></p>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, margin: '8px 0' }}>
+          <div className="tb-soal-item" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, margin: '8px 0' }}>
             <img src={`/game/sampah/${rondeAktif.icon}.png`} alt={rondeAktif.name} width={96} height={96} draggable={false} />
             <strong>{rondeAktif.name}</strong>
           </div>
-          <div className="game-options" role="group" aria-label="Pilihan bak sampah">
+          <div className="game-options tb-bins" role="group" aria-label="Pilihan bak sampah">
             {BINS.map((bin, i) => {
               const state = terjawab ? (bin.id === rondeAktif.bin ? 'right' : i === pilihan ? 'wrong' : '') : ''
               return (
                 <button
                   key={bin.id}
                   type="button"
-                  className={`game-option ${state}`}
+                  className={`game-option tb-bin ${state}`}
                   style={{ borderColor: bin.color, borderWidth: 2 }}
                   disabled={terjawab}
                   onClick={() => jawab(i)}
                 >
-                  {bin.label}
+                  <svg viewBox="0 0 40 34" aria-hidden="true">
+                    <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill={bin.color} />
+                    <rect x="4" y="2" width="32" height="6" rx="3" fill={gelapkan(bin.color)} />
+                    <path d="M14 12v16M20 12v16M26 12v16" stroke="rgba(255,255,255,.45)" strokeWidth="2" fill="none" />
+                  </svg>
+                  <span>{bin.label}</span>
                 </button>
               )
             })}
@@ -519,19 +616,19 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         </>
       ) : (
         <>
-          <p className="game-hint">Pilih garis lempar, lalu seret bola kertas ke belakang dan lepas. Bak target: <b>{binAktif.label}</b>.</p>
-          <div className="game-options" role="group" aria-label="Pilih garis lempar" style={{ display: 'flex', flexDirection: 'row', gap: 8 }}>
+          <p className="game-hint">Lempar <b>{rondeAktif.name}</b> ke bak <b>{binAktif.label}</b>. Pilih garis, seret sampahnya ke belakang, lalu lepas.</p>
+          <p className="tb-angin"><Wind aria-hidden="true" /> Angin: {angin === 0 ? 'tidak ada' : `ke ${angin > 0 ? 'kanan' : 'kiri'}, ${Math.abs(angin) >= 50 ? 'kencang' : Math.abs(angin) >= 25 ? 'sedang' : 'lemah'}`}</p>
+          <div className="game-options tb-jarak-row" role="group" aria-label="Pilih garis lempar">
             {(Object.keys(JARAK) as Jarak[]).map((kunci) => (
               <button
                 key={kunci}
                 type="button"
-                className="game-option"
-                style={{ flex: 1, borderWidth: 2, borderColor: jarak === kunci ? '#26301f' : '#c8d2c0', background: jarak === kunci ? '#fff8e1' : undefined }}
+                className={`game-option tb-jarak ${jarak === kunci ? 'aktif' : ''}`}
                 disabled={lempar !== 'siap'}
                 aria-pressed={jarak === kunci}
                 onClick={() => setJarak(kunci)}
               >
-                {JARAK[kunci].label} +{JARAK[kunci].poin}
+                <b>{JARAK[kunci].label}</b><small>+{JARAK[kunci].poin} poin</small>
               </button>
             ))}
           </div>
@@ -555,7 +652,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
             </div>
           )}
           {lempar === 'siap' && (
-            <p className="game-hint">Seret bola kertasnya, lalu lepas untuk melempar.</p>
+            <p className="game-hint">Seret sampahnya, lalu lepas untuk melempar.</p>
           )}
         </>
       )}

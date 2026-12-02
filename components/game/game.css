@@ -104,3 +104,40 @@
   .game-sort-btns button { width: 44px; height: 44px; }
   .game-sort-name { min-width: 0; }
 }
+
+/* ==========================================================================
+   Trashketball — tampilan baru (2 Des 2026). Hanya dipakai komponen
+   trashketball.tsx (kelas tb-*); game arkade lain tidak tersentuh.
+   ========================================================================== */
+.tb-stage { border: 2px solid var(--foreground); border-radius: 24px; box-shadow: 0 6px 0 var(--foreground); }
+.tb-kicker { display: inline-block; padding: 5px 14px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); font-size: 12px; font-weight: 800; letter-spacing: .12em; transform: rotate(-2deg); }
+.tb-judul { margin: 14px 0 6px; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: clamp(44px, 12vw, 68px); line-height: .95; letter-spacing: -1px; }
+.tb-judul em { font-style: normal; color: var(--aia-leaf, #236b4d); }
+.tb-judul-bola { color: #c96f3b; }
+.tb-fakta .game-fakta-chip { flex-direction: row; flex: none; max-width: none; padding: 7px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); }
+.tb-fakta .game-fakta-chip svg { width: 15px; height: 15px; }
+.tb-stage .game-play, .tb-stage .game-ghost { min-height: 52px; padding: 12px 26px; border: 2px solid var(--foreground); border-radius: 999px; box-shadow: 0 4px 0 var(--foreground); font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 17px; font-weight: 600; }
+.tb-stage .game-play { background: #f2b705; color: #26301f; }
+.tb-stage .game-ghost { background: var(--card); color: var(--foreground); }
+.tb-stage .game-play:active, .tb-stage .game-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+.tb-hud b { font-size: 24px; }
+.tb-hud .skor b { color: var(--aia-leaf, #2f7d4f); }
+.tb-soal-item img { border: 2px solid var(--foreground); border-radius: 20px; background: #fbf6e9; }
+.tb-soal-item strong { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 20px; }
+.game-options.tb-bins { grid-template-columns: repeat(5, 1fr); }
+.game-option.tb-bin { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; text-align: center; }
+.game-option.tb-bin svg { width: 34px; height: 30px; }
+.game-option.tb-bin span { font-size: 12px; font-weight: 800; line-height: 1.1; }
+.game-option.tb-bin.right { box-shadow: 0 0 0 3px var(--aia-leaf, #2f7d4f) inset; }
+.game-option.tb-bin.wrong { box-shadow: 0 0 0 3px var(--aia-merah, #b83232) inset; opacity: .75; }
+.tb-angin { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 800; }
+.tb-angin svg { width: 15px; height: 15px; }
+.game-options.tb-jarak-row { display: flex; flex-direction: row; gap: 8px; }
+.game-option.tb-jarak { flex: 1; padding: 10px 4px; text-align: center; }
+.game-option.tb-jarak b { display: block; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 16px; }
+.game-option.tb-jarak small { color: var(--ink-soft); font-size: 12px; font-weight: 700; }
+.game-option.tb-jarak.aktif { border-color: var(--foreground); background: color-mix(in srgb, #f2b705 22%, var(--card)); box-shadow: 0 3px 0 var(--foreground); }
+@media (max-width: 480px) {
+  .game-option.tb-bin svg { width: 28px; height: 25px; }
+  .game-option.tb-bin span { font-size: 10px; }
+}
