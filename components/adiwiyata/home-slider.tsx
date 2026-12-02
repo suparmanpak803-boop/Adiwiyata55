@@ -2,13 +2,12 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { SliderPageData, SliderSlide } from '@/lib/slider/data'
 
 export function HomeSlider({ slides, settings, preview = false, titleAsH1 = false }: SliderPageData & { preview?: boolean; titleAsH1?: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [progress, setProgress] = useState(0)
-  const [playing, setPlaying] = useState(settings.autoplay)
   const [hovered, setHovered] = useState(false)
   const [touching, setTouching] = useState(false)
   const [documentActive, setDocumentActive] = useState(false)
@@ -16,7 +15,7 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
   const pointerStart = useRef<number | null>(null)
   const count = slides.length
   const current = count ? slides[Math.min(activeIndex, count - 1)] : null
-  const automatic = count > 1 && playing && !reducedMotion && !hovered && !touching && documentActive
+  const automatic = count > 1 && settings.autoplay && !reducedMotion && !hovered && !touching && documentActive
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -35,7 +34,6 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
   useEffect(() => {
     setActiveIndex(0)
     setProgress(0)
-    setPlaying(settings.autoplay)
   }, [slides.length, settings.autoplay])
 
   useEffect(() => {
@@ -135,20 +133,6 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
             {current.judul && (titleAsH1 ? <h1>{current.judul}</h1> : <h2>{current.judul}</h2>)}
             {current.deskripsi && <p>{current.deskripsi}</p>}
             <div className="home-slider-cta-row">
-              {/* Tombol putar/jeda emas di samping CTA, seperti titik emas +
-                  tombol "Discover location" di video referensi. */}
-              {count > 1 && (
-                <button
-                  type="button"
-                  className="home-slider-play"
-                  aria-label={reducedMotion ? 'Autoplay dinonaktifkan sesuai preferensi gerak' : playing ? 'Jeda autoplay' : 'Putar autoplay'}
-                  aria-pressed={playing && !reducedMotion}
-                  disabled={reducedMotion}
-                  onClick={() => { setPlaying((value) => !value); setProgress(0) }}
-                >
-                  {playing && !reducedMotion ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                </button>
-              )}
               {current.ctaTeks && current.ctaUrl && <CtaLink slide={current} />}
             </div>
           </div>
@@ -174,12 +158,6 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
           )}
           {count > 1 && (
             <div className="home-slider-bottom">
-              {settings.tampilPanah && (
-                <div className="home-slider-arrows">
-                  <button type="button" aria-label="Slide sebelumnya" onClick={() => goTo(activeIndex - 1)}><ArrowLeft aria-hidden="true" /></button>
-                  <button type="button" aria-label="Slide berikutnya" onClick={() => goTo(activeIndex + 1)}><ArrowRight aria-hidden="true" /></button>
-                </div>
-              )}
               {automatic && <div className="home-slider-track" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>}
               <span className="home-slider-num" aria-hidden="true">{slideNumber}</span>
             </div>

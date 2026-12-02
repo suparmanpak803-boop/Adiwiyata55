@@ -1080,12 +1080,6 @@ button.bento-card { cursor: pointer; }
 .home-slider-cta { width: fit-content; min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #ffffffbf; border-radius: 999px; background: #0a332359; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; transition: background .2s ease, transform .2s ease; }
 .home-slider-cta:hover { transform: translateY(-1px); background: #ffffff38; }
 .home-slider-cta svg { width: 14px; height: 14px; }
-/* Tombol putar/jeda emas di samping CTA (ikon hijau gelap di atas emas
-   kontras 6,5:1). */
-.home-slider-play { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: #E3A72F; color: #0A3323; cursor: pointer; transition: transform .2s ease; }
-.home-slider-play:hover { transform: scale(1.06); }
-.home-slider-play svg { width: 14px; height: 14px; margin-left: 2px; }
-.home-slider-play:disabled { cursor: not-allowed; opacity: .72; }
 /* Kartu slide berikutnya di kanan (pengganti titik-titik). Kartu ke-4
    mengintip di tepi kanan seperti video referensi. */
 .home-slider-cards { position: absolute; right: 24px; top: 50%; display: flex; gap: 14px; transform: translateY(-50%); z-index: 2; }
@@ -1095,12 +1089,8 @@ button.bento-card { cursor: pointer; }
 .home-slider-card-image { object-fit: cover; }
 .home-slider-card-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 12px 12px; background: linear-gradient(0deg, #000000bf 0%, #00000000 100%); color: #FFFFFF; }
 .home-slider-card-name { display: block; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 600; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
-/* Baris bawah: panah + bilah progres autoplay + nomor besar. */
+/* Baris bawah: bilah progres autoplay + nomor besar. */
 .home-slider-bottom { position: absolute; left: clamp(20px, 6vw, 72px); right: clamp(16px, 3vw, 40px); bottom: clamp(18px, 2.6vw, 32px); display: flex; align-items: center; gap: 18px; z-index: 2; }
-.home-slider-arrows { display: flex; gap: 10px; flex: none; }
-.home-slider-arrows button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #ffffffa3; border-radius: 50%; background: transparent; color: #FFFFFF; cursor: pointer; transition: background .2s ease, transform .2s ease; }
-.home-slider-arrows button:hover { transform: scale(1.06); background: #ffffff30; }
-.home-slider-arrows svg { width: 17px; height: 17px; }
 .home-slider-track { flex: 1; height: 2px; overflow: hidden; background: #ffffff59; }
 .home-slider-track span { display: block; height: 100%; background: #E3A72F; }
 .home-slider-num { min-width: 46px; color: #FFFFFF; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: 34px; font-weight: 300; line-height: 1; letter-spacing: .04em; text-align: right; }
@@ -1245,15 +1235,12 @@ button.bento-card { cursor: pointer; }
   .home-slider-copy p { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .home-slider-kicker { font-size: 11px; }
   .home-slider-cta-row { margin-top: 16px; }
-  .home-slider-play { width: 38px; height: 38px; }
   .home-slider-cta { min-height: 44px; margin-top: 0; padding: 0 16px; font-size: 12px; }
   .home-slider-cards { top: auto; bottom: 66px; left: 18px; right: 0; transform: none; gap: 10px; }
   .home-slider-card { width: 96px; }
   .home-slider-card .home-slider-card-name { font-size: 12px; }
   .home-slider-card.is-peek { margin-right: -58px; }
   .home-slider-bottom { left: 18px; right: 18px; bottom: 16px; gap: 12px; }
-  .home-slider-arrows button { width: 40px; height: 40px; }
-  .home-slider-arrows svg { width: 15px; height: 15px; }
   .home-slider-num { font-size: 26px; min-width: 36px; }
   .home-slider-empty { min-height: 276px; padding: 27px; }
   .home-slider-empty-mark { top: 11%; right: 10%; width: 83px; }
@@ -1627,15 +1614,10 @@ button.bento-card { cursor: pointer; }
    Hanya blok @media baru di akhir file; tidak ada baris lama yang diubah.
    ========================================================================== */
 @media (max-width: 700px) {
-  /* E-G1: salinan slider vs panah atas-kanan — panah pindah ke atas
-     (top 18px, right 14px, dua tombol 44px = 96px) sementara salinan
-     selebar calc(100% - 116px) berakhir di x=604 (viewport 700) dan
-     x=264 (viewport 360), menabrak tombol kiri. Dipersempit 24px. */
-  .home-slider-copy { width: calc(100% - 140px); }
-  /* E-G15: tombol putar/jeda slider 30px -> 44px. Tidak menabrak titik
-     (titik berakhir x=287 di 360px; tombol mulai x=298) maupun salinan
-     (batas bawah salinan 54px; tombol berakhir 52px dari bawah). */
-  .home-slider-play { width: 44px; height: 44px; }
+  /* E-G1 (aturan dihapus 2 Des 2026): lebar salinan calc(100% - 140px)
+     dibuat untuk panah atas-kanan desain lama; panah sudah dihapus,
+     jadi salinan memakai lebar penuh (left/right 18px) dari blok
+     slider di atas. */
   /* E-G14: tombol urut/aksi slider 30-32px -> 44px. Kolom auto kartu
      menjadi 92px; kolom info minmax(0,1fr) tetap muat di 330px. */
   .slider-order-controls button, .slider-icon-button { width: 44px; height: 44px; }

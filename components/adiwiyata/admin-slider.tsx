@@ -272,7 +272,6 @@ export function AdminSlider({ data }: { data: SliderPageData }) {
           <label className="slider-field"><span>Jenis transisi</span><select value={settingsDraft.transisi} onChange={(event) => setSettingsDraft((current) => ({ ...current, transisi: event.target.value as SliderSettings['transisi'] }))}><option value="fade">Fade</option><option value="slide">Geser</option></select></label>
           <div className="slider-setting-toggles">
             <Toggle label="Putar otomatis" description="Ganti slide otomatis" checked={settingsDraft.autoplay} onChange={(checked) => setSettingsDraft((current) => ({ ...current, autoplay: checked }))} />
-            <Toggle label="Panah navigasi" description="Tampilkan tombol sebelumnya/berikutnya" checked={settingsDraft.tampilPanah} onChange={(checked) => setSettingsDraft((current) => ({ ...current, tampilPanah: checked }))} />
             <Toggle label="Kartu slide" description="Tampilkan kartu slide berikutnya" checked={settingsDraft.tampilDots} onChange={(checked) => setSettingsDraft((current) => ({ ...current, tampilDots: checked }))} />
           </div>
         </div>
