@@ -219,9 +219,8 @@ function GuideDialog({ onClose, role }: { onClose: () => void; role: 'admin' | '
 // (dan admin). Daftar tugas tiap kader diambil dari
 // DEFAULT_ADIWIYATA_SITE_CONTENT (sumber yang sama dengan halaman
 // Kader Adiwiyata): satu baris fokus + ringkasan per kader, tanpa
-// Tautan SK dihapus dari halaman ini (26 Nov 2026). Berkas SK tetap
-// dilayani /api/petugas/dokumen/sk-kader yang memeriksa peran, tapi
-// tidak lagi ditautkan dari halaman mana pun.
+// Berkas SK dan jalurnya dihapus (2 Des 2026) atas permintaan user.
+// SK asli tetap tersimpan di arsip user.
 function SyaratPetugasView() {
   const kader = DEFAULT_ADIWIYATA_SITE_CONTENT.divisions
   return (
