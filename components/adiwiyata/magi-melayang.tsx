@@ -7,9 +7,10 @@
 // (game sudah punya Magi sendiri) dan halaman masuk/daftar (jaga tampilan
 // login tetap bersih).
 // Gestur (setia pada demo): seret = pindah (posisi tersimpan per perangkat),
-// ketuk cepat = marah, usap pelan = senang + hati, goyang cepat = pusing +
-// bintang, diam 3,5-6,5 dtk = jalan-jalan sendiri. Menu aksi lama (beri makan,
-// menari, tidur, titik tiga) dihapus; Magi disembunyikan lewat tombol x kecil
+// ketuk 1x = senang, ketuk 2x = marah, usap pelan = senang + hati, goyang cepat = pusing +
+// bintang. Menu aksi lewat tombol titik tiga: Beri makan, Ajak menari,
+// Tidur/Bangun (ketuk saat tidur = bangun). Magi TIDAK jalan-jalan sendiri —
+// tetap di tempatnya sampai diseret. Magi disembunyikan lewat tombol x kecil
 // di sudutnya. Semua efek memakai SVG inline — tanpa emoji.
 
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ import { usePathname } from 'next/navigation'
 const KUNCI_POS = 'magi-pos-v1'
 const KUNCI_SEMBUNYI = 'magi-sembunyi-v1'
 
-type Mood = 'idle' | 'happy' | 'angry' | 'dizzy'
+type Mood = 'idle' | 'happy' | 'angry' | 'dizzy' | 'sleep'
 type JenisEfek = 'hati' | 'bintang' | 'urat'
 
 interface Efek {
@@ -78,18 +79,20 @@ export function MagiMelayang() {
   const [mood, setMoodState] = useState<Mood>('idle')
   const [gelembung, setGelembung] = useState({ teks: '', tampil: false })
   const [efek, setEfek] = useState<Efek[]>([])
-  const [jalan, setJalan] = useState(false)
-  const [durasiJalan, setDurasiJalan] = useState(0)
+  const [menari, setMenari] = useState(false)
+  const [menuBuka, setMenuBuka] = useState(false)
   const [diseret, setDiseret] = useState(false)
 
   const wrapRef = useRef<HTMLDivElement>(null)
   const posRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
   const moodRef = useRef<Mood>('idle')
-  const jalanRef = useRef(false)
   const idEfek = useRef(0)
   const timerMood = useRef<ReturnType<typeof setTimeout> | null>(null)
   const timerGelembung = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const timerJalan = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const timerMenari = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Timer ketuk: menunda senang dari ketukan pertama supaya ketukan kedua
+  // sempat membatalkannya dan jadi marah (ketuk ganda).
+  const timerKetuk = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Gestur (disimpan di ref supaya tidak memicu render ulang).
   const g = useRef({
@@ -105,6 +108,9 @@ export function MagiMelayang() {
     terakhir: null as Titik | null,
     balik: [] as { t: number; v: number }[],
     fxTerakhir: 0,
+    // True bila penekanan ini adalah ketukan kedua (timer ketuk pertama
+    // masih menunggu saat pointerdown terjadi).
+    ketukGanda: false,
   })
 
   const tampil =
@@ -115,11 +121,11 @@ export function MagiMelayang() {
     pathname.startsWith('/laporan') ||
     pathname === '/leaderboard'
 
-  const lebarMagi = () => (window.innerWidth <= 480 ? 104 : 120)
+  const lebarMagi = () => (window.innerWidth <= 480 ? 84 : 96)
 
   const jepitPos = (p: { x: number; y: number }) => {
     const lebar = lebarMagi()
-    const tinggi = 140
+    const tinggi = 116
     return {
       x: Math.max(4, Math.min(window.innerWidth - lebar - 12, p.x)),
       y: Math.max(32, Math.min(window.innerHeight - tinggi - 4, p.y)),
@@ -139,10 +145,6 @@ export function MagiMelayang() {
     }
   }
 
-  const gerakKurangi = () =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
   const bicara = (teks: string, ms = 1800) => {
     setGelembung({ teks, tampil: true })
     if (timerGelembung.current) clearTimeout(timerGelembung.current)
@@ -155,46 +157,9 @@ export function MagiMelayang() {
   const kembaliSantai = () => {
     moodRef.current = 'idle'
     setMoodState('idle')
-    jadwalkanJalan()
-  }
-
-  const jadwalkanJalan = () => {
-    if (timerJalan.current) clearTimeout(timerJalan.current)
-    if (gerakKurangi()) return
-    timerJalan.current = setTimeout(mulaiJalan, acak(3500, 6500))
-  }
-
-  const mulaiJalan = () => {
-    if (moodRef.current !== 'idle' || g.current.menekan || jalanRef.current) {
-      jadwalkanJalan()
-      return
-    }
-    const nx = acak(4, window.innerWidth - lebarMagi() - 12)
-    const d = Math.abs(nx - posRef.current.x)
-    if (d < 60) {
-      jadwalkanJalan()
-      return
-    }
-    jalanRef.current = true
-    setDurasiJalan(d / 90)
-    setJalan(true)
-    aturPos({ x: nx, y: posRef.current.y })
-    bicara('Jalan-jalan~', 1600)
-  }
-
-  const hentikanJalan = () => {
-    if (!jalanRef.current) return
-    jalanRef.current = false
-    setJalan(false)
-    const wrap = wrapRef.current
-    if (wrap) {
-      const r = wrap.getBoundingClientRect()
-      aturPos(jepitPos({ x: r.left, y: r.top }))
-    }
   }
 
   const aturMood = (m: Mood, ms: number, ucap?: string) => {
-    hentikanJalan()
     if (timerMood.current) clearTimeout(timerMood.current)
     moodRef.current = m
     setMoodState(m)
@@ -218,9 +183,66 @@ export function MagiMelayang() {
     }
   }
 
+  // --- Aksi menu (tombol titik tiga) ---
+  const batalkanKetuk = () => {
+    if (timerKetuk.current) {
+      clearTimeout(timerKetuk.current)
+      timerKetuk.current = null
+    }
+  }
+
+  const hentikanMenari = () => {
+    if (timerMenari.current) {
+      clearTimeout(timerMenari.current)
+      timerMenari.current = null
+    }
+    setMenari(false)
+  }
+
+  // Bangun dari tidur: kembali santai + sapaan. Dipakai ketuk, keyboard,
+  // dan tombol "Bangun" di menu.
+  const bangunkan = (ucap = 'Halo lagi~') => {
+    if (timerMood.current) {
+      clearTimeout(timerMood.current)
+      timerMood.current = null
+    }
+    moodRef.current = 'idle'
+    setMoodState('idle')
+    if (ucap) bicara(ucap, 1600)
+  }
+
+  const beriMakan = () => {
+    batalkanKetuk()
+    hentikanMenari()
+    if (moodRef.current === 'sleep') bangunkan()
+    aturMood('happy', 1800, 'Nyam nyam~ enak!')
+    spawnEfek('hati', 3)
+  }
+
+  const ajakMenari = () => {
+    batalkanKetuk()
+    hentikanMenari()
+    if (moodRef.current === 'sleep') bangunkan()
+    setMenari(true)
+    aturMood('happy', 3000, 'La la la~ asyik menari!')
+    spawnEfek('bintang', 2)
+    timerMenari.current = setTimeout(() => {
+      timerMenari.current = null
+      setMenari(false)
+    }, 3000)
+  }
+
+  const tidurkan = () => {
+    batalkanKetuk()
+    hentikanMenari()
+    // Tidur: tanpa timer kembali (ms 0) — bangun hanya lewat ketuk,
+    // keyboard, atau tombol "Bangun" di menu.
+    aturMood('sleep', 0, 'Zzz...')
+  }
+
   // Muat posisi + status sembunyi dari perangkat ini (sekali setelah mount).
   useEffect(() => {
-    const baku = { x: window.innerWidth - 132, y: window.innerHeight - 160 }
+    const baku = { x: window.innerWidth - 108, y: window.innerHeight - 132 }
     try {
       const simpan = window.localStorage.getItem(KUNCI_POS)
       const awal = simpan ? jepitPos(JSON.parse(simpan) as { x: number; y: number }) : jepitPos(baku)
@@ -231,11 +253,11 @@ export function MagiMelayang() {
     }
     setSiap(true)
     bicara('Halo, aku Magi!', 2400)
-    jadwalkanJalan()
     return () => {
       if (timerMood.current) clearTimeout(timerMood.current)
       if (timerGelembung.current) clearTimeout(timerGelembung.current)
-      if (timerJalan.current) clearTimeout(timerJalan.current)
+      if (timerKetuk.current) clearTimeout(timerKetuk.current)
+      if (timerMenari.current) clearTimeout(timerMenari.current)
     }
     // Sengaja sekali: semua yang dipakai hanya membaca ref / setter stabil.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -252,7 +274,7 @@ export function MagiMelayang() {
   }, [])
 
   const sembunyikan = () => {
-    hentikanJalan()
+    setMenuBuka(false)
     setSembunyi(true)
     try {
       window.localStorage.setItem(KUNCI_SEMBUNYI, '1')
@@ -269,15 +291,22 @@ export function MagiMelayang() {
       /* abaikan */
     }
     bicara('Halo, aku Magi!', 2000)
-    jadwalkanJalan()
   }
 
   // --- Gestur pada Magi (setia pada demo) ---
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    hentikanJalan()
-    if (timerJalan.current) clearTimeout(timerJalan.current)
+    setMenuBuka(false)
     const s = g.current
+    // Ketukan kedua yang dimulai selagi timer ketuk pertama masih menunggu:
+    // batalkan senang yang tertunda, tandai penekanan ini sebagai ketuk ganda.
+    if (timerKetuk.current) {
+      clearTimeout(timerKetuk.current)
+      timerKetuk.current = null
+      s.ketukGanda = true
+    } else {
+      s.ketukGanda = false
+    }
     s.menekan = true
     s.diseret = false
     s.xAwal = e.clientX
@@ -303,6 +332,13 @@ export function MagiMelayang() {
       if (!s.diseret && Math.hypot(e.clientX - s.xAwal, e.clientY - s.yAwal) > 6) {
         s.diseret = true
         setDiseret(true)
+        // Seret membatalkan ketuk pertama yang mungkin masih menunggu,
+        // supaya senang tertunda tidak muncul di tengah seret.
+        if (timerKetuk.current) {
+          clearTimeout(timerKetuk.current)
+          timerKetuk.current = null
+        }
+        s.ketukGanda = false
       }
       if (s.diseret) {
         aturPos(jepitPos({ x: posRef.current.x + mdx, y: posRef.current.y + mdy }))
@@ -321,8 +357,8 @@ export function MagiMelayang() {
         pd = dx
       }
       s.balik = s.balik.filter((r) => t - r.t < 900)
-      if (s.balik.filter((r) => r.v > 0.9).length >= 4) {
-        // Goyang cepat: pusing.
+      if (s.balik.filter((r) => r.v > 0.9).length >= 4 && moodRef.current !== 'sleep') {
+        // Goyang cepat: pusing. Saat tidur, goyang diabaikan.
         if (moodRef.current !== 'dizzy') {
           aturMood('dizzy', 2200, 'Pusing...')
         } else if (timerMood.current) {
@@ -336,9 +372,11 @@ export function MagiMelayang() {
         v < 0.9 &&
         s.balik.length >= 2 &&
         moodRef.current !== 'angry' &&
-        moodRef.current !== 'dizzy'
+        moodRef.current !== 'dizzy' &&
+        moodRef.current !== 'sleep'
       ) {
-        // Usap pelan (tanpa menekan, seperti demo): senang.
+        // Usap pelan (tanpa menekan, seperti demo): senang. Saat tidur,
+        // usap diabaikan supaya Magi tidak bangun tanpa sengaja.
         if (moodRef.current !== 'happy') aturMood('happy', 0, 'Hihi~ enak diusap!')
         if (timerMood.current) clearTimeout(timerMood.current)
         timerMood.current = setTimeout(kembaliSantai, 1400)
@@ -359,35 +397,55 @@ export function MagiMelayang() {
     s.menekan = false
     setDiseret(false)
     const durasi = performance.now() - s.tAwal
+    const ketuk = durasi < 250 && s.gerakTotal < 12
     if (s.diseret) {
+      // Seret: hanya pindah + simpan posisi — bukan ketuk, jadi tidak ada
+      // senang maupun marah. Batalkan juga timer ketuk yang mungkin masih
+      // menunggu supaya senang tertunda tidak muncul setelah seret.
+      if (timerKetuk.current) {
+        clearTimeout(timerKetuk.current)
+        timerKetuk.current = null
+      }
+      s.ketukGanda = false
       s.diseret = false
       simpanPos(posRef.current)
-    } else if (durasi < 250 && s.gerakTotal < 12) {
-      // Ketuk cepat: marah.
-      aturMood('angry', 1800, 'Hmph! Jangan dicolek!')
-      spawnEfek('urat', 3)
+    } else if (ketuk && moodRef.current === 'sleep') {
+      // Ketuk saat tidur = bangun (bukan marah, bukan senang).
+      s.ketukGanda = false
+      bangunkan('Halo lagi~')
+    } else if (ketuk) {
+      if (s.ketukGanda) {
+        // Ketuk kedua (ketuk ganda): marah — perilaku ketuk lama.
+        s.ketukGanda = false
+        aturMood('angry', 1800, 'Hmph! Jangan dicolek!')
+        spawnEfek('urat', 3)
+      } else {
+        // Ketuk pertama: tunggu 280 mdtk sebelum memicu senang, supaya
+        // ketukan kedua sempat membatalkan timer ini dan jadi marah.
+        timerKetuk.current = setTimeout(() => {
+          timerKetuk.current = null
+          // Sudah tidur (lewat menu) selagi menunggu: jangan bangunkan.
+          if (moodRef.current === 'sleep') return
+          aturMood('happy', 1800, 'Hihi~ senang diketuk!')
+          spawnEfek('hati', 2)
+        }, 280)
+      }
+    } else {
+      // Tekan lama tanpa seret: bukan ketuk, bukan seret — tidak ada aksi.
+      s.ketukGanda = false
     }
     s.terakhir = null
     s.balik = []
-    jadwalkanJalan()
   }
 
   const onPointerCancel = () => {
     const s = g.current
     s.menekan = false
     s.diseret = false
+    s.ketukGanda = false
     setDiseret(false)
     s.terakhir = null
     s.balik = []
-  }
-
-  const onTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
-    // Jalan-jalan selesai: diam di tempat baru, simpan posisi, jadwalkan lagi.
-    if (e.propertyName !== 'left' || !jalanRef.current) return
-    jalanRef.current = false
-    setJalan(false)
-    simpanPos(posRef.current)
-    jadwalkanJalan()
   }
 
   if (!tampil || !siap || !pos) return null
@@ -410,15 +468,16 @@ export function MagiMelayang() {
   }
 
   // Gelembung dibalik ke kiri bila Magi di tepi kanan supaya tidak terpotong.
-  const balikGelembung = pos.x + 120 + 180 > window.innerWidth
+  const balikGelembung = pos.x + 96 + 180 > window.innerWidth
+  // Menu dibuka ke kiri Magi; bila Magi di tepi kiri, dibuka ke kanan.
+  const balikMenu = pos.x < 150
 
   return (
     <div
       ref={wrapRef}
-      className={`mgm2-wrap${jalan ? ' mgm2-walking' : ''}${diseret ? ' mgm2-dragging' : ''}`}
+      className={`mgm2-wrap${menari ? ' mgm2-dancing' : ''}${diseret ? ' mgm2-dragging' : ''}`}
       data-mood={mood}
-      style={{ left: pos.x, top: pos.y, transition: jalan ? `left ${durasiJalan}s linear` : undefined }}
-      onTransitionEnd={onTransitionEnd}
+      style={{ left: pos.x, top: pos.y }}
       role="group"
       aria-label="Magi, maskot tunas yang ramah"
     >
@@ -453,6 +512,74 @@ export function MagiMelayang() {
         </svg>
       </button>
 
+      <button
+        type="button"
+        className="mgm2-menu-btn"
+        onClick={() => setMenuBuka((b) => !b)}
+        aria-label="Menu aksi Magi"
+        aria-expanded={menuBuka}
+        aria-haspopup="true"
+        title="Menu aksi Magi"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <circle cx="7" cy="2.5" r="1.8" fill="currentColor" />
+          <circle cx="7" cy="7" r="1.8" fill="currentColor" />
+          <circle cx="7" cy="11.5" r="1.8" fill="currentColor" />
+        </svg>
+      </button>
+
+      {menuBuka && (
+        <div className={`mgm2-menu${balikMenu ? ' mgm2-menu-kanan' : ''}`} role="menu" aria-label="Aksi Magi">
+          <button
+            type="button"
+            className="mgm2-menu-item"
+            role="menuitem"
+            onClick={() => {
+              setMenuBuka(false)
+              beriMakan()
+            }}
+          >
+            Beri makan
+          </button>
+          <button
+            type="button"
+            className="mgm2-menu-item"
+            role="menuitem"
+            onClick={() => {
+              setMenuBuka(false)
+              ajakMenari()
+            }}
+          >
+            Ajak menari
+          </button>
+          {mood === 'sleep' ? (
+            <button
+              type="button"
+              className="mgm2-menu-item"
+              role="menuitem"
+              onClick={() => {
+                setMenuBuka(false)
+                bangunkan('Halo lagi~')
+              }}
+            >
+              Bangun
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="mgm2-menu-item"
+              role="menuitem"
+              onClick={() => {
+                setMenuBuka(false)
+                tidurkan()
+              }}
+            >
+              Tidur
+            </button>
+          )}
+        </div>
+      )}
+
       <div
         className={`mgm2-bubble${gelembung.tampil ? ' on' : ''}${balikGelembung ? ' mgm2-balik' : ''}`}
         role="status"
@@ -477,6 +604,10 @@ export function MagiMelayang() {
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
+              if (moodRef.current === 'sleep') {
+                bangunkan('Halo lagi~')
+                return
+              }
               aturMood('happy', 1500, 'Hihi~ enak diusap!')
               spawnEfek('hati', 2)
             }
@@ -555,6 +686,11 @@ export function MagiMelayang() {
                 <path className="mgm2-spiral" d="M148 228m0 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a14 14 0 1 1 28 0a19 19 0 1 1-38 0" transform="translate(4 0)" />
                 <path className="mgm2-spiral" d="M244 228m0 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a14 14 0 1 1 28 0a19 19 0 1 1-38 0" transform="translate(4 0)" />
               </g>
+              {/* mata: tidur (tertutup) */}
+              <g className="mgm2-e-sleep" fill="none" stroke="#3A2E4F" strokeWidth="8" strokeLinecap="round">
+                <path d="M126 224Q152 240 178 224" />
+                <path d="M222 224Q248 240 274 224" />
+              </g>
               {/* alis marah */}
               <g className="mgm2-brows" stroke="#3A2E4F" strokeWidth="9" strokeLinecap="round">
                 <path d="M118 186L180 208" />
@@ -575,6 +711,8 @@ export function MagiMelayang() {
               <path className="mgm2-m-angry" d="M178 280Q200 256 222 280" fill="none" stroke="#C24A66" strokeWidth="7" strokeLinecap="round" />
               {/* mulut: pusing */}
               <path className="mgm2-m-dizzy" d="M174 268q9-12 18 0t18 0t18 0" fill="none" stroke="#C24A66" strokeWidth="6" strokeLinecap="round" />
+              {/* mulut: tidur */}
+              <ellipse className="mgm2-m-sleep" cx="200" cy="274" rx="9" ry="11" fill="#C24A66" />
 
               {/* lengan kanan melambai */}
               <g className="mgm2-wave">
@@ -595,6 +733,11 @@ export function MagiMelayang() {
                 <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(200 40)" />
                 <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(118 130) scale(.8)" />
                 <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(282 130) scale(.8)" />
+              </g>
+              {/* huruf Z — hanya saat tidur */}
+              <g className="mgm2-z" fill="#3A2E4F" fontWeight="800">
+                <text x="296" y="118" fontSize="36">Z</text>
+                <text x="324" y="86" fontSize="24" opacity="0.7">Z</text>
               </g>
             </g>
           </svg>

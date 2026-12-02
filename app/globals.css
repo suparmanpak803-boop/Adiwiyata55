@@ -2066,6 +2066,9 @@ button.bento-card { cursor: pointer; }
    Magi melayang — maskot tunas baru (2 Des 2026; kiriman user, demo mandiri
    "Magi, si maskot tunas"; komponen components/adiwiyata/magi-melayang.tsx,
    kelas mgm2-*). Menggantikan Magi lama "larva maggot" (kelas mgm-*, dihapus).
+   Menu aksi (Beri makan, Ajak menari, Tidur/Bangun) + dansa + tidur
+   ditambahkan 2 Des 2026 malam; jalan-jalan sendiri dihapus; ukuran
+   diperkecil jadi 96px desktop / 84px HP.
    Fixed di viewport, di bawah scrim drawer (z 40) supaya tidak menutupi menu.
    Semua animasi memakai namespace mgm2-* agar tidak bentrok dengan CSS situs.
    Warna teks label #2F7048 di atas #EAF9F0 = 5,47:1; gelembung #3A2E4F di
@@ -2074,7 +2077,7 @@ button.bento-card { cursor: pointer; }
 .mgm2-wrap {
   position: fixed;
   z-index: 35;
-  width: 120px;
+  width: 96px;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -2167,11 +2170,9 @@ button.bento-card { cursor: pointer; }
   transform-origin: bottom right;
 }
 
-.mgm2-sembunyi {
+.mgm2-sembunyi,
+.mgm2-menu-btn {
   position: absolute;
-  /* Di bawah zona gelembung (gelembung menempati ~26px di atas Magi):
-     di top:-8px tombol ini menumpuk gelembung saat gelembung tidak dibalik. */
-  top: 30px;
   right: -8px;
   z-index: 4;
   display: grid;
@@ -2187,7 +2188,66 @@ button.bento-card { cursor: pointer; }
   box-shadow: 0 2px 6px rgba(47, 112, 72, 0.25);
 }
 
-.mgm2-sembunyi:active {
+/* Di bawah zona gelembung (gelembung menempati ~26px di atas Magi):
+   di top:-8px tombol ini menumpuk gelembung saat gelembung tidak dibalik. */
+.mgm2-sembunyi {
+  top: 30px;
+}
+
+.mgm2-menu-btn {
+  top: 64px;
+}
+
+.mgm2-menu-btn[aria-expanded="true"] {
+  background: #eaf9f0;
+}
+
+.mgm2-sembunyi:active,
+.mgm2-menu-btn:active {
+  transform: translateY(1px);
+}
+
+/* Menu aksi (Beri makan, Ajak menari, Tidur/Bangun) — dibuka ke samping
+   Magi supaya tidak terpotong di bawah viewport; dibalik ke kanan bila
+   Magi di tepi kiri. Teks #3A2E4F di atas putih = 12,47:1 (≥ 4,5:1). */
+.mgm2-menu {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  z-index: 5;
+  min-width: 132px;
+  background: #fff;
+  border: 2px solid #a9e8be;
+  border-radius: 12px;
+  box-shadow: 0 6px 14px rgba(111, 207, 151, 0.25);
+  padding: 4px;
+}
+
+.mgm2-menu-kanan {
+  left: calc(100% + 10px);
+  right: auto;
+}
+
+.mgm2-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #3a2e4f;
+  cursor: pointer;
+}
+
+.mgm2-menu-item:hover {
+  background: #eaf9f0;
+}
+
+.mgm2-menu-item:active {
   transform: translateY(1px);
 }
 
@@ -2312,66 +2372,40 @@ button.bento-card { cursor: pointer; }
 /* Varian ekspresi — tampil/sembunyi mengikuti data-mood pada .mgm2-wrap. */
 .mgm2-e-happy,
 .mgm2-e-dizzy,
+.mgm2-e-sleep,
 .mgm2-brows,
 .mgm2-m-happy,
 .mgm2-m-angry,
 .mgm2-m-dizzy,
+.mgm2-m-sleep,
 .mgm2-stars,
-.mgm2-vein {
+.mgm2-vein,
+.mgm2-z {
   display: none;
 }
 
 .mgm2-wrap[data-mood="happy"] .mgm2-e-normal,
 .mgm2-wrap[data-mood="dizzy"] .mgm2-e-normal,
+.mgm2-wrap[data-mood="sleep"] .mgm2-e-normal,
 .mgm2-wrap[data-mood="happy"] .mgm2-m-normal,
 .mgm2-wrap[data-mood="angry"] .mgm2-m-normal,
-.mgm2-wrap[data-mood="dizzy"] .mgm2-m-normal {
+.mgm2-wrap[data-mood="dizzy"] .mgm2-m-normal,
+.mgm2-wrap[data-mood="sleep"] .mgm2-m-normal {
   display: none;
 }
 
 .mgm2-wrap[data-mood="happy"] .mgm2-e-happy,
 .mgm2-wrap[data-mood="dizzy"] .mgm2-e-dizzy,
+.mgm2-wrap[data-mood="sleep"] .mgm2-e-sleep,
 .mgm2-wrap[data-mood="angry"] .mgm2-brows,
 .mgm2-wrap[data-mood="happy"] .mgm2-m-happy,
 .mgm2-wrap[data-mood="angry"] .mgm2-m-angry,
 .mgm2-wrap[data-mood="dizzy"] .mgm2-m-dizzy,
+.mgm2-wrap[data-mood="sleep"] .mgm2-m-sleep,
 .mgm2-wrap[data-mood="dizzy"] .mgm2-stars,
+.mgm2-wrap[data-mood="sleep"] .mgm2-z,
 .mgm2-wrap[data-mood="angry"] .mgm2-vein {
   display: inline;
-}
-
-/* Berjalan. */
-.mgm2-wrap.mgm2-walking .mgm2-float {
-  animation: mgm2-walk 0.5s ease-in-out infinite;
-}
-
-@keyframes mgm2-walk {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-10px) rotate(3deg);
-  }
-}
-
-.mgm2-wrap.mgm2-walking .mgm2-foot-l,
-.mgm2-wrap.mgm2-walking .mgm2-foot-r {
-  animation: mgm2-step 0.5s ease-in-out infinite;
-}
-
-.mgm2-wrap.mgm2-walking .mgm2-foot-r {
-  animation-delay: -0.25s;
-}
-
-@keyframes mgm2-step {
-  50% {
-    transform: translateY(-16px);
-  }
-}
-
-.mgm2-wrap.mgm2-walking .mgm2-wave {
-  animation-duration: 0.5s;
 }
 
 /* Senang diusap. */
@@ -2395,6 +2429,27 @@ button.bento-card { cursor: pointer; }
 
 .mgm2-wrap[data-mood="happy"] .mgm2-wave {
   animation-duration: 0.6s;
+}
+
+/* Menari (menu "Ajak menari", 3 detik) — goyang + putar kecil. Aturan ini
+   diletakkan setelah blok senang supaya menang atas mgm2-squish saat
+   menari (keduanya memakai .mgm2-float). */
+.mgm2-wrap.mgm2-dancing .mgm2-float {
+  animation: mgm2-dansa 0.6s ease-in-out infinite;
+}
+
+@keyframes mgm2-dansa {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(7deg);
+  }
+}
+
+.mgm2-wrap.mgm2-dancing .mgm2-wave {
+  animation-duration: 0.3s;
 }
 
 /* Marah. */
@@ -2450,6 +2505,43 @@ button.bento-card { cursor: pointer; }
 
 .mgm2-wrap[data-mood="dizzy"] .mgm2-wave {
   animation-duration: 3s;
+}
+
+/* Tidur — mata tertutup, mengambang tenang dan pelan, lengan diam,
+   huruf Z naik perlahan. */
+.mgm2-wrap[data-mood="sleep"] .mgm2-float {
+  animation: mgm2-float 6s ease-in-out infinite;
+}
+
+.mgm2-wrap[data-mood="sleep"] .mgm2-shadow {
+  animation-duration: 6s;
+}
+
+.mgm2-wrap[data-mood="sleep"] .mgm2-wave {
+  animation: none;
+}
+
+.mgm2-wrap[data-mood="sleep"] .mgm2-leaf-l,
+.mgm2-wrap[data-mood="sleep"] .mgm2-leaf-r {
+  animation-duration: 6s;
+}
+
+.mgm2-wrap[data-mood="sleep"] .mgm2-z {
+  animation: mgm2-z-naik 2.2s ease-in-out infinite;
+}
+
+@keyframes mgm2-z-naik {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 
 .mgm2-spin {
@@ -2509,7 +2601,7 @@ button.bento-card { cursor: pointer; }
 
 @media (max-width: 480px) {
   .mgm2-wrap {
-    width: 104px;
+    width: 84px;
   }
 }
 
@@ -2523,6 +2615,7 @@ button.bento-card { cursor: pointer; }
   .mgm2-vein,
   .mgm2-spin,
   .mgm2-spiral,
+  .mgm2-z,
   .mgm2-foot-l,
   .mgm2-foot-r {
     animation: none !important;
