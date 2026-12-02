@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import { WordReveal, fadeUpChild, staggerParent } from '@/components/animations'
 import { ArrowRight, BookOpen, CalendarDays, ChevronDown, Leaf, Menu, Moon, Sun, X } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
+import { SiteSearch } from '@/components/adiwiyata/site-search'
 import { GreenActionQuiz } from '@/components/adiwiyata/green-action-quiz'
 import { AboutSection } from '@/components/adiwiyata/about-section'
 import { HomeSlider } from '@/components/adiwiyata/home-slider'
@@ -55,6 +56,7 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
     <header className="adi-header">
       <div className="adi-brand"><a className="adi-brand-mark" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><Link href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link></div>
       <button className="adi-theme-toggle" type="button" aria-label={darkMode ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} aria-pressed={darkMode === true} onClick={() => setDarkMode((value) => !value)}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button>
+      <SiteSearch />
       <button className="adi-menu-toggle" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       <nav className={menuOpen ? 'adi-nav is-open' : 'adi-nav'} aria-label="Navigasi Adiwiyata">{navigation.map((item) => <Link key={item.id} href={item.id === 'beranda' ? '/adiwiyata' : `/adiwiyata/${item.id}`} aria-current={section === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.id === 'beranda' ? 'Beranda' : item.id === 'tentang' ? item.label : content.pages[item.id].title}</Link>)}<Link className="adi-nav-portal" href="/">Portal Adiwiyata <ArrowRight aria-hidden="true" /></Link></nav>
     </header>

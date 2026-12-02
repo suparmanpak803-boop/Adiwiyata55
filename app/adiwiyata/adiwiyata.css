@@ -177,3 +177,35 @@
    .adi-article-card>small, .adi-quiz-topline, .adi-quiz-option-letter, .adi-about-kicker,
    .adi-about-tags/pillars span, .adi-about-avatar, .adi-about-member strong/small,
    .adi-tasks-label); letter-spacing label dikurangi .02em. Warna tidak berubah. */
+
+/* PENCARIAN PUBLIK (2 Des 2026): tombol ikon kaca pembesar di header
+   (bukan kolom permanen, supaya header 1180px tidak overflow),
+   membuka panel overlay dengan kolom input + hasil langsung.
+   Sumber: /api/cari (artikel + video edukasi). Palet kolam teratai,
+   tanpa emoji, kontras >=4,5:1 (teks --adi-ink/--adi-muted di atas
+   --adi-nav-bg/--adi-white, terang dan gelap). */
+.adi-search-toggle{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--adi-line);border-radius:7px;background:var(--adi-white);color:var(--adi-ink);cursor:pointer}
+.adi-search-toggle svg{width:17px;height:17px}
+.adi-search-scrim{position:fixed;inset:0;z-index:60;padding:88px 16px 16px;display:flex;justify-content:center;align-items:flex-start;background:rgba(7,20,14,.45)}
+.adi-search-panel{width:min(640px,100%);max-height:calc(100dvh - 110px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--adi-line);border-radius:12px;background:var(--adi-nav-bg);box-shadow:0 24px 48px rgba(10,51,35,.28);color:var(--adi-ink)}
+.adi-search-box{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--adi-line)}
+.adi-search-box>svg{width:18px;height:18px;flex:none;color:var(--adi-muted)}
+.adi-search-box input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--adi-ink);font:inherit;font-size:16px}
+.adi-search-box input:focus-visible{outline:2px solid var(--adi-green);outline-offset:2px}
+.adi-search-box input::placeholder{color:var(--adi-muted)}
+.adi-search-box>button{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--adi-muted);cursor:pointer}
+.adi-search-box>button svg{width:18px;height:18px}
+.adi-search-results{overflow-y:auto;padding:8px 12px 12px}
+.adi-search-results ul{list-style:none;margin:0;padding:0}
+.adi-search-note{margin:0;padding:18px 8px;color:var(--adi-muted);font-size:15px;line-height:1.7;text-align:center}
+.adi-search-group-label{display:block;padding:14px 8px 6px;color:var(--adi-muted);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+.adi-search-results a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 8px;border-radius:8px;color:var(--adi-ink)}
+.adi-search-results a:hover{background:color-mix(in srgb, var(--adi-green) 8%, transparent)}
+.adi-search-kind{padding:4px 8px;border-radius:4px;background:var(--sage);color:var(--adi-green);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.adi-search-results a strong{font-size:16px;font-weight:700;line-height:1.35}
+.adi-search-results a small{color:var(--adi-muted);font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.adi-search-meta{display:inline-flex;align-items:center;gap:6px;color:var(--adi-muted);font-size:12px}
+.adi-search-meta svg{width:13px;height:13px}
+.adi-search-hint{margin:0;padding:10px 16px;border-top:1px solid var(--adi-line);color:var(--adi-muted);font-size:12px;text-align:center}
+:root[data-theme='dark'] .adi-search-toggle{border-color:var(--adi-line);background:var(--adi-white);color:var(--adi-ink)}
+@media(max-width:700px){.adi-header{gap:10px}.adi-brand{gap:8px}.adi-search-scrim{padding-top:76px}.adi-search-panel{max-height:calc(100dvh - 92px)}}
