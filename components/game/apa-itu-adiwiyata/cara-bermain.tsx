@@ -51,18 +51,18 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
       }}
     >
       <section
-        className="aia-card"
+        className="aia-card cb-kartu"
         style={{ width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto' }}
         aria-labelledby="aia-panduan-title"
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <div>
-            <span className="aia-kicker">Panduan</span>
-            <h2 id="aia-panduan-title" className="aia-section-title" style={{ margin: 0 }}>
+            <span className="aia-kicker cb-kicker">Panduan</span>
+            <h2 id="aia-panduan-title" className="aia-section-title cb-judul" style={{ margin: 0 }}>
               Cara Bermain
             </h2>
           </div>
-          <button type="button" className="aia-icon-btn" onClick={tutup} aria-label="Tutup panduan">
+          <button type="button" className="aia-icon-btn cb-tutup" onClick={tutup} aria-label="Tutup panduan">
             <X aria-hidden="true" />
           </button>
         </div>
@@ -114,7 +114,7 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
           sejak awal. Tiap misi 3 tahap — selesaikan ketiganya, lalu ketuk &quot;Selesaikan Misi&quot; di Pos Hijau.
           Cara main tiap misi beda:
         </p>
-        <ul className="aia-panduan-misi" style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+        <ul className="aia-panduan-misi" style={{ margin: '0 0 12px', paddingLeft: 0 }}>
           {CARA_MISI.map((m) => (
             <li key={m.judul}>
               <strong>{m.judul}</strong> — {m.cara}
@@ -246,7 +246,7 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
         </p>
 
         <div className="aia-actions">
-          <button type="button" className="aia-btn aia-btn-primary" style={{ minHeight: 44 }} onClick={tutup}>
+          <button type="button" className="cb-btn" onClick={tutup}>
             Tutup panduan
           </button>
         </div>

@@ -2492,3 +2492,118 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Cara Bermain — tampilan baru (2 Des 2026). Hanya dipakai komponen
+   cara-bermain.tsx (kelas cb-*); isi panduan dan alur tidak berubah.
+   ========================================================================== */
+.aia-shell .cb-kartu {
+  padding: 20px 18px 22px;
+  border: 2px solid var(--foreground);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--foreground);
+}
+
+.aia-shell .cb-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 5px 14px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.aia-shell .cb-judul {
+  font-family: var(--aia-serif);
+  font-size: clamp(28px, 8vw, 36px);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.aia-shell .cb-kartu .aia-section-title {
+  margin: 20px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.aia-shell .cb-tutup {
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--foreground);
+}
+
+.aia-shell .cb-kartu ul {
+  line-height: 1.7;
+}
+
+.aia-shell .cb-kartu .aia-panduan-misi {
+  padding-left: 0;
+  list-style: none;
+}
+
+.aia-shell .cb-kartu .aia-panduan-misi li {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.aia-shell .cb-kartu kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid var(--foreground);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.aia-shell .cb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 26px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: #f2b705;
+  color: #26301f;
+  font-family: var(--aia-serif);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 var(--foreground);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.aia-shell .cb-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--foreground);
+}
+
+/* Tombol tetap kuning solar + teks gelap di mode gelap. */
+:root[data-theme='dark'] .aia-shell .cb-btn {
+  border-color: var(--foreground);
+  background: #f2b705;
+  color: #26301f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-shell .cb-btn {
+    transition: none;
+  }
+
+  .aia-shell .cb-btn:active {
+    transform: none;
+  }
+}
