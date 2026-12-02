@@ -939,11 +939,54 @@ button.bento-card { cursor: pointer; }
   .auth-trash-8 { top: auto; bottom: 100px; left: calc(50% + 6px); width: 26px; }
 }
 
+/* Daun jatuh ala game di halaman masuk (2 Des 2026): adaptasi CSS murni
+   dari spawnDaun di lib/apa-itu-adiwiyata/partikel.ts (dipanggil dari
+   jelajah.tsx tiap ~1,1 detik di peta luar). Rasa yang dipertahankan:
+   jatuh pelan dari atas, hanyut kiri-kanan + putar pelan, warna hijau
+   WARNA_DAUN yang sama (#66bb6a, #4e9a3d, #8bc34a, #aed581), memudar
+   di akhir masa hidup. Game aslinya sangat pelan (12–20 px/dtk ≈
+   40–60 dtk setinggi layar) — di auth dipakai 14–24 dtk per daun
+   supaya gerakannya terasa. Span luar = jatuh (translateY linear,
+   dari atas layar sampai bawah, + fade masuk/keluar); SVG dalam =
+   goyang + putar (translateX + rotate, ease-in-out). Delay negatif
+   tersebar supaya saat halaman dimuat daun sudah tersebar di berbagai
+   ketinggian tanpa jeda kosong. 10 daun di desktop; di HP hanya 4
+   (--m). Semua di belakang kartu (z-index .auth-decor 0) dan
+   pointer-events none, jadi tidak menutupi kolom isian atau tombol. */
+.auth-fall-leaf { position: absolute; top: -56px; left: 50%; pointer-events: none; will-change: transform; }
+.auth-fall-leaf svg { display: block; width: 100%; height: auto; }
+.auth-fall-leaf-1 { left: 4%; width: 22px; animation: auth-leaf-fall 18s linear -3s infinite; }
+.auth-fall-leaf-1 svg { animation: auth-leaf-sway 4.2s ease-in-out infinite; }
+.auth-fall-leaf-2 { left: 13%; width: 16px; animation: auth-leaf-fall 22s linear -11s infinite; }
+.auth-fall-leaf-2 svg { animation: auth-leaf-sway 3.6s ease-in-out -1s infinite; }
+.auth-fall-leaf-3 { left: 22%; width: 26px; animation: auth-leaf-fall 15s linear -7s infinite; }
+.auth-fall-leaf-3 svg { animation: auth-leaf-sway 4.8s ease-in-out -2s infinite; }
+.auth-fall-leaf-4 { left: 31%; width: 14px; animation: auth-leaf-fall 24s linear -18s infinite; }
+.auth-fall-leaf-4 svg { animation: auth-leaf-sway 3.4s ease-in-out -0.5s infinite; }
+.auth-fall-leaf-5 { left: 42%; width: 20px; animation: auth-leaf-fall 17s linear -1s infinite; }
+.auth-fall-leaf-5 svg { animation: auth-leaf-sway 4s ease-in-out -1.5s infinite; }
+.auth-fall-leaf-6 { left: 55%; width: 15px; animation: auth-leaf-fall 21s linear -14s infinite; }
+.auth-fall-leaf-6 svg { animation: auth-leaf-sway 4.5s ease-in-out -2.5s infinite; }
+.auth-fall-leaf-7 { left: 64%; width: 24px; animation: auth-leaf-fall 16s linear -9s infinite; }
+.auth-fall-leaf-7 svg { animation: auth-leaf-sway 3.8s ease-in-out -0.8s infinite; }
+.auth-fall-leaf-8 { left: 73%; width: 18px; animation: auth-leaf-fall 23s linear -20s infinite; }
+.auth-fall-leaf-8 svg { animation: auth-leaf-sway 4.4s ease-in-out -3s infinite; }
+.auth-fall-leaf-9 { left: 84%; width: 21px; animation: auth-leaf-fall 19s linear -5s infinite; }
+.auth-fall-leaf-9 svg { animation: auth-leaf-sway 3.7s ease-in-out -1.2s infinite; }
+.auth-fall-leaf-10 { left: 93%; width: 15px; animation: auth-leaf-fall 20s linear -16s infinite; }
+.auth-fall-leaf-10 svg { animation: auth-leaf-sway 4.1s ease-in-out -2.2s infinite; }
+@keyframes auth-leaf-fall { 0% { transform: translateY(-60px); opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateY(108vh); opacity: 0; } }
+@keyframes auth-leaf-sway { 0%, 100% { transform: translateX(-12px) rotate(-32deg); } 25% { transform: translateX(10px) rotate(18deg); } 50% { transform: translateX(-8px) rotate(-14deg); } 75% { transform: translateX(12px) rotate(28deg); } }
+@media (max-width: 640px) {
+  .auth-fall-leaf { display: none; }
+  .auth-fall-leaf--m { display: block; }
+}
+
 /* Semua animasi auth baru di atas dimatikan bila prefers-reduced-motion.
    Blok ini diletakkan sesudah semua aturan animasi auth supaya menang
    atas aturan animasi di atas (spesifisitas sama, urutan lebih akhir). */
 @media (prefers-reduced-motion: reduce) {
-  .auth-card > *, .auth-decor > *, .auth-decor-leaf, .auth-decor-bins, .auth-magi-eye, .auth-trash, .auth-decor-bubble, .auth-decor-recycle { animation: none; }
+  .auth-card > *, .auth-decor > *, .auth-decor-leaf, .auth-decor-bins, .auth-magi-eye, .auth-trash, .auth-decor-bubble, .auth-decor-recycle, .auth-fall-leaf, .auth-fall-leaf svg { animation: none; }
   .auth-decor-magi, .upd-signout-btn { transition: none; }
   .auth-page:has(.auth-field input:focus) .auth-decor-magi { translate: none; }
 }

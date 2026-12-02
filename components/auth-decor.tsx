@@ -1,11 +1,14 @@
 // Dekorasi halaman masuk gaya login Adiwiyata (disetujui user 2 Des 2026):
 // bukit hijau, bintang kuning, lima bak mini, tumbler, dan Magi di atas
 // daun, ditambah 3 daun mengambang (2 Des 2026) dan sampah melayang +
-// gelembung + panah daur ulang (2 Des 2026). Murni hiasan:
-// aria-hidden + pointer-events none (CSS), jadi tidak mengganggu fokus,
-// klik, atau pembaca layar. Dipakai di auth-form (masuk/daftar) dan
-// auth-recovery-form (lupa kata sandi). Mata Magi (.auth-magi-eye)
-// berkedip lewat CSS; daun (.auth-decor-leaf) melayang pelan lewat CSS.
+// gelembung + panah daur ulang (2 Des 2026) + daun jatuh ala game
+// (2 Des 2026, dari spawnDaun di lib/apa-itu-adiwiyata/partikel.ts).
+// Murni hiasan: aria-hidden + pointer-events none (CSS), jadi tidak
+// mengganggu fokus, klik, atau pembaca layar. Dipakai di auth-form
+// (masuk/daftar) dan auth-recovery-form (lupa kata sandi). Mata Magi
+// (.auth-magi-eye) berkedip lewat CSS; daun (.auth-decor-leaf)
+// melayang pelan lewat CSS; daun jatuh (.auth-fall-leaf) jatuh dari
+// atas layar lewat CSS.
 export function AuthDecor() {
   return (
     <div className="auth-decor" aria-hidden="true">
@@ -94,6 +97,21 @@ export function AuthDecor() {
         </g>
         <path fill="#4d8a4f" d="M150 44 q18 -16 30 -4 q-8 16 -30 4z" />
       </svg>
+      {/* Daun jatuh ala game (2 Des 2026): adaptasi CSS dari spawnDaun di
+          lib/apa-itu-adiwiyata/partikel.ts — jatuh pelan dari atas, hanyut
+          + putar pelan, warna hijau WARNA_DAUN yang sama, memudar di akhir.
+          Span luar = jatuh (translateY), SVG dalam = goyang + putar.
+          10 daun di desktop, 4 di antaranya (--m) tampil di HP. */}
+      <span className="auth-fall-leaf auth-fall-leaf-1 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-2"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-3 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#8bc34a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#689f38" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-4"><svg viewBox="0 0 48 48"><path fill="#aed581" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7cb342" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-5"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-6 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-7"><svg viewBox="0 0 48 48"><path fill="#8bc34a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#689f38" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-8"><svg viewBox="0 0 48 48"><path fill="#aed581" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7cb342" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-9 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-10"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
     </div>
   )
 }
