@@ -3,14 +3,16 @@
 // migrasi simpanan lokal lama sekali saat game dibuka, antrean offline,
 // dan penanda status yang dibaca HUD.
 //
-// CELAH FASE 1 YANG DITANGANI DI SINI (bukan di server): endpoint
-// POST /api/game/save TIDAK menolak kiriman yang lebih tua dari simpanan
-// server — ia selalu UPSERT menimpa. Jadi klien WAJIB GET dulu dan
-// membandingkan `disimpan_pada` server dengan `updatedAt` lokal sebelum
-// POST; bila server lebih baru, JANGAN kirim apa pun, simpan simpanan
-// lokal sebagai cadangan dan tandai status 'server-lebih-baru' (pengambilan
-// penuhnya Fase 3). Tanpa penjaga ini, main di HP kedua bisa menimpa
-// simpanan server yang lebih baru secara diam-diam.
+// PENJAGA BENTROK DUA LAPIS: klien GET dulu dan membandingkan
+// `disimpan_pada` server dengan `updatedAt` lokal sebelum POST; bila
+// server lebih baru, JANGAN kirim apa pun, simpan simpanan lokal sebagai
+// cadangan dan tandai status 'server-lebih-baru' (pengambilan penuhnya
+// Fase 3). Sejak susulan Fase 1 (commit 6f9573bd) server JUGA menolak
+// kiriman yang lebih tua dengan 409 `{ error: 'server-lebih-baru' }` —
+// penjaga klien tetap dipertahankan supaya tidak ada kiriman sia-sia,
+// dan 409 ditangani eksplisit di bawah (tanpa antrean/coba ulang).
+// Tanpa penjaga ini, main di HP kedua bisa menimpa simpanan server yang
+// lebih baru secara diam-diam.
 //
 // Aturan bentrok "yang terbaru menang" (keputusan Fase 0 (c)) memakai jam
 // server (`disimpan_pada`) lawan jam HP (`updatedAt`), dengan toleransi
@@ -281,7 +283,8 @@ function jadwalkanUlang(): void {
 
 /**
  * Kirim simpanan ke POST /api/game/save — selalu GET dulu sebagai penjaga
- * bentrok (server tidak menolak kiriman lama, lihat catatan di atas).
+ * bentrok (server juga menolak kiriman lama dengan 409, lihat catatan
+ * di atas).
  * - `paksa`: kirim walau simpanan belum punya progres — dipakai "Mulai
  *   dari Awal" supaya reset juga naik ke server; tanpa ini, server akan
  *   tetap menyimpan progres lama dan Fase 3 bisa mengembalikannya.
@@ -387,6 +390,15 @@ export async function kirimSimpanan(
     ubahStatus('lokal-saja')
     return { hasil: 'tidak-tersedia' }
   }
+  if (res.status === 409) {
+    // Server menolak: simpanan server lebih baru (penjaga di server,
+    // susulan Fase 1). Jangan antre / coba ulang — kiriman ini memang
+    // tidak boleh menimpa. Simpan lokal sebagai cadangan dan tandai.
+    simpanCadanganLokal(save)
+    tulisAntrean(null)
+    ubahStatus('server-lebih-baru')
+    return { hasil: 'server-lebih-baru' }
+  }
   if (res.status === 429 || res.status >= 500) {
     masukAntrean(save)
     ubahStatus('menunggu')
@@ -471,6 +483,7 @@ export async function migrasiSimpananLokal(save: CampaignSave): Promise<HasilMig
     if (kirim.hasil === 'tersimpan') return { hasil: 'diunggah', disimpanPada: kirim.disimpanPada }
     if (kirim.hasil === 'offline' || kirim.hasil === 'gagal') return { hasil: 'offline' }
     if (kirim.hasil === 'belum-login') return { hasil: 'belum-login' }
+    if (kirim.hasil === 'server-lebih-baru') return { hasil: 'server-lebih-baru' }
     return { hasil: 'tidak-tersedia' }
   }
   // Server sudah punya simpanan.
@@ -484,6 +497,7 @@ export async function migrasiSimpananLokal(save: CampaignSave): Promise<HasilMig
     if (kirim.hasil === 'tersimpan') return { hasil: 'diunggah', disimpanPada: kirim.disimpanPada }
     if (kirim.hasil === 'offline' || kirim.hasil === 'gagal') return { hasil: 'offline' }
     if (kirim.hasil === 'belum-login') return { hasil: 'belum-login' }
+    if (kirim.hasil === 'server-lebih-baru') return { hasil: 'server-lebih-baru' }
     return { hasil: 'tidak-tersedia' }
   }
   simpanCadanganLokal(save)
