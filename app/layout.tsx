@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Fredoka, Lora, Nunito, Oswald, Plus_Jakarta_Sans } from 'next/font/google'
 import Script from 'next/script'
 import { SiteMotion } from '@/components/animations'
+import { MagiMelayang } from '@/components/adiwiyata/magi-melayang'
 import PwaRegister from '@/components/pwa-register'
 import './globals.css'
 
@@ -89,6 +90,7 @@ export default function RootLayout({
           {children}
         </SiteMotion>
         <PwaRegister />
+        <MagiMelayang />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -1812,3 +1812,244 @@ button.bento-card { cursor: pointer; }
   .upd-stat { padding: 4px 4px; }
   .upd-stat-value { font-size: 15px; }
 }
+
+/* ==========================================================================
+   Magi melayang — maskot interaktif di semua halaman portal
+   (2 Des 2026; komponen components/adiwiyata/magi-melayang.tsx, kelas mgm-*).
+   Fixed di viewport, di bawah scrim drawer (z 40) supaya tidak menutupi menu.
+   ========================================================================== */
+.mgm-wrap {
+  position: fixed;
+  z-index: 35;
+  width: 104px;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mgm-emosi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 4px 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--foreground);
+}
+
+.mgm-emosi .mgm-titik {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #236b4d;
+  flex: none;
+}
+
+.mgm-emosi.mgm-senang .mgm-titik,
+.mgm-emosi.mgm-tertawa .mgm-titik,
+.mgm-emosi.mgm-makan .mgm-titik {
+  background: #c96f3b;
+}
+
+.mgm-emosi.mgm-pusing .mgm-titik,
+.mgm-emosi.mgm-menari .mgm-titik {
+  background: #2e7fa8;
+}
+
+.mgm-emosi.mgm-kesal .mgm-titik {
+  background: #b83232;
+}
+
+.mgm-emosi.mgm-tidur .mgm-titik,
+.mgm-emosi.mgm-bosan .mgm-titik {
+  background: #7a7a7a;
+}
+
+.mgm-emosi.mgm-pindah .mgm-titik {
+  background: #4d8a4f;
+}
+
+.mgm-magi {
+  width: 104px;
+  height: 73px;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 4px 4px rgba(10, 51, 35, 0.2));
+  outline: none;
+}
+
+.mgm-magi:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.mgm-magi svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mgm-magi.mgm-dipegang {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+
+.mgm-magi.mgm-senang {
+  animation: mgm-lompat 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes mgm-lompat {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+
+.mgm-magi.mgm-tertawa {
+  animation: mgm-lompat-besar 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes mgm-lompat-besar {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(-12px) rotate(3deg); }
+}
+
+.mgm-magi.mgm-pusing {
+  animation: mgm-oleng 1s ease-in-out infinite;
+}
+
+@keyframes mgm-oleng {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+.mgm-magi.mgm-kesal {
+  animation: mgm-hentak 0.18s linear infinite alternate;
+}
+
+@keyframes mgm-hentak {
+  from { transform: translateX(-3px); }
+  to { transform: translateX(3px); }
+}
+
+.mgm-magi.mgm-menari {
+  animation: mgm-menari 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes mgm-menari {
+  from { transform: translateX(-10px) rotate(-8deg); }
+  to { transform: translateX(10px) rotate(8deg); }
+}
+
+.mgm-magi.mgm-tidur {
+  animation: mgm-napas 2.4s ease-in-out infinite;
+}
+
+@keyframes mgm-napas {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03, 1.06); }
+}
+
+.mgm-efek-lapisan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mgm-efek {
+  position: absolute;
+  pointer-events: none;
+  animation: mgm-naik 1.4s ease-out forwards;
+}
+
+@keyframes mgm-naik {
+  0% { opacity: 1; transform: translateY(0) scale(0.7) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.15) rotate(14deg); }
+}
+
+.mgm-efek.mgm-bintang {
+  animation: mgm-putar 1.6s linear infinite;
+}
+
+@keyframes mgm-putar {
+  from { transform: rotate(0deg) translateX(40px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(40px) rotate(-360deg); }
+}
+
+.mgm-efek.mgm-zzz-efek {
+  animation: mgm-naik 2s ease-out forwards;
+}
+
+.mgm-zzz {
+  font-weight: 900;
+  color: #2e7fa8;
+  font-size: 20px;
+}
+
+.mgm-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  gap: 6px;
+  width: 172px;
+  padding: 8px;
+  border: 2px solid var(--foreground);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--foreground);
+  z-index: 1;
+}
+
+.mgm-menu button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+}
+
+.mgm-menu button:active {
+  transform: translateY(2px);
+}
+
+.mgm-kembali {
+  position: fixed;
+  z-index: 35;
+  right: 16px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mgm-magi.mgm-senang,
+  .mgm-magi.mgm-tertawa,
+  .mgm-magi.mgm-pusing,
+  .mgm-magi.mgm-kesal,
+  .mgm-magi.mgm-menari,
+  .mgm-magi.mgm-tidur {
+    animation: none;
+  }
+}
