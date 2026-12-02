@@ -444,19 +444,21 @@ export function MagiMelayang() {
       ? 'senang'
       : emosi
   const kelasAnimasi =
-    emosi === 'senang'
-      ? 'mgm-senang'
-      : emosi === 'tertawa'
-        ? 'mgm-tertawa'
-        : emosi === 'pusing'
-          ? 'mgm-pusing'
-          : emosi === 'kesal'
-            ? 'mgm-kesal'
-            : emosi === 'menari'
-              ? 'mgm-menari'
-              : emosi === 'tidur'
-                ? 'mgm-tidur'
-                : ''
+    emosi === 'santai'
+      ? 'mgm-idle'
+      : emosi === 'senang'
+        ? 'mgm-senang'
+        : emosi === 'tertawa'
+          ? 'mgm-tertawa'
+          : emosi === 'pusing'
+            ? 'mgm-pusing'
+            : emosi === 'kesal'
+              ? 'mgm-kesal'
+              : emosi === 'menari'
+                ? 'mgm-menari'
+                : emosi === 'tidur'
+                  ? 'mgm-tidur'
+                  : ''
 
   return (
     <div
@@ -520,13 +522,17 @@ export function MagiMelayang() {
         }}
       >
         <svg viewBox="0 0 200 140">
-          <ellipse cx="100" cy="128" rx="86" ry="10" fill="#4D8A4F" />
           <line x1="82" y1="38" x2="76" y2="22" stroke="#14532D" strokeWidth="3" strokeLinecap="round" />
           <line x1="118" y1="38" x2="124" y2="22" stroke="#14532D" strokeWidth="3" stroke-linecap="round" />
           <circle cx="76" cy="20" r="5" fill="#14532D" />
           <circle cx="124" cy="20" r="5" fill="#14532D" />
+          <g aria-hidden="true">
+            <path d="M100 52 L100 36" stroke="#2E7D32" strokeWidth="3" strokeLinecap="round" />
+            <path d="M100 36 Q86 22 76 30 Q88 40 100 36z" fill="#4D8A4F" />
+            <path d="M100 36 Q114 22 124 30 Q112 40 100 36z" fill="#5DA85F" />
+          </g>
           <g style={emosi === 'kesal' ? { filter: 'sepia(.4) saturate(3) hue-rotate(-30deg)' } : undefined}>
-            <ellipse cx="100" cy="88" rx="72" ry="38" fill="#FFF7E6" stroke="#14532D" strokeWidth="3" />
+            <ellipse cx="100" cy="88" rx="76" ry="40" fill="#FFF7E6" stroke="#14532D" strokeWidth="3" />
             <path
               d="M52 62 q8 26 0 52 M82 54 q8 34 0 68 M112 54 q8 34 0 68 M142 62 q8 26 0 52"
               stroke="#E8D9B0"
@@ -536,19 +542,17 @@ export function MagiMelayang() {
             <ellipse cx="52" cy="112" rx="10" ry="6" fill="#FFF7E6" stroke="#14532D" strokeWidth="2" />
             <ellipse cx="148" cy="112" rx="10" ry="6" fill="#FFF7E6" stroke="#14532D" strokeWidth="2" />
           </g>
-          {(emosi === 'senang' || emosi === 'tertawa' || emosi === 'makan' || emosi === 'menari') && (
-            <g>
-              <ellipse cx="58" cy="92" rx="10" ry="6" fill="#F4A7A7" />
-              <ellipse cx="142" cy="92" rx="10" ry="6" fill="#F4A7A7" />
-            </g>
-          )}
+          <g>
+            <ellipse cx="56" cy="94" rx="11" ry="7" fill="#F4A7A7" />
+            <ellipse cx="144" cy="94" rx="11" ry="7" fill="#F4A7A7" />
+          </g>
           <g style={kedip ? { opacity: 0.1 } : undefined}>
             {wajahMata === 'santai' && (
               <>
-                <circle cx="78" cy="80" r="7" fill="#14532D" />
-                <circle cx="122" cy="80" r="7" fill="#14532D" />
-                <circle cx="80" cy="77" r="2.5" fill="#fff" />
-                <circle cx="124" cy="77" r="2.5" fill="#fff" />
+                <circle cx="78" cy="80" r="9" fill="#14532D" />
+                <circle cx="122" cy="80" r="9" fill="#14532D" />
+                <circle cx="81" cy="77" r="3.5" fill="#fff" />
+                <circle cx="125" cy="77" r="3.5" fill="#fff" />
               </>
             )}
             {wajahMata === 'senang' && (
@@ -577,8 +581,8 @@ export function MagiMelayang() {
             )}
             {wajahMata === 'kesal' && (
               <>
-                <circle cx="78" cy="82" r="7" fill="#14532D" />
-                <circle cx="122" cy="82" r="7" fill="#14532D" />
+                <circle cx="78" cy="82" r="9" fill="#14532D" />
+                <circle cx="122" cy="82" r="9" fill="#14532D" />
                 <path d="M68 70 L88 76 M132 70 L112 76" stroke="#14532D" strokeWidth="4" strokeLinecap="round" />
               </>
             )}

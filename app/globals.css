@@ -1881,7 +1881,6 @@ button.bento-card { cursor: pointer; }
   height: 73px;
   cursor: grab;
   touch-action: none;
-  filter: drop-shadow(0 4px 4px rgba(10, 51, 35, 0.2));
   outline: none;
 }
 
@@ -1901,6 +1900,15 @@ button.bento-card { cursor: pointer; }
 .mgm-magi.mgm-dipegang {
   cursor: grabbing;
   transform: scale(1.06);
+}
+
+.mgm-magi.mgm-idle {
+  animation: mgm-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes mgm-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 .mgm-magi.mgm-senang {
@@ -2044,6 +2052,7 @@ button.bento-card { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mgm-magi.mgm-idle,
   .mgm-magi.mgm-senang,
   .mgm-magi.mgm-tertawa,
   .mgm-magi.mgm-pusing,
