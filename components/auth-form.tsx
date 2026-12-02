@@ -251,7 +251,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
             <form className="auth-form" onSubmit={handleVerifyEmail}>
               <label className="auth-field">
                 <span>Kode verifikasi</span>
-                <input autoComplete="one-time-code" inputMode="numeric" maxLength={12} name="otp" required type="text" />
+                <input autoComplete="one-time-code" inputMode="numeric" maxLength={12} name="otp" placeholder="Kode dari email" required type="text" />
                 <small>Periksa kotak masuk dan folder spam.</small>
               </label>
               {error && <p className="auth-error" role="alert">{error}</p>}
@@ -290,17 +290,17 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
           {isSignUp && (
             <label className="auth-field">
               <span>Nama lengkap</span>
-              <input autoComplete="name" maxLength={80} name="name" required type="text" />
+              <input autoComplete="name" maxLength={80} name="name" placeholder="Nama lengkap" required type="text" />
             </label>
           )}
           <label className="auth-field">
             <span>Email</span>
-            <input autoComplete="email" maxLength={254} name="email" required type="email" />
+            <input autoComplete="email" maxLength={254} name="email" placeholder="nama@email.com" required type="email" />
           </label>
           <label className="auth-field">
             <span>Kata sandi</span>
             <span className="auth-password-control">
-              <input autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={8} name="password" required type={showPassword ? 'text' : 'password'} />
+              <input autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={8} name="password" placeholder="Kata sandi" required type={showPassword ? 'text' : 'password'} />
               <button
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 aria-pressed={showPassword}

@@ -97,13 +97,13 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
             {isRequest ? (
               <label className="auth-field">
                 <span>Email</span>
-                <input autoComplete="email" maxLength={254} name="email" required type="email" />
+                <input autoComplete="email" maxLength={254} name="email" placeholder="nama@email.com" required type="email" />
               </label>
             ) : (
               <label className="auth-field">
                 <span>Kata sandi baru</span>
                 <span className="auth-password-control">
-                  <input autoComplete="new-password" minLength={8} name="password" required type={showPassword ? 'text' : 'password'} />
+                  <input autoComplete="new-password" minLength={8} name="password" placeholder="Kata sandi baru" required type={showPassword ? 'text' : 'password'} />
                   <button
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     aria-pressed={showPassword}
