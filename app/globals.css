@@ -1827,53 +1827,18 @@ button.bento-card { cursor: pointer; }
   -webkit-user-select: none;
 }
 
-.mgm-emosi {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.mgm-aksi {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   margin-bottom: 4px;
-  padding: 4px 12px;
   border: 2px solid var(--foreground);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--card);
   color: var(--foreground);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
   cursor: pointer;
   box-shadow: 0 2px 0 var(--foreground);
-}
-
-.mgm-emosi .mgm-titik {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #236b4d;
-  flex: none;
-}
-
-.mgm-emosi.mgm-senang .mgm-titik,
-.mgm-emosi.mgm-tertawa .mgm-titik,
-.mgm-emosi.mgm-makan .mgm-titik {
-  background: #c96f3b;
-}
-
-.mgm-emosi.mgm-pusing .mgm-titik,
-.mgm-emosi.mgm-menari .mgm-titik {
-  background: #2e7fa8;
-}
-
-.mgm-emosi.mgm-kesal .mgm-titik {
-  background: #b83232;
-}
-
-.mgm-emosi.mgm-tidur .mgm-titik,
-.mgm-emosi.mgm-bosan .mgm-titik {
-  background: #7a7a7a;
-}
-
-.mgm-emosi.mgm-pindah .mgm-titik {
-  background: #4d8a4f;
 }
 
 .mgm-magi {

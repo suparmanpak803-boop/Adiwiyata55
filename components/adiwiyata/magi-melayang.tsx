@@ -18,19 +18,6 @@ const KUNCI_SEMBUNYI = 'magi-sembunyi-v1'
 
 type Emosi = 'santai' | 'senang' | 'tertawa' | 'pusing' | 'kesal' | 'tidur' | 'bosan' | 'makan' | 'menari' | 'pindah'
 
-const TEKS_EMOSI: Record<Emosi, string> = {
-  santai: 'Santai',
-  senang: 'Senang!',
-  tertawa: 'Tertawa!',
-  pusing: 'Pusing...',
-  kesal: 'Kesal!',
-  tidur: 'Tidur...',
-  bosan: 'Bosan...',
-  makan: 'Makan!',
-  menari: 'Menari!',
-  pindah: 'Pindah!',
-}
-
 const HATI = (
   <svg width="24" height="22" viewBox="0 0 26 24" aria-hidden="true">
     <path d="M13 22 C4 15 1 10 3 6 C5 2 10 2 13 7 C16 2 21 2 23 6 C25 10 22 15 13 22z" fill="#E05A7A" />
@@ -478,13 +465,16 @@ export function MagiMelayang() {
 
       <button
         type="button"
-        className={`mgm-emosi${emosi === 'santai' ? '' : ` mgm-${emosi}`}`}
+        className="mgm-aksi"
         onClick={() => setMenuBuka((b) => !b)}
-        aria-label={`Emosi Magi: ${TEKS_EMOSI[emosi]}. Ketuk untuk aksi.`}
+        aria-label="Aksi Magi"
         aria-expanded={menuBuka}
       >
-        <span className="mgm-titik" aria-hidden="true" />
-        {TEKS_EMOSI[emosi]}
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="3" cy="9" r="2" fill="currentColor" />
+          <circle cx="9" cy="9" r="2" fill="currentColor" />
+          <circle cx="15" cy="9" r="2" fill="currentColor" />
+        </svg>
       </button>
 
       {menuBuka && (
@@ -507,7 +497,7 @@ export function MagiMelayang() {
       <div
         className={`mgm-magi ${kelasAnimasi}${g.current.dipegang ? ' mgm-dipegang' : ''}`}
         role="img"
-        aria-label={`Magi si larva maggot, sedang ${TEKS_EMOSI[emosi].toLowerCase()}`}
+        aria-label="Magi si larva maggot"
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
