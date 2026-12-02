@@ -9,6 +9,7 @@
 // Lihat PERBAIKAN.md.
 import { pool } from '@/lib/db'
 import { getPortalUser, type PortalUser } from '@/lib/auth/access'
+import { bacaPeringkatKampanye, isUndefinedTable } from '@/lib/game-leaderboard'
 import { getHariLibur, hitungHariSekolah, listHariLibur, tanggalIsoValid, type HariLibur } from '@/lib/hari-sekolah'
 
 export const GAME_KEYS = [
@@ -206,7 +207,7 @@ const WASTE_COLUMNS: Record<string, string> = {
 export async function getLeaderboardPayload(searchParams: URLSearchParams): Promise<LeaderboardPayload> {
   const user = await getPortalUser()
   if (!user) throw new Error('UNAUTHORIZED')
-  const tab = ['pengguna', 'kelas', 'game', 'sampah', 'riwayat'].includes(searchParams.get('tab') ?? '')
+  const tab = ['pengguna', 'kelas', 'game', 'sampah', 'riwayat', 'kampanye'].includes(searchParams.get('tab') ?? '')
     ? (searchParams.get('tab') as string)
     : 'pengguna'
   const grade = searchParams.get('grade') ?? 'all'
@@ -379,6 +380,35 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     base.settings = waste
       ? { tampil_tersedikit: waste.tampil_tersedikit, tampil_terbanyak: waste.tampil_terbanyak, metrik_default: waste.metrik_default }
       : null
+    return base
+  }
+
+  // Tab "Kampanye": peringkat Koin Hijau kampanye "Apa itu Adiwiyata"
+  // dari game_saves (Fase 4) — memakai fungsi baca yang SAMA dengan
+  // GET /api/game/leaderboard supaya kedua peringkat tidak pernah
+  // berbeda logika. Skor di sini adalah Koin Hijau (bukan "Poin").
+  // Nama tampil = nama panggilan game; hideName -> "Anonim".
+  // tampil_inisial TIDAK diterapkan ke nama panggilan (itu sudah nama
+  // samaran); yang berlaku hanya hideName + diblokir_leaderboard.
+  // Filter tingkat sama seperti tab game lain. Tidak memakai periode
+  // leaderboard (koin kampanye sepanjang waktu, bukan per periode).
+  if (tab === 'kampanye') {
+    let peringkat: Awaited<ReturnType<typeof bacaPeringkatKampanye>>
+    try {
+      peringkat = await bacaPeringkatKampanye(user.id, grade === 'all' ? null : grade)
+    } catch (cause) {
+      if (isUndefinedTable(cause)) throw new Error('PERINGKAT_KAMPANYE_BELUM_AKTIF')
+      throw cause
+    }
+    base.rows = peringkat.rows.map((row) => ({
+      peringkat: row.peringkat,
+      user_id: row.userId,
+      nama_tampil: row.namaTampil,
+      kode_kelas: row.kodeKelas,
+      skor: row.koin,
+      lencana: [] as { badge_key: string; nama: string }[],
+    }))
+    base.currentRank = peringkat.peringkatSaya
     return base
   }
 

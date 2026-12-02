@@ -12,6 +12,7 @@ const tabs = [
   { id: 'pengguna', label: 'Pengguna' },
   { id: 'kelas', label: 'Kelas' },
   { id: 'game', label: 'Per Game' },
+  { id: 'kampanye', label: 'Kampanye' },
   { id: 'sampah', label: 'Sampah Kelas' },
   { id: 'riwayat', label: 'Riwayat' },
 ] as const
@@ -171,7 +172,7 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
 
       <section className="leaderboard-content" aria-live="polite">
         <div className="leaderboard-tools">
-          {(tab === 'pengguna' || tab === 'kelas' || tab === 'game') && <label>Tingkat<select value={grade} onChange={(event) => setGrade(event.target.value)}><option value="all">Semua tingkat</option><option value="X">Kelas X</option><option value="XI">Kelas XI</option><option value="XII">Kelas XII</option></select></label>}
+          {(tab === 'pengguna' || tab === 'kelas' || tab === 'game' || tab === 'kampanye') && <label>Tingkat<select value={grade} onChange={(event) => setGrade(event.target.value)}><option value="all">Semua tingkat</option><option value="X">Kelas X</option><option value="XI">Kelas XI</option><option value="XII">Kelas XII</option></select></label>}
           {tab === 'game' && <label>Pilih game<select value={game} onChange={(event) => setGame(event.target.value)}>{games.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
           {tab === 'sampah' && <>
             <label>Lingkup<select value={scope} onChange={(event) => { setScope(event.target.value); if (event.target.value === 'semua') setGrade('all'); else if (grade === 'all') setGrade('X') }}><option value="angkatan">Per angkatan</option><option value="semua">Seluruh angkatan</option></select></label>
@@ -182,13 +183,14 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
             <label>Urutan<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="terbanyak">Terbanyak</option><option value="tersedikit">Tersedikit</option></select></label>
             {(wastePeriod || data?.period) === 'custom' && <><label>Dari<input type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} /></label><label>Sampai<input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} /></label></>}
           </>}
-          {tab !== 'sampah' && tab !== 'riwayat' && <span className="leaderboard-period-label">Periode berjalan</span>}
+          {tab !== 'sampah' && tab !== 'riwayat' && tab !== 'kampanye' && <span className="leaderboard-period-label">Periode berjalan</span>}
           <button type="button" className="leaderboard-refresh" onClick={() => void mutate()} aria-label="Muat ulang leaderboard"><RefreshCw aria-hidden="true" /> Perbarui</button>
         </div>
 
         {tab === 'pengguna' && <div className="privacy-setting"><label><input type="checkbox" checked={showInitials} disabled={savingPrivacy} onChange={(event) => void savePrivacy(event.target.checked)} /> Tampilkan sebagai inisial</label><span>{privacyMessage}</span></div>}
         {tab === 'sampah' && data?.summary && <Reveal className="waste-summary"><div><span>Total terkumpul</span><strong><CountUp value={Number(data.summary.total_kg)} decimals={1} /> kg</strong></div><div><span>Kelas dengan data</span><strong><CountUp value={Number(data.summary.jumlah_kelas)} /></strong></div><div><span>Minimal hari input</span><strong><CountUp value={data.minimumDays ?? 3} /> hari</strong></div><div><span>Hari sekolah periode ini</span><strong>{data.hariSekolah == null ? '-' : <><CountUp value={data.hariSekolah} /> hari</>}</strong></div></Reveal>}
         {tab === 'sampah' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Peringkat ini berdasarkan data pemilahan sampah asli dan tidak terpengaruh reset leaderboard game.</p>}
+        {tab === 'kampanye' && <p className="leaderboard-note"><Trophy aria-hidden="true" /> Peringkat Koin Hijau kampanye &ldquo;Apa itu Adiwiyata&rdquo; sepanjang waktu — dari simpanan game pemain yang sudah masuk. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;. Peringkat ini tidak terpengaruh reset leaderboard game.</p>}
 
         {isLoading && <div className="leaderboard-state">Memuat peringkat terbaru…</div>}
         {error && <div className="leaderboard-state is-error" role="alert">{error.message}<button onClick={() => void mutate()}>Coba lagi</button></div>}
@@ -199,9 +201,9 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
             const peringkatPodium = Number(row.peringkat ?? index + 1)
             const namaPodium = tab === 'sampah' ? String(row.class_name ?? row.kode_kelas ?? '') : String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')
             const nilaiSampah = tab === 'sampah' ? nilaiPodiumSampah(row) : null
-            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>
+            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : tab === 'kampanye' ? <><CountUp value={Number(row.skor)} /> Koin Hijau</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>
           })}</motion.div>}
-          <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total</th><th scope="col">Per siswa</th><th scope="col">Rata-rata</th><th scope="col">Organik</th><th scope="col">Anorganik</th><th scope="col">Kertas</th><th scope="col">Residu</th><th scope="col">B3</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Lencana</th><th scope="col">Poin</th></>}</tr></thead><motion.tbody variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.map((row, index) => {
+          <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total</th><th scope="col">Per siswa</th><th scope="col">Rata-rata</th><th scope="col">Organik</th><th scope="col">Anorganik</th><th scope="col">Kertas</th><th scope="col">Residu</th><th scope="col">B3</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Lencana</th><th scope="col">{tab === 'kampanye' ? 'Koin Hijau' : 'Poin'}</th></>}</tr></thead><motion.tbody variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.map((row, index) => {
             const isOwn = tab === 'sampah' ? row.kode_kelas === data?.currentClass : row.user_id === data?.currentUserId
             const badgeList = Array.isArray(row.lencana) ? row.lencana as { badge_key: string; nama: string }[] : []
             const peringkatBaris = Number(row.peringkat ?? index + 1)
@@ -218,7 +220,7 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
           {tab === 'sampah' && (data?.insufficient?.length ?? 0) > 0 && <section className="insufficient-data"><h2>Belum ada data cukup</h2><p>Kelas dengan jumlah hari input di bawah batas minimal tidak ikut diperingkat.</p><ul>{data?.insufficient?.map((row) => <li key={String(row.class_name)}>{String(row.class_name)} <span>{formatNumber(row.days)} / {data.minimumDays} hari{row.tanpa_jumlah_siswa ? ' · jumlah siswa belum diisi' : ''}</span></li>)}</ul></section>}
           {tab === 'sampah' && rows.length > 0 && <div className="leaderboard-export"><button type="button" className="leaderboard-refresh" onClick={() => downloadCsv(rows)}><Download aria-hidden="true" /> Ekspor CSV</button></div>}
         </>}
-        {data?.currentRank && tab === 'pengguna' && <p className="current-rank">Peringkatmu: #{data.currentRank}</p>}
+        {data?.currentRank && (tab === 'pengguna' || tab === 'kampanye') && <p className="current-rank">Peringkatmu: #{data.currentRank}</p>}
         {tab === 'sampah' && <div className="waste-rank-controls"><span>{sort === 'terbanyak' ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />} {showWasteSort ? `Urutan ${sort}` : 'Tampilan ini dinonaktifkan Admin'}</span></div>}
       </section>
       <footer className="leaderboard-footer"><Leaf aria-hidden="true" /> Aksi kecil hari ini, dampak besar untuk bumi.</footer>

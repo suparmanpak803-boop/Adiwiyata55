@@ -1,24 +1,79 @@
 'use client'
 
-// Leaderboard kampanye — TANPA data dummy.
-// Yang tampil hanya skor pemain sendiri (nama panggilan + Koin Hijau dari
-// simpanan lokal). Skor teman-teman belum bisa tampil karena game belum
-// mengirim skor ke server; peringkat bersama menyusul bila sudah terhubung.
-import { Eye, EyeOff, Trophy } from 'lucide-react'
+// Leaderboard kampanye — peringkat BERSAMA dari server (Fase 4).
+// Data diambil dari GET /api/game/leaderboard (Koin Hijau dari
+// game_saves + nama panggilan game; hideName -> "Anonim").
+// TANPA data dummy: bila server tidak terjangkau / belum masuk,
+// yang tampil hanya skor pemain sendiri dari simpanan lokal,
+// dengan keterangan jujur — bukan peringkat palsu.
+import { useCallback, useEffect, useState } from 'react'
+import { Eye, EyeOff, RefreshCw, Trophy } from 'lucide-react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+type BarisPeringkat = {
+  peringkat: number
+  namaTampil: string
+  koin: number
+  kodeKelas: string | null
+  saya: boolean
+}
+
+type BalasanPeringkat = {
+  rows: BarisPeringkat[]
+  peringkatSaya: number | null
+  koinSaya: number | null
+}
 
 export function Leaderboard() {
   const { save, dispatch } = useCampaign()
   // Pilihan sembunyikan nama tersimpan di save kampanye (localStorage).
   const sembunyikanNama = save.hideName
   const namaSaya = save.nickname.trim() || 'Kamu'
+  const [status, setStatus] = useState<'memuat' | 'ok' | 'gagal'>('memuat')
+  const [data, setData] = useState<BalasanPeringkat | null>(null)
+  const [pesanGagal, setPesanGagal] = useState('')
+
+  const muat = useCallback(async () => {
+    setStatus('memuat')
+    try {
+      const res = await fetch('/api/game/leaderboard', { cache: 'no-store' })
+      if (res.status === 401) {
+        setPesanGagal('Kamu belum masuk, jadi peringkat bersama belum bisa dimuat.')
+        setStatus('gagal')
+        return
+      }
+      if (!res.ok) {
+        let pesan = 'Peringkat bersama belum bisa dimuat. Coba lagi sebentar.'
+        try {
+          const badan = (await res.json()) as { error?: string }
+          if (typeof badan.error === 'string' && badan.error) pesan = badan.error
+        } catch {
+          // Badan bukan JSON — pakai pesan umum di atas.
+        }
+        setPesanGagal(pesan)
+        setStatus('gagal')
+        return
+      }
+      const json = (await res.json()) as BalasanPeringkat
+      setData(json)
+      setStatus('ok')
+    } catch {
+      setPesanGagal('Tidak ada koneksi ke server. Periksa internetmu, lalu muat ulang.')
+      setStatus('gagal')
+    }
+  }, [])
+
+  useEffect(() => {
+    void muat()
+  }, [muat])
 
   return (
     <div className="aia-stack">
       <h3 className="aia-section-title">Peringkat individu</h3>
       <p className="aia-muted">
-        Peringkat ini hanya menampilkan skormu sendiri. Skor teman-teman belum bisa tampil karena game
-        belum mengirim skor ke server.
+        Peringkat Koin Hijau kampanye &ldquo;Apa itu Adiwiyata&rdquo; — dari simpanan game semua pemain
+        yang sudah masuk. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan
+        namanya tampil sebagai &ldquo;Anonim&rdquo;.
       </p>
       <button
         type="button"
@@ -29,24 +84,74 @@ export function Leaderboard() {
         {sembunyikanNama ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
         {sembunyikanNama ? 'Tampilkan namaku' : 'Sembunyikan namaku'}
       </button>
-      <div className="aia-stack">
-        <article className="aia-card" style={{ borderColor: 'var(--green)', borderWidth: 2 }}>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <span className="aia-bab-icon" aria-hidden="true">
-              <Trophy />
-            </span>
-            <div className="aia-bab-body">
-              <strong>
-                1. {sembunyikanNama ? 'Anonim' : namaSaya} (kamu)
-              </strong>
-              <p>{save.coins} Koin Hijau</p>
+      <button type="button" className="aia-btn aia-btn-ghost" onClick={() => void muat()} disabled={status === 'memuat'}>
+        <RefreshCw aria-hidden="true" />
+        {status === 'memuat' ? 'Memuat…' : 'Muat ulang peringkat'}
+      </button>
+
+      {status === 'memuat' && <p className="aia-muted">Memuat peringkat bersama…</p>}
+
+      {status === 'ok' && data && (
+        <>
+          {data.rows.length === 0 ? (
+            <p className="aia-muted">
+              Belum ada skor di peringkat bersama. Mainkan misi untuk mengumpulkan Koin Hijau dan
+              jadilah yang pertama.
+            </p>
+          ) : (
+            <ol className="aia-peringkat-daftar">
+              {data.rows.map((baris) => (
+                <li
+                  key={`${baris.peringkat}-${baris.namaTampil}`}
+                  className={`aia-peringkat-baris${baris.saya ? ' is-saya' : ''}`}
+                >
+                  <span className="aia-peringkat-nomor" aria-label={`Peringkat ${baris.peringkat}`}>
+                    {baris.peringkat <= 3 ? <Trophy aria-hidden="true" /> : null}
+                    {baris.peringkat}.
+                  </span>
+                  <span className="aia-peringkat-nama">
+                    <strong>
+                      {baris.namaTampil}
+                      {baris.saya ? ' (kamu)' : ''}
+                    </strong>
+                    {baris.kodeKelas ? <small className="aia-muted">{baris.kodeKelas}</small> : null}
+                  </span>
+                  <span className="aia-peringkat-koin">{baris.koin} Koin Hijau</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {data.peringkatSaya != null && (
+            <p className="aia-muted">
+              Peringkatmu: #{data.peringkatSaya}
+              {data.koinSaya != null ? ` · ${data.koinSaya} Koin Hijau` : ''}
+            </p>
+          )}
+        </>
+      )}
+
+      {status === 'gagal' && (
+        <>
+          <p className="aia-muted">
+            Belum bisa memuat peringkat bersama — {pesanGagal} Menampilkan skormu sendiri.
+          </p>
+          <article className="aia-card" style={{ borderColor: 'var(--green)', borderWidth: 2 }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <span className="aia-bab-icon" aria-hidden="true">
+                <Trophy />
+              </span>
+              <div className="aia-bab-body">
+                <strong>{sembunyikanNama ? 'Anonim' : namaSaya} (kamu)</strong>
+                <p>{save.coins} Koin Hijau</p>
+              </div>
             </div>
-          </div>
-        </article>
-      </div>
+          </article>
+        </>
+      )}
+
       <p className="aia-muted">
-        Mainkan misi untuk mengumpulkan Koin Hijau. Peringkat bersama (antarteman dan antarkelas) akan
-        tampil setelah skor terhubung ke server.
+        Mainkan misi untuk mengumpulkan Koin Hijau. Skormu naik ke peringkat setelah simpananmu
+        tersimpan di akunmu.
       </p>
     </div>
   )

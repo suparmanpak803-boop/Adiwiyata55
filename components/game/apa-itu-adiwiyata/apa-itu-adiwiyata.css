@@ -2923,3 +2923,70 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     min-height: 200px;
   }
 }
+
+/* --- Peringkat bersama kampanye (Fase 4, leaderboard.tsx) --- */
+/* Daftar ringkas 50 besar: nomor + nama panggilan (+ kelas) + Koin Hijau.
+   Baris sendiri dibingkai hijau tebal supaya mudah ditemukan. */
+.aia-peringkat-daftar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.aia-peringkat-baris {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.aia-peringkat-baris.is-saya {
+  border-color: var(--green);
+  border-width: 2px;
+}
+
+.aia-peringkat-nomor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 40px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.aia-peringkat-nomor svg {
+  width: 18px;
+  height: 18px;
+  color: var(--aia-solar);
+}
+
+.aia-peringkat-nama {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.aia-peringkat-nama strong {
+  overflow-wrap: break-word;
+}
+
+.aia-peringkat-koin {
+  flex: none;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-peringkat-baris {
+    transition: none;
+  }
+}
