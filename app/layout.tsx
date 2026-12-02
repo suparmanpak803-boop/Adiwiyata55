@@ -1,9 +1,19 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Fredoka, Lora, Nunito, Plus_Jakarta_Sans } from 'next/font/google'
 import Script from 'next/script'
 import { SiteMotion } from '@/components/animations'
 import PwaRegister from '@/components/pwa-register'
 import './globals.css'
+
+// Font situs + game (next/font/google, subset latin). Nama variable di
+// bawah adalah kontrak dengan gaya game: --font-display (judul situs),
+// --font-sans (isi situs), --font-game-display (judul game),
+// --font-game-sans (isi game). Nilai fallback ada di app/globals.css.
+const fontDisplay = Lora({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-display' })
+const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans' })
+const fontGameDisplay = Fredoka({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-game-display' })
+const fontGameSans = Nunito({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-game-sans' })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.adiwiyata55jkt.my.id'),
@@ -57,7 +67,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id">
+    <html lang="id" className={`${fontDisplay.variable} ${fontSans.variable} ${fontGameDisplay.variable} ${fontGameSans.variable}`}>
       <body className="antialiased">
         {/* GA4 — Measurement ID G-5NRM2FJHWQ (properti "Adiwiyata55",
             dibuat user 26 Nov 14:33; ID ini publik, aman di kode). */}

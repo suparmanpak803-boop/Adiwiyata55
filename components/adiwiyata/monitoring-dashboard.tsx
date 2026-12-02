@@ -3,12 +3,37 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react'
 import { motion } from 'motion/react'
 import { BarFill, CountUp, WordReveal, fadeUpChild, staggerParent } from '@/components/animations'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ExternalLink, Leaf, Recycle, Users } from 'lucide-react'
 import type { SpreadsheetSummary } from '@/app/actions/deposits'
 import { fetchJson } from '@/lib/api-client'
 
 const chartColors = ['#0A3323', '#8dbb78', '#d7e8a5', '#5f8d73', '#c99b61']
+
+// Format label nilai grafik: angka Indonesia + satuan kg.
+// Warna label memakai var(--ink-soft) supaya terbaca di atas latar kartu:
+// terang #335141 di atas #FFFFFF = 8,77:1, gelap #C3D1A8 di atas #335141 = 5,43:1.
+const formatKgLabel = (value: string | number | boolean | null | undefined) => {
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? `${numeric.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg` : ''
+}
+
+// Label irisan Pie: nama + nilai, ditempatkan di luar irisan supaya
+// tetap di atas latar kartu dan tidak menutupi warna irisan.
+function renderPieLabel({ cx, cy, midAngle, outerRadius, name, value }: { cx?: number; cy?: number; midAngle?: number; outerRadius?: number; name?: string; value?: number | string }) {
+  const centerX = Number(cx ?? 0)
+  const centerY = Number(cy ?? 0)
+  const radius = Number(outerRadius ?? 0) + 14
+  const angle = -Number(midAngle ?? 0) * Math.PI / 180
+  const x = centerX + radius * Math.cos(angle)
+  const y = centerY + radius * Math.sin(angle)
+  const cos = Math.cos(angle)
+  return (
+    <text x={x} y={y} fill="var(--ink-soft)" fontSize={11} textAnchor={cos > 0.1 ? 'start' : cos < -0.1 ? 'end' : 'middle'} dominantBaseline="central">
+      {`${name ?? ''}: ${Number(value ?? 0).toFixed(1)} kg`}
+    </text>
+  )
+}
 
 export function MonitoringDashboard({ summary: initialSummary, initialError, classes, role, initialClassName }: {
   summary: SpreadsheetSummary | null
@@ -40,6 +65,20 @@ export function MonitoringDashboard({ summary: initialSummary, initialError, cla
     XI: summary?.weeklyByGrade.find((item) => item.week === week && item.grade === 'XI')?.totalKg ?? 0,
     XII: summary?.weeklyByGrade.find((item) => item.week === week && item.grade === 'XII')?.totalKg ?? 0,
   }))
+  // Label Line hanya pada titik terakhir tiap seri: label di semua titik
+  // akan saling menumpuk bila tren mingguan panjang dan ketiga seri berdekatan.
+  // Posisi x/y sudah dihitung Recharts (di atas titik, position="top").
+  const lastWeekIndex = weeklyRows.length - 1
+  function renderLastPointLabel({ x, y, value, index }: { x?: number | string; y?: number | string; value?: string | number | boolean | null; index?: number }) {
+    if (index !== lastWeekIndex) return null
+    const numeric = Number(value ?? 0)
+    if (!Number.isFinite(numeric)) return null
+    return (
+      <text x={Number(x ?? 0)} y={Number(y ?? 0)} fill="var(--ink-soft)" fontSize={11} textAnchor="middle">
+        {`${numeric.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg`}
+      </text>
+    )
+  }
   const classFilterOptions = filters.grade === 'all' ? classes : classes.filter((item) => item.grade === filters.grade)
   const weightRanking = classRankRows.slice().sort((a, b) => b.totalKg - a.totalKg || a.className.localeCompare(b.className))
   const complianceRanking = classRankRows.filter((item) => item.entries > 0).slice().sort((a, b) => b.compliancePercent - a.compliancePercent || a.className.localeCompare(b.className))
@@ -115,12 +154,12 @@ export function MonitoringDashboard({ summary: initialSummary, initialError, cla
         {gradeRows.map((item) => <motion.article className="grade-summary-card" key={item.grade} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="eyebrow">TINGKAT {item.grade}</span><strong><CountUp value={item.totalKg} decimals={2} /><small> kg</small></strong><span>Kepatuhan wadah makan <b><CountUp value={Math.round(item.compliancePercent)} suffix="%" /></b></span><BarFill ratio={item.compliancePercent / 100} /></motion.article>)}
       </motion.section>
       <div className="monitoring-chart-grid">
-        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">KOMPOSISI SAMPAH</span><h2>Total per jenis</h2></div></div>{wasteRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={wasteRows} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="75%" label={({ name, value }) => `${name}: ${Number(value).toFixed(1)} kg`}>{wasteRows.map((row, index) => <Cell key={row.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /></PieChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data jenis sampah.</p>}</article>
-        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">TREN BULANAN</span><h2>Total berat per bulan</h2></div></div>{monthRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthRows} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="month" tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Bar dataKey="value" name="Berat" fill={chartColors[0]} radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data bulanan.</p>}</article>
+        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">KOMPOSISI SAMPAH</span><h2>Total per jenis</h2></div></div>{wasteRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={wasteRows} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="75%" label={renderPieLabel}>{wasteRows.map((row, index) => <Cell key={row.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /></PieChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data jenis sampah.</p>}</article>
+        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">TREN BULANAN</span><h2>Total berat per bulan</h2></div></div>{monthRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthRows} margin={{ top: 24, right: 20, left: 5, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="month" tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Bar dataKey="value" name="Berat" fill={chartColors[0]} radius={[5, 5, 0, 0]}><LabelList dataKey="value" position="top" formatter={formatKgLabel} fill="var(--ink-soft)" fontSize={11} /></Bar></BarChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data bulanan.</p>}</article>
       </div>
       <div className="monitoring-chart-grid grade-trend-grid">
-        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">PERBANDINGAN TINGKAT</span><h2>Total sampah terpilah</h2></div></div>{gradeRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><BarChart data={gradeRows} margin={{ top: 10, right: 12, left: 0, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="grade" tick={{ fill: 'var(--ink-soft)', fontSize: 11 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Bar dataKey="totalKg" name="Sampah terpilah" fill={chartColors[0]} radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data tingkat.</p>}</article>
-        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">TREN MINGGUAN</span><h2>Sampah terpilah per tingkat</h2></div></div>{weeklyRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><LineChart data={weeklyRows} margin={{ top: 10, right: 15, left: 0, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="week" tick={{ fill: 'var(--ink-soft)', fontSize: 9 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Legend /><Line type="monotone" dataKey="X" stroke={chartColors[0]} strokeWidth={2} dot={false} /><Line type="monotone" dataKey="XI" stroke={chartColors[1]} strokeWidth={2} dot={false} /><Line type="monotone" dataKey="XII" stroke={chartColors[4]} strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada tren mingguan.</p>}</article>
+        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">PERBANDINGAN TINGKAT</span><h2>Total sampah terpilah</h2></div></div>{gradeRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><BarChart data={gradeRows} margin={{ top: 24, right: 20, left: 5, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="grade" tick={{ fill: 'var(--ink-soft)', fontSize: 11 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Bar dataKey="totalKg" name="Sampah terpilah" fill={chartColors[0]} radius={[5, 5, 0, 0]}><LabelList dataKey="totalKg" position="top" formatter={formatKgLabel} fill="var(--ink-soft)" fontSize={11} /></Bar></BarChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada data tingkat.</p>}</article>
+        <article className="monitoring-chart-card"><div className="subsection-heading"><div><span className="eyebrow">TREN MINGGUAN</span><h2>Sampah terpilah per tingkat</h2></div></div>{weeklyRows.length ? <div className="chart-frame"><ResponsiveContainer width="100%" height="100%"><LineChart data={weeklyRows} margin={{ top: 24, right: 45, left: 0, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)" /><XAxis dataKey="week" tick={{ fill: 'var(--ink-soft)', fontSize: 9 }} /><YAxis tick={{ fill: 'var(--ink-soft)', fontSize: 10 }} /><Tooltip formatter={(value) => `${Number(value).toLocaleString('id-ID')} kg`} /><Legend /><Line type="monotone" dataKey="X" stroke={chartColors[0]} strokeWidth={2} dot={false}><LabelList dataKey="X" position="top" content={renderLastPointLabel} /></Line><Line type="monotone" dataKey="XI" stroke={chartColors[1]} strokeWidth={2} dot={false}><LabelList dataKey="XI" position="top" content={renderLastPointLabel} /></Line><Line type="monotone" dataKey="XII" stroke={chartColors[4]} strokeWidth={2} dot={false}><LabelList dataKey="XII" position="top" content={renderLastPointLabel} /></Line></LineChart></ResponsiveContainer></div> : <p className="chart-empty">Belum ada tren mingguan.</p>}</article>
       </div>
       <div className="monitoring-rank-grid">
         <article className="monitoring-table-wrap"><div className="subsection-heading"><div><span className="eyebrow">PERINGKAT SELURUH KELAS</span><h2>Sampah terpilah terbanyak</h2></div></div>{weightRanking.length ? <div className="monitoring-table-scroll" data-lenis-prevent><table className="monitoring-table"><thead><tr><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total berat</th></tr></thead><tbody>{weightRanking.map((row, index) => <tr key={row.className}><td><span className={`rank-chip${index < 3 ? ' rank-highlight' : ''}`}>{String(index + 1).padStart(2, '0')}</span></td><th scope="row">{row.className}</th><td><strong>{row.totalKg.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg</strong></td></tr>)}</tbody></table></div> : <p className="chart-empty">Belum ada data sampah terpilah.</p>}</article>

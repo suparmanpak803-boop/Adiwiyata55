@@ -24,7 +24,8 @@
   --aia-terra: #c96f3b;
   --aia-merah: #b83232;
   --aia-amber: #92400e;
-  --aia-serif: Georgia, 'Times New Roman', serif;
+  --aia-serif: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif;
+  --aia-sans: var(--font-game-sans, 'Nunito'), 'Nunito', system-ui, sans-serif;
   --foreground: var(--aia-ink);
   --card: var(--aia-card);
   --ink-soft: var(--aia-ink-soft);
@@ -41,6 +42,7 @@
   overflow-wrap: break-word;
   background: var(--aia-bg);
   color: var(--aia-ink);
+  font-family: var(--aia-sans);
 }
 
 :root[data-theme='dark'] .aia-shell {
@@ -90,6 +92,13 @@
 .aia-shell input:focus-visible {
   outline: 3px solid var(--green);
   outline-offset: 2px;
+}
+
+/* Font isi game (Nunito): tombol dan input tidak mewarisi font dari
+   induk secara bawaan, jadi keluarga font dinyatakan eksplisit di sini. */
+.aia-shell button,
+.aia-shell input {
+  font-family: var(--aia-sans);
 }
 
 /* --- Header kampanye --- */
