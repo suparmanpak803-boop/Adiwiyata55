@@ -1066,14 +1066,14 @@ button.bento-card { cursor: pointer; }
 .home-slider-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; isolation: isolate; background: #0A3323; }
 .home-slider-image { z-index: -2; object-fit: cover; object-position: center; }
 /* Scrim kiri gelap supaya judul putih tetap terbaca di atas foto apa pun. */
-.home-slider-overlay { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #071a11d9 0%, #071a1180 42%, #071a1100 72%), linear-gradient(0deg, #071a11c4 0%, #071a1100 42%); }
+.home-slider-overlay { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #071a11e6 0%, #071a11a6 45%, #071a1100 75%), linear-gradient(0deg, #071a11d9 0%, #071a1180 30%, #071a1100 55%); }
 /* Garis emas di atas: progres keseluruhan (slide ke-n dari total). Emas
    #E3A72F disengaja seperti video referensi; --solar situs kini hijau
    lumut/rose (palet teratai), bukan emas. */
 .home-slider-topbar { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #ffffff47; z-index: 3; }
 .home-slider-topbar span { display: block; height: 100%; background: #E3A72F; transition: width .5s ease; }
 .home-slider-copy { position: absolute; left: clamp(20px, 6vw, 72px); top: 50%; width: min(440px, 48%); transform: translateY(-50%); }
-.home-slider-kicker { display: inline-flex; color: #F7F4D5; font-size: 11px; font-weight: 700; letter-spacing: .15em; }
+.home-slider-kicker { display: inline-flex; padding: 7px 12px; border: 2px solid #F7F4D5; border-radius: 999px; background: #0A3323; color: #F7F4D5; font-size: 12px; font-weight: 700; letter-spacing: .15em; transform: rotate(-2deg); }
 .home-slider-copy h1, .home-slider-copy h2 { margin: 10px 0 12px; color: #FFFFFF; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: clamp(40px, 5.4vw, 78px); font-weight: 600; letter-spacing: .01em; line-height: .96; text-transform: uppercase; text-wrap: balance; }
 .home-slider-copy p { max-width: 380px; margin: 0; color: #F7F4D5; font-size: clamp(15px, 1.5vw, 16px); line-height: 1.6; }
 .home-slider-cta-row { display: flex; align-items: center; gap: 14px; margin-top: 24px; }
@@ -1233,7 +1233,7 @@ button.bento-card { cursor: pointer; }
   .home-slider-copy { left: 18px; right: 18px; top: 22px; bottom: auto; width: auto; transform: none; }
   .home-slider-copy h1, .home-slider-copy h2 { margin: 8px 0 5px; font-size: 40px; }
   .home-slider-copy p { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .home-slider-kicker { font-size: 11px; }
+  .home-slider-kicker { font-size: 12px; }
   .home-slider-cta-row { margin-top: 16px; }
   .home-slider-cta { min-height: 44px; margin-top: 0; padding: 0 16px; font-size: 12px; }
   .home-slider-cards { top: auto; bottom: 66px; left: 18px; right: 0; transform: none; gap: 10px; }
