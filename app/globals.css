@@ -395,6 +395,19 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 .hero-caption { display: flex; align-items: center; gap: 11px; margin-top: 50px; color: var(--ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 1.2px; }
 .hero-caption-line { width: 29px; height: 1px; background: color-mix(in srgb, var(--green) 45%, transparent); }
 .hero-art { position: relative; display: block; width: 100%; min-height: 0; }
+/* Logo Adiwiyata di sisi kanan hero beranda (2 Des 2026): sama seperti hero
+   edukasi — logo di dalam cincin halo; di layar kecil jadi hiasan latar
+   redup di belakang teks supaya judul tidak berubah. */
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.hero-top .hero-copy { flex: 1 1 auto; min-width: 0; }
+.hero-logo { position: relative; flex: 0 0 auto; width: 290px; height: 255px; margin-right: 15px; display: grid; place-items: center; }
+.hero-logo-ring { position: absolute; width: 224px; height: 224px; border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 0 0 24px color-mix(in srgb, var(--sage) 60%, transparent), 0 0 0 50px color-mix(in srgb, var(--sage) 40%, transparent); }
+.hero-logo-img { position: relative; width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 22px color-mix(in srgb, #0A3323 40%, transparent)); }
+@media (max-width: 950px) {
+  .hero-logo { width: 180px; height: 170px; margin-right: 0; }
+  .hero-logo-ring { width: 150px; height: 150px; }
+  .hero-logo-img { width: 120px; height: 120px; }
+}
 .earth-disc { position: relative; z-index: 1; width: min(325px, 75vw); aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: radial-gradient(circle at 36% 31%, #F7F4D5 0, #DCE3C9 25%, #9DB380 62%, #839958 100%); box-shadow: inset -23px -26px 50px color-mix(in srgb, var(--green) 25%, transparent), 0 24px 65px color-mix(in srgb, #0A3323 10%, transparent); }
 .earth-disc::before { position: absolute; top: 18%; left: 23%; width: 66%; height: 66%; border: 1px solid color-mix(in srgb, var(--green) 38%, transparent); border-radius: 49% 51% 46% 54%; content: ''; transform: rotate(-26deg); }
 .earth-disc::after { position: absolute; top: 26%; left: 14%; width: 75%; height: 47%; border: 1px solid color-mix(in srgb, var(--green) 39%, transparent); border-radius: 50%; content: ''; transform: rotate(37deg); }
@@ -585,6 +598,42 @@ button.bento-card { cursor: pointer; }
 .primary-button:disabled, .text-button:disabled { cursor: wait; opacity: .6; }
 
 .site-footer { display: flex; min-height: 110px; align-items: center; justify-content: space-between; gap: 24px; padding: 20px max(32px, calc((100vw - 1160px) / 2)); border-top: 1px solid var(--line); }
+/* Footer bersama (.ft-*, komponen FooterUmum di layout root) untuk semua
+   halaman yang belum punya footer sendiri — isi dan susunannya sama dengan
+   footer publik .adi-footer, tapi memakai token global supaya tampil benar
+   di tema terang maupun gelap di halaman mana pun. */
+.ft-footer { width: min(1180px, calc(100% - 64px)); margin: 0 auto; padding: 36px 0 24px; border-top: 1px solid var(--line); color: var(--foreground); font-family: var(--font-sans), system-ui, sans-serif; }
+.ft-footer a:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.ft-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+.ft-brand { flex: 1 1 300px; min-width: 0; max-width: 520px; }
+.ft-brand-lockup { display: inline-flex; align-items: center; gap: 11px; }
+.ft-brand-mark { width: 40px; height: 40px; display: grid; place-items: center; flex: none; border-radius: 14px 14px 14px 4px; background: #F7F4D5; color: var(--green); }
+.ft-brand-mark svg { width: 21px; }
+.ft-brand-mark .adiwiyata-logo-image { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.ft-brand-name strong { display: block; color: var(--foreground); font-family: var(--font-display), Georgia, serif; font-size: 18px; font-weight: 600; letter-spacing: -.04em; white-space: nowrap; }
+.ft-brand-name strong i { color: var(--green); font-style: normal; }
+.ft-brand-name small { display: block; margin-top: 3px; color: var(--ink-soft); font-size: 12px; letter-spacing: .14em; }
+.ft-brand > p { margin: 14px 0 0; color: var(--ink-soft); font-size: 15px; line-height: 1.7; }
+.ft-nav { flex: 0 1 auto; min-width: 0; }
+.ft-nav-title { display: block; color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+.ft-nav ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 0 36px; }
+.ft-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--foreground); font-size: 15px; text-decoration: none; }
+.ft-contact { flex: 0 1 auto; min-width: 0; max-width: 320px; font-style: normal; }
+.ft-contact > p { margin: 10px 0 0; color: var(--ink-soft); font-size: 15px; line-height: 1.7; }
+.ft-contact > a { display: flex; align-items: center; min-height: 44px; color: var(--green); font-size: 15px; font-weight: 700; text-decoration: none; }
+.ft-bottom { margin-top: 28px; padding-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.ft-bottom > p { margin: 0; color: var(--ink-soft); font-size: 12px; }
+.ft-bottom > a { display: inline-flex; align-items: center; min-height: 44px; gap: 7px; color: var(--green); font-size: 14px; font-weight: 700; text-decoration: none; }
+.ft-bottom > a svg { width: 14px; height: 14px; }
+@media (max-width: 920px) { .ft-footer { width: calc(100% - 40px); } }
+@media (max-width: 700px) {
+  .ft-footer { width: calc(100% - 32px); padding: 28px 0 20px; }
+  .ft-main { flex-direction: column; gap: 24px; }
+  .ft-contact { max-width: none; }
+  .ft-nav ul { grid-template-columns: 1fr; }
+  .ft-bottom { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .ft-brand-name strong { font-size: 16px; }
+}
 .footer-brand strong { font-family: var(--font-display), Georgia, serif; font-size: 15px; font-weight: 400; }
 .site-footer > p { color: var(--ink-soft); font-size: 12px; }
 .footer-mark { color: var(--ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 1.2px; }.footer-mark span { padding: 0 5px; color: var(--green); }
@@ -619,6 +668,10 @@ button.bento-card { cursor: pointer; }
 
 @media (max-width: 850px) {
   .topbar-inner, .hero-section, .education-section, .portal-bento, .directory-page { width: min(100% - 44px, 680px); }
+  .hero-top { position: relative; display: block; }
+  .hero-logo { position: absolute; top: 0; right: 0; z-index: 0; width: 200px; height: 200px; margin-right: 0; opacity: .3; pointer-events: none; }
+  .hero-logo-ring { width: 170px; height: 170px; box-shadow: none; }
+  .hero-logo-img { width: 132px; height: 132px; }
   .topbar-inner { gap: 14px; }
   .brand-lockup { min-width: auto; }
   .desktop-nav { gap: 16px; }
