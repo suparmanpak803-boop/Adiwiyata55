@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react'
 import { Activity, ArrowDownUp, BarChart3, BookOpenCheck, Database, GraduationCap, Leaf, Recycle, ShieldCheck, UsersRound } from 'lucide-react'
-import { CountUp, fadeUpChild, staggerParent } from '@/components/animations'
+import { CountUp, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
 
 const wasteCategories = ['Organik', 'Anorganik', 'Residu', 'B3', 'Kertas']
 
@@ -21,7 +21,7 @@ const features = [
 export function AboutSection() {
   return (
     <section className="adi-about" aria-label="Tentang Adiwiyata 55">
-      <motion.div className="adi-about-grid" variants={staggerParent} initial="hidden" animate="show">
+      <motion.div className="adi-about-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>
         <motion.article className="adi-about-card adi-about-story" variants={fadeUpChild} whileHover={{ y: -4 }}>
           <span className="adi-about-kicker"><Leaf aria-hidden="true" /> PLATFORM DIGITAL · SMAN 55 JAKARTA</span>
           <h2>Pemantauan digital menggantikan catatan kertas</h2>

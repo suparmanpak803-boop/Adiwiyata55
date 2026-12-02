@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { WordReveal } from '@/components/animations'
 import type { SliderPageData, SliderSlide } from '@/lib/slider/data'
 
 export function HomeSlider({ slides, settings, preview = false, titleAsH1 = false }: SliderPageData & { preview?: boolean; titleAsH1?: boolean }) {
@@ -141,7 +142,12 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
           )}
           <div className="home-slider-copy">
             <span className="home-slider-kicker">SEKOLAH ADIWIYATA</span>
-            {current.judul && (titleAsH1 ? <h1>{current.judul}</h1> : <h2>{current.judul}</h2>)}
+            {/* Judul masuk kata per kata tiap slide berganti (animasi c):
+                bingkai sudah key={current.id} sehingga WordReveal
+                me-mount ulang tiap slide; key di sini pengaman tambahan.
+                aria-label di h1/h2 menjaga screen reader membaca
+                kalimat utuh (kata-kata WordReveal aria-hidden). */}
+            {current.judul && (titleAsH1 ? <h1 aria-label={current.judul}><WordReveal key={current.id} text={current.judul} /></h1> : <h2 aria-label={current.judul}><WordReveal key={current.id} text={current.judul} /></h2>)}
             {current.deskripsi && <p>{current.deskripsi}</p>}
             <div className="home-slider-cta-row">
               {current.ctaTeks && current.ctaUrl && <CtaLink slide={current} />}

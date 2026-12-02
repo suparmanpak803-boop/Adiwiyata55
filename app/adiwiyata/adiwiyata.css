@@ -220,3 +220,13 @@
 .adi-search-hint{margin:0;padding:10px 16px;border-top:1px solid var(--adi-line);color:var(--adi-muted);font-size:12px;text-align:center}
 :root[data-theme='dark'] .adi-search-toggle{border-color:var(--adi-line);background:var(--adi-white);color:var(--adi-ink)}
 @media(max-width:700px){.adi-header{gap:10px}.adi-brand{gap:8px}.adi-search-scrim{padding-top:76px}.adi-search-panel{max-height:calc(100dvh - 92px)}}
+
+/* Animasi UI (2 Des 2026, tugas animasi d): tombol mengecil sesaat saat
+   diketuk; hanya transform. Mati bila prefers-reduced-motion. */
+.adi-primary,.adi-secondary{transition:transform .15s ease}
+.adi-primary:active,.adi-secondary:active{transform:scale(.96)}
+.adi-filters button{transition:transform .15s ease}
+.adi-filters button:active{transform:scale(.96)}
+.adi-round-link{transition:transform .15s ease}
+.adi-round-link:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){.adi-primary:active,.adi-secondary:active,.adi-filters button:active,.adi-round-link:active{transform:none}.adi-primary,.adi-secondary,.adi-filters button,.adi-round-link{transition:none}}

@@ -185,3 +185,11 @@
 
 /* Gelombang D (2 Des 2026) — penyeragaman: .admin-content-actions button radius 5px -> 6px
    (menyamai .secondary-button/.adi-primary/.primary-button). Warna tidak berubah. */
+
+/* Animasi UI (2 Des 2026, tugas animasi d): tombol mengecil sesaat saat
+   diketuk; hanya transform. Mati bila prefers-reduced-motion. */
+.leaderboard-refresh{transition:transform .15s ease}
+.leaderboard-refresh:active{transform:scale(.96)}
+.leaderboard-tabs button{transition:transform .15s ease}
+.leaderboard-tabs button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.leaderboard-refresh:active,.leaderboard-tabs button:active{transform:none}.leaderboard-refresh,.leaderboard-tabs button{transition:none}}

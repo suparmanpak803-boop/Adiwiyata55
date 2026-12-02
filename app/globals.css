@@ -1621,6 +1621,49 @@ button.bento-card { cursor: pointer; }
 .anim-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--green); }
 .anim-bar-track--slim { height: 4px; }
 
+/* Animasi UI (2 Des 2026, tugas animasi d + e). Hanya transform /
+ * opacity, tanpa layout thrash; semua mati bila
+ * prefers-reduced-motion (lihat blok di bawah). */
+/* (e) Bilah progres gulir: garis tipis di atas halaman, terisi lewat
+ * scaleX dari komponen <ScrollProgress /> (transform-origin kiri).
+ * Warna memakai token --accent (midnight green terang / biru muda
+ * gelap), z-index di atas topbar (20) tapi di bawah drawer portal. */
+.anim-scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 50; background: var(--accent); transform-origin: left; }
+/* (d) Ketuk: tombol mengecil sesaat saat ditekan. Aturan :active di
+ * bawah ditulis setelah aturan :hover aslinya (spesifisitas sama),
+ * jadi saat hover + aktif bersamaan, gaya aktif yang menang. */
+.primary-button:active { transform: translateY(-1px) scale(.97); }
+.text-button { transition: transform .15s ease, color .2s ease; }
+.text-button:active { transform: scale(.96); }
+.icon-button { transition: background .18s ease, border-color .18s ease, transform .15s ease; }
+.icon-button:active { transform: scale(.94); }
+.education-primary-link:active, .education-primary-button:active { transform: scale(.96); }
+.education-outline-button { transition: transform .15s ease; }
+.education-outline-button:active { transform: scale(.96); }
+.education-filter-chip { transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; }
+.education-filter-chip:active { transform: scale(.96); }
+.home-slider-card:active { transform: translateY(-2px) scale(.97); }
+.home-slider-cta:active { transform: scale(.96); }
+.education-video-card:active { transform: translateY(-1px) scale(.98); }
+/* (d) Angkat: kartu unggulan edukasi + video terkait belum punya
+ * umpan balik hover (kartu grid video sudah punya di atas). */
+.education-featured-card { transition: transform .2s ease, box-shadow .2s ease; }
+.education-featured-card:hover { transform: translateY(-3px); box-shadow: 0 16px 30px color-mix(in srgb, #0A3323 9%, transparent); }
+.education-related-list > button { transition: transform .2s ease; }
+.education-related-list > button:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-scroll-progress { display: none; }
+  .primary-button:active, .text-button:active, .icon-button:active,
+  .education-primary-link:active, .education-primary-button:active,
+  .education-outline-button:active, .education-filter-chip:active,
+  .home-slider-card:active, .home-slider-cta:active,
+  .education-video-card:active { transform: none; }
+  .education-featured-card:hover, .education-related-list > button:hover { transform: none; }
+  .primary-button, .text-button, .icon-button, .education-outline-button,
+  .education-filter-chip, .education-featured-card,
+  .education-related-list > button { transition: none; }
+}
+
 /* ==========================================================================
    GELOMBANG E — sapuan responsif (26 Nov 2026, append-only).
    Hanya blok @media baru di akhir file; tidak ada baris lama yang diubah.
