@@ -49,6 +49,15 @@ function formatDate(value: string | null | undefined) {
   if (!value) return 'Belum dijadwalkan'
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(value)) + ' WIB'
 }
+// Ambang penanda kebiasaan membawa tumbler dan lunch box — SAMA dengan
+// badge monitoring (Hijau ≥80%, Kuning 50–79%, Merah <50%). Hanya
+// penanda visual di sel tabel; ambang dan data tidak berubah.
+function tingkatKepatuhan(nilai: number): 'hijau' | 'kuning' | 'merah' {
+  if (nilai >= 80) return 'hijau'
+  if (nilai >= 50) return 'kuning'
+  return 'merah'
+}
+const labelTingkatKepatuhan = { hijau: 'Hijau', kuning: 'Kuning', merah: 'Merah' } as const
 // Validasi tanggal kalender (YYYY-MM-DD yang benar-benar ada) —
 // lib/hari-sekolah bersifat server-only, jadi diperiksa lokal di sini.
 function tanggalIsoValid(value: string): boolean {
@@ -127,6 +136,14 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
   }, [tab, effectiveSort, sort])
   const maxSkor = useMemo(() => rows.reduce((max, row) => Math.max(max, Number(row.skor ?? 0)), 0), [rows])
   const maxTotalKg = useMemo(() => rows.reduce((max, row) => Math.max(max, Number(row.total_kg ?? 0)), 0), [rows])
+  // Metrik efektif tab Sampah Kelas (sama dengan pemilih + balasan server):
+  // podium memakai metrik ini supaya selaras dengan urutan tabel.
+  const metrikSampah = metric || data?.metric || 'total'
+  const nilaiPodiumSampah = (row: Record<string, unknown>): { value: number; decimals: number; label: string } => {
+    if (metrikSampah === 'per_siswa') return { value: Number(row.kg_per_siswa ?? 0), decimals: 2, label: 'kg/siswa' }
+    if (metrikSampah === 'rata-rata' && row.rata_per_hari_sekolah != null) return { value: Number(row.rata_per_hari_sekolah), decimals: 1, label: 'kg/hari sekolah' }
+    return { value: Number(row.total_kg ?? 0), decimals: 1, label: 'kg' }
+  }
   const showWasteSort = sort === 'terbanyak' ? data?.settings?.tampil_terbanyak !== false : data?.settings?.tampil_tersedikit !== false
 
   async function savePrivacy(value: boolean) {
@@ -178,14 +195,26 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
         {customError && <div className="leaderboard-state" role="alert">{customError}</div>}
         {!isLoading && !error && !customError && rows.length === 0 && <div className="leaderboard-state">Belum ada data pada periode ini. Jadilah yang pertama memulai aksi baik.</div>}
         {!isLoading && !error && !customError && rows.length > 0 && <>
-          {tab !== 'riwayat' && tab !== 'sampah' && <motion.div className="leaderboard-podium" aria-label="Tiga peringkat teratas" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.slice(0, 3).map((row, index) => <motion.article className={`podium-card place-${Number(row.peringkat ?? index + 1)}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{String(row.peringkat ?? index + 1)}</strong><b title={String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}>{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}</b><span>{tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>)}</motion.div>}
-          <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total</th><th scope="col">Per siswa</th><th scope="col">Rata-rata</th><th scope="col">Organik</th><th scope="col">Anorganik</th><th scope="col">Kertas</th><th scope="col">Residu</th><th scope="col">B3</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Lencana</th><th scope="col">Poin</th></>}</tr></thead><tbody>{rows.map((row, index) => {
+          {tab !== 'riwayat' && <motion.div className="leaderboard-podium" aria-label="Tiga peringkat teratas" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.slice(0, 3).map((row, index) => {
+            const peringkatPodium = Number(row.peringkat ?? index + 1)
+            const namaPodium = tab === 'sampah' ? String(row.class_name ?? row.kode_kelas ?? '') : String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')
+            const nilaiSampah = tab === 'sampah' ? nilaiPodiumSampah(row) : null
+            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>
+          })}</motion.div>}
+          <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total</th><th scope="col">Per siswa</th><th scope="col">Rata-rata</th><th scope="col">Organik</th><th scope="col">Anorganik</th><th scope="col">Kertas</th><th scope="col">Residu</th><th scope="col">B3</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Lencana</th><th scope="col">Poin</th></>}</tr></thead><motion.tbody variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.map((row, index) => {
             const isOwn = tab === 'sampah' ? row.kode_kelas === data?.currentClass : row.user_id === data?.currentUserId
             const badgeList = Array.isArray(row.lencana) ? row.lencana as { badge_key: string; nama: string }[] : []
-            return <motion.tr layout initial={false} transition={{ layout: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }} className={isOwn ? 'is-own' : ''} key={String(row.user_id ?? row.kode_kelas ?? `${row.created_at}-${row.papan ?? ''}-${index}`)}>
-              {tab === 'sampah' ? <><td>#{String(row.peringkat)}</td><th scope="row">{String(row.class_name ?? row.kode_kelas)}</th><td>{formatNumber(row.total_kg, 1)} kg<BarFill ratio={maxTotalKg > 0 ? Number(row.total_kg) / maxTotalKg : 0} /></td><td>{formatNumber(row.kg_per_siswa, 2)} kg</td><td>{row.rata_per_hari_sekolah == null ? '-' : `${formatNumber(row.rata_per_hari_sekolah, 1)} kg/hari sekolah`}</td><td>{formatNumber(row.organic, 1)}</td><td>{formatNumber(row.inorganic, 1)}</td><td>{formatNumber(row.paper, 1)}</td><td>{formatNumber(row.residual, 1)}</td><td>{formatNumber(row.hazardous, 1)}</td><td>{formatNumber(row.kepatuhan, 1)}%</td><td>{formatNumber(row.days)}</td><td>{row.tren_persen == null ? '-' : `${Number(row.tren_persen) > 0 ? '▲' : Number(row.tren_persen) < 0 ? '▼' : '='} ${formatNumber(Math.abs(Number(row.tren_persen)), 1)}%`}</td></> : tab === 'riwayat' ? <><td>{formatDate(String(row.created_at))}</td><td>{String(row.papan)}</td><td>#{String(row.peringkat)}</td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}</th><td>{formatNumber(row.skor)}</td></> : <><td>#{String(row.peringkat)}</td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}{row.kode_kelas ? <small className="table-subtitle">{String(row.kode_kelas)}</small> : null}{isOwn && <small className="table-subtitle">Peringkatmu</small>}</th><td>{badgeList.length ? badgeList.map((badge) => badge.nama).join(', ') : '-'}</td><td>{formatNumber(row.skor)}<BarFill ratio={maxSkor > 0 ? Number(row.skor) / maxSkor : 0} /></td></>}
+            const peringkatBaris = Number(row.peringkat ?? index + 1)
+            // Sorotan 3 besar hanya untuk papan peringkat (bukan arsip riwayat,
+            // yang mencampur beberapa papan sehingga #1 bisa muncul berkali-kali).
+            const isTopTiga = tab !== 'riwayat' && peringkatBaris >= 1 && peringkatBaris <= 3
+            const kelasBaris = `${isOwn ? 'is-own' : ''}${isTopTiga ? ` rank-${peringkatBaris}` : ''}`.trim()
+            const nilaiKepatuhan = Number(row.kepatuhan ?? 0)
+            const tingkatBaris = tingkatKepatuhan(nilaiKepatuhan)
+            return <motion.tr layout variants={fadeUpChild} transition={{ layout: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }} className={kelasBaris} key={String(row.user_id ?? row.kode_kelas ?? `${row.created_at}-${row.papan ?? ''}-${index}`)}>
+              {tab === 'sampah' ? <><td><span className={isTopTiga ? `rank-chip rank-chip--${peringkatBaris}` : undefined}>#{String(row.peringkat)}</span></td><th scope="row">{String(row.class_name ?? row.kode_kelas)}</th><td><CountUp value={Number(row.total_kg)} decimals={1} /> kg<BarFill ratio={maxTotalKg > 0 ? Number(row.total_kg) / maxTotalKg : 0} /></td><td>{formatNumber(row.kg_per_siswa, 2)} kg</td><td>{row.rata_per_hari_sekolah == null ? '-' : `${formatNumber(row.rata_per_hari_sekolah, 1)} kg/hari sekolah`}</td><td>{formatNumber(row.organic, 1)}</td><td>{formatNumber(row.inorganic, 1)}</td><td>{formatNumber(row.paper, 1)}</td><td>{formatNumber(row.residual, 1)}</td><td>{formatNumber(row.hazardous, 1)}</td><td><span>{formatNumber(nilaiKepatuhan, 1)}%<span className={`tumbler-badge tumbler-badge--${tingkatBaris}`}>{labelTingkatKepatuhan[tingkatBaris]}</span></span><BarFill ratio={nilaiKepatuhan / 100} fillClassName={tingkatBaris === 'hijau' ? 'anim-bar-fill' : `anim-bar-fill tumbler-fill--${tingkatBaris}`} /></td><td>{formatNumber(row.days)}</td><td>{row.tren_persen == null ? '-' : `${Number(row.tren_persen) > 0 ? '▲' : Number(row.tren_persen) < 0 ? '▼' : '='} ${formatNumber(Math.abs(Number(row.tren_persen)), 1)}%`}</td></> : tab === 'riwayat' ? <><td>{formatDate(String(row.created_at))}</td><td>{String(row.papan)}</td><td>#{String(row.peringkat)}</td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}</th><td><CountUp value={Number(row.skor)} /></td></> : <><td><span className={isTopTiga ? `rank-chip rank-chip--${peringkatBaris}` : undefined}>#{String(row.peringkat)}</span></td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}{row.kode_kelas ? <small className="table-subtitle">{String(row.kode_kelas)}</small> : null}{isOwn && <small className="table-subtitle">Peringkatmu</small>}</th><td>{badgeList.length ? badgeList.map((badge) => badge.nama).join(', ') : '-'}</td><td><CountUp value={Number(row.skor)} /><BarFill ratio={maxSkor > 0 ? Number(row.skor) / maxSkor : 0} /></td></>}
             </motion.tr>
-          })}</tbody></table></div>
+          })}</motion.tbody></table></div>
           {tab === 'sampah' && (data?.insufficient?.length ?? 0) > 0 && <section className="insufficient-data"><h2>Belum ada data cukup</h2><p>Kelas dengan jumlah hari input di bawah batas minimal tidak ikut diperingkat.</p><ul>{data?.insufficient?.map((row) => <li key={String(row.class_name)}>{String(row.class_name)} <span>{formatNumber(row.days)} / {data.minimumDays} hari{row.tanpa_jumlah_siswa ? ' · jumlah siswa belum diisi' : ''}</span></li>)}</ul></section>}
           {tab === 'sampah' && rows.length > 0 && <div className="leaderboard-export"><button type="button" className="leaderboard-refresh" onClick={() => downloadCsv(rows)}><Download aria-hidden="true" /> Ekspor CSV</button></div>}
         </>}

@@ -197,3 +197,36 @@
 /* Animasi UI (2 Des 2026, tugas animasi a): di bawah
    prefers-reduced-motion, kartu podium tidak boleh menunggu observer. */
 @media(prefers-reduced-motion:reduce){.podium-card{opacity:1!important;transform:none!important}}
+
+/* Leaderboard (2 Des 2026) — podium tab Sampah Kelas, hierarki
+   peringkat 1–3 di tabel, dan penanda kebiasaan tumbler.
+   Warna chip peringkat + badge memakai nilai heks tetap supaya kontras
+   ≥4,5:1 di terang maupun gelap; tint baris hanya di mode terang
+   (di mode gelap tint emas akan menurunkan kontras teks di atasnya). */
+.podium-card.place-3 { border-color: color-mix(in srgb, #a06a2c 45%, var(--line)); background: linear-gradient(145deg, color-mix(in srgb, #e8c88f 30%, var(--card)), var(--card)); }
+/* Mode gelap: tint gradien podium yang lama (35% emas / 20% perak)
+   membuat teks hijau #C3D1A8 hanya 3,1–3,6:1 — turunkan ke 6% supaya
+   kontras ≥4,5:1 (terukur 4,6–4,8:1). Mode terang tidak berubah. */
+:root[data-theme='dark'] .podium-card.place-1 { background: color-mix(in srgb, #e6d89e 6%, var(--card)); }
+:root[data-theme='dark'] .podium-card.place-2 { background: color-mix(in srgb, #c9d4ce 6%, var(--card)); }
+:root[data-theme='dark'] .podium-card.place-3 { background: color-mix(in srgb, #e8c88f 6%, var(--card)); }
+.leaderboard-table tbody tr { transition: background-color .15s ease; }
+.leaderboard-table tbody tr:hover { background: color-mix(in srgb, var(--muted) 55%, var(--card)); }
+:root:not([data-theme='dark']) .leaderboard-table tbody tr.rank-1 { background: color-mix(in srgb, #e6d89e 32%, var(--card)); }
+:root:not([data-theme='dark']) .leaderboard-table tbody tr.rank-2 { background: color-mix(in srgb, #c9d4ce 30%, var(--card)); }
+:root:not([data-theme='dark']) .leaderboard-table tbody tr.rank-3 { background: color-mix(in srgb, #e8c88f 28%, var(--card)); }
+.rank-chip { display: inline-block; min-width: 34px; padding: 3px 8px; border-radius: 999px; text-align: center; font-weight: 800; }
+.rank-chip--1 { color: #3d2f05; background: #e6d89e; }
+.rank-chip--2 { color: #1f2a24; background: #c9d4ce; }
+.rank-chip--3 { color: #3a2410; background: #e8c88f; }
+.tumbler-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border: 1px solid currentColor; border-radius: 999px; background: transparent; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.tumbler-badge--hijau { color: var(--green); }
+.tumbler-badge--kuning { color: #9a5a18; }
+.tumbler-badge--merah { color: #a64a3f; }
+.tumbler-fill--kuning { background: #9a5a18; }
+.tumbler-fill--merah { background: #a64a3f; }
+:root[data-theme='dark'] .tumbler-badge--kuning { color: #f2c94c; }
+:root[data-theme='dark'] .tumbler-badge--merah { color: #ffd0c8; }
+:root[data-theme='dark'] .tumbler-fill--kuning { background: #f2c94c; }
+:root[data-theme='dark'] .tumbler-fill--merah { background: #ffd0c8; }
+@media(prefers-reduced-motion:reduce){.leaderboard-table tbody tr{transition:none}}
