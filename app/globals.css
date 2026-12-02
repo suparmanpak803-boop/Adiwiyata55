@@ -202,8 +202,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 .education-primary-link svg, .education-primary-button svg { width: 16px; height: 16px; }
 .education-hero-art { position: relative; width: 290px; height: 255px; margin-right: 15px; display: grid; place-items: center; }
 .education-art-ring { position: absolute; width: 224px; height: 224px; border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 0 0 24px color-mix(in srgb, var(--sage) 60%, transparent), 0 0 0 50px color-mix(in srgb, var(--sage) 40%, transparent); }
-.education-art-leaf { position: relative; width: 150px; height: 168px; display: grid; place-items: center; color: var(--sage); background: var(--green); border-radius: 82% 18% 68% 32% / 72% 25% 75% 28%; transform: rotate(-28deg); box-shadow: inset -14px -10px 0 color-mix(in srgb, #0A3323 45%, transparent); }
-.education-art-leaf svg { width: 78px; height: 78px; stroke-width: 1.2; transform: rotate(28deg); }
+.education-art-logo { position: relative; width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 22px color-mix(in srgb, #0A3323 40%, transparent)); }
 .education-art-caption { position: absolute; right: 0; bottom: 12px; color: var(--edu-muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; line-height: 1.7; }
 .education-hero-index { position: absolute; right: 7.5%; bottom: 22px; color: var(--edu-muted); font-size: 12px; letter-spacing: .12em; }
 .education-featured-section, .education-library { width: min(1040px, calc(100% - 64px)); margin-inline: auto; }
