@@ -141,3 +141,80 @@
   .game-option.tb-bin svg { width: 28px; height: 25px; }
   .game-option.tb-bin span { font-size: 10px; }
 }
+/* ==========================================================================
+   Tangkap Sampah — tampilan baru (2 Des 2026). Hanya dipakai komponen
+   tangkap-sampah.tsx (kelas tg-*); game arkade lain tidak tersentuh.
+   ========================================================================== */
+.tg-stage { border: 2px solid var(--foreground); border-radius: 24px; box-shadow: 0 6px 0 var(--foreground); }
+.tg-kicker { display: inline-block; padding: 5px 14px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 800; letter-spacing: .12em; transform: rotate(-2deg); }
+.tg-judul { margin: 14px 0 6px; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: clamp(40px, 11vw, 62px); line-height: .95; letter-spacing: -1px; color: var(--foreground); }
+.tg-judul em { font-style: normal; color: var(--aia-leaf, #236b4d); }
+.tg-bak-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 16px; }
+.tg-bak-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 2px solid; border-radius: 999px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 800; }
+.tg-bak-chip svg { width: 20px; height: 17px; }
+.tg-fakta .game-fakta-chip { flex-direction: row; flex: none; max-width: none; padding: 7px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); }
+.tg-fakta .game-fakta-chip svg { width: 15px; height: 15px; }
+.tg-stage .game-play.tg-btn, .tg-stage .game-ghost.tg-btn { min-height: 52px; padding: 12px 26px; border: 2px solid var(--foreground); border-radius: 999px; box-shadow: 0 4px 0 var(--foreground); font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 17px; font-weight: 600; }
+.tg-stage .game-play.tg-btn { background: #f2b705; color: #26301f; }
+.tg-stage .game-ghost.tg-btn { background: var(--card); color: var(--foreground); }
+.tg-stage .game-play.tg-btn:active, .tg-stage .game-ghost.tg-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+.tg-hud { margin-bottom: 12px; }
+.tg-hud span { font-size: 12px; font-weight: 700; }
+.tg-hud b { display: block; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 24px; line-height: 1; }
+.tg-hud .skor b { color: var(--aia-leaf, #236b4d); }
+.tg-hud .nyawa b { color: #b83232; }
+.tg-target { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 14px; border: 2px solid; border-radius: 999px; color: var(--foreground); font-size: 14px; font-weight: 800; }
+.tg-target svg { width: 22px; height: 19px; }
+.tg-mini { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); color: var(--foreground); font-family: var(--font-game-sans, 'Nunito'), 'Nunito', system-ui, sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; }
+.tg-mini svg { width: 14px; height: 14px; }
+.tg-mini-utama { background: #236b4d; border-color: #236b4d; color: #fff; }
+.game-canvas.tg-canvas { border: 2px solid var(--foreground); border-radius: 18px; }
+@media (max-width: 480px) {
+  .tg-bak-chip { padding: 5px 8px; font-size: 11px; }
+}
+/* ==========================================================================
+   Kuis Adiwiyata — tampilan baru (2 Des 2026). Hanya dipakai komponen
+   kuis-adiwiyata.tsx (kelas kz-*); game arkade lain tidak tersentuh.
+   Tempel di akhir game.css, setelah blok .tb-*.
+   ========================================================================== */
+.kz-stage { border: 2px solid var(--foreground); border-radius: 24px; box-shadow: 0 6px 0 var(--foreground); }
+.kz-kicker { display: inline-block; padding: 5px 14px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); font-size: 12px; font-weight: 800; letter-spacing: .12em; transform: rotate(-2deg); }
+.kz-judul { margin: 14px 0 6px; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: clamp(44px, 12vw, 68px); line-height: .95; letter-spacing: -1px; }
+.kz-judul em { font-style: normal; color: var(--aia-leaf, #236b4d); }
+.kz-judul-kecil { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 32px; line-height: 1.1; letter-spacing: -0.5px; }
+.kz-fakta .game-fakta-chip { flex-direction: row; flex: none; max-width: none; padding: 7px 12px; border: 2px solid var(--foreground); border-radius: 999px; background: var(--card); }
+.kz-fakta .game-fakta-chip svg { width: 15px; height: 15px; }
+.kz-stage .game-play, .kz-stage .game-ghost { min-height: 52px; padding: 12px 26px; border: 2px solid var(--foreground); border-radius: 999px; box-shadow: 0 4px 0 var(--foreground); font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 17px; font-weight: 600; }
+.kz-stage .game-play { background: #f2b705; color: #26301f; }
+.kz-stage .game-ghost { background: var(--card); color: var(--foreground); }
+.kz-stage .game-play:active, .kz-stage .game-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+.kz-hud b { font-size: 24px; }
+.kz-hud .skor b { color: var(--aia-leaf, #2f7d4f); }
+.kz-hud .kz-waktu-rendah b { color: var(--aia-merah, #b83232); }
+.kz-soal-card { margin: 14px 0 12px; padding: 16px 16px 14px; border: 2px solid var(--foreground); border-radius: 20px; background: var(--card); box-shadow: 0 4px 0 var(--foreground); text-align: left; }
+.kz-progres { height: 10px; overflow: hidden; border: 2px solid var(--foreground); border-radius: 999px; background: var(--aia-bg, #fbf6e9); }
+.kz-progres span { display: block; height: 100%; border-radius: 999px; background: var(--aia-leaf, #236b4d); }
+.kz-pertanyaan { margin: 12px 0 0; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.35; }
+.game-options.kz-pilihan { gap: 10px; }
+.game-option.kz-pilihan-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--foreground); border-radius: 16px; box-shadow: 0 3px 0 var(--foreground); font-size: 15px; font-weight: 700; line-height: 1.4; }
+.game-option.kz-pilihan-item:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--foreground); }
+.game-option.kz-pilihan-item:disabled { cursor: default; }
+.kz-huruf { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 2px solid var(--foreground); border-radius: 10px; background: var(--card); font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 15px; font-weight: 600; }
+.kz-teks { flex: 1; }
+.kz-tanda { display: grid; flex: none; place-items: center; }
+.kz-tanda svg { width: 22px; height: 22px; }
+.game-option.kz-pilihan-item.right { border-color: #236b4d; background: #dcefd9; box-shadow: 0 0 0 3px #236b4d inset, 0 3px 0 var(--foreground); }
+.game-option.kz-pilihan-item.right .kz-huruf { border-color: #236b4d; background: #236b4d; color: #fff; }
+.game-option.kz-pilihan-item.right .kz-tanda { color: #236b4d; }
+.game-option.kz-pilihan-item.wrong { border-color: #b83232; background: #f6d9d9; box-shadow: 0 0 0 3px #b83232 inset, 0 3px 0 var(--foreground); }
+.game-option.kz-pilihan-item.wrong .kz-huruf { border-color: #b83232; background: #b83232; color: #fff; }
+.game-option.kz-pilihan-item.wrong .kz-tanda { color: #9c2b2b; }
+.kz-penjelasan { border: 2px solid var(--foreground); border-radius: 16px; box-shadow: 0 4px 0 var(--foreground); text-align: left; }
+.kz-penjelasan .kz-penjelasan-judul svg { width: 18px; height: 18px; vertical-align: -3px; }
+.kz-penjelasan .kz-penjelasan-judul.benar { color: var(--aia-leaf, #236b4d); }
+.kz-penjelasan .kz-penjelasan-judul.salah { color: var(--aia-merah, #b83232); }
+@media (max-width: 480px) {
+  .kz-judul-kecil { font-size: 26px; }
+  .kz-pertanyaan { font-size: 18px; }
+  .game-option.kz-pilihan-item { padding: 10px 12px; font-size: 14px; }
+}

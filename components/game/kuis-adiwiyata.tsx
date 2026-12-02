@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Brain, Coins, Info, ListChecks, LogOut, Pause, Play, Timer } from 'lucide-react'
+import { Check, Coins, Info, ListChecks, LogOut, Pause, Play, Timer, X } from 'lucide-react'
 import { SOAL_INSPEKSI } from '@/lib/apa-itu-adiwiyata/content/pertanyaan'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinKuis, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
@@ -111,11 +111,11 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
 
   if (stage === 'judul') {
     return (
-      <section className="game-stage" aria-labelledby="kuis-judul">
-        <div className="game-ikon-judul" aria-hidden="true"><Brain /></div>
-        <h2 id="kuis-judul" className="game-judul">Kuis Adiwiyata</h2>
+      <section className="game-stage kz-stage" aria-labelledby="kuis-judul">
+        <span className="kz-kicker">ARKADE · SMAN 55</span>
+        <h2 id="kuis-judul" className="kz-judul">KUIS<br /><em>ADIWIYATA</em></h2>
         <p className="game-hint">Jawab soal tentang sekolah hijau. Makin banyak benar, makin banyak Koin Hijau.</p>
-        <div className="game-fakta">
+        <div className="game-fakta kz-fakta">
           <div className="game-fakta-chip"><ListChecks aria-hidden="true" />12<span>soal</span></div>
           <div className="game-fakta-chip"><Timer aria-hidden="true" />20 dtk<span>per soal</span></div>
           <div className="game-fakta-chip"><Coins aria-hidden="true" />×3<span>koin per benar</span></div>
@@ -124,8 +124,8 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
           <li><Info aria-hidden="true" /><span>Jawab sebelum waktu habis. Penjelasan muncul setelah tiap jawaban, jadi bisa sambil belajar.</span></li>
         </ul>
         <div className="game-actions game-actions--tumpuk">
-          <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={mulai}><Play aria-hidden="true" /> Mulai</button>
-          <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+          <button type="button" className="game-play" onClick={mulai}><Play aria-hidden="true" /> Mulai</button>
+          <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
         </div>
       </section>
     )
@@ -134,8 +134,9 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
   if (stage === 'selesai') {
     const rekorBaru = skorAkhir > terbaikLama
     return (
-      <section className="game-stage" aria-labelledby="kuis-selesai">
-        <h2 id="kuis-selesai">Kuis selesai</h2>
+      <section className="game-stage kz-stage" aria-labelledby="kuis-selesai">
+        <span className="kz-kicker">HASIL KUIS</span>
+        <h2 id="kuis-selesai" className="kz-judul-kecil">Kuis selesai</h2>
         <p className="game-big">Benar {skorAkhir} dari {questions.length || SOAL_INSPEKSI.length}</p>
         <p className="game-hint">Kamu mendapat <b>+{koinHasil?.diberikan ?? 0} Koin Hijau</b>.</p>
         {koinHasil && koinHasil.diberikan < koinHasil.diminta && (
@@ -146,8 +147,8 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
           {rekorBaru && ' — Rekor baru!'}
         </p>
         <div className="game-actions game-actions--tumpuk">
-          <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={mulai}><Play aria-hidden="true" /> Main lagi</button>
-          <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Kembali ke dunia</button>
+          <button type="button" className="game-play" onClick={mulai}><Play aria-hidden="true" /> Main lagi</button>
+          <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Kembali ke dunia</button>
         </div>
       </section>
     )
@@ -156,21 +157,21 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
   const current = questions[index]
   if (!current) {
     return (
-      <section className="game-stage" role="alert">
+      <section className="game-stage kz-stage" role="alert">
         <p>Soal kuis belum dapat dimuat. Coba lagi.</p>
-        <button className="game-ghost" type="button" style={{ minHeight: 44 }} onClick={onExit}>Kembali ke dunia</button>
+        <button className="game-ghost" type="button" onClick={onExit}>Kembali ke dunia</button>
       </section>
     )
   }
 
   if (jeda) {
     return (
-      <section className="game-stage" role="dialog" aria-modal="true" aria-label="Jeda">
-        <h2>Jeda</h2>
+      <section className="game-stage kz-stage" role="dialog" aria-modal="true" aria-label="Jeda">
+        <h2 className="kz-judul-kecil">Jeda</h2>
         <p className="game-hint">Hitungan waktu berhenti. Progres kampanye (Koin Hijau) tetap tersimpan.</p>
         <div className="game-actions">
-          <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={() => setJeda(false)}><Play aria-hidden="true" /> Lanjutkan</button>
-          <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+          <button type="button" className="game-play" onClick={() => setJeda(false)}><Play aria-hidden="true" /> Lanjutkan</button>
+          <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
         </div>
       </section>
     )
@@ -178,21 +179,34 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
 
   return (
     <section className="game-stage">
-      <div className="game-hud"><span>Soal <b>{index + 1}/{questions.length}</b></span><span>Benar <b>{correct}</b></span><span>Waktu <b>{revealed ? '-' : `${left}s`}</b></span></div>
+      <div className="game-hud kz-hud"><span>Soal <b>{index + 1}/{questions.length}</b></span><span className="skor">Benar <b>{correct}</b></span><span className={left <= 5 && !revealed ? 'kz-waktu-rendah' : undefined}>Waktu <b>{revealed ? '-' : `${left}s`}</b></span></div>
       <div className="game-controls">
         <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
         <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
       </div>
-      <h2 className="game-question">{current.q}</h2>
-      <div className="game-options" role="group" aria-label="Pilihan jawaban">
+      <div className="kz-soal-card">
+        <div className="kz-progres" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={questions.length} aria-label={`Soal ${index + 1} dari ${questions.length}`}>
+          <span style={{ width: `${((index + 1) / questions.length) * 100}%` }} />
+        </div>
+        <h2 className="game-question kz-pertanyaan">{current.q}</h2>
+      </div>
+      <div className="game-options kz-pilihan" role="group" aria-label="Pilihan jawaban">
         {current.options.map((option, i) => {
           const state = revealed ? (i === current.correctIndex ? 'right' : i === chosen ? 'wrong' : '') : ''
-          return <button key={option.key} type="button" className={`game-option ${state}`} disabled={revealed} onClick={() => answer(i)}>{option.text}</button>
+          return (
+            <button key={option.key} type="button" className={`game-option kz-pilihan-item ${state}`} disabled={revealed} onClick={() => answer(i)}>
+              <span className="kz-huruf" aria-hidden="true">{option.key}</span>
+              <span className="kz-teks">{option.text}</span>
+              {revealed && (i === current.correctIndex || i === chosen) && (
+                <span className="kz-tanda" aria-hidden="true">{i === current.correctIndex ? <Check /> : <X />}</span>
+              )}
+            </button>
+          )
         })}
       </div>
       {revealed && (
-        <div className="game-explain" aria-live="polite">
-          <p><b>{chosen === current.correctIndex ? 'Benar!' : chosen === null ? 'Waktu habis.' : 'Kurang tepat.'}</b> {current.explanation}</p>
+        <div className="game-explain kz-penjelasan" aria-live="polite">
+          <p><b className={`kz-penjelasan-judul ${chosen === current.correctIndex ? 'benar' : 'salah'}`}>{chosen === current.correctIndex ? (<><Check aria-hidden="true" /> Benar!</>) : chosen === null ? (<><Timer aria-hidden="true" /> Waktu habis.</>) : (<><X aria-hidden="true" /> Kurang tepat.</>)} </b>{current.explanation}</p>
           <p><a href="/edukasi" target="_blank" rel="noreferrer">Pelajari lebih lanjut di Edukasi</a></p>
           <button className="game-play" type="button" style={{ minHeight: 44 }} onClick={next}>{index >= questions.length - 1 ? 'Lihat hasil' : 'Soal berikutnya'}</button>
         </div>

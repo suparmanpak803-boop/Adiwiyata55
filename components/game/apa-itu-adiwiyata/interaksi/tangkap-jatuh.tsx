@@ -227,14 +227,6 @@ export function TangkapJatuh({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-tangkap-area { position: relative; height: 320px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, #3b7ea1 10%, var(--card, #fff)), var(--card, #fff)); touch-action: none; }
-        .aia-gi-tangkap-objek { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; min-height: 56px; padding: 6px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 700; font-size: 13px; pointer-events: none; }
-        .aia-gi-tangkap-keranjang { position: absolute; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: #2f7d4f; color: #fff; font-weight: 800; font-size: 22px; pointer-events: none; }
-        .aia-gi-tangkap-tanah { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: color-mix(in srgb, #2f7d4f 35%, var(--card, #fff)); }
-        .aia-gi-tangkap-area:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-tangkap-panah { min-width: 56px; min-height: 48px; }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres tangkapan">
         <span className="aia-stat">
@@ -247,7 +239,7 @@ export function TangkapJatuh({
 
       <div
         ref={areaRef}
-        className="aia-gi-tangkap-area"
+        className="ix-tangkap-area"
         role="application"
         tabIndex={0}
         aria-label="Area permainan: gerakkan keranjang dengan pointer atau tombol panah untuk menangkap objek yang jatuh"
@@ -266,7 +258,7 @@ export function TangkapJatuh({
         <EfekBenar tampil={umpan === 'benar'} label="Tertangkap!" />
         {jatuh && (
           <div
-            className="aia-gi-tangkap-objek"
+            className="ix-tangkap-objek"
             style={{ left: `${jatuh.x}%`, top: `${jatuh.y}%` }}
             aria-hidden="true"
           >
@@ -274,20 +266,24 @@ export function TangkapJatuh({
             {jatuh.objek.label}
           </div>
         )}
-        <div className="aia-gi-tangkap-tanah" aria-hidden="true" />
+        <div className="ix-tangkap-tanah" aria-hidden="true" />
         <div
-          className="aia-gi-tangkap-keranjang"
+          className="ix-tangkap-keranjang"
           style={{ left: `${keranjangX}%`, width: `${lebarKeranjang}%` }}
           aria-hidden="true"
         >
-          ▽
+          <svg viewBox="0 0 40 34" aria-hidden="true">
+            <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill="#2f7d4f" />
+            <rect x="4" y="2" width="32" height="6" rx="3" fill="#215837" />
+            <path d="M14 12v16M20 12v16M26 12v16" stroke="rgba(255,255,255,.45)" strokeWidth="2" fill="none" />
+          </svg>
         </div>
       </div>
 
       <div className="aia-actions" style={{ justifyContent: 'space-between' }}>
         <button
           type="button"
-          className="aia-btn aia-gi-tangkap-panah"
+          className="ix-btn ix-tangkap-panah"
           disabled={disabled || selesai}
           aria-label="Geser keranjang ke kiri"
           onClick={() => geserKeranjang(-1)}
@@ -303,7 +299,7 @@ export function TangkapJatuh({
         </p>
         <button
           type="button"
-          className="aia-btn aia-gi-tangkap-panah"
+          className="ix-btn ix-tangkap-panah"
           disabled={disabled || selesai}
           aria-label="Geser keranjang ke kanan"
           onClick={() => geserKeranjang(1)}

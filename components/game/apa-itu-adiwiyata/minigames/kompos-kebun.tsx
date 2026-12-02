@@ -60,6 +60,52 @@ function bersihPetunjuk(teks: string): string {
   return teks.replace(/^Magi:\s*"/, '').replace(/"$/, '')
 }
 
+/** Adegan kebun: langit, matahari, awan, bedeng tanah, bak kompos, tunas. */
+function AdeganKebun() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-kebun" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-kebun)" />
+        <circle cx="312" cy="26" r="18" fill="#f2b705" />
+        <circle cx="312" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="70" cy="24" rx="30" ry="10" />
+          <ellipse cx="90" cy="18" rx="20" ry="8" />
+          <ellipse cx="200" cy="16" rx="24" ry="8" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <g>
+          <rect x="30" y="52" width="56" height="28" rx="4" fill="#8b5a2b" stroke="#26301f" strokeWidth="2" />
+          <rect x="30" y="52" width="56" height="9" fill="#4d8a4f" />
+          <rect x="30" y="61" width="56" height="9" fill="#c98a2e" opacity=".7" />
+          <rect x="30" y="70" width="56" height="10" fill="#8b5a2b" />
+        </g>
+        <g>
+          <rect x="120" y="80" width="100" height="10" rx="5" fill="#7a5a3a" />
+          <rect x="240" y="80" width="100" height="10" rx="5" fill="#7a5a3a" />
+          <g fill="#4d8a4f">
+            <ellipse cx="140" cy="76" rx="5" ry="8" />
+            <ellipse cx="150" cy="76" rx="5" ry="8" />
+            <ellipse cx="180" cy="76" rx="5" ry="8" />
+            <ellipse cx="260" cy="76" rx="5" ry="8" />
+            <ellipse cx="280" cy="76" rx="5" ry="8" />
+            <ellipse cx="310" cy="76" rx="5" ry="8" />
+          </g>
+        </g>
+        <rect x="118" y="90" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="103" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Kebun sekolah</text>
+      </svg>
+    </div>
+  )
+}
+
 /** Props bersama untuk fase gestur. */
 interface PropsGestur {
   tambahSkor: (n: number) => void
@@ -103,19 +149,19 @@ function LayarGagal({
   onMudah: () => void
 }) {
   return (
-    <section className="aia-card" role="alert" aria-label="Gagal, coba lagi">
+    <section className="aia-card mg1-stage" role="alert" aria-label="Gagal, coba lagi">
       <span className="aia-kicker">Yah, belum berhasil</span>
-      <h3 className="aia-section-title">
+      <h3 className="aia-section-title mg1-judul">
         <AlertTriangle aria-hidden="true" /> Coba lagi, ya!
       </h3>
       <p className="aia-muted">{alasan}</p>
       <p className="aia-muted">Kamu sudah gagal {gagal} kali di fase ini. Tenang, kebunnya masih menunggu.</p>
       <div className="aia-actions">
-        <button type="button" className="aia-btn aia-btn-primary" onClick={onUlang}>
+        <button type="button" className="aia-btn mg1-btn-utama" onClick={onUlang}>
           <RotateCcw aria-hidden="true" /> Coba lagi
         </button>
         {gagal >= 2 && (
-          <button type="button" className="aia-btn aia-btn-ghost" onClick={onMudah}>
+          <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={onMudah}>
             <Leaf aria-hidden="true" /> Mode mudah (petunjuk muncul)
           </button>
         )}
@@ -258,15 +304,16 @@ function FaseLapis({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-lapis">
-      <span className="aia-kicker">Fase 1 dari 3 · Susun lapis kompos</span>
-      <h3 id="aia-kompos-lapis" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-lapis">
+      <span className="aia-kicker mg1-kicker">Fase 1 dari 3 · Susun lapis kompos</span>
+      <h3 id="aia-kompos-lapis" className="aia-section-title mg1-judul">
         Susun lapis kompos
       </h3>
       <p className="aia-muted">
         Ketuk bahan untuk menyusun {TARGET_LAPIS} lapis ke bak kompos. Target rasio 3 cokelat : 1 hijau —
         paling banyak {MAKS_HIJAU} lapis hijau dari {TARGET_LAPIS} lapis.
       </p>
+      <AdeganKebun />
 
       {perluPerbaikan ? (
         <>
@@ -276,7 +323,7 @@ function FaseLapis({
           <div className="aia-zone-grid" role="group" aria-label="Perbaiki kompos bau">
             <button
               type="button"
-              className="aia-btn aia-btn-ghost aia-btn-block"
+              className="aia-btn aia-btn-ghost aia-btn-block mg1-pil"
               disabled={perbaikan.cokelat}
               onClick={() => perbaiki('cokelat')}
             >
@@ -284,7 +331,7 @@ function FaseLapis({
             </button>
             <button
               type="button"
-              className="aia-btn aia-btn-ghost aia-btn-block"
+              className="aia-btn aia-btn-ghost aia-btn-block mg1-pil"
               disabled={perbaikan.aduk}
               onClick={() => perbaiki('aduk')}
             >
@@ -313,9 +360,10 @@ function FaseLapis({
           </div>
 
           <div
+            className="mg1-bak-kompos"
             style={{
               border: '2px solid #8d6e63',
-              borderRadius: 12,
+              borderRadius: 16,
               overflow: 'hidden',
               background: 'var(--muted)',
               minHeight: 32,
@@ -346,7 +394,7 @@ function FaseLapis({
                 <button
                   key={bahan.id}
                   type="button"
-                  className="aia-btn aia-btn-ghost aia-btn-block"
+                  className="aia-btn aia-btn-ghost aia-btn-block mg1-pil"
                   disabled={lapis.length >= TARGET_LAPIS}
                   onClick={() => tambah(bahan)}
                 >
@@ -420,16 +468,17 @@ function FaseLapisGestur({ tambahSkor, onSelesai, perbesarTarget, terjeda = fals
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-lapis" style={{ position: 'relative' }}>
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-lapis" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} label="Lapis tersusun!" />
-      <span className="aia-kicker">Fase 1 dari 3 · Susun lapis kompos</span>
-      <h3 id="aia-kompos-lapis" className="aia-section-title">
+      <span className="aia-kicker mg1-kicker">Fase 1 dari 3 · Susun lapis kompos</span>
+      <h3 id="aia-kompos-lapis" className="aia-section-title mg1-judul">
         Susun lapis kompos
       </h3>
       <p className="aia-muted">
         Ketuk lapisan yang benar untuk menumpuknya — cokelat dan hijau berselang-seling — sampai {TARGET_LAPIS}{' '}
         lapis.
       </p>
+      <AdeganKebun />
 
       {perluPerbaikan ? (
         <>
@@ -544,7 +593,7 @@ function KartuTanaman({
   butuh: string | null
 }) {
   return (
-    <div className="aia-card" aria-label={`Tanaman ${nama}`}>
+    <div className="aia-card mg1-tanaman" aria-label={`Tanaman ${nama}`}>
       <strong>
         <Sprout aria-hidden="true" /> {nama}
       </strong>
@@ -634,14 +683,15 @@ function FaseTanaman({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-tanaman">
-      <span className="aia-kicker">Fase 2 dari 3 · Rawat tanaman</span>
-      <h3 id="aia-kompos-tanaman" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-tanaman">
+      <span className="aia-kicker mg1-kicker">Fase 2 dari 3 · Rawat tanaman</span>
+      <h3 id="aia-kompos-tanaman" className="aia-section-title mg1-judul">
         Rawat tanaman
       </h3>
       <p className="aia-muted">
         Ronde {ronde + 1} dari 3. Perhatikan apa yang dibutuhkan tanaman, lalu pilih tindakan yang tepat.
       </p>
+      <AdeganKebun />
 
       <div className="aia-zone-grid">
         <KartuTanaman
@@ -664,7 +714,7 @@ function FaseTanaman({
         {AKSI_RAWAT.map((aksi) => {
           const Ikon = IKON_AKSI_RAWAT[aksi.id]
           return (
-            <button key={aksi.id} type="button" className="aia-btn aia-btn-ghost aia-btn-block" disabled={terkunci} onClick={() => pilih(aksi.id)}>
+            <button key={aksi.id} type="button" className="aia-btn aia-btn-ghost aia-btn-block mg1-pil" disabled={terkunci} onClick={() => pilih(aksi.id)}>
               <Ikon aria-hidden="true" /> {aksi.label}
               {mudah && aksi.id === aktif.kebutuhan ? ' · Disarankan' : ''}
             </button>
@@ -762,16 +812,17 @@ function FaseTanamanGestur({ tambahSkor, onSelesai, onGagal, onSalah, perbesarTa
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-tanaman" style={{ position: 'relative' }}>
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-tanaman" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} label="Tanaman segar!" />
-      <span className="aia-kicker">Fase 2 dari 3 · Rawat tanaman</span>
-      <h3 id="aia-kompos-tanaman" className="aia-section-title">
+      <span className="aia-kicker mg1-kicker">Fase 2 dari 3 · Rawat tanaman</span>
+      <h3 id="aia-kompos-tanaman" className="aia-section-title mg1-judul">
         Rawat tanaman
       </h3>
       <p className="aia-muted">
         Ronde {ronde + 1} dari 3. Ketuk tombol besar tepat pada ketukan metronom untuk merawat tanaman — 8 ketukan
         per ronde.
       </p>
+      <AdeganKebun />
 
       <div className="aia-zone-grid">
         <KartuTanaman
@@ -889,15 +940,16 @@ function FasePanenSayur({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-panen">
-      <span className="aia-kicker">Fase 3 dari 3 · Panen sayur</span>
-      <h3 id="aia-kompos-panen" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-panen">
+      <span className="aia-kicker mg1-kicker">Fase 3 dari 3 · Panen sayur</span>
+      <h3 id="aia-kompos-panen" className="aia-section-title mg1-judul">
         Panen sayur
       </h3>
 
       {!selesaiPanen ? (
         <>
           <p className="aia-muted">Sayur matang bergiliran. Ketuk sayur yang sudah matang untuk memanennya.</p>
+          <AdeganKebun />
           <div className="aia-zone-grid" role="group" aria-label="Petak sayur">
             {SAYUR.map((nama, i) => {
               const sudahMatang = i < matang
@@ -906,7 +958,7 @@ function FasePanenSayur({
                 <button
                   key={nama}
                   type="button"
-                  className="aia-btn aia-btn-ghost aia-btn-block"
+                  className="aia-btn aia-btn-ghost aia-btn-block mg1-pil"
                   disabled={sudahDipanen}
                   onClick={() => panenSayur(i)}
                   aria-label={`${nama}: ${sudahDipanen ? 'sudah dipanen' : sudahMatang ? 'matang, ketuk untuk panen' : 'belum matang'}`}
@@ -932,7 +984,7 @@ function FasePanenSayur({
           </p>
             {/* Fase panen hanya dirender untuk tahap terakhir (stageIndex 2), jadi tombol akhir tahap di sini selalu "Ke Pos Hijau". */}
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={onSelesai}>
+            <button type="button" className="aia-btn aia-btn-block mg1-btn-utama" onClick={onSelesai}>
               <Check aria-hidden="true" /> Ke Pos Hijau
             </button>
           </div>
@@ -984,15 +1036,16 @@ function FasePanenGestur({ tambahSkor, onSelesai, perbesarTarget, terjeda = fals
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-kompos-panen" style={{ position: 'relative' }}>
-      <span className="aia-kicker">Fase 3 dari 3 · Panen sayur</span>
-      <h3 id="aia-kompos-panen" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-kompos-panen" style={{ position: 'relative' }}>
+      <span className="aia-kicker mg1-kicker">Fase 3 dari 3 · Panen sayur</span>
+      <h3 id="aia-kompos-panen" className="aia-section-title mg1-judul">
         Panen sayur
       </h3>
 
       {!selesaiPanen ? (
         <>
           <p className="aia-muted">Sayur muncul bergantian di petak kebun. Ketuk hanya sayur yang sudah matang!</p>
+          <AdeganKebun />
           <PanenKetuk
             objek={OBJEK_PANEN}
             giliranMs={2500}
@@ -1013,7 +1066,7 @@ function FasePanenGestur({ tambahSkor, onSelesai, perbesarTarget, terjeda = fals
           </p>
             {/* Fase panen hanya dirender untuk tahap terakhir (stageIndex 2), jadi tombol akhir tahap di sini selalu "Ke Pos Hijau". */}
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={onSelesai}>
+            <button type="button" className="aia-btn aia-btn-block mg1-btn-utama" onClick={onSelesai}>
               <Check aria-hidden="true" /> Ke Pos Hijau
             </button>
           </div>
@@ -1107,7 +1160,7 @@ export function KomposKebun({
   return (
     <div className="aia-stack">
       <div className="aia-progress-row">
-        <span className="aia-kicker" style={{ marginBottom: 0 }}>
+        <span className="aia-kicker mg1-kicker" style={{ marginBottom: 0 }}>
           Kompos dan Kebun · Fase {Math.min(fase + 1, 3)} dari 3
         </span>
         <span>
@@ -1168,7 +1221,7 @@ export function KomposKebun({
         />
       )}
 
-      <p className="aia-muted">
+      <p className="aia-muted mg1-hint">
         <Wind aria-hidden="true" /> {NAMA_FASE[fase]} · Aksi benar menambah Koin Hijau.
       </p>
     </div>

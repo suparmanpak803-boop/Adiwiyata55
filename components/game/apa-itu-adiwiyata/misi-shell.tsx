@@ -367,7 +367,7 @@ export function MisiShell({
 
   return (
     <div className="aia-stack">
-      <section className="aia-card" aria-labelledby="aia-misi-title">
+      <section className="aia-card ms-kartu" aria-labelledby="aia-misi-title">
         <img
           src={`/images/game/misi/${id}.jpg`}
           alt={`Gambar misi ${meta.judul}`}
@@ -380,8 +380,8 @@ export function MisiShell({
             marginBottom: 12,
           }}
         />
-        <span className="aia-kicker">Misi · ±{meta.menit} menit</span>
-        <h2 id="aia-misi-title" className="aia-section-title">
+        <span className="aia-kicker ms-kicker">Misi · ±{meta.menit} menit</span>
+        <h2 id="aia-misi-title" className="aia-section-title ms-judul">
           {meta.judul}
         </h2>
         <p className="aia-muted" style={{ marginBottom: 12 }}>
@@ -395,28 +395,19 @@ export function MisiShell({
           aria-valuemax={3}
           aria-label={`Progres misi: ${tahapSelesai} dari 3 tahap selesai`}
         >
-          <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }} aria-hidden="true">
+          <span className="ms-titik-wrap" aria-hidden="true">
             {progress.stages.map((stage, i) => (
               <span
                 key={i}
-                style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: '50%',
-                  // Gelombang B: titik tahap memakai hijau tema — '#2f7d4f'
-                  // di atas kartu gelap hanya 2,82:1.
-                  background: stage.status === 'done' ? 'var(--aia-leaf)' : 'transparent',
-                  border: '2px solid var(--aia-leaf)',
-                  opacity: i === tahapBerjalan ? 1 : stage.status === 'done' ? 1 : 0.4,
-                }}
+                className={`ms-titik${stage.status === 'done' ? ' ms-titik--done' : ''}${i === tahapBerjalan ? ' ms-titik--aktif' : ''}`}
               />
             ))}
           </span>
-          <span>{tahapSelesai}/3 tahap</span>
+          <span className="ms-progres-teks">{tahapSelesai}/3 tahap</span>
           {onOpenPanduan && (
             <button
               type="button"
-              className="aia-icon-btn"
+              className="aia-icon-btn ms-icon-btn"
               onClick={onOpenPanduan}
               aria-label="Cara bermain"
               style={{ fontWeight: 800, fontSize: 18, lineHeight: 1 }}
@@ -428,7 +419,7 @@ export function MisiShell({
             <>
               <button
                 type="button"
-                className="aia-icon-btn"
+                className="aia-icon-btn ms-icon-btn"
                 onClick={() => {
                   klik()
                   setTerjeda(true)
@@ -438,47 +429,47 @@ export function MisiShell({
               >
                 <Pause aria-hidden="true" />
               </button>
-              <button type="button" className="aia-icon-btn" onClick={onExit} aria-label="Keluar dari misi">
+              <button type="button" className="aia-icon-btn ms-icon-btn" onClick={onExit} aria-label="Keluar dari misi">
                 <LogOut aria-hidden="true" />
               </button>
             </>
           )}
         </div>
-        <div className="aia-progress-row" style={{ marginTop: 10 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <div className="aia-progress-row ms-hud" style={{ marginTop: 10 }}>
+          <span className="ms-hud-item">
             <span>
               Lapar {save.lapar ?? 100}
             </span>
             <span
-              style={{ display: 'inline-block', width: 48, height: 8, borderRadius: 4, background: 'var(--muted)', overflow: 'hidden' }}
+              className="ms-hud-bar"
               role="progressbar"
               aria-label="Lapar"
               aria-valuenow={save.lapar ?? 100}
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <span style={{ display: 'block', width: `${save.lapar ?? 100}%`, height: '100%', background: '#e65100' }} />
+              <span className="ms-hud-bar-isi ms-hud-bar-lapar" style={{ width: `${save.lapar ?? 100}%` }} />
             </span>
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span className="ms-hud-item">
             <span>
               Haus {save.haus ?? 100}
             </span>
             <span
-              style={{ display: 'inline-block', width: 48, height: 8, borderRadius: 4, background: 'var(--muted)', overflow: 'hidden' }}
+              className="ms-hud-bar"
               role="progressbar"
               aria-label="Haus"
               aria-valuenow={save.haus ?? 100}
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <span style={{ display: 'block', width: `${save.haus ?? 100}%`, height: '100%', background: '#1e88e5' }} />
+              <span className="ms-hud-bar-isi ms-hud-bar-haus" style={{ width: `${save.haus ?? 100}%` }} />
             </span>
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span className="ms-hud-item">
             <Banknote aria-hidden="true" /> Rp{(save.uang ?? 0).toLocaleString('id-ID')}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span className="ms-hud-item">
             <Leaf aria-hidden="true" /> {save.koinDaun ?? 0} Koin Daun
           </span>
         </div>
@@ -486,8 +477,7 @@ export function MisiShell({
           <div style={{ marginTop: 10 }}>
             <button
               type="button"
-              className="aia-btn aia-btn-ghost"
-              style={{ minHeight: 44 }}
+              className="aia-btn aia-btn-ghost ms-btn"
               onClick={() => {
                 playPop()
                 setReplayStage(tahapTerakhirSelesai)
@@ -501,8 +491,7 @@ export function MisiShell({
           <div style={{ marginTop: 10 }}>
             <button
               type="button"
-              className="aia-btn aia-btn-ghost"
-              style={{ minHeight: 44 }}
+              className="aia-btn aia-btn-ghost ms-btn"
               onClick={() => {
                 playPop()
                 setReplayStage(null)
@@ -518,7 +507,7 @@ export function MisiShell({
       </section>
 
       {pesanSukses && (
-        <div className="aia-card" role="status" style={{ borderColor: 'var(--aia-leaf)' }}>
+        <div className="aia-card ms-kartu ms-sukses" role="status">
           <span className="aia-chip done">
             <Check aria-hidden="true" /> {pesanSukses}
           </span>
@@ -526,9 +515,14 @@ export function MisiShell({
       )}
 
       {sudahMulai && tampilkanGame && !introAktif && (
-        <div className="aia-card" role="status" aria-label="Petunjuk Magi">
-          <span className="aia-kicker">Magi</span>
-          <p style={{ margin: 0 }}>{petunjukMagi}</p>
+        <div className="aia-card ms-kartu ms-magi" role="status" aria-label="Petunjuk Magi">
+          <span className="ms-magi-avatar" aria-hidden="true">
+            M
+          </span>
+          <div className="ms-magi-isi">
+            <span className="aia-kicker ms-kicker">Magi</span>
+            <p>{petunjukMagi}</p>
+          </div>
         </div>
       )}
 
@@ -545,8 +539,8 @@ export function MisiShell({
       )}
 
       {!sudahMulai && lemas && tampilkanGame && (
-        <section className="aia-card" aria-label="Kamu lemas">
-          <h3 className="aia-section-title" style={{ marginTop: 0 }}>
+        <section className="aia-card ms-kartu" aria-label="Kamu lemas">
+          <h3 className="aia-section-title ms-judul ms-judul--kecil">
             Kamu lemas!
           </h3>
           <p className="aia-muted" style={{ marginTop: 0 }}>
@@ -557,16 +551,14 @@ export function MisiShell({
           <div className="aia-actions">
             <button
               type="button"
-              className="aia-btn aia-btn-primary"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn-utama"
               onClick={onKeKantin ?? onExit}
             >
               <Store aria-hidden="true" /> Ke Kantin
             </button>
             <button
               type="button"
-              className="aia-btn"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn"
               onClick={() => {
                 klik()
                 dispatch({ type: 'PULIHKAN', haus: AIR_KERAN_HAUS })
@@ -578,8 +570,7 @@ export function MisiShell({
             {(save.lapar ?? 100) <= 0 && (
               <button
                 type="button"
-                className="aia-btn"
-                style={{ minHeight: 44 }}
+                className="aia-btn ms-btn"
                 disabled={bekalDaruratDipakai}
                 onClick={() => {
                   klik()
@@ -601,8 +592,8 @@ export function MisiShell({
       )}
 
       {!sudahMulai && !(lemas && tampilkanGame) && (
-        <section className="aia-card" aria-label="Mulai misi">
-          <h3 className="aia-section-title" style={{ marginTop: 0 }}>
+        <section className="aia-card ms-kartu" aria-label="Mulai misi">
+          <h3 className="aia-section-title ms-judul ms-judul--kecil">
             Siap main?
           </h3>
           <p className="aia-muted" style={{ marginTop: 0 }}>
@@ -611,8 +602,7 @@ export function MisiShell({
           <div className="aia-actions">
             <button
               type="button"
-              className="aia-btn aia-btn-primary"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn-utama"
               onClick={() => {
                 klik()
                 setSudahMulai(true)
@@ -623,7 +613,7 @@ export function MisiShell({
             >
               <Play aria-hidden="true" /> Mulai Misi
             </button>
-            <button type="button" className="aia-btn aia-btn-ghost" style={{ minHeight: 44 }} onClick={onExit}>
+            <button type="button" className="aia-btn aia-btn-ghost ms-btn" onClick={onExit}>
               <LogOut aria-hidden="true" /> Keluar
             </button>
           </div>
@@ -631,24 +621,18 @@ export function MisiShell({
       )}
 
       {sudahMulai && introAktif && dialogAwal && barisIntro && (
-        <section className="aia-card" aria-label="Dialog pembuka misi">
-          <span className="aia-kicker">{barisIntro.tokoh}</span>
+        <section className="aia-card ms-kartu ms-dialog" aria-label="Dialog pembuka misi">
+          <span className="aia-kicker ms-kicker">{barisIntro.tokoh}</span>
           <p style={{ margin: '8px 0 12px', fontSize: 17, lineHeight: 1.5 }}>{barisIntro.teks}</p>
           <div
-            style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 12 }}
+            className="ms-titik-wrap"
+            style={{ marginBottom: 12 }}
             aria-label={`Baris ${introIdx! + 1} dari ${dialogAwal.length}`}
           >
             {dialogAwal.map((_, i) => (
               <span
                 key={i}
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  background: i === introIdx ? 'var(--aia-leaf)' : 'transparent',
-                  border: '2px solid var(--aia-leaf)',
-                  opacity: i === introIdx ? 1 : 0.4,
-                }}
+                className={`ms-titik${i === introIdx ? ' ms-titik--done ms-titik--aktif' : ''}`}
               />
             ))}
             <span className="aia-muted">
@@ -658,8 +642,7 @@ export function MisiShell({
           <div className="aia-actions">
             <button
               type="button"
-              className="aia-btn aia-btn-primary"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn-utama"
               onClick={() => {
                 klik()
                 if (introIdx! + 1 < dialogAwal.length) {
@@ -673,8 +656,7 @@ export function MisiShell({
             </button>
             <button
               type="button"
-              className="aia-btn aia-btn-ghost"
-              style={{ minHeight: 44 }}
+              className="aia-btn aia-btn-ghost ms-btn"
               onClick={() => {
                 klik()
                 setIntroIdx(null)
@@ -734,13 +716,13 @@ export function MisiShell({
 
       {sudahMulai && semuaSelesai && replayStage === null && (
         <section
-          className="aia-card aia-pos-hijau"
+          className="aia-card aia-pos-hijau ms-kartu ms-pos-hijau"
           aria-label="Pos Hijau"
           style={{ position: 'relative', overflow: 'hidden' }}
         >
           {/* Tier besar (F1): ledakan daun + bintang saat misi selesai. */}
           <RayakanMisi />
-          <h3>
+          <h3 className="ms-pos-judul">
             <Flag aria-hidden="true" /> Pos Hijau
           </h3>
           {kind === 'bab' && chapterId ? (
@@ -805,16 +787,14 @@ export function MisiShell({
           <div className="aia-actions">
             <button
               type="button"
-              className="aia-btn aia-btn-aksi"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn-utama"
               onClick={selesaikanMisi}
             >
               <Check aria-hidden="true" /> Selesaikan Misi
             </button>
             <button
               type="button"
-              className="aia-btn"
-              style={{ minHeight: 44 }}
+              className="aia-btn ms-btn"
               aria-expanded={tampilkanBagikan}
               onClick={() => {
                 klik()
@@ -843,7 +823,7 @@ export function MisiShell({
       )}
 
       <div className="aia-actions">
-        <button type="button" className="aia-btn aia-btn-ghost" style={{ minHeight: 44 }} onClick={onExit}>
+        <button type="button" className="aia-btn aia-btn-ghost ms-btn" onClick={onExit}>
           <ArrowLeft aria-hidden="true" /> Kembali ke dunia
         </button>
       </div>
@@ -866,16 +846,15 @@ export function MisiShell({
             background: 'rgba(0,0,0,0.5)',
           }}
         >
-          <section className="aia-card" style={{ width: '100%', maxWidth: 420 }}>
-            <h3 className="aia-section-title" style={{ marginTop: 0 }}>
+          <section className="aia-card ms-kartu" style={{ width: '100%', maxWidth: 420 }}>
+            <h3 className="aia-section-title ms-judul ms-judul--kecil">
               Jeda
             </h3>
             <p className="aia-muted">Permainan dibekukan. Progres tahap yang sudah selesai tetap tersimpan.</p>
             <div className="aia-actions">
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
-                style={{ minHeight: 44 }}
+                className="aia-btn ms-btn-utama"
                 onClick={() => {
                   klik()
                   setTerjeda(false)
@@ -883,7 +862,7 @@ export function MisiShell({
               >
                 <Play aria-hidden="true" /> Lanjutkan
               </button>
-              <button type="button" className="aia-btn aia-btn-ghost" style={{ minHeight: 44 }} onClick={onExit}>
+              <button type="button" className="aia-btn aia-btn-ghost ms-btn" onClick={onExit}>
                 <LogOut aria-hidden="true" /> Keluar
               </button>
             </div>

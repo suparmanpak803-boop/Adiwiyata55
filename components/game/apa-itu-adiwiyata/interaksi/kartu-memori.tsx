@@ -144,16 +144,6 @@ export function KartuMemori({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-memori-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 10px; }
-        .aia-gi-memori-kartu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation; transition: transform .15s ease, background .15s ease; }
-        .aia-gi-memori-kartu.tertutup { background: color-mix(in srgb, #2f7d4f 14%, var(--card, #fff)); font-size: 22px; }
-        .aia-gi-memori-kartu.terbuka { transform: scale(1.03); }
-        @media (hover: hover) { .aia-gi-memori-kartu:hover { transform: scale(1.05); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-memori-kartu:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-memori-kartu.cocok { border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 16%, var(--card, #fff)); }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-memori-kartu { transition: none; } .aia-gi-memori-kartu.terbuka { transform: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres memori">
         <span className="aia-stat">
@@ -162,7 +152,7 @@ export function KartuMemori({
         <span className="aia-stat">Balik salah {salahBalik}</span>
       </div>
 
-      <div className="aia-gi-memori-grid" role="group" aria-label="Kartu memori">
+      <div className="ix-memori-grid" role="group" aria-label="Kartu memori">
         {dek.map((k) => {
           const ketemu = cocok.has(k.pasanganId)
           const dibuka = ketemu || terbuka.includes(k.inst)
@@ -170,7 +160,7 @@ export function KartuMemori({
             <button
               key={k.inst}
               type="button"
-              className={`aia-gi-memori-kartu${kelasKartu(k, dibuka, ketemu)}`}
+              className={`ix-memori-kartu${kelasKartu(k, dibuka, ketemu)}`}
               style={{ minHeight: ukuran, minWidth: ukuran, height: ukuran }}
               disabled={disabled || ketemu || selesai}
               aria-label={dibuka ? `Kartu ${k.label}` : 'Kartu tertutup, ketuk untuk membalik'}
@@ -179,7 +169,7 @@ export function KartuMemori({
               {dibuka ? (
                 <>
                   {k.konten}
-                  <span style={{ fontSize: 12 }}>{k.label}</span>
+                  <span className="ix-memori-label">{k.label}</span>
                   {ketemu && <Check aria-hidden="true" style={{ width: 16, height: 16 }} />}
                 </>
               ) : (

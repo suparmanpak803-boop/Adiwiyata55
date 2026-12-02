@@ -160,21 +160,6 @@ export function PuzzleGeser({
 
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
-      <style>{`
-        .aia-gi-puzzle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .aia-gi-puzzle-petak { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 84px; min-width: 56px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation; transition: transform .15s ease, outline .15s ease; }
-        .aia-gi-puzzle-petak.dipilih { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; transform: scale(1.04); }
-        @media (hover: hover) { .aia-gi-puzzle-petak:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-puzzle-petak:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-puzzle-nomor { font-size: 11px; color: var(--green, #2f7d4f); font-weight: 800; }
-        .aia-gi-puzzle-demo { display: flex; gap: 8px; margin: 8px 0 2px; }
-        .aia-gi-puzzle-demo-petak { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 800; font-size: 16px; }
-        .aia-gi-puzzle-demo-kiri { animation: aia-puzzle-demo-kiri 2.4s ease-in-out infinite alternate; }
-        .aia-gi-puzzle-demo-kanan { animation: aia-puzzle-demo-kanan 2.4s ease-in-out infinite alternate; }
-        @keyframes aia-puzzle-demo-kiri { from { transform: translateX(0); } to { transform: translateX(calc(100% + 8px)); } }
-        @keyframes aia-puzzle-demo-kanan { from { transform: translateX(0); } to { transform: translateX(calc(-100% - 8px)); } }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-puzzle-petak { transition: none; } .aia-gi-puzzle-petak.dipilih { transform: none; } .aia-gi-puzzle-demo-kiri, .aia-gi-puzzle-demo-kanan { animation: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres puzzle">
         <span className="aia-stat">Pertukaran {tukar}</span>
@@ -190,7 +175,7 @@ export function PuzzleGeser({
         </button>
       </div>
 
-      <div className="aia-gi-puzzle-grid" role="group" aria-label="Puzzle geser 3 kali 3">
+      <div className="ix-puzzle-grid" role="group" aria-label="Puzzle geser 3 kali 3">
         {urutan.map((indeksPotongan, posisi) => {
           const p = potongan[indeksPotongan]
           if (!p) return null
@@ -198,7 +183,7 @@ export function PuzzleGeser({
             <button
               key={posisi}
               type="button"
-              className={`aia-gi-puzzle-petak${dipilih === posisi ? ' dipilih' : ''}`}
+              className={`ix-puzzle-petak${dipilih === posisi ? ' dipilih' : ''}`}
               disabled={disabled || selesai || tutorialTerbuka}
               aria-pressed={dipilih === posisi}
               aria-label={`Petak ${posisi + 1}: ${p.label}${dipilih === posisi ? ', sudah dipilih, ketuk petak lain untuk menukar' : ''}`}
@@ -207,7 +192,7 @@ export function PuzzleGeser({
               {p.konten}
               <span>{p.label}</span>
               {modeSatuKetukan && (
-                <span className="aia-gi-puzzle-nomor">Urutan benar: {indeksPotongan + 1}</span>
+                <span className="ix-puzzle-nomor">Urutan benar: {indeksPotongan + 1}</span>
               )}
             </button>
           )
@@ -241,7 +226,7 @@ export function PuzzleGeser({
           }}
         >
           <section
-            className="aia-card"
+            className="ix-kartu ix-puzzle-tutorial"
             style={{ width: '100%', maxWidth: 420, margin: 'auto', maxHeight: '100%', overflowY: 'auto' }}
             aria-labelledby="aia-puzzle-tutorial-title"
           >
@@ -257,9 +242,9 @@ export function PuzzleGeser({
               <li>
                 <strong>Cara tukar.</strong> Ketuk satu petak (dapat garis hijau), lalu ketuk petak kedua — isinya
                 bertukar. Ketuk petak yang sama lagi untuk batal.
-                <div className="aia-gi-puzzle-demo" aria-hidden="true">
-                  <span className="aia-gi-puzzle-demo-petak aia-gi-puzzle-demo-kiri">A</span>
-                  <span className="aia-gi-puzzle-demo-petak aia-gi-puzzle-demo-kanan">B</span>
+                <div className="ix-puzzle-demo" aria-hidden="true">
+                  <span className="ix-puzzle-demo-petak ix-puzzle-demo-kiri">A</span>
+                  <span className="ix-puzzle-demo-petak ix-puzzle-demo-kanan">B</span>
                 </div>
               </li>
               <li>
@@ -275,8 +260,7 @@ export function PuzzleGeser({
             <div className="aia-actions" style={{ marginTop: 12 }}>
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
-                style={{ minHeight: 44 }}
+                className="ix-btn-utama"
                 onClick={tutupTutorial}
               >
                 Mengerti, mulai susun

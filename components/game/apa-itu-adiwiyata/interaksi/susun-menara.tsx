@@ -139,18 +139,6 @@ export function SusunMenara({ lapisan, modeSatuKetukan = false, disabled = false
 
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
-      <style>{`
-        .aia-gi-menara { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; min-height: 120px; padding: 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); }
-        .aia-gi-menara-lapisan { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 260px; min-height: 36px; border-radius: 8px; color: #fff; font-weight: 700; font-size: 14px; padding: 6px 10px; animation: aia-gi-menara-masuk .25s ease; }
-        @keyframes aia-gi-menara-masuk { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .aia-gi-menara-kosong { color: var(--foreground, #111); opacity: .6; font-weight: 600; }
-        .aia-gi-menara-kartu { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .15s ease; }
-        .aia-gi-menara-kartu:active { transform: scale(.97); }
-        @media (hover: hover) { .aia-gi-menara-kartu:hover:not(:disabled) { transform: scale(1.01); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-menara-kartu:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-menara-kartu:disabled { cursor: default; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-menara-lapisan { animation: none; } .aia-gi-menara-kartu { transition: none; } .aia-gi-menara-kartu:active { transform: none; } }
-      `}</style>
 
       <EfekBenar tampil={selesai} label="Menara selesai!" />
 
@@ -173,15 +161,15 @@ export function SusunMenara({ lapisan, modeSatuKetukan = false, disabled = false
       </div>
 
       {/* Visual menara yang tumbuh (lapisan bawah dulu). */}
-      <div className="aia-gi-menara" aria-label={`Menara: ${tertumpuk} dari ${lapisan.length} lapisan tertumpuk`}>
+      <div className="ix-menara" aria-label={`Menara: ${tertumpuk} dari ${lapisan.length} lapisan tertumpuk`}>
         {tertumpuk === 0 && (
-          <span className="aia-gi-menara-kosong">Menara masih kosong — mulai menumpuk!</span>
+          <span className="ix-menara-kosong">Menara masih kosong — mulai menumpuk!</span>
         )}
-        {lapisan.slice(0, tertumpuk).map((l) => (
+        {lapisan.slice(0, tertumpuk).map((l, i) => (
           <div
             key={l.id}
-            className="aia-gi-menara-lapisan"
-            style={{ background: WARNA_LAPISAN[l.jenis] }}
+            className="ix-menara-lapisan"
+            style={{ background: WARNA_LAPISAN[l.jenis], width: `${Math.max(55, 100 - i * 8)}%` }}
           >
             <Check aria-hidden="true" />
             {l.ikon}
@@ -208,7 +196,7 @@ export function SusunMenara({ lapisan, modeSatuKetukan = false, disabled = false
             <button
               key={k.id}
               type="button"
-              className="aia-gi-menara-kartu"
+              className="ix-menara-kartu"
               // C-15: jenis lapisan ("Cokelat"/"Hijau") disembunyikan di
               // kartu kandidat — label dan garis warna jenisnya membocorkan
               // jawaban (lapisan selang-seling). Jenis baru terlihat setelah

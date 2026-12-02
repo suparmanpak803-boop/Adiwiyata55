@@ -72,12 +72,12 @@ function teksMagi(teks: string): string {
 function SlipTimbangan({ jenis, berat }: { jenis: string; berat: string }) {
   return (
     <div
-      className="aia-card"
+      className="aia-card mg2-kartu"
       role="status"
       aria-label={`Slip timbangan: ${jenis} beratnya ${berat}`}
       style={{ border: '2px dashed var(--line)' }}
     >
-      <span className="aia-kicker">
+      <span className="aia-kicker mg2-kicker">
         <Receipt aria-hidden="true" style={{ verticalAlign: '-3px' }} /> Slip timbangan
       </span>
       <p style={{ margin: '8px 0 0', fontSize: 18, lineHeight: 1.5 }}>
@@ -126,6 +126,63 @@ const WARNA_KELOMPOK: Record<string, string> = {
   Kertas: '#c98a2e',
   Kaleng: '#3b7ea1',
   Kaca: '#3b7ea1',
+}
+
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganBankSampah() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Ban berjalan bank sampah dengan empat bak: PET, Kertas, Kaleng, Kaca">
+      <defs>
+        <linearGradient id="mg2-langit-bs" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-bs)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <rect x="0" y="86" width="360" height="10" fill="#d9c9a3" stroke="#26301f" strokeWidth="2" />
+        <path d="M20 91 h320" stroke="#26301f" strokeWidth="1.5" strokeDasharray="6 6" opacity=".5" />
+      </g>
+      <g>
+        <path d="M54 46 h36 l-3 40 h-30 z" fill="#3b7ea1" />
+        <rect x="52" y="42" width="40" height="6" rx="3" fill="#2c637d" />
+        <rect x="62" y="58" width="20" height="12" rx="6" fill="#ffffff" />
+      </g>
+      <g>
+        <path d="M124 46 h36 l-3 40 h-30 z" fill="#c98a2e" />
+        <rect x="122" y="42" width="40" height="6" rx="3" fill="#a06c20" />
+        <rect x="132" y="58" width="20" height="12" rx="6" fill="#ffffff" />
+      </g>
+      <g>
+        <path d="M194 46 h36 l-3 40 h-30 z" fill="#3b7ea1" />
+        <rect x="192" y="42" width="40" height="6" rx="3" fill="#2c637d" />
+        <rect x="202" y="58" width="20" height="12" rx="6" fill="#ffffff" />
+      </g>
+      <g>
+        <path d="M264 46 h36 l-3 40 h-30 z" fill="#3b7ea1" />
+        <rect x="262" y="42" width="40" height="6" rx="3" fill="#2c637d" />
+        <rect x="272" y="58" width="20" height="12" rx="6" fill="#ffffff" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
 }
 
 // ------------------------------------------------- Tahap 1: pilah (gestur) ----
@@ -183,9 +240,9 @@ function PilahGestur({
     const benarHitung = Math.round(skorAkhir / 10)
     return (
       <div className="aia-stack">
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }}>
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }}>
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 className="aia-section-title">Tahap selesai!</h3>
+          <h3 className="aia-section-title mg2-judul">Tahap selesai!</h3>
           <p className="aia-muted">
             Kamu memilah {benarHitung} dari {item.length} item dengan benar. {spec.hasilBenar}
           </p>
@@ -193,7 +250,7 @@ function PilahGestur({
             Skor tahap ini: <strong>{skorAkhir}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesaikan(skorAkhir)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesaikan(skorAkhir)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -204,8 +261,8 @@ function PilahGestur({
 
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
-      <div className="aia-card">
-        <span className="aia-kicker">Bank Sampah · {tahap.judul}</span>
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -215,6 +272,7 @@ function PilahGestur({
           <TanganPenunjuk label="Ketuk kelompok yang benar sebelum waktu habis" />
         </div>
       )}
+      <AdeganBankSampah />
       <SortirCepat
         item={item}
         target={target}
@@ -351,9 +409,9 @@ function CatatGestur({
   if (selesai) {
     return (
       <div className="aia-stack">
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }}>
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }}>
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 className="aia-section-title">Tahap selesai!</h3>
+          <h3 className="aia-section-title mg2-judul">Tahap selesai!</h3>
           <p className="aia-muted">
             Kamu mencatat {benarCount} dari {baris.length} jenis sampah dengan benar. Total timbangan hari ini:{' '}
             <strong>{totalBerat}</strong>. {spec.hasilBenar}
@@ -362,7 +420,7 @@ function CatatGestur({
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesaikan(skor)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesaikan(skor)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -380,8 +438,8 @@ function CatatGestur({
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} />
-      <div className="aia-card">
-        <span className="aia-kicker">Bank Sampah · {tahap.judul}</span>
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -449,13 +507,14 @@ function CatatGestur({
           </tbody>
         </table>
       </div>
+      <AdeganBankSampah />
       <SlipTimbangan jenis={jenis} berat={beratBenar} />
       {tunjuk && (
         <div style={{ textAlign: 'center' }}>
           <TanganPenunjuk label="Baca slip timbangan, lalu ketuk berat yang sama" />
         </div>
       )}
-      <div className="aia-card">
+      <div className="aia-card mg2-kartu">
         <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
           Berapa berat {jenis} hari ini?
         </p>
@@ -467,7 +526,7 @@ function CatatGestur({
               <button
                 key={berat}
                 type="button"
-                className="aia-btn aia-btn-block"
+                className="aia-btn aia-btn-block mg2-pil"
                 disabled={terkunci}
                 onClick={() => jawab(berat)}
                 aria-label={`Berat ${berat}`}
@@ -538,9 +597,9 @@ function KuisGestur({
   if (skorAkhir !== null) {
     return (
       <div className="aia-stack">
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }}>
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }}>
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 className="aia-section-title">Tahap selesai!</h3>
+          <h3 className="aia-section-title mg2-judul">Tahap selesai!</h3>
           <p className="aia-muted">
             Kamu menyelesaikan {soal.length} soal hitung tabungan. {spec.hasilBenar}
           </p>
@@ -548,7 +607,7 @@ function KuisGestur({
             Skor tahap ini: <strong>{skorAkhir}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesaikan(skorAkhir)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesaikan(skorAkhir)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -559,8 +618,8 @@ function KuisGestur({
 
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
-      <div className="aia-card">
-        <span className="aia-kicker">Bank Sampah · {tahap.judul}</span>
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -570,6 +629,7 @@ function KuisGestur({
           <TanganPenunjuk label="Ketuk jawaban sebelum waktu habis" />
         </div>
       )}
+      <AdeganBankSampah />
       <KuisKilat
         soal={soal}
         terjeda={terjeda}
@@ -680,8 +740,8 @@ function PilahAnorganik({
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">Bank Sampah · {tahap.judul}</span>
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
@@ -698,7 +758,8 @@ function PilahAnorganik({
             </div>
           </div>
 
-          <div className="aia-card" style={{ textAlign: 'center' }}>
+          <AdeganBankSampah />
+          <div className="aia-card mg2-kartu" style={{ textAlign: 'center' }}>
             <Package aria-hidden="true" style={{ width: 44, height: 44, color: 'var(--green)' }} />
             <strong style={{ display: 'block', marginTop: 8, fontSize: 18 }}>{item.nama}</strong>
             <p className="aia-muted" style={{ margin: '4px 0 0' }}>
@@ -731,7 +792,7 @@ function PilahAnorganik({
                 <button
                   key={kelompok}
                   type="button"
-                  className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                  className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                   disabled={!!umpan}
                   onClick={() => jawab(kelompok)}
                   aria-label={`Kelompok ${kelompok}`}
@@ -762,7 +823,7 @@ function PilahAnorganik({
               <strong>{umpan.benar ? 'Benar!' : 'Yah, salah kelompok.'}</strong>
               <p>{umpan.teks}</p>
               <div className="aia-actions">
-                <button type="button" className="aia-btn aia-btn-primary" onClick={lanjut}>
+                <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={lanjut}>
                   {habis ? 'Lihat hasil' : idx + 1 >= deck.length ? 'Lihat hasil' : 'Item berikutnya'}
                 </button>
               </div>
@@ -772,9 +833,9 @@ function PilahAnorganik({
       )}
 
       {fase === 'selesai' && (
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs-selesai-title">
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs-selesai-title">
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 id="aia-bs-selesai-title" className="aia-section-title">
+          <h3 id="aia-bs-selesai-title" className="aia-section-title mg2-judul">
             Tahap selesai!
           </h3>
           <p className="aia-muted">
@@ -784,7 +845,7 @@ function PilahAnorganik({
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skor)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skor)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -792,20 +853,20 @@ function PilahAnorganik({
       )}
 
       {fase === 'gagal' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-bs-gagal-title">
+        <section className="aia-card mg2-kartu" style={{ textAlign: 'center' }} aria-labelledby="aia-bs-gagal-title">
           <X aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--aia-merah)' }} />
-          <h3 id="aia-bs-gagal-title" className="aia-section-title">
+          <h3 id="aia-bs-gagal-title" className="aia-section-title mg2-judul">
             Nyawa habis
           </h3>
           <p className="aia-muted">
             Nyawamu sudah habis. Coba lagi dari awal tahap ini — itemnya diacak ulang.
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => cobaLagi(false)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => cobaLagi(false)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagalCount >= 2 && !mudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => cobaLagi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg2-btn-hantu" onClick={() => cobaLagi(true)}>
                 Mode mudah: 4 nyawa + petunjuk kelompok
               </button>
             )}
@@ -933,8 +994,8 @@ function CatatTimbangan({
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">Bank Sampah · {tahap.judul}</span>
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
@@ -1015,9 +1076,10 @@ function CatatTimbangan({
             </table>
           </div>
 
+          <AdeganBankSampah />
           <SlipTimbangan jenis={jenis} berat={beratBenar} />
 
-          <div className="aia-card">
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               Berapa berat {jenis} hari ini?
             </p>
@@ -1038,7 +1100,7 @@ function CatatTimbangan({
                   <button
                     key={berat}
                     type="button"
-                    className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                    className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                     disabled={!!umpan}
                     onClick={() => jawab(berat)}
                     aria-label={`Berat ${berat}`}
@@ -1075,7 +1137,7 @@ function CatatTimbangan({
             {umpan && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary aia-btn-block"
+                className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block"
                 style={{ marginTop: 12 }}
                 onClick={lanjut}
               >
@@ -1087,9 +1149,9 @@ function CatatTimbangan({
       )}
 
       {fase === 'selesai' && (
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs2-selesai-title">
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs2-selesai-title">
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 id="aia-bs2-selesai-title" className="aia-section-title">
+          <h3 id="aia-bs2-selesai-title" className="aia-section-title mg2-judul">
             Tahap selesai!
           </h3>
           <p className="aia-muted">
@@ -1100,7 +1162,7 @@ function CatatTimbangan({
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skor)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skor)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -1108,20 +1170,20 @@ function CatatTimbangan({
       )}
 
       {fase === 'gagal' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-bs2-gagal-title">
+        <section className="aia-card mg2-kartu" style={{ textAlign: 'center' }} aria-labelledby="aia-bs2-gagal-title">
           <X aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--aia-merah)' }} />
-          <h3 id="aia-bs2-gagal-title" className="aia-section-title">
+          <h3 id="aia-bs2-gagal-title" className="aia-section-title mg2-judul">
             Nyawa habis
           </h3>
           <p className="aia-muted">
             Nyawamu sudah habis. Coba lagi dari awal tahap ini — urutan beratnya diacak ulang.
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => cobaLagi(false)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => cobaLagi(false)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagalCount >= 2 && !mudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => cobaLagi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg2-btn-hantu" onClick={() => cobaLagi(true)}>
                 Mode mudah: 4 nyawa
               </button>
             )}
@@ -1239,8 +1301,8 @@ function KuisTabungan({
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">
               Bank Sampah · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
             </span>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
@@ -1256,7 +1318,8 @@ function KuisTabungan({
             </div>
           </div>
 
-          <div className="aia-card">
+          <AdeganBankSampah />
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 4px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               {pertanyaan.pertanyaan}
             </p>
@@ -1278,7 +1341,7 @@ function KuisTabungan({
                   <button
                     key={i}
                     type="button"
-                    className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                    className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                     disabled={!!umpan}
                     onClick={() => jawab(i)}
                     aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${pilihan}`}
@@ -1320,7 +1383,7 @@ function KuisTabungan({
             {umpan && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary aia-btn-block"
+                className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block"
                 style={{ marginTop: 12 }}
                 onClick={lanjut}
               >
@@ -1332,9 +1395,9 @@ function KuisTabungan({
       )}
 
       {fase === 'selesai' && (
-        <section className="aia-card aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs3-selesai-title">
+        <section className="aia-card mg2-kartu aia-pos-hijau" style={{ textAlign: 'center' }} aria-labelledby="aia-bs3-selesai-title">
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 id="aia-bs3-selesai-title" className="aia-section-title">
+          <h3 id="aia-bs3-selesai-title" className="aia-section-title mg2-judul">
             Tahap selesai!
           </h3>
           <p className="aia-muted">
@@ -1344,7 +1407,7 @@ function KuisTabungan({
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skor)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skor)}>
               <Check aria-hidden="true" /> {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -1352,20 +1415,20 @@ function KuisTabungan({
       )}
 
       {fase === 'gagal' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-bs3-gagal-title">
+        <section className="aia-card mg2-kartu" style={{ textAlign: 'center' }} aria-labelledby="aia-bs3-gagal-title">
           <X aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--aia-merah)' }} />
-          <h3 id="aia-bs3-gagal-title" className="aia-section-title">
+          <h3 id="aia-bs3-gagal-title" className="aia-section-title mg2-judul">
             Nyawa habis
           </h3>
           <p className="aia-muted">
             Nyawamu sudah habis. Coba lagi dari awal tahap ini — urutan pilihannya diacak ulang.
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => cobaLagi(false)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => cobaLagi(false)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagalCount >= 2 && !mudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => cobaLagi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg2-btn-hantu" onClick={() => cobaLagi(true)}>
                 Mode mudah: 4 nyawa
               </button>
             )}

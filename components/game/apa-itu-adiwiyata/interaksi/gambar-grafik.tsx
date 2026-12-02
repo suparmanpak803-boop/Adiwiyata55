@@ -139,21 +139,6 @@ export function GambarGrafik({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        /* C-10: kolom min. 56px + scroll horizontal — 6 batang tahap 0
-           tidak lagi terjepit ~45px/kolom dengan label melipat di 360px. */
-        .aia-gi-grafik { display: flex; align-items: flex-end; gap: 12px; padding: 16px 8px 8px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); min-height: 240px; overflow-x: auto; }
-        .aia-gi-grafik-kolom { flex: 1 0 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 56px; }
-        .aia-gi-grafik-batang-luar { width: 100%; max-width: 72px; height: 140px; display: flex; align-items: flex-end; border-radius: 8px; background: color-mix(in srgb, #3b7ea1 10%, var(--card, #fff)); overflow: hidden; }
-        .aia-gi-grafik-batang { width: 100%; background: #3b7ea1; transition: height .2s ease; }
-        .aia-gi-grafik-batang.benar { background: #2f7d4f; }
-        .aia-gi-grafik-tombol { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 72px; border-radius: 10px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); cursor: pointer; touch-action: manipulation; }
-        @media (hover: hover) { .aia-gi-grafik-tombol:hover:not(:disabled) { background: color-mix(in srgb, #2f7d4f 10%, var(--card, #fff)); } }
-        .aia-gi-grafik-tombol:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-grafik-tombol svg { width: 20px; height: 20px; }
-        .aia-gi-grafik-nilai { font-weight: 800; font-size: 16px; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-grafik-batang { transition: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres grafik">
         <span className="aia-stat">
@@ -162,16 +147,16 @@ export function GambarGrafik({
         <span className="aia-stat">Percobaan {percobaan}</span>
       </div>
 
-      <div className="aia-gi-grafik" role="group" aria-label="Diagram batang">
+      <div className="ix-grafik" role="group" aria-label="Diagram batang">
         {batang.map((b) => {
           const v = nilai[b.id] ?? 0
           const benarBatang = terkunci.has(b.id)
           const tinggi = b.maks > 0 ? (v / b.maks) * 100 : 0
           return (
-            <div key={b.id} className="aia-gi-grafik-kolom">
+            <div key={b.id} className="ix-grafik-kolom">
               <button
                 type="button"
-                className="aia-gi-grafik-tombol"
+                className="ix-grafik-tombol"
                 style={{ minHeight: ukuranTombol }}
                 disabled={disabled || benarBatang || selesai}
                 aria-label={`Naikkan ${b.label}`}
@@ -179,23 +164,23 @@ export function GambarGrafik({
               >
                 <ChevronUp aria-hidden="true" />
               </button>
-              <div className="aia-gi-grafik-batang-luar">
+              <div className="ix-grafik-batang-luar">
                 <div
-                  className={`aia-gi-grafik-batang${benarBatang ? ' benar' : ''}`}
+                  className={`ix-grafik-batang${benarBatang ? ' benar' : ''}`}
                   // C-10: warna batang mengikuti jenis datanya (b.warna),
                   // bukan biru Anorganik untuk semua data.
                   style={{ height: `${tinggi}%`, background: benarBatang ? undefined : (b.warna ?? undefined) }}
                 />
               </div>
-              <span className="aia-gi-grafik-nilai" aria-label={`${b.label}: ${v}${b.satuan ? ` ${b.satuan}` : ''}`}>
+              <span className="ix-grafik-nilai" aria-label={`${b.label}: ${v}${b.satuan ? ` ${b.satuan}` : ''}`}>
                 {v}
                 {b.satuan ? ` ${b.satuan}` : ''}
                 {benarBatang && <Check aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -2 }} />}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{b.label}</span>
+              <span className="ix-grafik-label">{b.label}</span>
               <button
                 type="button"
-                className="aia-gi-grafik-tombol"
+                className="ix-grafik-tombol"
                 style={{ minHeight: ukuranTombol }}
                 disabled={disabled || benarBatang || selesai}
                 aria-label={`Turunkan ${b.label}`}
@@ -214,8 +199,7 @@ export function GambarGrafik({
         </p>
         <button
           type="button"
-          className="aia-btn"
-          style={{ minHeight: 48 }}
+          className="ix-btn-utama"
           disabled={disabled || selesai}
           onClick={periksa}
         >

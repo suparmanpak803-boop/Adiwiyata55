@@ -78,6 +78,54 @@ const KEJADIAN: Record<ChapterId, KejadianInfo> = {
   },
 }
 
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganKejadianAcak() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Hujan, angin, dan pohon: kejadian acak di sekolah">
+      <defs>
+        <linearGradient id="mg2-langit-ka" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-ka)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <rect x="40" y="66" width="6" height="30" fill="#7a5a3a" />
+        <circle cx="43" cy="54" r="20" fill="#4d8a4f" />
+        <circle cx="58" cy="64" r="13" fill="#5d9b52" />
+      </g>
+      <g fill="#2e7fa8">
+        <path d="M110 46 q5 9 0 13 q-5 -4 0 -13" />
+        <path d="M136 58 q5 9 0 13 q-5 -4 0 -13" />
+        <path d="M162 44 q5 9 0 13 q-5 -4 0 -13" />
+      </g>
+      <g fill="none" stroke="#5c6b52" strokeWidth="3" strokeLinecap="round">
+        <path d="M210 52 q18 -10 36 0" />
+        <path d="M220 68 q14 -8 28 0" />
+        <path d="M250 40 q12 -7 24 0" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
+}
+
 const JUMLAH_TARGET = 5
 
 /**
@@ -133,9 +181,9 @@ export function KejadianAcak({ chapterId, onDone }: { chapterId: ChapterId; onDo
         }
       `}</style>
 
-      <section className="aia-card" aria-labelledby="aia-ka-title">
-        <span className="aia-kicker">Kejadian acak</span>
-        <h3 id="aia-ka-title" className="aia-section-title" style={{ marginTop: 4 }}>
+      <section className="aia-card mg2-kartu" aria-labelledby="aia-ka-title">
+        <span className="aia-kicker mg2-kicker">Kejadian acak</span>
+        <h3 id="aia-ka-title" className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
           <IkonJudul aria-hidden="true" style={{ width: 18, height: 18, color: info.warna, verticalAlign: -3 }} />{' '}
           {info.judul}
         </h3>
@@ -157,17 +205,8 @@ export function KejadianAcak({ chapterId, onDone }: { chapterId: ChapterId; onDo
           </span>
         </div>
 
-        <div
-          style={{
-            position: 'relative',
-            height: 260,
-            marginTop: 12,
-            overflow: 'hidden',
-            border: '1px solid var(--line)',
-            borderRadius: 16,
-            background: 'var(--muted)',
-          }}
-        >
+        <AdeganKejadianAcak />
+        <div className="mg2-arena">
           {!selesai && targetAktif && (
             <button
               key={ditangkap}
@@ -214,11 +253,11 @@ export function KejadianAcak({ chapterId, onDone }: { chapterId: ChapterId; onDo
 
         <div className="aia-actions">
           {selesai ? (
-            <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={onDone}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block" onClick={onDone}>
               <Check aria-hidden="true" /> Lanjutkan
             </button>
           ) : (
-            <button type="button" className="aia-btn aia-btn-ghost aia-btn-block" onClick={onDone}>
+            <button type="button" className="aia-btn aia-btn-ghost mg2-btn-hantu aia-btn-block" onClick={onDone}>
               <SkipForward aria-hidden="true" /> Lewati kejadian
             </button>
           )}

@@ -125,6 +125,50 @@ function penjelasanSkala(stageIndex: number): string {
   return 'Atur tiap batang sesuai jumlah tanaman di tabel.'
 }
 
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganDataHijau() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Grafik batang hijau, biru, dan cokelat di taman">
+      <defs>
+        <linearGradient id="mg2-langit-dh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-dh)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <rect x="24" y="72" width="6" height="24" fill="#7a5a3a" />
+        <circle cx="27" cy="62" r="16" fill="#4d8a4f" />
+      </g>
+      <g>
+        <rect x="76" y="56" width="36" height="40" fill="#4d8a4f" stroke="#26301f" strokeWidth="2" />
+        <rect x="140" y="40" width="36" height="56" fill="#3b7ea1" stroke="#26301f" strokeWidth="2" />
+        <rect x="204" y="66" width="36" height="30" fill="#c98a2e" stroke="#26301f" strokeWidth="2" />
+        <rect x="268" y="50" width="36" height="46" fill="#236b4d" stroke="#26301f" strokeWidth="2" />
+        <rect x="56" y="94" width="268" height="2" fill="#26301f" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
+}
+
 export function DataHijau(props: TugasMiniGameSlotProps) {
   if (props.modeSatuKetukan) return <VersiTombol {...props} />
   return <VersiGestur {...props} />
@@ -205,8 +249,8 @@ function VersiGestur({
   return (
     <div className="aia-stack">
       {bagian !== 'selesai' && (
-        <div className="aia-card">
-          <span className="aia-kicker">
+        <div className="aia-card mg2-kartu">
+          <span className="aia-kicker mg2-kicker">
             Data Hijau · {judul} ·{' '}
             {bagian === 'grafik' ? 'Gambar grafik' : `Kuis · ${soal.length} soal`}
           </span>
@@ -230,6 +274,7 @@ function VersiGestur({
 
       {bagian === 'grafik' && (
         <>
+          <AdeganDataHijau />
           <TabelReferensi tabel={tabel} />
 
           {tutorial && (
@@ -238,7 +283,7 @@ function VersiGestur({
             </div>
           )}
 
-          <div className="aia-card">
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               {penjelasanSkala(stageIndex)}
             </p>
@@ -254,7 +299,7 @@ function VersiGestur({
           {!tampilPetunjuk ? (
             <button
               type="button"
-              className="aia-btn aia-btn-ghost"
+              className="aia-btn aia-btn-ghost mg2-btn-hantu"
               style={{ minHeight: 44, alignSelf: 'center' }}
               onClick={() => setTampilPetunjuk(true)}
             >
@@ -268,8 +313,9 @@ function VersiGestur({
 
       {bagian === 'kuis' && (
         <>
+          <AdeganDataHijau />
           <TabelReferensi tabel={tabel} />
-          <div className="aia-card">
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               Sekarang jawab soal dari tabelnya — cepat!
             </p>
@@ -285,9 +331,9 @@ function VersiGestur({
       )}
 
       {bagian === 'selesai' && (
-        <div className="aia-card aia-pos-hijau" style={{ position: 'relative' }}>
+        <div className="aia-card mg2-kartu aia-pos-hijau" style={{ position: 'relative' }}>
           <EfekBenar tampil />
-          <h3>
+          <h3 className="mg2-judul">
             <Check aria-hidden="true" /> Pencatatan selesai!
           </h3>
           <p>{hasilBenar}</p>
@@ -302,7 +348,7 @@ function VersiGestur({
           </p>
           <button
             type="button"
-            className="aia-btn aia-btn-primary"
+            className="aia-btn aia-btn-primary mg2-btn-utama"
             onClick={() => selesai(skorAkhir)}
           >
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skorAkhir} Koin Hijau
@@ -316,7 +362,7 @@ function VersiGestur({
 /** Tabel data tahap itu, tampil sebagai referensi saat menggambar grafik dan kuis. */
 function TabelReferensi({ tabel }: { tabel: TabelData }) {
   return (
-    <div className="aia-card" aria-label="Tabel data">
+    <div className="aia-card mg2-kartu" aria-label="Tabel data">
       <p style={{ margin: '0 0 10px', fontWeight: 700 }}>
         <BarChart3 aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {tabel.judul}
       </p>
@@ -452,16 +498,17 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
     <div className="aia-stack">
       {fase === 'main' && bagian === 'grafik' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">Data Hijau · {tahap.judul} · Gambar grafik</span>
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">Data Hijau · {tahap.judul} · Gambar grafik</span>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
           </div>
 
+          <AdeganDataHijau />
           <TabelReferensi tabel={tabel} />
 
-          <div className="aia-card">
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               {penjelasanSkala(stageIndex)}
             </p>
@@ -476,8 +523,8 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
 
       {fase === 'main' && bagian === 'kuis' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">
               Data Hijau · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
             </span>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
@@ -488,7 +535,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
             </p>
           </div>
 
-          <div className="aia-card" aria-label="Tabel data">
+          <div className="aia-card mg2-kartu" aria-label="Tabel data">
             <p style={{ margin: '0 0 10px', fontWeight: 700 }}>
               <BarChart3 aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {tabel.judul}
             </p>
@@ -530,7 +577,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
             </div>
           </div>
 
-          <div className="aia-card">
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               {pertanyaan.pertanyaan}
             </p>
@@ -552,7 +599,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
                   <button
                     key={i}
                     type="button"
-                    className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                    className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                     disabled={dijawab}
                     onClick={() => jawab(i)}
                     aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${pilihan}`}
@@ -595,7 +642,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
             {dijawab && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary aia-btn-block"
+                className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block"
                 style={{ marginTop: 12 }}
                 onClick={lanjut}
               >
@@ -607,8 +654,8 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card mg2-kartu aia-pos-hijau">
+          <h3 className="mg2-judul">
             <Check aria-hidden="true" /> Pencatatan selesai!
           </h3>
           <p>
@@ -621,7 +668,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
           <p>
             Skor tahap ini: <strong>{skorAkhir}</strong>
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skorAkhir)}>
+          <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skorAkhir)}>
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skorAkhir} Koin Hijau
           </button>
         </div>

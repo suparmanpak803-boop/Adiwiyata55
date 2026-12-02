@@ -523,6 +523,19 @@ export function PilahSampah({
               <TanganPenunjuk label="Ketuk bak yang benar sebelum sampah lewat!" />
             </div>
           )}
+
+          <div className="mg1-bak-row" aria-label="Lima bak sampah">
+            {TONG.map((tong) => (
+              <span key={tong.id} className="mg1-bak-chip" style={{ borderColor: tong.warna }}>
+                <svg viewBox="0 0 40 34" aria-hidden="true">
+                  <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill={tong.warna} />
+                  <rect x="4" y="2" width="32" height="6" rx="3" fill={tong.warna} opacity=".7" />
+                  <path d="M14 12v16M20 12v16M26 12v16" stroke="rgba(255,255,255,.45)" strokeWidth="2" fill="none" />
+                </svg>
+                {tong.nama}
+              </span>
+            ))}
+          </div>
           <SortirCepat
             key={`sortir-${ronde}`}
             item={deckSortir}
@@ -535,14 +548,14 @@ export function PilahSampah({
             onSelesai={sortirSelesai}
           />
           {modeMudah && (
-            <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+            <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
               Petunjuk:{' '}
               {tahap === 0
                 ? 'sisa makanan, kulit buah dan daun masuk Organik; plastik, kaleng dan kaca masuk Anorganik; kertas, koran dan kardus masuk Kertas.'
                 : 'styrofoam, tisu, masker dan bungkus berminyak masuk Residu; sisanya seperti tahap 1.'}
             </p>
           )}
-          <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+          <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
             Sampah berjalan di ban — ketuk bak yang benar sebelum waktunya habis!
           </p>
         </>
@@ -601,7 +614,7 @@ export function PilahSampah({
                       <button
                         key={tong.id}
                         type="button"
-                        className={tongBergerak ? 'aia-ps-goyang' : undefined}
+                        className={`mg1-bak${tongBergerak ? ' aia-ps-goyang' : ''}`}
                         style={{
                           display: 'flex',
                           flexDirection: 'column',
@@ -609,15 +622,15 @@ export function PilahSampah({
                           gap: 4,
                           minHeight: 88,
                           padding: '12px 6px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 14,
+                          border: '2px solid var(--foreground)', 
+                          borderRadius: 20,
                           background: warnaTombolBak(tong.id), // C-2: versi gelap, teks putih >=4,5:1
                           color: tong.teks,
                           fontSize: 14,
                           fontWeight: 700,
                           cursor: resolving ? 'default' : 'pointer',
                           animationDelay: tongBergerak ? `${i * 0.5}s` : undefined,
-                          boxShadow: aim === tong.id ? '0 0 0 3px var(--green)' : undefined,
+                          boxShadow: aim === tong.id ? '0 0 0 3px var(--green)' : '0 4px 0 var(--foreground)', 
                         }}
                         disabled={resolving}
                         aria-pressed={aim === tong.id}
@@ -651,7 +664,7 @@ export function PilahSampah({
                   <button
                     type="button"
                     ref={itemRef}
-                    className="aia-card aia-ps-muncul"
+                    className="aia-card mg1-kartu-barang aia-ps-muncul"
                     style={{
                       display: 'block',
                       width: '100%',
@@ -699,7 +712,7 @@ export function PilahSampah({
                           binRefs.current[tong.id] = el
                         }}
                         data-aia-bin={tong.id}
-                        className={tongBergerak ? 'aia-ps-goyang' : undefined}
+                        className={`mg1-bak${tongBergerak ? ' aia-ps-goyang' : ''}`}
                         style={{
                           display: 'flex',
                           flexDirection: 'column',
@@ -707,15 +720,15 @@ export function PilahSampah({
                           gap: 4,
                           minHeight: 88,
                           padding: '12px 6px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 14,
+                          border: '2px solid var(--foreground)', 
+                          borderRadius: 20,
                           background: warnaTombolBak(tong.id), // C-2: versi gelap, teks putih >=4,5:1
                           color: tong.teks,
                           fontSize: 14,
                           fontWeight: 700,
                           cursor: resolving ? 'default' : 'pointer',
                           animationDelay: tongBergerak ? `${i * 0.5}s` : undefined,
-                          boxShadow: dipilih ? '0 0 0 3px var(--green)' : undefined,
+                          boxShadow: dipilih ? '0 0 0 3px var(--green)' : '0 4px 0 var(--foreground)', 
                         }}
                         disabled={resolving}
                         aria-label={`Bak ${tong.nama}`}
@@ -741,7 +754,7 @@ export function PilahSampah({
               </p>
             )}
 
-            <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+            <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
               {modeSatuKetukan
                 ? 'Ketuk sampah untuk memilih, lalu ketuk bak.'
                 : tahap === 2
@@ -759,7 +772,7 @@ export function PilahSampah({
             >
               <p>{umpan.teks}</p>
               <div className="aia-actions">
-                <button type="button" className="aia-btn aia-btn-ghost" onClick={lanjutkan}>
+                <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={lanjutkan}>
                   Lanjut
                 </button>
               </div>
@@ -769,9 +782,9 @@ export function PilahSampah({
       )}
 
       {fase === 'selesai' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-ps-selesai-title">
+        <section className="aia-card mg1-stage" style={{ textAlign: 'center' }} aria-labelledby="aia-ps-selesai-title">
           <Check aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 id="aia-ps-selesai-title" className="aia-section-title">
+          <h3 id="aia-ps-selesai-title" className="aia-section-title mg1-judul">
             Tahap selesai!
           </h3>
           <p className="aia-muted">
@@ -784,7 +797,7 @@ export function PilahSampah({
             </div>
           )}
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={selesaikan}>
+            <button type="button" className="aia-btn mg1-btn-utama" onClick={selesaikan}>
               <Check aria-hidden="true" /> {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -792,9 +805,9 @@ export function PilahSampah({
       )}
 
       {fase === 'gagal' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-ps-gagal-title">
+        <section className="aia-card mg1-stage" style={{ textAlign: 'center' }} aria-labelledby="aia-ps-gagal-title">
           <X aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--aia-merah)' }} />
-          <h3 id="aia-ps-gagal-title" className="aia-section-title">
+          <h3 id="aia-ps-gagal-title" className="aia-section-title mg1-judul">
             Nyawa habis
           </h3>
           {gestur && <EfekSalah tampil petunjuk={petunjuk} />}
@@ -803,11 +816,11 @@ export function PilahSampah({
             diacak ulang.
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => cobaLagi(false)}>
+            <button type="button" className="aia-btn mg1-btn-utama" onClick={() => cobaLagi(false)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagalHitung >= 2 && !modeMudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => cobaLagi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={() => cobaLagi(true)}>
                 {gestur ? 'Mode mudah: waktu 2× lipat + petunjuk' : 'Mode mudah: bak diam + petunjuk'}
               </button>
             )}

@@ -146,17 +146,10 @@ export function RotateDial({
 
   return (
     <div className="aia-stack" style={{ alignItems: 'center' }}>
-      <style>{`
-        .aia-gi-putar { position: relative; width: 148px; height: 148px; border-radius: 50%; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-        @media (hover: hover) { .aia-gi-putar:hover { box-shadow: 0 4px 14px rgba(0,0,0,.15); } }
-        .aia-gi-putar:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-putar-cakram { position: absolute; inset: 18px; border-radius: 50%; background: color-mix(in srgb, #2f7d4f 14%, var(--card, #fff)); border: 2px solid var(--green, #2f7d4f); display: flex; align-items: center; justify-content: center; pointer-events: none; }
-        .aia-gi-putar-tanda { position: absolute; top: 6px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--aia-amber, #b45309); }
-      `}</style>
       <button
         type="button"
         ref={dialRef}
-        className="aia-gi-putar"
+        className="ix-putar"
         style={{ minWidth: 148, minHeight: 148 }}
         disabled={disabled || selesaiRef.current}
         aria-label={`${label}. ${modeSatuKetukan ? 'Ketuk dua kali untuk memutar 90 derajat, atau tekan Enter/Spasi.' : 'Putar dengan gerakan melingkar, atau pakai tombol panah.'}`}
@@ -189,13 +182,13 @@ export function RotateDial({
           />
         </svg>
         <span
-          className="aia-gi-putar-cakram"
+          className="ix-putar-cakram"
           style={{
             transform: `rotate(${putaran % 360}deg)`,
             transition: sedangPutar || kurangi ? 'none' : 'transform 0.3s ease',
           }}
         >
-          <span className="aia-gi-putar-tanda" aria-hidden="true" />
+          <span className="ix-putar-tanda" aria-hidden="true" />
           {ikon}
         </span>
       </button>

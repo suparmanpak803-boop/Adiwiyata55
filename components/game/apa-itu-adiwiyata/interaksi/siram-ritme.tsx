@@ -209,20 +209,6 @@ export function SiramRitme({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-ritme-tombol { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 120px; padding: 20px; border-radius: 16px; border: 2px solid var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 10%, var(--card, #fff)); color: var(--foreground, #111); font-weight: 800; font-size: 18px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-        @media (hover: hover) { .aia-gi-ritme-tombol:hover { box-shadow: 0 4px 14px rgba(0,0,0,.15); } }
-        .aia-gi-ritme-tombol:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-ritme-tombol svg { width: 40px; height: 40px; }
-        .aia-gi-ritme-tombol.denyut { animation: aia-gi-denyut .22s ease; }
-        @keyframes aia-gi-denyut { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
-        .aia-gi-ritme-tombol:active { transform: scale(.96); }
-        .aia-gi-ritme-nilai { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); font-weight: 700; font-size: 13px; }
-        .aia-gi-ritme-nilai.Sempurna { border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 14%, var(--card, #fff)); }
-        .aia-gi-ritme-nilai.Bagus { border-color: var(--aia-amber, #b45309); background: color-mix(in srgb, #b45309 12%, var(--card, #fff)); }
-        .aia-gi-ritme-nilai.Meleset { border-color: var(--aia-merah, #b83232); background: color-mix(in srgb, #b83232 10%, var(--card, #fff)); }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-ritme-tombol.denyut { animation: none; } .aia-gi-ritme-tombol:active { transform: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres ritme">
         <span className="aia-stat">
@@ -246,7 +232,7 @@ export function SiramRitme({
 
       <button
         type="button"
-        className={`aia-gi-ritme-tombol${denyut ? ' denyut' : ''}`}
+        className={`ix-ritme-tombol${denyut ? ' denyut' : ''}`}
         disabled={disabled || selesai}
         aria-label={
           kurangi
@@ -265,7 +251,7 @@ export function SiramRitme({
         aria-label="Penilaian tiap ketukan"
       >
         {penilaian.map((n, i) => (
-          <span key={`${ronde}-${i}`} className={`aia-gi-ritme-nilai ${n}`}>
+          <span key={`${ronde}-${i}`} className={`ix-ritme-nilai ${n}`}>
             {i + 1}. {n}
           </span>
         ))}
@@ -287,8 +273,7 @@ export function SiramRitme({
         <div className="aia-actions" style={{ justifyContent: 'center' }}>
           <button
             type="button"
-            className="aia-btn aia-btn-ghost"
-            style={{ minHeight: 44 }}
+            className="ix-btn ix-btn-mini"
             onClick={mulai}
             // C-27: "Ulangi" dinonaktifkan setelah onSelesai dipanggil —
             // pengulangan ronde dikendalikan parent lewat `key` baru

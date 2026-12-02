@@ -142,20 +142,6 @@ export function CariPerbedaan({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-beda-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-        .aia-gi-beda-sisi { border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); padding: 12px; }
-        .aia-gi-beda-sisi h3 { margin: 0 0 10px; font-size: 15px; }
-        .aia-gi-beda-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-        .aia-gi-beda-sel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; min-width: 56px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-size: 13px; font-weight: 600; }
-        button.aia-gi-beda-sel { cursor: pointer; touch-action: manipulation; }
-        @media (hover: hover) { button.aia-gi-beda-sel:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-beda-sel:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-beda-sel.ditemukan { border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 16%, var(--card, #fff)); }
-        .aia-gi-beda-sel.petunjuk { animation: aia-gi-beda-kilau 0.6s ease-in-out infinite alternate; outline: 3px solid var(--aia-amber, #b45309); }
-        @keyframes aia-gi-beda-kilau { from { transform: scale(1); } to { transform: scale(1.08); } }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-beda-sel.petunjuk { animation: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres cari perbedaan">
         <span className="aia-stat">
@@ -182,28 +168,28 @@ export function CariPerbedaan({
         </div>
       )}
 
-      <div className="aia-gi-beda-panel">
-        <div className="aia-gi-beda-sisi">
+      <div className="ix-beda-panel">
+        <div className="ix-beda-sisi">
           <h3>Panel kiri — contoh</h3>
-          <div className="aia-gi-beda-grid">
+          <div className="ix-beda-grid">
             {item.map((s) => (
-              <div key={s.id} className="aia-gi-beda-sel" aria-label={s.label}>
+              <div key={s.id} className="ix-beda-sel" aria-label={s.label}>
                 {s.kiri}
                 <span>{s.label}</span>
               </div>
             ))}
           </div>
         </div>
-        <div className="aia-gi-beda-sisi">
+        <div className="ix-beda-sisi">
           <h3>Panel kanan — ketuk yang berbeda!</h3>
-          <div className="aia-gi-beda-grid">
+          <div className="ix-beda-grid">
             {item.map((s) => {
               const ketemu = ditemukan.has(s.id)
               return (
                 <button
                   key={s.id}
                   type="button"
-                  className={`aia-gi-beda-sel${ketemu ? ' ditemukan' : ''}${petunjukId === s.id ? ' petunjuk' : ''}`}
+                  className={`ix-beda-sel${ketemu ? ' ditemukan' : ''}${petunjukId === s.id ? ' petunjuk' : ''}`}
                   disabled={disabled || ketemu || selesaiRef.current}
                   aria-label={ketemu ? `${s.label} sudah ditemukan` : `Sel: ${s.label}`}
                   onClick={() => ketukKanan(s.id)}
@@ -227,7 +213,7 @@ export function CariPerbedaan({
         {(modeSatuKetukan || salahKetuk >= 2) && ditemukan.size < beda.length && (
           <button
             type="button"
-            className="aia-btn aia-btn-ghost"
+            className="ix-btn ix-btn-mini"
             style={{ minHeight: 44 }}
             onClick={tampilkanPetunjuk}
           >

@@ -49,6 +49,56 @@ function acak<T>(daftar: T[]): T[] {
   return salin
 }
 
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganInovasiHijau() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Papan poster kampanye di atas easel, megafon, dan pohon">
+      <defs>
+        <linearGradient id="mg2-langit-ih" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-ih)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <path d="M60 58 L88 50 L88 78 L60 70 Z" fill="#f2b705" stroke="#26301f" strokeWidth="2" />
+        <rect x="52" y="58" width="10" height="12" rx="2" fill="#c96f3b" stroke="#26301f" strokeWidth="2" />
+      </g>
+      <g>
+        <rect x="140" y="26" width="84" height="62" rx="4" fill="#fffdf6" stroke="#26301f" strokeWidth="2" />
+        <rect x="150" y="36" width="64" height="9" rx="4" fill="#236b4d" />
+        <rect x="150" y="52" width="64" height="4" rx="2" fill="#c98a2e" />
+        <rect x="150" y="61" width="46" height="4" rx="2" fill="#3b7ea1" />
+        <rect x="150" y="70" width="54" height="4" rx="2" fill="#5c6b52" />
+        <path d="M152 88 L142 96 M212 88 L222 96 M182 88 L182 96" stroke="#26301f" strokeWidth="3" />
+      </g>
+      <g>
+        <rect x="296" y="66" width="6" height="30" fill="#7a5a3a" />
+        <circle cx="299" cy="54" r="22" fill="#4d8a4f" />
+        <circle cx="314" cy="64" r="14" fill="#5d9b52" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
+}
+
 /**
  * Potongan poster 3×3 dari teks data tahap itu saja (tanpa gambar baru):
  * judul + brief + teks desain yang benar, dibagi menjadi 9 kelompok kata.
@@ -163,9 +213,9 @@ function VersiGestur({
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">Inovasi Hijau</span>
-            <h3 className="aia-section-title" style={{ marginTop: 4 }}>
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">Inovasi Hijau</span>
+            <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
               <Lightbulb aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {judul}
             </h3>
             <p className="aia-muted" style={{ marginBottom: 0 }}>
@@ -187,8 +237,9 @@ function VersiGestur({
             <p>{brief}</p>
           </div>
 
+          <AdeganInovasiHijau />
           {!desainDipilih && (
-            <div className="aia-card">
+            <div className="aia-card mg2-kartu">
               <p style={{ margin: '0 0 4px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
                 Mana desain yang paling efektif?
               </p>
@@ -199,7 +250,7 @@ function VersiGestur({
                     <button
                       key={i}
                       type="button"
-                      className={isSalah ? 'aia-btn aia-btn-block aia-umpan-salah' : 'aia-btn aia-btn-block'}
+                      className={isSalah ? 'aia-btn aia-btn-block mg2-pil aia-umpan-salah' : 'aia-btn aia-btn-block mg2-pil'}
                       disabled={isSalah}
                       onClick={() => pilihDesain(i)}
                       aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${opsi.teks}`}
@@ -231,7 +282,7 @@ function VersiGestur({
           )}
 
           {desainDipilih && (
-            <div className="aia-card">
+            <div className="aia-card mg2-kartu">
               <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
                 Susun posternya: ketuk dua petak untuk menukar isinya sampai urut.
               </p>
@@ -253,7 +304,7 @@ function VersiGestur({
           {!tampilPetunjuk ? (
             <button
               type="button"
-              className="aia-btn aia-btn-ghost"
+              className="aia-btn aia-btn-ghost mg2-btn-hantu"
               style={{ minHeight: 44, alignSelf: 'center' }}
               onClick={() => setTampilPetunjuk(true)}
             >
@@ -266,9 +317,9 @@ function VersiGestur({
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau" style={{ position: 'relative' }}>
+        <div className="aia-card mg2-kartu aia-pos-hijau" style={{ position: 'relative' }}>
           <EfekBenar tampil />
-          <h3>
+          <h3 className="mg2-judul">
             <Sparkles aria-hidden="true" /> Tahap selesai!
           </h3>
           <p>{hasilBenar}</p>
@@ -281,7 +332,7 @@ function VersiGestur({
           <p>
             Skor tahap ini: <strong>{skor}</strong>
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skor)}>
+          <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skor)}>
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
@@ -341,9 +392,9 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">Inovasi Hijau</span>
-            <h3 className="aia-section-title" style={{ marginTop: 4 }}>
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">Inovasi Hijau</span>
+            <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
               <Lightbulb aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {tahap.judul}
             </h3>
             <p className="aia-muted" style={{ marginBottom: 0 }}>
@@ -358,7 +409,8 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
             <p>{tahap.brief}</p>
           </div>
 
-          <div className="aia-card">
+          <AdeganInovasiHijau />
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 4px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               Mana desain yang paling efektif?
             </p>
@@ -379,7 +431,7 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
                   <button
                     key={i}
                     type="button"
-                    className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                    className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                     disabled={dipilihBenar || isSalah}
                     onClick={() => pilih(i)}
                     aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${opsi.teks}`}
@@ -421,7 +473,7 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
             {dipilihBenar && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary aia-btn-block"
+                className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block"
                 style={{ marginTop: 12 }}
                 onClick={() => setFase('selesai')}
               >
@@ -433,8 +485,8 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card mg2-kartu aia-pos-hijau">
+          <h3 className="mg2-judul">
             <Sparkles aria-hidden="true" /> Tahap selesai!
           </h3>
           <p>
@@ -444,7 +496,7 @@ function VersiTombol({ tugasId, stageIndex, onStageComplete }: TugasMiniGameSlot
           <p>
             Skor tahap ini: <strong>{skor}</strong>
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={selesai}>
+          <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={selesai}>
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>

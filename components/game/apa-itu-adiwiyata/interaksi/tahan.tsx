@@ -168,16 +168,9 @@ export function HoldAction({
 
   return (
     <div className="aia-stack" style={{ alignItems: 'center' }}>
-      <style>{`
-        .aia-gi-tahan { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-        .aia-gi-tahan.menahan { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        @media (hover: hover) { .aia-gi-tahan:hover { box-shadow: 0 4px 14px rgba(0,0,0,.15); } }
-        .aia-gi-tahan:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-tahan-tengah { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
-      `}</style>
       <button
         type="button"
-        className={`aia-gi-tahan${menahan ? ' menahan' : ''}`}
+        className={`ix-tahan${menahan ? ' menahan' : ''}`}
         style={{ minWidth: 132, minHeight: 132 }}
         disabled={disabled || selesaiRef.current}
         aria-label={`${label}. ${modeSatuKetukan ? 'Ketuk sekali untuk mengisi otomatis.' : 'Tahan untuk mengisi. Tahan Spasi atau Enter juga bisa.'}`}
@@ -206,9 +199,9 @@ export function HoldAction({
             style={{ transition: menahan || kurangi ? 'none' : 'stroke-dashoffset 0.25s ease' }}
           />
         </svg>
-        <span className="aia-gi-tahan-tengah">
+        <span className="ix-tahan-tengah">
           {ikon}
-          <strong style={{ fontSize: 18 }}>{Math.round(progress * 100)}%</strong>
+          <strong className="ix-tahan-persen">{Math.round(progress * 100)}%</strong>
         </span>
       </button>
       <div

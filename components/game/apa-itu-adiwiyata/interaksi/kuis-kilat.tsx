@@ -172,17 +172,6 @@ export function KuisKilat({
 
   return (
     <div className="aia-stack" onKeyDown={onKeyDownPilihan}>
-      <style>{`
-        .aia-gi-kuis-soal { padding: 18px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); color: var(--foreground, #111); font-size: 18px; font-weight: 700; }
-        .aia-gi-kuis-pilihan { display: block; width: 100%; min-height: 56px; padding: 14px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
-        @media (hover: hover) { .aia-gi-kuis-pilihan:hover:not(:disabled) { transform: scale(1.01); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-kuis-pilihan:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-kuis-pilihan.benar-dipilih { border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 14%, var(--card, #fff)); }
-        .aia-gi-kuis-pilihan.salah-dipilih { border-color: var(--aia-merah, #b83232); background: color-mix(in srgb, #b83232 10%, var(--card, #fff)); }
-        .aia-gi-kuis-pilihan.jawaban-benar { border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 14%, var(--card, #fff)); }
-        .aia-gi-kuis-beruntun { display: inline-flex; align-items: center; gap: 4px; color: var(--aia-amber, #b45309); font-weight: 800; }
-        .aia-gi-kuis-beruntun svg { width: 16px; height: 16px; }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres kuis">
         <span className="aia-stat">
@@ -190,7 +179,7 @@ export function KuisKilat({
         </span>
         <span className="aia-stat">Benar {benarHitung}</span>
         {beruntun >= 2 && (
-          <span className="aia-stat aia-gi-kuis-beruntun">
+          <span className="aia-stat ix-kuis-beruntun">
             <Flame aria-hidden="true" /> Beruntun x{beruntun}
           </span>
         )}
@@ -216,24 +205,24 @@ export function KuisKilat({
 
       {kini && !selesai ? (
         <>
-          <div className="aia-gi-kuis-soal">{kini.pertanyaan}</div>
+          <div className="ix-kuis-soal">{kini.pertanyaan}</div>
 
           <div className="aia-stack" style={{ gap: 10 }}>
             {kini.pilihan.map((p, i) => {
               const sudahDijawab = dijawab
               const kelas =
                 sudahDijawab && i === kini.jawaban
-                  ? ' jawaban-benar'
+                  ? ' ix-benar'
                   : sudahDijawab && i === dipilih
                     ? i === kini.jawaban
-                      ? ' benar-dipilih'
-                      : ' salah-dipilih'
+                      ? ' ix-benar'
+                      : ' ix-salah'
                     : ''
               return (
                 <button
                   key={i}
                   type="button"
-                  className={`aia-gi-kuis-pilihan${kelas}`}
+                  className={`ix-kuis-pilihan${kelas}`}
                   disabled={disabled || sudahDijawab}
                   aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${p}`}
                   onClick={() => nilaiJawaban(i)}
@@ -250,15 +239,14 @@ export function KuisKilat({
           {dijawab && (
             <div className="aia-stack">
               {kini.penjelasan && (
-                <p style={{ margin: 0, padding: 12, borderRadius: 12, background: 'var(--card, #fff)', border: '1px solid var(--line, #e5e7eb)' }}>
+                <p className="ix-kuis-penjelasan">
                   {kini.penjelasan}
                 </p>
               )}
               <div className="aia-actions" style={{ justifyContent: 'flex-end' }}>
                 <button
                   type="button"
-                  className="aia-btn"
-                  style={{ minHeight: 48 }}
+                  className="ix-btn-utama"
                   onClick={lanjut}
                 >
                   {idx + 1 >= soalAcak.length ? 'Lihat hasil' : 'Soal berikutnya'}

@@ -112,6 +112,50 @@ function bersihPetunjuk(teks: string): string {
   return teks.replace(/^Magi:\s*"/, '').replace(/"$/, '').trim()
 }
 
+/** Adegan pagi di rumah: langit, matahari, awan, rumah, pohon, ransel. */
+function AdeganPagi() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-tas" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-tas)" />
+        <circle cx="312" cy="26" r="18" fill="#f2b705" />
+        <circle cx="312" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="70" cy="24" rx="30" ry="10" />
+          <ellipse cx="90" cy="18" rx="20" ry="8" />
+          <ellipse cx="200" cy="16" rx="24" ry="8" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <g>
+          <rect x="40" y="48" width="62" height="30" fill="#fffdf6" stroke="#26301f" strokeWidth="2" />
+          <polygon points="32,50 71,26 110,50" fill="#c96f3b" stroke="#26301f" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="62" y="60" width="16" height="18" fill="#2e7fa8" stroke="#26301f" strokeWidth="2" />
+          <rect x="46" y="54" width="12" height="12" fill="#b7e2ee" stroke="#26301f" strokeWidth="2" />
+        </g>
+        <g>
+          <rect x="292" y="56" width="6" height="22" fill="#7a5a3a" />
+          <circle cx="295" cy="46" r="20" fill="#4d8a4f" />
+          <circle cx="310" cy="54" r="13" fill="#5d9b52" />
+        </g>
+        <g>
+          <rect x="150" y="58" width="34" height="22" rx="8" fill="#236b4d" stroke="#26301f" strokeWidth="2" />
+          <rect x="158" y="50" width="18" height="10" rx="5" fill="#236b4d" stroke="#26301f" strokeWidth="2" />
+          <rect x="160" y="66" width="14" height="8" rx="4" fill="#f2b705" />
+        </g>
+        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pagi di rumah</text>
+      </svg>
+    </div>
+  )
+}
+
 /**
  * Mini-game Misi 1 — Tas Pagi (Kader Budaya Lingkungan), versi gestur.
  * Tahap 1-2: tangkap barang yang jatuh (TangkapJatuh) — tangkap yang bisa
@@ -460,8 +504,8 @@ export function TasPagi({
       `}</style>
 
       {fase === 'tebak' && !modeSatuKetukan && (
-        <section className="aia-card" aria-labelledby="aia-tp-tebak-title">
-          <span className="aia-kicker">Tebak dulu</span>
+        <section className="aia-card mg1-stage" aria-labelledby="aia-tp-tebak-title">
+          <span className="aia-kicker mg1-kicker">Tebak dulu</span>
           <h3 id="aia-tp-tebak-title" className="aia-section-title" style={{ marginTop: 4 }}>
             {soal.pertanyaan}
           </h3>
@@ -497,7 +541,7 @@ export function TasPagi({
               <div className="aia-actions">
                 <button
                   type="button"
-                  className="aia-btn aia-btn-primary aia-btn-block"
+                  className="aia-btn aia-btn-block mg1-btn-utama"
                   onClick={() => setFase('main')}
                 >
                   Mulai bermain
@@ -509,8 +553,8 @@ export function TasPagi({
       )}
 
       {fase === 'tebak' && modeSatuKetukan && (
-        <section className="aia-card" aria-labelledby="aia-tp-tebak-title">
-          <span className="aia-kicker">Tebak dulu</span>
+        <section className="aia-card mg1-stage" aria-labelledby="aia-tp-tebak-title">
+          <span className="aia-kicker mg1-kicker">Tebak dulu</span>
           <h3 id="aia-tp-tebak-title" className="aia-section-title" style={{ marginTop: 4 }}>
             {soal.pertanyaan}
           </h3>
@@ -522,7 +566,7 @@ export function TasPagi({
                 <button
                   key={teks}
                   type="button"
-                  className="aia-btn aia-btn-block"
+                  className="aia-btn aia-btn-block mg1-pil"
                   disabled={pilihan !== null}
                   onClick={() => jawabTebak(i)}
                   style={
@@ -549,7 +593,7 @@ export function TasPagi({
               <div className="aia-actions">
                 <button
                   type="button"
-                  className="aia-btn aia-btn-primary aia-btn-block"
+                  className="aia-btn aia-btn-block mg1-btn-utama"
                   onClick={() => setFase('main')}
                 >
                   Mulai bermain
@@ -567,6 +611,7 @@ export function TasPagi({
               <TanganPenunjuk label="Gerakkan keranjang, tangkap yang bisa dipakai ulang!" />
             </div>
           )}
+          <AdeganPagi />
           <TangkapJatuh
             key={`tangkap-${ronde}`}
             objek={deckTangkap}
@@ -578,12 +623,12 @@ export function TasPagi({
             onSelesai={tangkapSelesai}
           />
           {modeMudah && (
-            <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+            <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
               Petunjuk: tangkap tumbler, lunch box, dan tas kain. Biarkan botol sekali pakai, styrofoam, dan sedotan
               jatuh.
             </p>
           )}
-          <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+          <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
             Gerakkan keranjang ke kiri-kanan. Tangkap barang guna ulang, biarkan barang sekali pakai jatuh ke tanah.
           </p>
         </>
@@ -591,6 +636,7 @@ export function TasPagi({
 
       {fase === 'main' && saatIni && !gestur && (
         <>
+          <AdeganPagi />
           <div className="aia-stats" aria-label="Skor tahap ini">
             <span className="aia-stat">
               <Coins aria-hidden="true" /> Skor {skorPersen}
@@ -663,7 +709,7 @@ export function TasPagi({
                     <button
                       key={zona}
                       type="button"
-                      className="aia-btn aia-btn-block"
+                      className="aia-btn aia-btn-block mg1-zona"
                       disabled={resolving}
                       aria-pressed={aim === zona}
                       onClick={() => setAim(zona)}
@@ -706,7 +752,7 @@ export function TasPagi({
                 <div style={{ textAlign: 'center' }}>
                   <button
                     type="button"
-                    className={`aia-card aia-tp-muncul${umpan?.jenis === 'salah' ? ' aia-tp-goyang' : ''}`}
+                    className={`aia-card mg1-kartu-barang aia-tp-muncul${umpan?.jenis === 'salah' ? ' aia-tp-goyang' : ''}`}
                     style={{
                       display: 'block',
                       width: '100%',
@@ -733,7 +779,7 @@ export function TasPagi({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <button
                     type="button"
-                    className="aia-btn aia-btn-block"
+                    className="aia-btn aia-btn-block mg1-zona"
                     disabled={resolving}
                     onClick={() => {
                       if (dipilih) {
@@ -757,7 +803,7 @@ export function TasPagi({
                   </button>
                   <button
                     type="button"
-                    className="aia-btn aia-btn-block"
+                    className="aia-btn aia-btn-block mg1-zona"
                     disabled={resolving}
                     onClick={() => {
                       if (dipilih) {
@@ -789,7 +835,7 @@ export function TasPagi({
               </p>
             )}
 
-            <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
+            <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
               <Hand aria-hidden="true" style={{ width: 14, height: 14, verticalAlign: -2 }} />{' '}
               {modeSatuKetukan
                 ? 'Ketuk barang untuk memilih, lalu ketuk zona.'
@@ -808,7 +854,7 @@ export function TasPagi({
             >
               <p>{umpan.teks}</p>
               <div className="aia-actions">
-                <button type="button" className="aia-btn aia-btn-ghost" onClick={lanjutkan}>
+                <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={lanjutkan}>
                   Lanjut
                 </button>
               </div>
@@ -818,9 +864,9 @@ export function TasPagi({
       )}
 
       {fase === 'selesai' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-tp-selesai-title">
+        <section className="aia-card mg1-stage" style={{ textAlign: 'center' }} aria-labelledby="aia-tp-selesai-title">
           <Sparkles aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--green)' }} />
-          <h3 id="aia-tp-selesai-title" className="aia-section-title">
+          <h3 id="aia-tp-selesai-title" className="aia-section-title mg1-judul">
             Tahap selesai!
           </h3>
           <p className="aia-muted">
@@ -837,7 +883,7 @@ export function TasPagi({
             )}
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={selesaikan}>
+            <button type="button" className="aia-btn mg1-btn-utama" onClick={selesaikan}>
               <Check aria-hidden="true" /> {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'}
             </button>
           </div>
@@ -845,9 +891,9 @@ export function TasPagi({
       )}
 
       {fase === 'gagal' && (
-        <section className="aia-card" style={{ textAlign: 'center' }} aria-labelledby="aia-tp-gagal-title">
+        <section className="aia-card mg1-stage" style={{ textAlign: 'center' }} aria-labelledby="aia-tp-gagal-title">
           <X aria-hidden="true" style={{ width: 36, height: 36, color: 'var(--aia-merah)' }} />
-          <h3 id="aia-tp-gagal-title" className="aia-section-title">
+          <h3 id="aia-tp-gagal-title" className="aia-section-title mg1-judul">
             Meter sampah penuh
           </h3>
           {gestur ? (
@@ -865,11 +911,11 @@ export function TasPagi({
             </p>
           )}
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => cobaLagi(false)}>
+            <button type="button" className="aia-btn mg1-btn-utama" onClick={() => cobaLagi(false)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagalHitung >= 2 && !modeMudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => cobaLagi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={() => cobaLagi(true)}>
                 Mode mudah: lebih lambat + petunjuk
               </button>
             )}

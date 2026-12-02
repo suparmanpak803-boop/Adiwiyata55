@@ -44,6 +44,49 @@ function bersihkanPetunjuk(teks: string): string {
   return teks.replace(/^Magi:\s*"/, '').replace(/"$/, '').trim()
 }
 
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganJejaringHijau() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Dua balon percakapan mitra: pesan masuk dan balasan">
+      <defs>
+        <linearGradient id="mg2-langit-jh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-jh)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <rect x="48" y="28" width="116" height="34" rx="12" fill="#ffffff" stroke="#26301f" strokeWidth="2" />
+        <circle cx="70" cy="45" r="3.5" fill="#236b4d" />
+        <circle cx="84" cy="45" r="3.5" fill="#236b4d" />
+        <circle cx="98" cy="45" r="3.5" fill="#236b4d" />
+        <rect x="196" y="54" width="116" height="34" rx="12" fill="#dcefd9" stroke="#26301f" strokeWidth="2" />
+        <circle cx="218" cy="71" r="3.5" fill="#2e7fa8" />
+        <circle cx="232" cy="71" r="3.5" fill="#2e7fa8" />
+        <circle cx="246" cy="71" r="3.5" fill="#2e7fa8" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
+}
+
 export function JejaringHijau({
   tugasId,
   stageIndex,
@@ -129,9 +172,9 @@ function JejaringHijauGestur({ tugasId, stageIndex, onStageComplete, terjeda = f
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Misi Tambahan · Jejaring Hijau · Tahap {stageIndex + 1} dari 3</span>
-        <h3 className="aia-section-title" style={{ marginTop: 4 }}>
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">Misi Tambahan · Jejaring Hijau · Tahap {stageIndex + 1} dari 3</span>
+        <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
           {tahap.judul}
         </h3>
         <p className="aia-muted" style={{ marginBottom: 0 }}>
@@ -157,6 +200,7 @@ function JejaringHijauGestur({ tugasId, stageIndex, onStageComplete, terjeda = f
         </div>
       )}
 
+      <AdeganJejaringHijau />
       <div style={{ position: 'relative' }}>
         <EfekBenar tampil={selesai && berhasil} />
         <BalasCepat
@@ -175,7 +219,7 @@ function JejaringHijauGestur({ tugasId, stageIndex, onStageComplete, terjeda = f
             Balasan yang kamu pilih kurang tepat — alasannya sudah tampil di atas. Coba sekali lagi.
           </p>
           <div className="aia-actions" style={{ marginTop: 12 }}>
-            <button type="button" className="aia-btn aia-btn-primary" style={{ minHeight: 44 }} onClick={cobaLagi}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" style={{ minHeight: 44 }} onClick={cobaLagi}>
               <RotateCcw aria-hidden="true" /> Coba lagi · 1 kesempatan tersisa
             </button>
           </div>
@@ -196,12 +240,12 @@ function JejaringHijauGestur({ tugasId, stageIndex, onStageComplete, terjeda = f
       )}
 
       {selesai && (
-        <div className="aia-card" style={{ textAlign: 'center' }}>
+        <div className="aia-card mg2-kartu" style={{ textAlign: 'center' }}>
           <p className="aia-muted" style={{ marginTop: 0 }}>
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={lanjutkan}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={lanjutkan}>
               <Check aria-hidden="true" /> {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
             </button>
           </div>
@@ -267,9 +311,9 @@ function JejaringHijauTombol({ tugasId, stageIndex, onStageComplete }: MiniGameT
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Misi Tambahan · Jejaring Hijau · Tahap {stageIndex + 1} dari 3</span>
-        <h3 className="aia-section-title" style={{ marginTop: 4 }}>
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">Misi Tambahan · Jejaring Hijau · Tahap {stageIndex + 1} dari 3</span>
+        <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
           {tahap.judul}
         </h3>
         <p className="aia-muted" style={{ marginBottom: 0 }}>
@@ -289,6 +333,7 @@ function JejaringHijauTombol({ tugasId, stageIndex, onStageComplete }: MiniGameT
         <p>{tahap.brief}</p>
       </div>
 
+      <AdeganJejaringHijau />
       <div style={{ display: 'grid', gap: 8 }}>
         {tahap.pilihan.map((opsi, i) => {
           const isJawaban = i === jawabanBenar
@@ -306,7 +351,7 @@ function JejaringHijauTombol({ tugasId, stageIndex, onStageComplete }: MiniGameT
             <button
               key={i}
               type="button"
-              className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+              className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
               disabled={selesai || isSalah}
               onClick={() => pilih(i)}
               aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${opsi.teks}`}
@@ -352,12 +397,12 @@ function JejaringHijauTombol({ tugasId, stageIndex, onStageComplete }: MiniGameT
       )}
 
       {selesai && (
-        <div className="aia-card" style={{ textAlign: 'center' }}>
+        <div className="aia-card mg2-kartu" style={{ textAlign: 'center' }}>
           <p className="aia-muted" style={{ marginTop: 0 }}>
             Skor tahap ini: <strong>{skor}</strong>
           </p>
           <div className="aia-actions" style={{ justifyContent: 'center' }}>
-            <button type="button" className="aia-btn aia-btn-primary" onClick={lanjutkan}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={lanjutkan}>
               <Check aria-hidden="true" /> {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
             </button>
           </div>

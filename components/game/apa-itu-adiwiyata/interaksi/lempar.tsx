@@ -219,29 +219,19 @@ export function ThrowAim({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-lempar-area { position: relative; height: ${AREA_TINGGI}px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: linear-gradient(to bottom, color-mix(in srgb, #38bdf8 10%, var(--card, #fff)), var(--card, #fff)); overflow: hidden; touch-action: none; }
-        .aia-gi-lempar-benda { position: absolute; left: 24px; bottom: 24px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--green, #2f7d4f); background: var(--card, #fff); color: var(--foreground, #111); display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-        @media (hover: hover) { .aia-gi-lempar-benda:hover { box-shadow: 0 4px 14px rgba(0,0,0,.2); } }
-        .aia-gi-lempar-benda:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-lempar-titik { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--aia-amber, #b45309); opacity: .8; pointer-events: none; }
-        .aia-gi-lempar-meter { height: 10px; border-radius: 999px; background: var(--line, #e5e7eb); overflow: hidden; }
-        .aia-gi-lempar-meter span { display: block; height: 100%; background: var(--aia-amber, #b45309); transition: width .05s linear; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-lempar-meter span { transition: none; } }
-      `}</style>
 
       <div
         ref={areaRef}
-        className="aia-gi-lempar-area"
+        className="ix-lempar-area"
         aria-label={`Area lempar: ${label}`}
       >
         {titik.map((p, i) => (
-          <span key={i} className="aia-gi-lempar-titik" style={{ left: p.x, top: p.y }} aria-hidden="true" />
+          <span key={i} className="ix-lempar-titik" style={{ left: p.x, top: p.y }} aria-hidden="true" />
         ))}
         <button
           type="button"
           ref={bendaRef}
-          className="aia-gi-lempar-benda"
+          className="ix-lempar-benda"
           style={{
             transform: tarik ? `translate(${tarik.x}px, ${tarik.y}px)` : undefined,
             opacity: terbang ? 0.4 : 1,
@@ -259,7 +249,7 @@ export function ThrowAim({
         </button>
       </div>
 
-      <div className="aia-gi-lempar-meter" role="progressbar" aria-valuenow={Math.round(kekuatan * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Kekuatan lemparan">
+      <div className="ix-lempar-meter" role="progressbar" aria-valuenow={Math.round(kekuatan * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Kekuatan lemparan">
         <span style={{ width: `${kekuatan * 100}%` }} />
       </div>
       <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
@@ -273,8 +263,7 @@ export function ThrowAim({
       {modeSatuKetukan && (
         <button
           type="button"
-          className="aia-btn aia-btn-primary aia-btn-block"
-          style={{ minHeight: 48 }}
+          className="ix-btn-utama ix-btn-block"
           disabled={disabled || terbang}
           onClick={lemparSatuKetukan}
         >

@@ -53,7 +53,7 @@ export function EfekBenar({ tampil, label = 'Benar!' }: { tampil: boolean; label
             }}
           />
         ))}
-      <span className="aia-gi-efek-label">{label}</span>
+      <span className="aia-gi-efek-label aia-umpan-benar ms-efek-label">{label}</span>
     </div>
   )
 }
@@ -65,13 +65,13 @@ export function EfekBenar({ tampil, label = 'Benar!' }: { tampil: boolean; label
 export function EfekSalah({ tampil, petunjuk }: { tampil: boolean; petunjuk?: string }) {
   if (!tampil) return null
   return (
-    <div className="aia-gi-salah" role="alert">
+    <div className="aia-gi-salah aia-umpan-salah ms-efek-salah" role="alert">
       <style>{`
         .aia-gi-salah { border: 1px solid var(--aia-merah, #b83232); border-left: 4px solid var(--aia-merah, #b83232); border-radius: 12px; background: color-mix(in srgb, #b83232 8%, var(--card, #fff)); padding: 12px 14px; animation: aia-gi-goyang .3s ease; }
         @keyframes aia-gi-goyang { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
         @media (prefers-reduced-motion: reduce) { .aia-gi-salah { animation: none; } }
       `}</style>
-      <strong>Belum tepat.</strong>
+      <strong className="ms-efek-salah-judul">Belum tepat.</strong>
       {petunjuk ? <PetunjukMagi teks={petunjuk} /> : null}
     </div>
   )
@@ -80,22 +80,22 @@ export function EfekSalah({ tampil, petunjuk }: { tampil: boolean; petunjuk?: st
 /** Balon petunjuk 1 kalimat dari Magi, dengan tombol dengarkan gumamnya. */
 export function PetunjukMagi({ teks }: { teks: string }) {
   return (
-    <div className="aia-gi-magi">
+    <div className="aia-gi-magi ms-magi-baloon">
       <style>{`
         .aia-gi-magi { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card, #fff); border: 1px solid var(--line, #e5e7eb); }
         .aia-gi-magi-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #2f7d4f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
         .aia-gi-magi p { margin: 2px 0 0; }
       `}</style>
-      <span className="aia-gi-magi-avatar" aria-hidden="true">
+      <span className="aia-gi-magi-avatar ms-magi-avatar" aria-hidden="true">
         M
       </span>
       <div style={{ flex: 1 }}>
         <strong>Magi</strong>
-        <p>{teks}</p>
+        <p className="ms-magi-teks">{teks}</p>
       </div>
       <button
         type="button"
-        className="aia-icon-btn"
+        className="aia-icon-btn ms-icon-btn"
         aria-label="Dengarkan suara Magi"
         onClick={() => playMumble('Magi')}
       >
@@ -115,7 +115,7 @@ export function TanganPenunjuk({ label, tampil = true }: { label: string; tampil
   const kurangi = useKurangiAnimasi()
   if (!tampil) return null
   return (
-    <div className="aia-gi-tangan" aria-hidden="true">
+    <div className="aia-gi-tangan ms-tangan" aria-hidden="true">
       <style>{`
         .aia-gi-tangan { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--aia-amber, #b45309); font-weight: 800; font-size: 13px; pointer-events: none; z-index: 6; }
         .aia-gi-tangan svg { width: 32px; height: 32px; animation: aia-gi-tunjuk 1s ease-in-out infinite alternate; }

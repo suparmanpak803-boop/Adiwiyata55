@@ -181,17 +181,6 @@ export function BalasCepat({
 
   return (
     <div className="aia-stack" onKeyDown={onKeyDownPilihan}>
-      <style>{`
-        .aia-gi-chat-pesan { border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); color: var(--foreground, #111); padding: 14px; }
-        .aia-gi-chat-balasan { display: block; width: 100%; min-height: 56px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .15s ease, outline .15s ease; }
-        .aia-gi-chat-balasan:active { transform: scale(.97); }
-        @media (hover: hover) { .aia-gi-chat-balasan:hover:not(:disabled) { transform: scale(1.01); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-chat-balasan:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-chat-balasan.dipilih-benar { outline: 3px solid var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 12%, var(--card, #fff)); }
-        .aia-gi-chat-balasan.dipilih-salah { outline: 3px solid var(--aia-merah, #b83232); background: color-mix(in srgb, #b83232 10%, var(--card, #fff)); }
-        .aia-gi-chat-balasan:disabled { cursor: default; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-chat-balasan { transition: none; } .aia-gi-chat-balasan:active { transform: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres pesan">
         <span className="aia-stat">
@@ -218,8 +207,8 @@ export function BalasCepat({
         </div>
       )}
 
-      <div className="aia-gi-chat-pesan" aria-live="polite">
-        <strong>{aktif.pengirim}</strong>
+      <div className="ix-chat-pesan" aria-live="polite">
+        <strong className="ix-chat-pengirim">{aktif.pengirim}</strong>
         <p style={{ margin: '6px 0 0' }}>{aktif.teks}</p>
       </div>
 
@@ -230,7 +219,7 @@ export function BalasCepat({
         />
       )}
       {jawaban?.benar && jawaban.alasan && (
-        <p className="aia-muted" role="status" style={{ margin: 0 }}>
+        <p className="ix-chat-benar" role="status" style={{ margin: 0 }}>
           Benar! {jawaban.alasan}
         </p>
       )}
@@ -245,7 +234,7 @@ export function BalasCepat({
             <button
               key={b.teks}
               type="button"
-              className={`aia-gi-chat-balasan${jawaban && b.benar ? ' dipilih-benar' : ''}`}
+              className={`ix-chat-balasan${jawaban && b.benar ? ' ix-benar' : ''}`}
               style={{ minHeight: modeSatuKetukan ? 64 : 56 }}
               disabled={disabled || jawaban !== null}
               aria-label={`Balas: ${b.teks}`}

@@ -245,20 +245,9 @@ export function PipePuzzle({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-pipa-sel { position: relative; aspect-ratio: 1; min-width: 56px; min-height: 56px; padding: 4px; border-radius: 10px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); cursor: pointer; }
-        @media (hover: hover) { .aia-gi-pipa-sel:not(:disabled):hover { transform: scale(1.06); box-shadow: 0 4px 12px rgba(0,0,0,.15); } }
-        .aia-gi-pipa-sel:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-pipa-sel.basah { background: color-mix(in srgb, #2563eb 14%, var(--card, #fff)); }
-        .aia-gi-pipa-sel.tetap { cursor: default; opacity: .75; }
-        .aia-gi-pipa-petunjuk { outline: 3px solid var(--aia-amber, #b45309); outline-offset: 1px; animation: aia-gi-denyut 1s ease-in-out infinite alternate; }
-        @keyframes aia-gi-denyut { from { outline-color: var(--aia-amber, #b45309); } to { outline-color: color-mix(in srgb, var(--aia-amber, #b45309) 70%, white); } }
-        .aia-gi-pipa-tanda { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--card, #fff); border: 1px solid var(--line, #e5e7eb); display: flex; align-items: center; justify-content: center; color: var(--aia-sky, #2563eb); }
-        .aia-gi-pipa-tanda svg { width: 12px; height: 12px; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-pipa-petunjuk { animation: none; } }
-      `}</style>
 
       <div
+        className="ix-pipa-papan"
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${ukuran}, minmax(0, 1fr))`,
@@ -274,19 +263,19 @@ export function PipePuzzle({
             <button
               key={p.id}
               type="button"
-              className={`aia-gi-pipa-sel${basah[i] ? ' basah' : ''}${p.tetap ? ' tetap' : ''}${tampilPetunjuk && perbatasan.has(i) ? ' aia-gi-pipa-petunjuk' : ''}`}
+              className={`ix-pipa-sel${basah[i] ? ' basah' : ''}${p.tetap ? ' tetap' : ''}${tampilPetunjuk && perbatasan.has(i) ? ' ix-pipa-petunjuk' : ''}`}
               disabled={disabled || p.tetap || selesaiRef.current}
               aria-label={`Pipa ${p.jenis}, rotasi ${p.rotasi} derajat${p.tetap ? ', tidak bisa diputar' : ''}${basah[i] ? ', ada air' : ''}${isAwal ? ', sumber air' : ''}${isAkhir ? ', tujuan air' : ''}`}
               onClick={() => putar(p.id)}
             >
               <PipaSvg jenis={p.jenis} rotasi={p.rotasi} basah={basah[i]} />
               {isAwal && (
-                <span className="aia-gi-pipa-tanda" aria-hidden="true">
+                <span className="ix-pipa-tanda" aria-hidden="true">
                   <Droplets aria-hidden="true" />
                 </span>
               )}
               {isAkhir && (
-                <span className="aia-gi-pipa-tanda" aria-hidden="true">
+                <span className="ix-pipa-tanda" aria-hidden="true">
                   <Flag aria-hidden="true" />
                 </span>
               )}

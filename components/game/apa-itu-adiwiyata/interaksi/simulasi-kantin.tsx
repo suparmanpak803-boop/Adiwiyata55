@@ -189,16 +189,6 @@ export function SimulasiKantin({
 
   return (
     <div className="aia-stack" style={{ position: 'relative' }} onKeyDown={onKeyDownPilihan}>
-      <style>{`
-        .aia-gi-kantin-pesanan { border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--card, #fff); color: var(--foreground, #111); padding: 14px; }
-        .aia-gi-kantin-tindakan { display: block; width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: var(--foreground, #111); font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .15s ease, outline .15s ease; }
-        .aia-gi-kantin-tindakan:active { transform: scale(.97); }
-        @media (hover: hover) { .aia-gi-kantin-tindakan:hover:not(:disabled) { transform: scale(1.01); box-shadow: 0 4px 14px rgba(0,0,0,.12); } }
-        .aia-gi-kantin-tindakan:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        .aia-gi-kantin-tindakan.dipilih-benar { outline: 3px solid var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 12%, var(--card, #fff)); }
-        .aia-gi-kantin-tindakan:disabled { cursor: default; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-kantin-tindakan { transition: none; } .aia-gi-kantin-tindakan:active { transform: none; } }
-      `}</style>
 
       <EfekBenar tampil={hasil === 'senang'} label="Pelanggan senang!" />
 
@@ -227,8 +217,9 @@ export function SimulasiKantin({
         </div>
       )}
 
-      <div className="aia-gi-kantin-pesanan" aria-live="polite">
-        <strong>
+      <div className="ix-kantin-pesanan" aria-live="polite">
+        <span className="ix-kicker">Pesanan masuk</span>
+        <strong className="ix-kantin-pelanggan" style={{ display: 'block', marginTop: 10 }}>
           <User aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />
           {aktif.pelanggan}
         </strong>
@@ -240,7 +231,7 @@ export function SimulasiKantin({
             mana tindakan yang benar. Waktu habis tidak menyorot, karena
             pemain belum sempat memilih. */}
         {hasil === 'kecewa' && alasanKecewa === 'salah' && (
-          <p style={{ margin: '8px 0 0', fontWeight: 700 }}>Tindakan yang benar: {aktif.tindakanBenar}</p>
+          <p className="ix-kantin-benar">Tindakan yang benar: {aktif.tindakanBenar}</p>
         )}
       </div>
 
@@ -258,7 +249,7 @@ export function SimulasiKantin({
               type="button"
               // C-33: tindakan benar ikut disorot hijau bila jawaban salah
               // (sebelumnya hanya saat jawaban benar).
-              className={`aia-gi-kantin-tindakan${(hasil === 'senang' || (hasil === 'kecewa' && alasanKecewa === 'salah')) && t === aktif.tindakanBenar ? ' dipilih-benar' : ''}`}
+              className={`ix-kantin-tindakan${(hasil === 'senang' || (hasil === 'kecewa' && alasanKecewa === 'salah')) && t === aktif.tindakanBenar ? ' ix-benar' : ''}`}
               style={{ minHeight: modeSatuKetukan ? 72 : 64 }}
               disabled={disabled || hasil !== null}
               aria-label={`Tindakan: ${t}`}

@@ -137,18 +137,6 @@ export function HiddenObject({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-cari-area { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; overflow: hidden; background-color: var(--card, #fff); background-image: radial-gradient(rgba(47,125,79,.14) 1.5px, transparent 1.5px); background-size: 22px 22px; touch-action: manipulation; }
-        .aia-gi-cari-objek { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid transparent; background: color-mix(in srgb, var(--card, #fff) 70%, transparent); color: var(--foreground, #111); opacity: .55; cursor: pointer; transition: opacity .15s ease, transform .15s ease; }
-        @media (hover: hover) { .aia-gi-cari-objek:hover:not(:disabled) { opacity: .9; transform: translate(-50%, -50%) scale(1.12); } }
-        .aia-gi-cari-objek:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; opacity: 1; }
-        .aia-gi-cari-objek.ditemukan { opacity: 1; border-color: var(--green, #2f7d4f); background: color-mix(in srgb, #2f7d4f 16%, var(--card, #fff)); }
-        .aia-gi-cari-objek.petunjuk { animation: aia-gi-kilau 0.6s ease-in-out infinite alternate; outline: 3px solid var(--aia-amber, #b45309); }
-        @keyframes aia-gi-kilau { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.18); } }
-        .aia-gi-cari-tanda { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: #2f7d4f; color: #fff; display: flex; align-items: center; justify-content: center; }
-        .aia-gi-cari-tanda svg { width: 13px; height: 13px; }
-        @media (prefers-reduced-motion: reduce) { .aia-gi-cari-objek { transition: none; } .aia-gi-cari-objek.petunjuk { animation: none; } }
-      `}</style>
 
       <div className="aia-stats" aria-label="Progres pencarian">
         <span className="aia-stat">
@@ -175,7 +163,7 @@ export function HiddenObject({
       )}
 
       <div
-        className="aia-gi-cari-area"
+        className="ix-cari-area"
         role="group"
         aria-label="Area pencarian: ketuk objek yang kamu temukan"
         onPointerDown={ketukKosong}
@@ -186,7 +174,7 @@ export function HiddenObject({
             <button
               key={o.id}
               type="button"
-              className={`aia-gi-cari-objek${ketemu ? ' ditemukan' : ''}${petunjukId === o.id ? ' petunjuk' : ''}`}
+              className={`ix-cari-objek${ketemu ? ' ditemukan' : ''}${petunjukId === o.id ? ' petunjuk' : ''}`}
               style={{
                 left: `${o.x}%`,
                 top: `${o.y}%`,
@@ -201,7 +189,7 @@ export function HiddenObject({
             >
               {o.ikon ?? <span style={{ fontWeight: 800 }}>{o.label.slice(0, 1)}</span>}
               {ketemu && (
-                <span className="aia-gi-cari-tanda" aria-hidden="true">
+                <span className="ix-cari-tanda" aria-hidden="true">
                   <Check aria-hidden="true" />
                 </span>
               )}
@@ -219,7 +207,7 @@ export function HiddenObject({
         {(modeSatuKetukan || salahKetuk >= 2) && ditemukan.size < objek.length && (
           <button
             type="button"
-            className="aia-btn aia-btn-ghost"
+            className="ix-btn ix-btn-mini"
             style={{ minHeight: 44 }}
             onClick={tampilkanPetunjuk}
           >

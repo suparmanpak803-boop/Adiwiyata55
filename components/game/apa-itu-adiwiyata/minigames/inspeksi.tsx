@@ -47,6 +47,55 @@ const LABEL_MEKANIK: Record<string, string> = {
   air: 'air dan energi',
 }
 
+// Adegan bergaya stiker (langit + matahari + awan + pohon + tanah) —
+// hanya tampilan; tidak mengubah logika permainan.
+function AdeganInspeksi() {
+  return (
+    <svg className="mg2-adegan" viewBox="0 0 360 120" role="img" aria-label="Papan klip inspeksi, kaca pembesar, dan pohon">
+      <defs>
+        <linearGradient id="mg2-langit-in" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b7e2ee" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="120" fill="url(#mg2-langit-in)" />
+      <circle cx="312" cy="30" r="18" fill="#f2b705" />
+      <circle cx="312" cy="30" r="24" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".92">
+        <ellipse cx="70" cy="30" rx="30" ry="10" />
+        <ellipse cx="92" cy="24" rx="20" ry="8" />
+        <ellipse cx="200" cy="20" rx="24" ry="8" />
+      </g>
+      <g>
+        <rect x="96" y="24" width="84" height="68" rx="8" fill="#fffdf6" stroke="#26301f" strokeWidth="2" />
+        <rect x="124" y="18" width="28" height="12" rx="6" fill="#c98a2e" stroke="#26301f" strokeWidth="2" />
+        <path d="M110 46 l6 6 l12 -12" stroke="#236b4d" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <rect x="110" y="62" width="56" height="4" rx="2" fill="#5c6b52" />
+        <rect x="110" y="72" width="42" height="4" rx="2" fill="#5c6b52" />
+      </g>
+      <g>
+        <circle cx="240" cy="56" r="18" fill="rgba(183,226,238,.55)" stroke="#26301f" strokeWidth="3" />
+        <path d="M253 69 L268 84" stroke="#26301f" strokeWidth="4" strokeLinecap="round" />
+      </g>
+      <g>
+        <rect x="296" y="66" width="6" height="30" fill="#7a5a3a" />
+        <circle cx="299" cy="54" r="22" fill="#4d8a4f" />
+        <circle cx="314" cy="64" r="14" fill="#5d9b52" />
+      </g>
+      <rect y="96" width="360" height="24" fill="#5d9b52" />
+      <rect y="96" width="360" height="3" fill="#ffffff" opacity=".85" />
+      <g fill="#ffffff">
+        <circle cx="30" cy="106" r="3" />
+        <circle cx="36" cy="103" r="3" />
+        <circle cx="24" cy="103" r="3" />
+        <circle cx="330" cy="108" r="3" />
+        <circle cx="336" cy="105" r="3" />
+        <circle cx="324" cy="105" r="3" />
+      </g>
+    </svg>
+  )
+}
+
 function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGameSlotProps) {
   const soal = useMemo(
     () => SOAL_INSPEKSI.slice(stageIndex * 4, stageIndex * 4 + 4),
@@ -178,8 +227,8 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
     <div className="aia-stack">
       {fase === 'main' && (
         <>
-          <div className="aia-card">
-            <span className="aia-kicker">
+          <div className="aia-card mg2-kartu">
+            <span className="aia-kicker mg2-kicker">
               Inspeksi Tim Adiwiyata · Soal {qIndex + 1} dari {soal.length}
             </span>
             <div
@@ -231,7 +280,8 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
             </div>
           </div>
 
-          <div className="aia-card">
+          <AdeganInspeksi />
+          <div className="aia-card mg2-kartu">
             <p style={{ margin: '0 0 4px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
               {pertanyaan.pertanyaan}
             </p>
@@ -259,7 +309,7 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
                   <button
                     key={i}
                     type="button"
-                    className={`aia-btn aia-btn-block${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
+                    className={`aia-btn aia-btn-block mg2-pil${kelasUmpan ? ` ${kelasUmpan}` : ''}`}
                     disabled={dijawab}
                     onClick={() => jawab(i)}
                     aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${pilihan}`}
@@ -317,7 +367,7 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
             {dijawab && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary aia-btn-block"
+                className="aia-btn aia-btn-primary mg2-btn-utama aia-btn-block"
                 style={{ marginTop: 12 }}
                 onClick={lanjut}
               >
@@ -333,8 +383,8 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card mg2-kartu aia-pos-hijau">
+          <h3 className="mg2-judul">
             <Check aria-hidden="true" /> Inspeksi selesai!
           </h3>
           <p>
@@ -344,15 +394,15 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
           <p>
             Skor tahap ini: <strong>{skorPersen}</strong>
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => selesai(skorPersen)}>
+          <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => selesai(skorPersen)}>
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skorPersen} Koin Hijau
           </button>
         </div>
       )}
 
       {fase === 'gagal' && (
-        <div className="aia-card">
-          <h3>
+        <div className="aia-card mg2-kartu">
+          <h3 className="mg2-judul">
             <X aria-hidden="true" /> Nyawa habis
           </h3>
           <p>
@@ -360,11 +410,11 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
             sementara {skor} tidak disimpan, tapi tenang, jawaban yang sudah kamu pelajari tetap ingat.
           </p>
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => ulangi(mudah)}>
+            <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => ulangi(mudah)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagal >= 2 && !mudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => ulangi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg2-btn-hantu" onClick={() => ulangi(true)}>
                 Mode mudah: {WAKTU_MUDAH} detik per soal + petunjuk
               </button>
             )}
@@ -421,8 +471,8 @@ function InspeksiGestur({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">
+      <div className="aia-card mg2-kartu">
+        <span className="aia-kicker mg2-kicker">
           Inspeksi Tim Adiwiyata · {soal.length} soal, 10 detik per soal
         </span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
@@ -445,20 +495,21 @@ function InspeksiGestur({
         </div>
       )}
 
+      <AdeganInspeksi />
       {fase === 'main' && (
         <KuisKilat soal={soal} waktuPerSoalMs={10000} terjeda={terjeda} onSelesai={kuisSelesai} />
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card mg2-kartu aia-pos-hijau">
+          <h3 className="mg2-judul">
             <Check aria-hidden="true" /> Inspeksi selesai!
           </h3>
           <p>{spec.hasilBenar}</p>
           <p>
             Skor tahap ini: <strong>{skor}</strong>
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn aia-btn-primary mg2-btn-utama" onClick={() => onSelesai(skor)}>
             {stageIndex === 2 ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>

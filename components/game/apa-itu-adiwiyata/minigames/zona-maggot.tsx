@@ -66,6 +66,48 @@ function bersihPetunjuk(teks: string): string {
   return teks.replace(/^Magi:\s*"/, '').replace(/"$/, '')
 }
 
+/** Adegan Pos Maggot: langit, matahari, awan, pohon, kotak maggot. */
+function AdeganMaggot() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-maggot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-maggot)" />
+        <circle cx="48" cy="26" r="18" fill="#f2b705" />
+        <circle cx="48" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="180" cy="22" rx="30" ry="10" />
+          <ellipse cx="200" cy="16" rx="20" ry="8" />
+          <ellipse cx="300" cy="30" rx="24" ry="8" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <g>
+          <rect x="292" y="56" width="6" height="22" fill="#7a5a3a" />
+          <circle cx="295" cy="46" r="20" fill="#4d8a4f" />
+          <circle cx="310" cy="54" r="13" fill="#5d9b52" />
+        </g>
+        <g>
+          <rect x="118" y="52" width="124" height="28" rx="6" fill="#8b5a2b" stroke="#26301f" strokeWidth="2" />
+          <rect x="112" y="44" width="136" height="10" rx="5" fill="#6f4520" stroke="#26301f" strokeWidth="2" />
+          <g fill="#fffdf6" stroke="#d8cfc0" strokeWidth="1">
+            <ellipse cx="150" cy="40" rx="9" ry="4" />
+            <ellipse cx="180" cy="38" rx="9" ry="4" />
+            <ellipse cx="210" cy="40" rx="9" ry="4" />
+          </g>
+        </g>
+        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pos Maggot</text>
+      </svg>
+    </div>
+  )
+}
+
 /** Props bersama untuk fase gestur. */
 interface PropsGestur {
   tambahSkor: (n: number) => void
@@ -109,19 +151,19 @@ function LayarGagal({
   onMudah: () => void
 }) {
   return (
-    <section className="aia-card" role="alert" aria-label="Gagal, coba lagi">
+    <section className="aia-card mg1-stage" role="alert" aria-label="Gagal, coba lagi">
       <span className="aia-kicker">Yah, belum berhasil</span>
-      <h3 className="aia-section-title">
+      <h3 className="aia-section-title mg1-judul">
         <AlertTriangle aria-hidden="true" /> Coba lagi, ya!
       </h3>
       <p className="aia-muted">{alasan}</p>
       <p className="aia-muted">Kamu sudah gagal {gagal} kali di fase ini. Tenang, maggot-nya masih menunggu.</p>
       <div className="aia-actions">
-        <button type="button" className="aia-btn aia-btn-primary" onClick={onUlang}>
+        <button type="button" className="aia-btn mg1-btn-utama" onClick={onUlang}>
           <RotateCcw aria-hidden="true" /> Coba lagi
         </button>
         {gagal >= 2 && (
-          <button type="button" className="aia-btn aia-btn-ghost" onClick={onMudah}>
+          <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={onMudah}>
             <Leaf aria-hidden="true" /> Mode mudah (petunjuk muncul)
           </button>
         )}
@@ -256,15 +298,16 @@ function FasePakan({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-pakan">
-      <span className="aia-kicker">Fase 1 dari 3 · Beri pakan</span>
-      <h3 id="aia-maggot-pakan" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-pakan">
+      <span className="aia-kicker mg1-kicker">Fase 1 dari 3 · Beri pakan</span>
+      <h3 id="aia-maggot-pakan" className="aia-section-title mg1-judul">
         Beri maggot makan
       </h3>
       <p className="aia-muted">
         Pilih 5 pakan dari stok organik kantin. Pakan yang benar bikin maggot sehat; pakan yang salah bikin bau naik
         dan lalat datang.
       </p>
+      <AdeganMaggot />
 
       {save.carryover.maggotKenaMinyak && (
         <p className="aia-chip" role="alert">
@@ -303,7 +346,7 @@ function FasePakan({
             <button
               key={pakan.id}
               type="button"
-              className="aia-btn aia-btn-ghost aia-btn-block"
+              className="aia-btn aia-btn-ghost aia-btn-block mg1-pil"
               disabled={sudah || diberi.length >= 5}
               onClick={() => beri(pakan)}
             >
@@ -435,16 +478,17 @@ function FasePakanGestur({ tambahSkor, onSelesai, onGagal, onSalah, perbesarTarg
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-pakan" style={{ position: 'relative' }}>
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-pakan" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} label="Maggot suka!" />
-      <span className="aia-kicker">Fase 1 dari 3 · Beri pakan</span>
-      <h3 id="aia-maggot-pakan" className="aia-section-title">
+      <span className="aia-kicker mg1-kicker">Fase 1 dari 3 · Beri pakan</span>
+      <h3 id="aia-maggot-pakan" className="aia-section-title mg1-judul">
         Beri maggot makan
       </h3>
       <p className="aia-muted">
         Makanan jatuh satu per satu dari atas. Gerakkan keranjang untuk menangkap makanan yang aman untuk maggot,
         dan biarkan makanan yang bikin sakit jatuh ke tanah.
       </p>
+      <AdeganMaggot />
 
       {save.carryover.maggotKenaMinyak && (
         <p className="aia-chip" role="alert">
@@ -586,6 +630,7 @@ function BarIndikator({
         </strong>
       </div>
       <div
+        className="mg1-bar"
         style={{ position: 'relative', height: 14, borderRadius: 999, background: '#e8ede6', overflow: 'hidden' }}
         role="progressbar"
         aria-valuenow={nilai}
@@ -691,14 +736,15 @@ function FaseJaga({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-jaga">
-      <span className="aia-kicker">Fase 2 dari 3 · Jaga kotak</span>
-      <h3 id="aia-maggot-jaga" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-jaga">
+      <span className="aia-kicker mg1-kicker">Fase 2 dari 3 · Jaga kotak</span>
+      <h3 id="aia-maggot-jaga" className="aia-section-title mg1-judul">
         Jaga kotak maggot
       </h3>
       <p className="aia-muted">
         Ronde {ronde + 1} dari 3: {aktif.label} {aktif.masalah.toLowerCase()} Pilih tindakan yang tepat.
       </p>
+      <AdeganMaggot />
 
       <div className="aia-stack">
         <BarIndikator label="Kelembapan" nilai={nilai.kelembapan} masalah="Terlalu lembap!" ikon={Droplets} />
@@ -710,7 +756,7 @@ function FaseJaga({
         {aktif.aksi.map((aksi) => {
           const Ikon = IKON_AKSI_JAGA[aksi.id] ?? X
           return (
-            <button key={aksi.id} type="button" className="aia-btn aia-btn-ghost aia-btn-block" disabled={terkunci} onClick={() => pilih(aksi.id)}>
+            <button key={aksi.id} type="button" className="aia-btn aia-btn-ghost aia-btn-block mg1-pil" disabled={terkunci} onClick={() => pilih(aksi.id)}>
               <Ikon aria-hidden="true" /> {aksi.label}
               {mudah && aksi.id === aktif.benarId ? ' · Disarankan' : ''}
             </button>
@@ -799,16 +845,17 @@ function FaseJagaGestur({ tambahSkor, onSelesai, onGagal, onSalah, terjeda = fal
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-jaga" style={{ position: 'relative' }}>
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-jaga" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} label="Indikator aman!" />
-      <span className="aia-kicker">Fase 2 dari 3 · Jaga kotak</span>
-      <h3 id="aia-maggot-jaga" className="aia-section-title">
+      <span className="aia-kicker mg1-kicker">Fase 2 dari 3 · Jaga kotak</span>
+      <h3 id="aia-maggot-jaga" className="aia-section-title mg1-judul">
         Jaga kotak maggot
       </h3>
       <p className="aia-muted">
         Ronde {ronde + 1} dari 3: {aktif.label} {aktif.masalah.toLowerCase()} Geser tuas sampai jarumnya masuk zona
         hijau 40–70%.
       </p>
+      <AdeganMaggot />
 
       <div className="aia-stack">
         <BarIndikator label="Kelembapan" nilai={nilai.kelembapan} masalah="Terlalu lembap!" ikon={Droplets} />
@@ -837,7 +884,7 @@ function FaseJagaGestur({ tambahSkor, onSelesai, onGagal, onSalah, terjeda = fal
           />
           <button
             type="button"
-            className="aia-btn aia-btn-primary aia-btn-block"
+            className="aia-btn aia-btn-block mg1-btn-utama"
             disabled={terkunci}
             onClick={() => nilaiAkhir(nilai[aktif.indikator])}
           >
@@ -903,16 +950,17 @@ function FasePanen({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-panen">
-      <span className="aia-kicker">Fase 3 dari 3 · Panen</span>
-      <h3 id="aia-maggot-panen" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-panen">
+      <span className="aia-kicker mg1-kicker">Fase 3 dari 3 · Panen</span>
+      <h3 id="aia-maggot-panen" className="aia-section-title mg1-judul">
         Panen maggot
       </h3>
 
       {!dipanen ? (
         <>
           <p className="aia-muted">Maggot sedang makan dengan lahap. Tunggu timer selesai, lalu ketuk Panen.</p>
-          <p style={{ fontSize: 44, fontWeight: 800, textAlign: 'center', margin: '8px 0' }} aria-live="polite">
+          <AdeganMaggot />
+          <p className="mg1-timer" style={{ fontSize: 44, fontWeight: 800, textAlign: 'center', margin: '8px 0' }} aria-live="polite">
             0:{sisa.toString().padStart(2, '0')}
           </p>
           <div
@@ -928,7 +976,7 @@ function FasePanen({
           <div className="aia-actions">
             <button
               type="button"
-              className="aia-btn aia-btn-primary aia-btn-block"
+              className="aia-btn aia-btn-block mg1-btn-utama"
               disabled={sisa > 0}
               onClick={panenSekarang}
             >
@@ -947,14 +995,14 @@ function FasePanen({
           <p>
             <Fish aria-hidden="true" /> Pakan ikan dan <Sprout aria-hidden="true" /> masuk ke kebun.
           </p>
-          <div className="aia-card" aria-label="Kartu fakta maggot">
+          <div className="aia-card mg1-kartu" aria-label="Kartu fakta maggot">
             <span className="aia-kicker">Kartu fakta · Maggot BSF</span>
             <h4 className="aia-section-title">{fakta.judul}</h4>
             <p className="aia-muted">{fakta.isi}</p>
           </div>
             {/* Fase panen hanya dirender untuk tahap terakhir (stageIndex 2), jadi tombol akhir tahap di sini selalu "Ke Pos Hijau". */}
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={onSelesai}>
+            <button type="button" className="aia-btn aia-btn-block mg1-btn-utama" onClick={onSelesai}>
               <Check aria-hidden="true" /> Ke Pos Hijau
             </button>
           </div>
@@ -1012,9 +1060,9 @@ function FasePanenGestur({
   }
 
   return (
-    <section className="aia-card" aria-labelledby="aia-maggot-panen">
-      <span className="aia-kicker">Fase 3 dari 3 · Panen</span>
-      <h3 id="aia-maggot-panen" className="aia-section-title">
+    <section className="aia-card mg1-stage" aria-labelledby="aia-maggot-panen">
+      <span className="aia-kicker mg1-kicker">Fase 3 dari 3 · Panen</span>
+      <h3 id="aia-maggot-panen" className="aia-section-title mg1-judul">
         Panen maggot
       </h3>
 
@@ -1024,7 +1072,8 @@ function FasePanenGestur({
             Maggot sedang makan dengan lahap. Tunggu timer selesai, lalu tahan saringan untuk mengayak maggot dari
             kasgot.
           </p>
-          <p style={{ fontSize: 44, fontWeight: 800, textAlign: 'center', margin: '8px 0' }} aria-live="polite">
+          <AdeganMaggot />
+          <p className="mg1-timer" style={{ fontSize: 44, fontWeight: 800, textAlign: 'center', margin: '8px 0' }} aria-live="polite">
             0:{sisa.toString().padStart(2, '0')}
           </p>
           <div
@@ -1063,14 +1112,14 @@ function FasePanenGestur({
           <p>
             <Fish aria-hidden="true" /> Pakan ikan dan <Sprout aria-hidden="true" /> masuk ke kebun.
           </p>
-          <div className="aia-card" aria-label="Kartu fakta maggot">
+          <div className="aia-card mg1-kartu" aria-label="Kartu fakta maggot">
             <span className="aia-kicker">Kartu fakta · Maggot BSF</span>
             <h4 className="aia-section-title">{fakta.judul}</h4>
             <p className="aia-muted">{fakta.isi}</p>
           </div>
             {/* Fase panen hanya dirender untuk tahap terakhir (stageIndex 2), jadi tombol akhir tahap di sini selalu "Ke Pos Hijau". */}
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={onSelesai}>
+            <button type="button" className="aia-btn aia-btn-block mg1-btn-utama" onClick={onSelesai}>
               <Check aria-hidden="true" /> Ke Pos Hijau
             </button>
           </div>
@@ -1157,7 +1206,7 @@ export function ZonaMaggot({
   return (
     <div className="aia-stack">
       <div className="aia-progress-row">
-        <span className="aia-kicker" style={{ marginBottom: 0 }}>
+        <span className="aia-kicker mg1-kicker" style={{ marginBottom: 0 }}>
           Pos Maggot · Fase {Math.min(fase + 1, 3)} dari 3
         </span>
         <span>
@@ -1217,7 +1266,7 @@ export function ZonaMaggot({
         <FasePanenGestur key={`panen-g-${percobaan}`} tambahSkor={tambahSkor} onSelesai={selesaiFase} terjeda={terjeda} />
       )}
 
-      <p className="aia-muted">
+      <p className="aia-muted mg1-hint">
         <Sun aria-hidden="true" /> {NAMA_FASE[fase]} · Aksi benar menambah Koin Hijau.
       </p>
     </div>

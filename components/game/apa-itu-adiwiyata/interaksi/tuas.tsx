@@ -122,17 +122,10 @@ export function SliderLever({
 
   return (
     <div className="aia-stack">
-      <style>{`
-        .aia-gi-tuas-lintasan { position: relative; height: 16px; border-radius: 999px; background: var(--line, #e5e7eb); touch-action: none; cursor: pointer; }
-        .aia-gi-tuas-isi { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--green, #2f7d4f); }
-        .aia-gi-tuas-pegangan { position: absolute; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; border: 2px solid var(--green, #2f7d4f); background: var(--card, #fff); color: var(--foreground, #111); display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: grab; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-        .aia-gi-tuas-pegangan:focus-visible { outline: 3px solid var(--green, #2f7d4f); outline-offset: 2px; }
-        @media (hover: hover) { .aia-gi-tuas-pegangan:hover { transform: scale(1.08); box-shadow: 0 4px 14px rgba(0,0,0,.2); } }
-      `}</style>
 
       <div style={{ textAlign: 'center' }}>
-        <span className="aia-kicker">{label}</span>
-        <strong style={{ display: 'block', fontSize: 28, lineHeight: 1.2 }}>
+        <span className="ix-kicker">{label}</span>
+        <strong className="ix-tuas-nilai">
           {nilai}
           {satuan ? ` ${satuan}` : ''}
         </strong>
@@ -140,17 +133,17 @@ export function SliderLever({
 
       <div
         ref={trackRef}
-        className="aia-gi-tuas-lintasan"
+        className="ix-tuas-lintasan"
         role="presentation"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={akhiriGeser}
         onPointerCancel={akhiriGeser}
       >
-        <span className="aia-gi-tuas-isi" style={{ width: `${persen}%` }} aria-hidden="true" />
+        <span className="ix-tuas-isi" style={{ width: `${persen}%` }} aria-hidden="true" />
         <button
           type="button"
-          className="aia-gi-tuas-pegangan"
+          className="ix-tuas-pegangan"
           style={{ left: `${persen}%` }}
           disabled={disabled}
           role="slider"
@@ -181,7 +174,7 @@ export function SliderLever({
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           <button
             type="button"
-            className="aia-btn aia-btn-ghost"
+            className="ix-btn ix-btn-mini"
             style={{ minWidth: 56, minHeight: 48 }}
             disabled={disabled || nilai <= min}
             aria-label={`Kurangi ${label}`}
@@ -191,7 +184,7 @@ export function SliderLever({
           </button>
           <button
             type="button"
-            className="aia-btn aia-btn-ghost"
+            className="ix-btn ix-btn-mini"
             style={{ minWidth: 56, minHeight: 48 }}
             disabled={disabled || nilai >= max}
             aria-label={`Tambah ${label}`}

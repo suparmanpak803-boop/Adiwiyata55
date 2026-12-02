@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Heart, LogOut, MoveHorizontal, Pause, Play, Target, Timer, Trash2, Volume2, VolumeX, Zap } from 'lucide-react'
+import { ArrowLeft, Heart, LogOut, MoveHorizontal, Pause, Play, Target, Timer, Volume2, VolumeX, Zap } from 'lucide-react'
 import { BINS, WASTE_ITEMS, type Bin } from '@/lib/waste-items'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinTangkapSampah, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
@@ -23,6 +23,28 @@ function muatIkon(nama: string): HTMLImageElement | null {
   img.src = `/game/sampah/${nama}.png`
   ikonCache.set(nama, img)
   return img
+}
+
+// Gelapkan warna hex untuk bibir bak (SVG mini + kanvas) — sama seperti
+// trashketball.tsx.
+function gelapkan(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const r = Math.max(0, Math.round(((n >> 16) & 255) * 0.72))
+  const g = Math.max(0, Math.round(((n >> 8) & 255) * 0.72))
+  const b = Math.max(0, Math.round((n & 255) * 0.72))
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
+// Bak mini (SVG): badan trapezoid + bibir lebih gelap + rusuk — dipakai
+// di baris 5 bak layar judul dan pil target, mengikuti trashketball.
+function BakMini({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 40 34" aria-hidden="true">
+      <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill={color} />
+      <rect x="4" y="2" width="32" height="6" rx="3" fill={gelapkan(color)} />
+      <path d="M14 12v16M20 12v16M26 12v16" stroke="rgba(255,255,255,.45)" strokeWidth="2" fill="none" />
+    </svg>
+  )
 }
 
 // Suara dibuat dengan Web Audio API (tanpa file audio): nada pendek untuk
@@ -98,6 +120,8 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   const saveRef = useRef(save)
   saveRef.current = save
   const sound = useGameSound()
+  // Bak aktif untuk pil target di area main (dicari dari label HUD).
+  const binAktif = BINS.find((b) => b.label === hud.bin) ?? BINS[0]
 
   // Panaskan cache ikon begitu layar game dibuka, supaya ronde pertama
   // sudah menampilkan gambar, bukan pil teks.
@@ -177,19 +201,52 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
     const draw = () => {
       const active = BINS[activeIndex]
       ctx.clearRect(0, 0, W, H)
-      ctx.fillStyle = '#e8f1e3'; ctx.fillRect(0, 0, W, H)
+      // Adegan luar ruangan (langit + matahari + awan + pohon + rumput),
+      // bukan latar hijau datar. Strip warna target 6px di atas tetap.
+      const langit = ctx.createLinearGradient(0, 0, 0, 440)
+      langit.addColorStop(0, '#b7e2ee')
+      langit.addColorStop(1, '#eef7e6')
+      ctx.fillStyle = langit
+      ctx.fillRect(0, 0, W, 440)
+      ctx.fillStyle = 'rgba(242,183,5,0.25)'
+      ctx.beginPath(); ctx.arc(312, 52, 34, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#f2b705'
+      ctx.beginPath(); ctx.arc(312, 52, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'
+      ctx.beginPath(); ctx.ellipse(70, 62, 34, 12, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(92, 54, 24, 10, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(200, 40, 28, 10, 0, 0, Math.PI * 2); ctx.fill()
+      // Pohon di tepi kiri.
+      ctx.fillStyle = '#7a5a3a'
+      ctx.fillRect(14, 408, 6, 32)
+      ctx.fillStyle = '#4d8a4f'
+      ctx.beginPath(); ctx.arc(17, 392, 26, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#5d9b52'
+      ctx.beginPath(); ctx.arc(34, 402, 18, 0, Math.PI * 2); ctx.fill()
+      // Rumput di bawah + bunga kecil.
+      ctx.fillStyle = '#5d9b52'
+      ctx.fillRect(0, 440, W, H - 440)
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'
+      ctx.fillRect(0, 440, W, 4)
+      ctx.fillStyle = '#ffffff'
+      for (const [fx, fy] of [[30, 462], [36, 459], [24, 459], [330, 465], [336, 462], [324, 462]] as const) {
+        ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill()
+      }
       ctx.fillStyle = active.color; ctx.fillRect(0, 0, W, 6)
       ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'
       for (const item of items) {
         const color = BINS.find((b) => b.id === item.bin)?.color ?? '#555'
         const img = muatIkon(item.icon)
         if (img && img.complete && img.naturalWidth > 0) {
-          // Gambar ikon + nama kecil di bawahnya (zona tangkap tetap di
-          // tengah ikon, sama seperti pil sebelumnya).
+          // Gambar ikon + nama kecil di bawahnya di atas pil putih
+          // (zona tangkap tetap di tengah ikon, sama seperti sebelumnya).
           ctx.drawImage(img, item.x - IKON / 2, item.y - IKON / 2, IKON, IKON)
           ctx.font = '700 10px sans-serif'
+          const namaW = ctx.measureText(item.name).width + 16
+          ctx.fillStyle = '#ffffff'
+          ctx.beginPath(); ctx.roundRect(item.x - namaW / 2, item.y + IKON / 2 + 4, namaW, 16, 8); ctx.fill()
           ctx.fillStyle = '#1d2b1d'
-          ctx.fillText(item.name, item.x, item.y + IKON / 2 + 12)
+          ctx.fillText(item.name, item.x, item.y + IKON / 2 + 15)
           ctx.font = '600 11px sans-serif'
           continue
         }
@@ -197,15 +254,38 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         ctx.beginPath(); ctx.roundRect(item.x - 50, item.y - 12, 100, 24, 8); ctx.fill(); ctx.stroke()
         ctx.fillStyle = '#1d2b1d'; ctx.fillText(item.name, item.x, item.y + 4)
       }
+      // Keranjang sebagai bak berlabel (bukan bilah datar): mulut bak di
+      // BASKET_Y dan lebar BASKET_W TIDAK berubah, jadi zona tangkap
+      // (BASKET_Y - 12 s.d. BASKET_Y + 10) tetap sama persis.
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'
+      ctx.beginPath(); ctx.ellipse(basketX, BASKET_Y + 30, 52, 6, 0, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = active.color
-      ctx.beginPath(); ctx.roundRect(basketX - BASKET_W / 2, BASKET_Y, BASKET_W, 22, 6); ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(basketX - BASKET_W / 2, BASKET_Y)
+      ctx.lineTo(basketX + BASKET_W / 2, BASKET_Y)
+      ctx.lineTo(basketX + BASKET_W / 2 - 6, H - 6)
+      ctx.lineTo(basketX - BASKET_W / 2 + 6, H - 6)
+      ctx.closePath()
+      ctx.fill()
+      // Rusuk bak.
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+      ctx.lineWidth = 3
+      for (const dx of [-21, 0, 21]) {
+        ctx.beginPath()
+        ctx.moveTo(basketX + dx, BASKET_Y + 8)
+        ctx.lineTo(basketX + dx - 2, H - 12)
+        ctx.stroke()
+      }
+      // Bibir bak lebih gelap dari badannya.
+      ctx.fillStyle = gelapkan(active.color)
+      ctx.beginPath(); ctx.roundRect(basketX - BASKET_W / 2 - 4, BASKET_Y - 6, BASKET_W + 8, 10, 5); ctx.fill()
       // Label bak di atas pil putih + teks gelap (seperti item jatuh):
       // teks putih 11px di atas warna bak gagal AA (mis. Kertas 2,93:1).
-      ctx.font = '700 11px sans-serif'
-      const labelW = ctx.measureText(active.label).width + 14
+      ctx.font = '700 10px sans-serif'
+      const labelW = ctx.measureText(active.label.toUpperCase()).width + 14
       ctx.fillStyle = '#ffffff'
-      ctx.beginPath(); ctx.roundRect(basketX - labelW / 2, BASKET_Y + 3, labelW, 16, 8); ctx.fill()
-      ctx.fillStyle = '#1d2b1d'; ctx.fillText(active.label, basketX, BASKET_Y + 15)
+      ctx.beginPath(); ctx.roundRect(basketX - labelW / 2, BASKET_Y + 8, labelW, 16, 8); ctx.fill()
+      ctx.fillStyle = '#1d2b1d'; ctx.fillText(active.label.toUpperCase(), basketX, BASKET_Y + 20)
     }
 
     const frame = (now: number) => {
@@ -269,16 +349,16 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
 
   if (stage === 'judul') {
     return (
-      <section className="game-stage" aria-labelledby="tangkap-judul">
-        <div className="game-ikon-judul" aria-hidden="true"><Trash2 /></div>
-        <h2 id="tangkap-judul" className="game-judul">Tangkap Sampah</h2>
+      <section className="game-stage tg-stage" aria-labelledby="tangkap-judul">
+        <span className="tg-kicker">ARKADE · SMAN 55</span>
+        <h2 id="tangkap-judul" className="tg-judul">TANGKAP<br /><em>SAMPAH</em></h2>
         <p className="game-hint">Tangkap sampah yang jatuh dan masukkan ke bak yang tepat sebelum waktu habis.</p>
-        <div className="game-bak-row" aria-label="Lima bak sampah">
+        <div className="tg-bak-row" aria-label="Lima bak sampah">
           {BINS.map((b) => (
-            <span key={b.id} className="game-bak-chip"><img src={`/game/sampah/${b.contoh}.png`} alt="" width={22} height={22} draggable={false} />{b.label}</span>
+            <span key={b.id} className="tg-bak-chip" style={{ borderColor: b.color }}><BakMini color={b.color} />{b.label}</span>
           ))}
         </div>
-        <div className="game-fakta">
+        <div className="game-fakta tg-fakta">
           <div className="game-fakta-chip"><Target aria-hidden="true" />Tangkap<span>jenis di keranjang</span></div>
           <div className="game-fakta-chip"><Heart aria-hidden="true" />3<span>nyawa</span></div>
           <div className="game-fakta-chip"><Timer aria-hidden="true" />60 dtk<span>waktu main</span></div>
@@ -288,8 +368,8 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
           <li><Zap aria-hidden="true" /><span>Tangkapan beruntun menambah skor makin besar. Salah tangkap atau sampah yang diminta lolos mengurangi 1 nyawa.</span></li>
         </ul>
         <div className="game-actions game-actions--tumpuk">
-          <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={mulaiMain}><Play aria-hidden="true" /> Mulai main</button>
-          <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><ArrowLeft aria-hidden="true" /> Kembali ke dunia</button>
+          <button type="button" className="game-play tg-btn" onClick={mulaiMain}><Play aria-hidden="true" /> Mulai main</button>
+          <button type="button" className="game-ghost tg-btn" onClick={onExit}><ArrowLeft aria-hidden="true" /> Kembali ke dunia</button>
         </div>
       </section>
     )
@@ -318,18 +398,24 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   }
 
   return (
-    <section className="game-stage">
-      <div className="game-hud"><span>Skor <b>{hud.score}</b></span><span>Nyawa <b>{hud.lives}</b></span><span>Waktu <b>{hud.left}s</b></span></div>
-      <p className="game-hint">Tangkap sampah jenis <b>{hud.bin}</b>. Geser keranjang dengan mouse, sentuhan, atau tombol panah.</p>
+    <section className="game-stage tg-stage">
+      <div className="game-hud tg-hud">
+        <span className="skor">Skor <b>{hud.score}</b></span>
+        <span className="nyawa">Nyawa <b>{hud.lives}</b></span>
+        <span>Waktu <b>{hud.left} dtk</b></span>
+      </div>
+      <p className="tg-target" style={{ borderColor: binAktif.color, background: `color-mix(in srgb, ${binAktif.color} 16%, #ffffff)` }}>
+        <BakMini color={binAktif.color} /> Tangkap: {binAktif.label}
+      </p>
       <div className="game-controls">
         {paused
-          ? <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
-          : <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
-        <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
-        <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={sound.toggleMuted} aria-pressed={sound.muted}>{sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} {sound.muted ? 'Suara mati' : 'Suara nyala'}</button>
+          ? <button type="button" className="tg-mini tg-mini-utama" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
+          : <button type="button" className="tg-mini tg-mini-utama" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
+        <button type="button" className="tg-mini" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+        <button type="button" className="tg-mini" onClick={sound.toggleMuted} aria-pressed={sound.muted}>{sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} {sound.muted ? 'Suara mati' : 'Suara nyala'}</button>
       </div>
       <div className="game-canvas-wrap">
-        <canvas ref={canvas} width={W} height={H} className="game-canvas" aria-label="Area permainan Tangkap Sampah" />
+        <canvas ref={canvas} width={W} height={H} className="game-canvas tg-canvas" aria-label="Area permainan Tangkap Sampah" />
         {paused && <div className="game-paused-overlay" role="status"><strong>Jeda</strong><span>Ketuk Lanjutkan untuk bermain lagi.</span></div>}
       </div>
     </section>

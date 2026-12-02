@@ -46,6 +46,122 @@ function teksMagi(s: string): string {
   return s.replace(/^Magi:\s*/, '').replace(/^"|"$/g, '')
 }
 
+/** Adegan halaman sekolah: langit, matahari, awan, rumput, genangan. */
+function AdeganHalaman() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-halaman" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-halaman)" />
+        <circle cx="312" cy="26" r="18" fill="#f2b705" />
+        <circle cx="312" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="70" cy="24" rx="30" ry="10" />
+          <ellipse cx="90" cy="18" rx="20" ry="8" />
+          <ellipse cx="200" cy="16" rx="24" ry="8" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <ellipse cx="180" cy="96" rx="90" ry="10" fill="#7fb3d5" />
+        <ellipse cx="180" cy="94" rx="60" ry="7" fill="#a8c8de" />
+        <g>
+          <rect x="30" y="56" width="6" height="22" fill="#7a5a3a" />
+          <circle cx="33" cy="46" r="20" fill="#4d8a4f" />
+          <circle cx="48" cy="54" r="13" fill="#5d9b52" />
+        </g>
+        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Halaman sekolah</text>
+      </svg>
+    </div>
+  )
+}
+
+/** Adegan hujan: langit, matahari, awan hujan, tong penampung. */
+function AdeganHujan() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-hujan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-hujan)" />
+        <circle cx="312" cy="26" r="18" fill="#f2b705" />
+        <circle cx="312" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="80" cy="26" rx="34" ry="12" />
+          <ellipse cx="102" cy="18" rx="22" ry="9" />
+        </g>
+        <g stroke="#2e7fa8" strokeWidth="2" strokeLinecap="round">
+          <line x1="66" y1="44" x2="62" y2="54" />
+          <line x1="82" y1="44" x2="78" y2="54" />
+          <line x1="98" y1="44" x2="94" y2="54" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <g>
+          <rect x="248" y="48" width="64" height="32" rx="8" fill="#fffefa" stroke="#236b4d" strokeWidth="2" />
+          <rect x="248" y="62" width="64" height="18" rx="8" fill="#3b7ea1" />
+          <rect x="244" y="42" width="72" height="8" rx="4" fill="#236b4d" />
+        </g>
+        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Hujan ditampung</text>
+      </svg>
+    </div>
+  )
+}
+
+/** Adegan gedung sekolah: langit, matahari, awan, gedung, pohon. */
+function AdeganSekolah() {
+  return (
+    <div className="mg1-scene" aria-hidden="true">
+      <svg viewBox="0 0 360 110">
+        <defs>
+          <linearGradient id="mg1-langit-sekolah" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b7e2ee" />
+            <stop offset="1" stopColor="#eef7e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-sekolah)" />
+        <circle cx="48" cy="26" r="18" fill="#f2b705" />
+        <circle cx="48" cy="26" r="25" fill="#f2b705" opacity=".25" />
+        <g fill="#ffffff" opacity=".92">
+          <ellipse cx="200" cy="22" rx="30" ry="10" />
+          <ellipse cx="220" cy="16" rx="20" ry="8" />
+          <ellipse cx="300" cy="30" rx="24" ry="8" />
+        </g>
+        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
+        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
+        <g>
+          <rect x="110" y="34" width="140" height="46" fill="#fffdf6" stroke="#26301f" strokeWidth="2" />
+          <polygon points="102,36 180,14 258,36" fill="#236b4d" stroke="#26301f" strokeWidth="2" strokeLinejoin="round" />
+          <g fill="#b7e2ee" stroke="#26301f" strokeWidth="1.5">
+            <rect x="124" y="46" width="18" height="14" />
+            <rect x="154" y="46" width="18" height="14" />
+            <rect x="184" y="46" width="18" height="14" />
+            <rect x="214" y="46" width="18" height="14" />
+          </g>
+          <rect x="170" y="62" width="20" height="18" fill="#2e7fa8" stroke="#26301f" strokeWidth="2" />
+        </g>
+        <g>
+          <rect x="292" y="56" width="6" height="22" fill="#7a5a3a" />
+          <circle cx="295" cy="46" r="20" fill="#4d8a4f" />
+          <circle cx="310" cy="54" r="13" fill="#5d9b52" />
+        </g>
+        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
+        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Sekolah</text>
+      </svg>
+    </div>
+  )
+}
+
 // ------------------------------------------------------------- Biopori ----
 
 const JUMLAH_LUBANG = 5
@@ -85,8 +201,8 @@ function Biopori({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Biopori · ketuk untuk mengebor</span>
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">Biopori · ketuk untuk mengebor</span>
         <div className="aia-progress-row" style={{ marginTop: 8 }}>
           <div
             className="aia-progress"
@@ -108,6 +224,7 @@ function Biopori({
       </div>
 
       <div
+        className="mg1-scene"
         role="group"
         aria-label="Halaman sekolah, ketuk lubang untuk mengebor"
         style={{
@@ -116,18 +233,28 @@ function Biopori({
           gap: 12,
           justifyContent: 'center',
           padding: 16,
-          borderRadius: 16,
-          border: '1px solid var(--line)',
-          background: 'linear-gradient(180deg, #e9f0e3 0%, #cbb98a 100%)',
+          borderRadius: 18,
+          border: '2px solid var(--foreground)',
+          background: 'linear-gradient(180deg, #b7e2ee 0%, #eef7e6 42%, #8a9a5b 42%, #6f8f52 100%)',
+          position: 'relative',
         }}
       >
+
+            <svg aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8 }} width={110} height={70} viewBox="0 0 110 70">
+              <circle cx="82" cy="24" r="16" fill="#f2b705" />
+              <circle cx="82" cy="24" r="22" fill="#f2b705" opacity=".25" />
+              <g fill="#ffffff" opacity=".92">
+                <ellipse cx="28" cy="20" rx="22" ry="8" />
+                <ellipse cx="42" cy="14" rx="14" ry="6" />
+              </g>
+            </svg>
         {lubang.map((ketukan, i) => {
           const jadi = ketukan >= KETUKAN_PER_LUBANG
           return (
             <button
               key={i}
               type="button"
-              className="aia-btn"
+              className="aia-btn mg1-lubang"
               onClick={() => bor(i)}
               disabled={jadi || tuntas}
               aria-label={
@@ -178,15 +305,15 @@ function Biopori({
       </p>
 
       {tuntas && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Banjir berkurang!
           </h3>
           <p>
             {JUMLAH_LUBANG} lubang biopori selesai. Genangan turun dari 100% menjadi 0% — air hujan
             sekarang meresap dan mengisi air tanah.
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
@@ -369,8 +496,8 @@ function TampungHujan({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Tampung hujan · {target} tetes dalam {mudah ? WAKTU_MUDAH : WAKTU_NORMAL} detik</span>
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">Tampung hujan · {target} tetes dalam {mudah ? WAKTU_MUDAH : WAKTU_NORMAL} detik</span>
         <div className="aia-progress-row" style={{ marginTop: 8 }}>
           <div
             className="aia-progress"
@@ -407,7 +534,7 @@ function TampungHujan({
           `}</style>
           <div
             ref={areaRef}
-            className="aia-air-area"
+            className="aia-air-area mg1-scene"
             role="application"
             aria-label="Area hujan. Gerakkan tangki untuk menangkap tetes, atau ketuk tetesnya langsung."
             tabIndex={0}
@@ -426,14 +553,21 @@ function TampungHujan({
               position: 'relative',
               height: TINGGI_AREA,
               overflow: 'hidden',
-              borderRadius: 16,
-              border: '1px solid var(--line)',
+              borderRadius: 18,
+              border: '2px solid var(--foreground)',
               background: 'linear-gradient(180deg, #7fb3d5 0%, #cfe3ef 70%, #e9f0e3 100%)',
               touchAction: 'none',
               cursor: 'crosshair',
             }}
           >
             <CloudRain aria-hidden="true" style={{ position: 'absolute', top: 8, left: 8, color: '#14532d' }} />
+            <svg aria-hidden="true" style={{ position: 'absolute', top: 8, right: 8 }} width={96} height={60} viewBox="0 0 96 60">
+              <circle cx="70" cy="22" r="15" fill="#f2b705" />
+              <circle cx="70" cy="22" r="20" fill="#f2b705" opacity=".25" />
+              <g fill="#ffffff" opacity=".92">
+                <ellipse cx="26" cy="18" rx="20" ry="7" />
+              </g>
+            </svg>
             {tetesRef.current.map((t) => (
               <button
                 key={t.id}
@@ -501,10 +635,10 @@ function TampungHujan({
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="aia-btn aia-btn-ghost" onClick={() => geserTangki(-1)}>
+            <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={() => geserTangki(-1)}>
               Geser kiri
             </button>
-            <button type="button" className="aia-btn aia-btn-ghost" onClick={() => geserTangki(1)}>
+            <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={() => geserTangki(1)}>
               Geser kanan
             </button>
           </div>
@@ -516,23 +650,23 @@ function TampungHujan({
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Tangki penuh!
           </h3>
           <p>
             Kamu menampung {tertangkap} tetes hujan. Air ini bisa dipakai menyiram kebun — tidak perlu lagi
             membuka keran!
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
       )}
 
       {fase === 'gagal' && (
-        <div className="aia-card">
-          <h3>
+        <div className="aia-card mg1-stage">
+          <h3 className="mg1-judul">
             <X aria-hidden="true" /> Waktu habis
           </h3>
           <p>
@@ -540,11 +674,11 @@ function TampungHujan({
             tangki lebih cepat!
           </p>
           <div className="aia-actions">
-            <button type="button" className="aia-btn aia-btn-primary" onClick={() => ulangi(mudah)}>
+            <button type="button" className="aia-btn mg1-btn-utama" onClick={() => ulangi(mudah)}>
               <RotateCcw aria-hidden="true" /> Coba lagi
             </button>
             {gagal >= 2 && !mudah && (
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={() => ulangi(true)}>
+              <button type="button" className="aia-btn aia-btn-ghost mg1-btn-ghost" onClick={() => ulangi(true)}>
                 Mode mudah: {TARGET_MUDAH} tetes, {WAKTU_MUDAH} detik, tangki lebih lebar
               </button>
             )}
@@ -695,17 +829,18 @@ function CariBoros({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan</span>
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan</span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Lampu, AC, keran, komputer, kipas — ada yang menyala dan menetes sia-sia. Temukan semuanya!
           Mengetuk perangkat yang hemat mengurangi skor 10 poin — perhatikan dulu sebelum mengetuk.
         </p>
       </div>
 
+      <AdeganSekolah />
       {RUANGAN.map((ruangan) => (
         <section key={ruangan} aria-label={`Ruangan ${ruangan}`}>
-          <h3 className="aia-section-title">{ruangan}</h3>
+          <h3 className="aia-section-title mg1-judul-ruang">{ruangan}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {PERANGKAT.filter((p) => p.ruangan === ruangan).map((p) => {
               const sudahBenar = ditemukan.has(p.id)
@@ -717,7 +852,7 @@ function CariBoros({
                   onClick={() => ketuk(p)}
                   disabled={sudahBenar || sudahSalah || tuntas}
                   aria-label={`${p.nama} di ${ruangan}${sudahBenar ? ' — sudah ditemukan boros' : sudahSalah ? ' — sudah dicek, ternyata hemat' : ''}`}
-                  className={sudahBenar ? 'aia-umpan-benar' : undefined}
+                  className={`mg1-perangkat${sudahBenar ? ' aia-umpan-benar' : ''}`}
                   style={{
                     minHeight: 64,
                     display: 'flex',
@@ -726,12 +861,12 @@ function CariBoros({
                     justifyContent: 'center',
                     gap: 4,
                     padding: 10,
-                    borderRadius: 12,
+                    borderRadius: 16,
                     border: sudahBenar
                       ? '2px solid var(--aia-leaf)'
                       : sudahSalah
                         ? '2px solid var(--line)'
-                        : '1px solid var(--line)',
+                        : '2px solid var(--foreground)',
                     background: sudahBenar ? undefined : 'var(--card)',
                     color: sudahBenar ? undefined : 'var(--foreground)',
                     fontSize: 13,
@@ -761,15 +896,15 @@ function CariBoros({
       </p>
 
       {tuntas && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Semua perangkat boros ditemukan!
           </h3>
           <p>
             Lampu dimatikan, AC diatur, keran diperbaiki, komputer dan kipas dimatikan. Sekolah jadi lebih
             hemat energi dan air.
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
@@ -801,8 +936,8 @@ function BioporiGestur({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Biopori · putar bor untuk mengebor</span>
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">Biopori · putar bor untuk mengebor</span>
         <div className="aia-progress-row" style={{ marginTop: 8 }}>
           <div
             className="aia-progress"
@@ -826,6 +961,8 @@ function BioporiGestur({
         </p>
         <PetunjukMagi teks={teksMagi(spec.petunjukMagi)} />
       </div>
+
+      <AdeganHalaman />
 
       {!tuntas && (
         <div
@@ -857,15 +994,15 @@ function BioporiGestur({
       )}
 
       {tuntas && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Banjir berkurang!
           </h3>
           <p>
             {JUMLAH_LUBANG} lubang biopori selesai. Genangan turun dari 100% menjadi 0% — air hujan
             sekarang meresap dan mengisi air tanah.
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
@@ -935,8 +1072,8 @@ function TampungHujanGestur({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">Tampung hujan · susun pipa ke tong penampung</span>
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">Tampung hujan · susun pipa ke tong penampung</span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Hujan turun dari awan! Ketuk potongan pipa untuk memutarnya sampai air mengalir dari sumber
           ke tong penampung.
@@ -946,6 +1083,8 @@ function TampungHujanGestur({
         </p>
         <PetunjukMagi teks={teksMagi(spec.petunjukMagi)} />
       </div>
+
+      <AdeganHujan />
 
       {fase === 'main' && (
         <PipePuzzle
@@ -961,15 +1100,15 @@ function TampungHujanGestur({
       )}
 
       {fase === 'selesai' && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Air mengalir ke tong!
           </h3>
           <p>{spec.hasilBenar}</p>
           <p>
             Putaran dipakai: {putaran} (minimal {PUTARAN_MINIMAL}).
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
@@ -1052,8 +1191,8 @@ function CariBorosGestur({
 
   return (
     <div className="aia-stack">
-      <div className="aia-card">
-        <span className="aia-kicker">
+      <div className="aia-card mg1-stage">
+        <span className="aia-kicker mg1-kicker">
           Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan
         </span>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
@@ -1062,6 +1201,8 @@ function CariBorosGestur({
         </p>
         <PetunjukMagi teks={teksMagi(spec.petunjukMagi)} />
       </div>
+
+      <AdeganSekolah />
 
       {!tuntas && (
         <HiddenObject
@@ -1084,15 +1225,15 @@ function CariBorosGestur({
       </p>
 
       {tuntas && (
-        <div className="aia-card aia-pos-hijau">
-          <h3>
+        <div className="aia-card aia-pos-hijau mg1-stage">
+          <h3 className="mg1-judul">
             <Check aria-hidden="true" /> Semua perangkat boros ditemukan!
           </h3>
           <p>
             Lampu dimatikan, AC diatur, keran diperbaiki, komputer dan kipas dimatikan. Sekolah jadi lebih
             hemat energi dan air.
           </p>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={() => onSelesai(skor)}>
+          <button type="button" className="aia-btn mg1-btn-utama" onClick={() => onSelesai(skor)}>
             {tahapTerakhir ? 'Ke Pos Hijau' : 'Level Selanjutnya'} · +{skor} Koin Hijau
           </button>
         </div>
