@@ -654,6 +654,12 @@ button.bento-card { cursor: pointer; }
 .drawer-link span:nth-child(2) { flex: 1; }
 .soon-label { color: var(--ink-soft); font-size: 12px; }
 .drawer-arrow { margin-left: auto; }
+/* Kelompok menu admin di drawer portal: garis pemisah + label berikon
+   perisai. Label memakai --green agar kontras ≥4,5:1 di terang
+   (#0A3323 di #F7F4D5) maupun gelap (#C3D1A8 di #202925). */
+.drawer-group { display: grid; gap: 5px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.drawer-group-label { display: flex; align-items: center; gap: 8px; padding: 0 11px 6px; color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: 1.4px; }
+.drawer-group-label svg { width: 14px; height: 14px; }
 .drawer-footer { display: flex; align-items: center; gap: 10px; margin: auto -22px -22px; padding: 14px 22px 22px; border-top: 1px solid var(--line); background: var(--drawer-bg); color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
 .notice-backdrop { display: grid; place-items: center; padding: 20px; }
 .notice-dialog { position: relative; width: min(430px, 100%); padding: 37px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 20px 70px #0003; }

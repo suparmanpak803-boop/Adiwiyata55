@@ -81,6 +81,11 @@ function visibleNavigation(role: 'admin' | 'petugas' | 'pengunjung') {
   return navigation.filter((item) => item.enabled && (item.id !== 'setoran' || role !== 'pengunjung') && (item.id !== 'syaratpetugas' || role !== 'pengunjung') && (item.id !== 'pengaturan' || role === 'admin') && (item.id !== 'video' || role === 'admin') && (item.id !== 'slider' || role === 'admin') && (item.id !== 'struktur' || role === 'admin') && (item.id !== 'game' || role === 'admin') && (item.id !== 'adminlaporan' || role !== 'pengunjung') && (item.id !== 'laporankader' || role === 'petugas') && (item.id !== 'adminusers' || role === 'admin') && (item.id !== 'informasi' || role === 'admin'))
 }
 
+// Menu admin dikelompokkan terpisah di drawer portal (label MENU ADMIN).
+// Daftar ini HANYA pengelompokan tampilan: penyaringan peran tetap
+// sepenuhnya di visibleNavigation di atas.
+const ADMIN_NAV_IDS: View[] = ['pengaturan', 'video', 'informasi', 'adminusers', 'slider', 'struktur', 'game']
+
 function SectionContent({ section }: { section: (typeof EDU_DEFAULTS.sections)[number] }) {
   if (section.id === 'pengenalan') {
     return (
@@ -209,7 +214,8 @@ function GuideDialog({ onClose, role }: { onClose: () => void; role: 'admin' | '
       <li><strong>Pengaturan Game</strong>: atur permainan. Bila game tidak bisa dibuka, buka <strong>Diagnostik Sistem</strong> lalu ketuk &ldquo;Perbaiki Tabel&rdquo;.</li>
       <li><strong>Akses Pengguna</strong>: tambah admin atau petugas, dan atur masa berlaku akses petugas.</li>
       <li><strong>Pengaturan Sheets, Atur Video Edukasi, Atur Informasi Adiwiyata, Slider Beranda, Struktur Adiwiyata</strong>: kelola konten dan data portal.</li>
-    </ul></>}
+    </ul>
+    <p>Di menu samping, ketujuh menu admin itu dikelompokkan di bawah label MENU ADMIN.</p></>}
     <h3>Butuh bantuan?</h3>
     <p>Hubungi kader Adiwiyata atau admin sekolah.</p>
   </div><button className="primary-button" onClick={onClose}>Tutup panduan <ArrowRight aria-hidden="true" /></button></section></div>
@@ -365,6 +371,12 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const pilahPct = totalKg > 0 ? Math.round((pilahKg / totalKg) * 100) : 0
   const formatKg = (value: number) => new Intl.NumberFormat('id-ID').format(Math.round(value))
 
+  // Drawer portal: menu admin dikelompokkan di bawah label MENU ADMIN.
+  // Desktop nav tetap memakai visibleNavigation(user.role) utuh.
+  const drawerNav = visibleNavigation(user.role)
+  const drawerMainNav = drawerNav.filter((item) => !ADMIN_NAV_IDS.includes(item.id))
+  const drawerAdminNav = drawerNav.filter((item) => ADMIN_NAV_IDS.includes(item.id))
+
   return (
     <main className="portal-shell">
       <header className="topbar">
@@ -376,7 +388,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         </div>
       </header>
 
-      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{visibleNavigation(user.role).map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}<button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
+      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
 
       {view === 'pengaturan' ? <SheetsSettingsPanel initialUrl={sheetsConfig?.url ?? ''} initiallyConfigured={sheetsConfig?.configured ?? false} /> : view === 'video' ? <EducationVideoSettingsPanel data={educationVideoData ?? { videos: [], error: null }} /> : view === 'monitoring' ? <MonitoringDashboard summary={depositData.sheetsSummary} initialError={depositData.sheetsError} classes={depositData.classes} role={user.role} initialClassName={monitoringClassFilter} /> : view === 'setoran' ? <DepositWorkspace data={depositData} defaultClassName={profileUser.className} /> : view === 'kelas' ? <ClassDirectory classes={depositData.classes} isAdmin={user.role === 'admin'} /> : view === 'syaratpetugas' ? <SyaratPetugasView /> : <>
         <section className="hero-section">
