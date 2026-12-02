@@ -2063,192 +2063,434 @@ button.bento-card { cursor: pointer; }
 }
 
 /* ==========================================================================
-   Magi melayang — maskot interaktif di semua halaman portal
-   (2 Des 2026; komponen components/adiwiyata/magi-melayang.tsx, kelas mgm-*).
+   Magi melayang — maskot tunas baru (2 Des 2026; kiriman user, demo mandiri
+   "Magi, si maskot tunas"; komponen components/adiwiyata/magi-melayang.tsx,
+   kelas mgm2-*). Menggantikan Magi lama "larva maggot" (kelas mgm-*, dihapus).
    Fixed di viewport, di bawah scrim drawer (z 40) supaya tidak menutupi menu.
+   Semua animasi memakai namespace mgm2-* agar tidak bentrok dengan CSS situs.
+   Warna teks label #2F7048 di atas #EAF9F0 = 5,47:1; gelembung #3A2E4F di
+   atas putih = 12,47:1 (keduanya ≥ 4,5:1).
    ========================================================================== */
-.mgm-wrap {
+.mgm2-wrap {
   position: fixed;
   z-index: 35;
-  width: 104px;
-  text-align: center;
+  width: 120px;
+  touch-action: none;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.mgm-aksi {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 4px;
-  border: 2px solid var(--foreground);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--foreground);
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--foreground);
+.mgm2-wrap.mgm2-dragging {
+  cursor: grabbing;
 }
 
-.mgm-magi {
-  width: 104px;
-  height: 73px;
-  cursor: grab;
+.mgm2-pop {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mgm2-wrap:hover .mgm2-pop {
+  transform: scale(1.07);
+}
+
+.mgm2-magi {
   touch-action: none;
+  cursor: grab;
   outline: none;
-}
-
-.mgm-magi:focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 2px;
   border-radius: 12px;
 }
 
-.mgm-magi svg {
+.mgm2-magi:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.mgm2-magi svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   overflow: visible;
+  pointer-events: none;
 }
 
-.mgm-magi.mgm-dipegang {
-  cursor: grabbing;
-  transform: scale(1.06);
+.mgm2-nama {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  transform: translateX(-50%);
+  background: #eaf9f0;
+  color: #2f7048;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 3px 12px;
+  border-radius: 99px;
+  border: 2px solid #a9e8be;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
-.mgm-magi.mgm-idle {
-  animation: mgm-bob 2.4s ease-in-out infinite;
+.mgm2-bubble {
+  position: absolute;
+  bottom: 92%;
+  left: 58%;
+  white-space: nowrap;
+  background: #fff;
+  color: #3a2e4f;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 7px 13px;
+  border-radius: 16px;
+  border: 3px solid #a9e8be;
+  box-shadow: 0 6px 14px rgba(111, 207, 151, 0.25);
+  opacity: 0;
+  transform: translateY(8px) scale(0.8);
+  transform-origin: bottom left;
+  transition:
+    opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  z-index: 3;
 }
 
-@keyframes mgm-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+.mgm2-bubble.on {
+  opacity: 1;
+  transform: none;
 }
 
-.mgm-magi.mgm-senang {
-  animation: mgm-lompat 0.5s ease-in-out infinite alternate;
+/* Gelembung dibalik ke kiri bila Magi di tepi kanan viewport. */
+.mgm2-bubble.mgm2-balik {
+  left: auto;
+  right: 58%;
+  transform-origin: bottom right;
 }
 
-@keyframes mgm-lompat {
-  from { transform: translateY(0); }
-  to { transform: translateY(-8px); }
+.mgm2-sembunyi {
+  position: absolute;
+  /* Di bawah zona gelembung (gelembung menempati ~26px di atas Magi):
+     di top:-8px tombol ini menumpuk gelembung saat gelembung tidak dibalik. */
+  top: 30px;
+  right: -8px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #a9e8be;
+  border-radius: 50%;
+  background: #fff;
+  color: #2f7048;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(47, 112, 72, 0.25);
 }
 
-.mgm-magi.mgm-tertawa {
-  animation: mgm-lompat-besar 0.35s ease-in-out infinite alternate;
+.mgm2-sembunyi:active {
+  transform: translateY(1px);
 }
 
-@keyframes mgm-lompat-besar {
-  from { transform: translateY(0) rotate(-3deg); }
-  to { transform: translateY(-12px) rotate(3deg); }
-}
-
-.mgm-magi.mgm-pusing {
-  animation: mgm-oleng 1s ease-in-out infinite;
-}
-
-@keyframes mgm-oleng {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(8deg); }
-}
-
-.mgm-magi.mgm-kesal {
-  animation: mgm-hentak 0.18s linear infinite alternate;
-}
-
-@keyframes mgm-hentak {
-  from { transform: translateX(-3px); }
-  to { transform: translateX(3px); }
-}
-
-.mgm-magi.mgm-menari {
-  animation: mgm-menari 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes mgm-menari {
-  from { transform: translateX(-10px) rotate(-8deg); }
-  to { transform: translateX(10px) rotate(8deg); }
-}
-
-.mgm-magi.mgm-tidur {
-  animation: mgm-napas 2.4s ease-in-out infinite;
-}
-
-@keyframes mgm-napas {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03, 1.06); }
-}
-
-.mgm-efek-lapisan {
+.mgm2-efek-lapisan {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 4;
 }
 
-.mgm-efek {
+.mgm2-fx {
   position: absolute;
   pointer-events: none;
-  animation: mgm-naik 1.4s ease-out forwards;
+  animation: mgm2-rise 1.4s ease-out forwards;
 }
 
-@keyframes mgm-naik {
-  0% { opacity: 1; transform: translateY(0) scale(0.7) rotate(0deg); }
-  100% { opacity: 0; transform: translateY(-70px) scale(1.15) rotate(14deg); }
+@keyframes mgm2-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--mgm2-dx, 0px), -100px) scale(1.2) rotate(var(--mgm2-r, 0deg));
+  }
 }
 
-.mgm-efek.mgm-bintang {
-  animation: mgm-putar 1.6s linear infinite;
+/* Animasi dasar (setia pada demo). */
+.mgm2-float {
+  animation: mgm2-float 3.4s ease-in-out infinite;
+  transform-origin: 200px 372px;
+  transform-box: view-box;
 }
 
-@keyframes mgm-putar {
-  from { transform: rotate(0deg) translateX(40px) rotate(0deg); }
-  to { transform: rotate(360deg) translateX(40px) rotate(-360deg); }
+.mgm2-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mgm2-shadow 3.4s ease-in-out infinite;
 }
 
-.mgm-efek.mgm-zzz-efek {
-  animation: mgm-naik 2s ease-out forwards;
+@keyframes mgm2-float {
+  50% {
+    transform: translateY(-12px);
+  }
 }
 
-.mgm-zzz {
-  font-weight: 900;
-  color: #2e7fa8;
-  font-size: 20px;
+@keyframes mgm2-shadow {
+  50% {
+    transform: scale(0.86);
+    opacity: 0.16;
+  }
 }
 
-.mgm-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  display: grid;
-  gap: 6px;
-  width: 172px;
-  padding: 8px;
-  border: 2px solid var(--foreground);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: 0 4px 0 var(--foreground);
-  z-index: 1;
+.mgm2-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mgm2-blink 4.8s infinite;
 }
 
-.mgm-menu button {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 2px solid var(--foreground);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--foreground);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  text-align: left;
+@keyframes mgm2-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
 }
 
-.mgm-menu button:active {
-  transform: translateY(2px);
+.mgm2-wave {
+  transform-origin: 318px 262px;
+  transform-box: view-box;
+  animation: mgm2-wave 2.2s ease-in-out infinite;
 }
 
-.mgm-kembali {
+@keyframes mgm2-wave {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+.mgm2-leaf-l,
+.mgm2-leaf-r {
+  transform-origin: 200px 128px;
+  transform-box: view-box;
+  animation: mgm2-sway 3.4s ease-in-out infinite;
+}
+
+.mgm2-leaf-r {
+  animation-direction: reverse;
+}
+
+@keyframes mgm2-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.mgm2-cheek {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.3s;
+}
+
+.mgm2-tint {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* Varian ekspresi — tampil/sembunyi mengikuti data-mood pada .mgm2-wrap. */
+.mgm2-e-happy,
+.mgm2-e-dizzy,
+.mgm2-brows,
+.mgm2-m-happy,
+.mgm2-m-angry,
+.mgm2-m-dizzy,
+.mgm2-stars,
+.mgm2-vein {
+  display: none;
+}
+
+.mgm2-wrap[data-mood="happy"] .mgm2-e-normal,
+.mgm2-wrap[data-mood="dizzy"] .mgm2-e-normal,
+.mgm2-wrap[data-mood="happy"] .mgm2-m-normal,
+.mgm2-wrap[data-mood="angry"] .mgm2-m-normal,
+.mgm2-wrap[data-mood="dizzy"] .mgm2-m-normal {
+  display: none;
+}
+
+.mgm2-wrap[data-mood="happy"] .mgm2-e-happy,
+.mgm2-wrap[data-mood="dizzy"] .mgm2-e-dizzy,
+.mgm2-wrap[data-mood="angry"] .mgm2-brows,
+.mgm2-wrap[data-mood="happy"] .mgm2-m-happy,
+.mgm2-wrap[data-mood="angry"] .mgm2-m-angry,
+.mgm2-wrap[data-mood="dizzy"] .mgm2-m-dizzy,
+.mgm2-wrap[data-mood="dizzy"] .mgm2-stars,
+.mgm2-wrap[data-mood="angry"] .mgm2-vein {
+  display: inline;
+}
+
+/* Berjalan. */
+.mgm2-wrap.mgm2-walking .mgm2-float {
+  animation: mgm2-walk 0.5s ease-in-out infinite;
+}
+
+@keyframes mgm2-walk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+.mgm2-wrap.mgm2-walking .mgm2-foot-l,
+.mgm2-wrap.mgm2-walking .mgm2-foot-r {
+  animation: mgm2-step 0.5s ease-in-out infinite;
+}
+
+.mgm2-wrap.mgm2-walking .mgm2-foot-r {
+  animation-delay: -0.25s;
+}
+
+@keyframes mgm2-step {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+
+.mgm2-wrap.mgm2-walking .mgm2-wave {
+  animation-duration: 0.5s;
+}
+
+/* Senang diusap. */
+.mgm2-wrap[data-mood="happy"] .mgm2-float {
+  animation: mgm2-squish 0.45s ease-in-out infinite;
+}
+
+@keyframes mgm2-squish {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.06, 0.94) rotate(2deg);
+  }
+}
+
+.mgm2-wrap[data-mood="happy"] .mgm2-cheek {
+  transform: scale(1.3);
+}
+
+.mgm2-wrap[data-mood="happy"] .mgm2-wave {
+  animation-duration: 0.6s;
+}
+
+/* Marah. */
+.mgm2-wrap[data-mood="angry"] .mgm2-float {
+  animation: mgm2-shake 0.12s linear infinite;
+}
+
+@keyframes mgm2-shake {
+  0%,
+  100% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+.mgm2-wrap[data-mood="angry"] .mgm2-tint {
+  opacity: 0.3;
+}
+
+.mgm2-wrap[data-mood="angry"] .mgm2-wave {
+  animation: none;
+  transform: rotate(-30deg);
+}
+
+.mgm2-vein {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mgm2-pulse 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes mgm2-pulse {
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* Pusing. */
+.mgm2-wrap[data-mood="dizzy"] .mgm2-float {
+  animation: mgm2-dizzy 1s ease-in-out infinite;
+}
+
+@keyframes mgm2-dizzy {
+  0%,
+  100% {
+    transform: rotate(-9deg) translateX(-4px);
+  }
+  50% {
+    transform: rotate(9deg) translateX(4px);
+  }
+}
+
+.mgm2-wrap[data-mood="dizzy"] .mgm2-wave {
+  animation-duration: 3s;
+}
+
+.mgm2-spin {
+  transform-origin: 200px 105px;
+  transform-box: view-box;
+  animation: mgm2-spin 1s linear infinite;
+}
+
+.mgm2-spiral {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mgm2-spin 0.8s linear infinite;
+}
+
+@keyframes mgm2-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Diangkat (diseret). */
+.mgm2-wrap.mgm2-dragging .mgm2-foot-l,
+.mgm2-wrap.mgm2-dragging .mgm2-foot-r {
+  animation: mgm2-dangle 0.4s ease-in-out infinite alternate;
+}
+
+.mgm2-wrap.mgm2-dragging .mgm2-foot-r {
+  animation-delay: -0.2s;
+}
+
+@keyframes mgm2-dangle {
+  from {
+    transform: translateY(8px) rotate(-12deg);
+  }
+  to {
+    transform: translateY(14px) rotate(12deg);
+  }
+}
+
+/* Tombol daun — memunculkan lagi Magi yang disembunyikan. */
+.mgm2-kembali {
   position: fixed;
   z-index: 35;
   right: 16px;
@@ -2265,17 +2507,32 @@ button.bento-card { cursor: pointer; }
   box-shadow: 0 3px 0 var(--foreground);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mgm-magi.mgm-idle,
-  .mgm-magi.mgm-senang,
-  .mgm-magi.mgm-tertawa,
-  .mgm-magi.mgm-pusing,
-  .mgm-magi.mgm-kesal,
-  .mgm-magi.mgm-menari,
-  .mgm-magi.mgm-tidur {
-    animation: none;
+@media (max-width: 480px) {
+  .mgm2-wrap {
+    width: 104px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .mgm2-float,
+  .mgm2-shadow,
+  .mgm2-eye,
+  .mgm2-wave,
+  .mgm2-leaf-l,
+  .mgm2-leaf-r,
+  .mgm2-vein,
+  .mgm2-spin,
+  .mgm2-spiral,
+  .mgm2-foot-l,
+  .mgm2-foot-r {
+    animation: none !important;
+  }
+  .mgm2-pop,
+  .mgm2-bubble {
+    transition: none;
+  }
+}
+
 
 /* Gelombang C (2 Des 2026) — skala tipografi: teks 11px yang terdaftar
    (portal + keluarga edukasi) naik ke 12px; token --text-xs 11px -> 12px

@@ -1,92 +1,110 @@
 'use client'
 
-// Magi melayang — maskot interaktif yang mengambang di semua halaman portal.
-// Muncul di / (portal), /admin/*, /adiwiyata/*, /edukasi, /laporan*,
-// /leaderboard. TIDAK muncul di /game (game sudah punya Magi sendiri) dan
-// halaman masuk/daftar (jaga tampilan login tetap bersih).
-// Gestur: ketuk cepat = kesal, ketuk 2x = tertawa, usap = senang + hati,
-// goyang cepat = pusing + bintang, tahan 350 mdtk lalu seret = pindah
-// (posisi tersimpan per perangkat), tahan 900 mdtk = tidur, diam 15 dtk =
-// bosan. Pil emosi membuka menu aksi (beri makan, menari, tidur,
-// sembunyikan).
+// Magi melayang — maskot tunas interaktif yang mengambang di semua halaman portal.
+// Desain baru (2 Des 2026, kiriman user: demo mandiri "Magi, si maskot tunas")
+// menggantikan Magi lama "larva maggot". Muncul di / (portal), /admin/*,
+// /adiwiyata/*, /edukasi, /laporan*, /leaderboard. TIDAK muncul di /game
+// (game sudah punya Magi sendiri) dan halaman masuk/daftar (jaga tampilan
+// login tetap bersih).
+// Gestur (setia pada demo): seret = pindah (posisi tersimpan per perangkat),
+// ketuk cepat = marah, usap pelan = senang + hati, goyang cepat = pusing +
+// bintang, diam 3,5-6,5 dtk = jalan-jalan sendiri. Menu aksi lama (beri makan,
+// menari, tidur, titik tiga) dihapus; Magi disembunyikan lewat tombol x kecil
+// di sudutnya. Semua efek memakai SVG inline — tanpa emoji.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 const KUNCI_POS = 'magi-pos-v1'
 const KUNCI_SEMBUNYI = 'magi-sembunyi-v1'
 
-type Emosi = 'santai' | 'senang' | 'tertawa' | 'pusing' | 'kesal' | 'tidur' | 'bosan' | 'makan' | 'menari' | 'pindah'
-
-const HATI = (
-  <svg width="24" height="22" viewBox="0 0 26 24" aria-hidden="true">
-    <path d="M13 22 C4 15 1 10 3 6 C5 2 10 2 13 7 C16 2 21 2 23 6 C25 10 22 15 13 22z" fill="#E05A7A" />
-  </svg>
-)
-const BINTANG = (
-  <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
-    <path d="M11 1 L13.5 7.5 L20.5 8 L15 12.5 L16.8 19.5 L11 16 L5.2 19.5 L7 12.5 L1.5 8 L8.5 7.5z" fill="#F2B705" stroke="#26301F" strokeWidth="1" />
-  </svg>
-)
-const NOT = (
-  <svg width="18" height="24" viewBox="0 0 20 26" aria-hidden="true">
-    <path d="M7 20 a4 4 0 1 1 -2 -7.5 V3 l11 -2 v14 a4 4 0 1 1 -2 -7.5 V8 L7 10z" fill="#2E7FA8" />
-  </svg>
-)
-const DAUN = (
-  <svg width="32" height="20" viewBox="0 0 34 22" aria-hidden="true">
-    <path d="M2 18 Q16 -4 32 6 Q20 22 2 18z" fill="#4D8A4F" />
-    <path d="M4 17 Q18 10 30 7" stroke="#2E7D32" strokeWidth="2" fill="none" />
-  </svg>
-)
+type Mood = 'idle' | 'happy' | 'angry' | 'dizzy'
+type JenisEfek = 'hati' | 'bintang' | 'urat'
 
 interface Efek {
   id: number
-  isi: React.ReactNode
+  jenis: JenisEfek
   x: number
   y: number
-  kelas: string
+  dx: number
+  r: number
 }
+
+interface Titik {
+  x: number
+  y: number
+  t: number
+  dx: number
+}
+
+const acak = (a: number, b: number) => a + Math.random() * (b - a)
+
+const HATI_SVG = (
+  <svg width="22" height="20" viewBox="0 0 26 24" aria-hidden="true">
+    <path d="M13 22 C4 15 1 10 3 6 C5 2 10 2 13 7 C16 2 21 2 23 6 C25 10 22 15 13 22z" fill="#E05A7A" />
+  </svg>
+)
+const BINTANG_SVG = (
+  <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
+    <path
+      d="M11 1 L13.5 7.5 L20.5 8 L15 12.5 L16.8 19.5 L11 16 L5.2 19.5 L7 12.5 L1.5 8 L8.5 7.5z"
+      fill="#F2B705"
+      stroke="#C88A00"
+      strokeWidth="1"
+    />
+  </svg>
+)
+// Urat marah — bentuk salib 4 lobus membulat (pengganti emoji 💢).
+const URAT_SVG = (
+  <svg width="26" height="26" viewBox="-22 -22 44 44" aria-hidden="true">
+    <path
+      d="M0-18 C5-18 7-12 7-6 C13-6 19-4 19 2 C19 8 13 10 7 10 C7 16 5 22 0 22 C-5 22 -7 16 -7 10 C-13 10 -19 8 -19 2 C-19-4 -13-6 -7-6 C-7-12 -5-18 0-18 Z"
+      fill="#E5484D"
+      stroke="#B3271E"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+// Bintang 5 sudut berpusat di (0,0), jari-jari luar 15 — untuk bintang di atas kepala.
+const BINTANG_PATH =
+  'M0 -15 L3.37 -4.64 L14.27 -4.64 L5.45 1.77 L8.82 12.14 L0 5.74 L-8.82 12.14 L-5.45 1.77 L-14.27 -4.64 L-3.37 -4.64 Z'
 
 export function MagiMelayang() {
   const pathname = usePathname()
   const [siap, setSiap] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [sembunyi, setSembunyi] = useState(false)
-  const [menuBuka, setMenuBuka] = useState(false)
-  const [emosi, setEmosiState] = useState<Emosi>('santai')
-  const [tidur, setTidur] = useState(false)
-  const [kedip, setKedip] = useState(false)
-  const [mengunyah, setMengunyah] = useState(false)
+  const [mood, setMoodState] = useState<Mood>('idle')
+  const [gelembung, setGelembung] = useState({ teks: '', tampil: false })
   const [efek, setEfek] = useState<Efek[]>([])
+  const [jalan, setJalan] = useState(false)
+  const [durasiJalan, setDurasiJalan] = useState(0)
+  const [diseret, setDiseret] = useState(false)
 
   const wrapRef = useRef<HTMLDivElement>(null)
+  const posRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  const moodRef = useRef<Mood>('idle')
+  const jalanRef = useRef(false)
   const idEfek = useRef(0)
-  const emosiRef = useRef<Emosi>('santai')
-  const timerKembali = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const timerHati = useRef<ReturnType<typeof setInterval> | null>(null)
-  const timerBintang = useRef<ReturnType<typeof setInterval> | null>(null)
-  const timerZzz = useRef<ReturnType<typeof setInterval> | null>(null)
-  const timerMakan = useRef<ReturnType<typeof setInterval> | null>(null)
-  const timerBosan = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const timerTidur = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const timerPegang = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const timerKetukGanda = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const timerMood = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const timerGelembung = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const timerJalan = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Gestur (disimpan di ref supaya tidak memicu render ulang).
   const g = useRef({
     menekan: false,
-    diMagi: false,
-    dipegang: false,
+    diseret: false,
     xAwal: 0,
     yAwal: 0,
+    px: 0,
+    py: 0,
     tAwal: 0,
-    xAkhir: 0,
-    yAkhir: 0,
-    arahTerakhir: 0,
-    gantiArah: 0,
     gerakTotal: 0,
-    ketukTerakhir: 0,
+    arahTerakhir: 0,
+    terakhir: null as Titik | null,
+    balik: [] as { t: number; v: number }[],
+    fxTerakhir: 0,
   })
 
   const tampil =
@@ -97,269 +115,241 @@ export function MagiMelayang() {
     pathname.startsWith('/laporan') ||
     pathname === '/leaderboard'
 
-  const jepitPos = useCallback((p: { x: number; y: number }) => {
-    const lebar = 104
-    const tinggi = 118
+  const lebarMagi = () => (window.innerWidth <= 480 ? 104 : 120)
+
+  const jepitPos = (p: { x: number; y: number }) => {
+    const lebar = lebarMagi()
+    const tinggi = 140
     return {
-      x: Math.max(4, Math.min(window.innerWidth - lebar - 4, p.x)),
-      y: Math.max(4, Math.min(window.innerHeight - tinggi - 4, p.y)),
+      x: Math.max(4, Math.min(window.innerWidth - lebar - 12, p.x)),
+      y: Math.max(32, Math.min(window.innerHeight - tinggi - 4, p.y)),
     }
-  }, [])
+  }
+
+  const aturPos = (p: { x: number; y: number }) => {
+    posRef.current = p
+    setPos(p)
+  }
+
+  const simpanPos = (p: { x: number; y: number }) => {
+    try {
+      window.localStorage.setItem(KUNCI_POS, JSON.stringify(p))
+    } catch {
+      /* abaikan */
+    }
+  }
+
+  const gerakKurangi = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const bicara = (teks: string, ms = 1800) => {
+    setGelembung({ teks, tampil: true })
+    if (timerGelembung.current) clearTimeout(timerGelembung.current)
+    timerGelembung.current = setTimeout(
+      () => setGelembung((b) => ({ ...b, tampil: false })),
+      ms,
+    )
+  }
+
+  const kembaliSantai = () => {
+    moodRef.current = 'idle'
+    setMoodState('idle')
+    jadwalkanJalan()
+  }
+
+  const jadwalkanJalan = () => {
+    if (timerJalan.current) clearTimeout(timerJalan.current)
+    if (gerakKurangi()) return
+    timerJalan.current = setTimeout(mulaiJalan, acak(3500, 6500))
+  }
+
+  const mulaiJalan = () => {
+    if (moodRef.current !== 'idle' || g.current.menekan || jalanRef.current) {
+      jadwalkanJalan()
+      return
+    }
+    const nx = acak(4, window.innerWidth - lebarMagi() - 12)
+    const d = Math.abs(nx - posRef.current.x)
+    if (d < 60) {
+      jadwalkanJalan()
+      return
+    }
+    jalanRef.current = true
+    setDurasiJalan(d / 90)
+    setJalan(true)
+    aturPos({ x: nx, y: posRef.current.y })
+    bicara('Jalan-jalan~', 1600)
+  }
+
+  const hentikanJalan = () => {
+    if (!jalanRef.current) return
+    jalanRef.current = false
+    setJalan(false)
+    const wrap = wrapRef.current
+    if (wrap) {
+      const r = wrap.getBoundingClientRect()
+      aturPos(jepitPos({ x: r.left, y: r.top }))
+    }
+  }
+
+  const aturMood = (m: Mood, ms: number, ucap?: string) => {
+    hentikanJalan()
+    if (timerMood.current) clearTimeout(timerMood.current)
+    moodRef.current = m
+    setMoodState(m)
+    if (ucap) bicara(ucap, ms || 1800)
+    if (ms) timerMood.current = setTimeout(kembaliSantai, ms)
+  }
+
+  const spawnEfek = (jenis: JenisEfek, n = 1) => {
+    for (let i = 0; i < n; i++) {
+      const id = ++idEfek.current
+      const item: Efek = {
+        id,
+        jenis,
+        x: acak(15, 75),
+        y: acak(0, 30),
+        dx: acak(-40, 40),
+        r: acak(-25, 25),
+      }
+      setEfek((daftar) => [...daftar, item])
+      setTimeout(() => setEfek((daftar) => daftar.filter((e) => e.id !== id)), 1400)
+    }
+  }
 
   // Muat posisi + status sembunyi dari perangkat ini (sekali setelah mount).
   useEffect(() => {
+    const baku = { x: window.innerWidth - 132, y: window.innerHeight - 160 }
     try {
       const simpan = window.localStorage.getItem(KUNCI_POS)
-      const posAwal = simpan
-        ? jepitPos(JSON.parse(simpan) as { x: number; y: number })
-        : jepitPos({ x: window.innerWidth - 120, y: window.innerHeight - 140 })
-      setPos(posAwal)
+      const awal = simpan ? jepitPos(JSON.parse(simpan) as { x: number; y: number }) : jepitPos(baku)
+      aturPos(awal)
       setSembunyi(window.localStorage.getItem(KUNCI_SEMBUNYI) === '1')
     } catch {
-      setPos(jepitPos({ x: window.innerWidth - 120, y: window.innerHeight - 140 }))
+      aturPos(jepitPos(baku))
     }
     setSiap(true)
-  }, [jepitPos])
+    bicara('Halo, aku Magi!', 2400)
+    jadwalkanJalan()
+    return () => {
+      if (timerMood.current) clearTimeout(timerMood.current)
+      if (timerGelembung.current) clearTimeout(timerGelembung.current)
+      if (timerJalan.current) clearTimeout(timerJalan.current)
+    }
+    // Sengaja sekali: semua yang dipakai hanya membaca ref / setter stabil.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Jaga Magi tetap di dalam viewport saat jendela berubah ukuran.
   useEffect(() => {
-    const jaga = () => setPos((p) => (p ? jepitPos(p) : p))
+    const jaga = () => {
+      if (posRef.current) aturPos(jepitPos(posRef.current))
+    }
     window.addEventListener('resize', jaga)
     return () => window.removeEventListener('resize', jaga)
-  }, [jepitPos])
-
-  const bersihkanTimer = useCallback(() => {
-    if (timerHati.current) clearInterval(timerHati.current)
-    if (timerBintang.current) clearInterval(timerBintang.current)
-    if (timerZzz.current) clearInterval(timerZzz.current)
-    if (timerMakan.current) clearInterval(timerMakan.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const aturBosan = useCallback(() => {
-    if (timerBosan.current) clearTimeout(timerBosan.current)
-    if (emosiRef.current === 'santai') {
-      timerBosan.current = setTimeout(() => setEmosi('bosan'), 15000)
-    }
-  }, [])
-
-  const setEmosi = useCallback(
-    (nama: Emosi) => {
-      emosiRef.current = nama
-      setEmosiState(nama)
-      bersihkanTimer()
-      if (timerKembali.current) clearTimeout(timerKembali.current)
-      if (nama !== 'santai' && nama !== 'tidur' && nama !== 'bosan') {
-        timerKembali.current = setTimeout(() => setEmosi('santai'), nama === 'pusing' ? 3000 : 2200)
-      }
-      aturBosan()
-    },
-    [aturBosan, bersihkanTimer],
-  )
-
-  // Berkedip sesekali saat santai.
-  useEffect(() => {
-    const iv = setInterval(() => {
-      if (emosiRef.current !== 'santai') return
-      setKedip(true)
-      setTimeout(() => setKedip(false), 140)
-    }, 3200)
-    return () => clearInterval(iv)
-  }, [])
-
-  // Tutup menu bila ketuk di luar Magi.
-  useEffect(() => {
-    if (!menuBuka) return
-    const tutup = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMenuBuka(false)
-    }
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuBuka(false)
-    }
-    document.addEventListener('pointerdown', tutup)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('pointerdown', tutup)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [menuBuka])
-
-  const spawnEfek = useCallback((isi: React.ReactNode, dx: number, dy: number, kelas = '') => {
-    const id = ++idEfek.current
-    setEfek((daftar) => [...daftar, { id, isi, x: 52 + dx, y: 20 + dy, kelas }])
-    setTimeout(() => setEfek((daftar) => daftar.filter((e) => e.id !== id)), 2000)
-  }, [])
-
-  const hati = useCallback(() => spawnEfek(HATI, -12, -8), [spawnEfek])
-  const bintang = useCallback(() => {
-    const id = ++idEfek.current
-    setEfek((daftar) => [...daftar, { id, isi: BINTANG, x: 42, y: 0, kelas: 'mgm-bintang' }])
-    setTimeout(() => setEfek((daftar) => daftar.filter((e) => e.id !== id)), 1600)
-  }, [])
-
-  const senang = useCallback(() => {
-    setEmosi('senang')
-    hati()
-    hati()
-    timerHati.current = setInterval(hati, 450)
-    setTimeout(() => {
-      if (timerHati.current) clearInterval(timerHati.current)
-    }, 2000)
-  }, [hati, setEmosi])
-
-  const kesal = useCallback(() => {
-    setEmosi('kesal')
-    spawnEfek(
-      <svg width="32" height="22" viewBox="0 0 34 24" aria-hidden="true">
-        <ellipse cx="10" cy="16" rx="9" ry="7" fill="#D8D5B0" />
-        <ellipse cx="22" cy="12" rx="10" ry="8" fill="#CFC9A8" />
-        <ellipse cx="16" cy="18" rx="8" ry="6" fill="#BFB894" />
-      </svg>,
-      -16,
-      -12,
-    )
-  }, [setEmosi, spawnEfek])
-
-  const tertawa = useCallback(() => {
-    setEmosi('tertawa')
-    hati()
-    hati()
-    timerHati.current = setInterval(hati, 400)
-    setTimeout(() => {
-      if (timerHati.current) clearInterval(timerHati.current)
-    }, 2000)
-  }, [hati, setEmosi])
-
-  const pusing = useCallback(() => {
-    setEmosi('pusing')
-    bintang()
-    timerBintang.current = setInterval(bintang, 500)
-    setTimeout(() => {
-      if (timerBintang.current) clearInterval(timerBintang.current)
-    }, 2800)
-  }, [bintang, setEmosi])
-
-  const makan = useCallback(() => {
-    setEmosi('makan')
-    setMenuBuka(false)
-    spawnEfek(DAUN, 48, 22)
-    let kunyah = 0
-    timerMakan.current = setInterval(() => {
-      kunyah++
-      setMengunyah(kunyah % 2 === 1)
-      spawnEfek(
-        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
-          <circle cx="4" cy="4" r="3" fill="#4D8A4F" />
-        </svg>,
-        46 + Math.random() * 20,
-        26,
-      )
-    }, 400)
-    setTimeout(() => {
-      if (timerMakan.current) clearInterval(timerMakan.current)
-      setMengunyah(false)
-    }, 2600)
-  }, [setEmosi, spawnEfek])
-
-  const menari = useCallback(() => {
-    setEmosi('menari')
-    setMenuBuka(false)
-    const not = () => spawnEfek(NOT, -10, -4)
-    not()
-    const iv = setInterval(not, 500)
-    setTimeout(() => clearInterval(iv), 3000)
-  }, [setEmosi, spawnEfek])
-
-  const mulaiTidur = useCallback(() => {
-    setTidur(true)
-    setEmosi('tidur')
-    setMenuBuka(false)
-    timerZzz.current = setInterval(() => {
-      const id = ++idEfek.current
-      setEfek((daftar) => [...daftar, { id, isi: <span className="mgm-zzz">Z</span>, x: 88, y: -6, kelas: 'mgm-zzz-efek' }])
-      setTimeout(() => setEfek((daftar) => daftar.filter((e) => e.id !== id)), 2000)
-    }, 900)
-  }, [setEmosi])
-
-  const bangun = useCallback(() => {
-    setTidur(false)
-    if (timerZzz.current) clearInterval(timerZzz.current)
-    setEmosi('santai')
-  }, [setEmosi])
-
-  const sembunyikan = useCallback(() => {
-    setMenuBuka(false)
+  const sembunyikan = () => {
+    hentikanJalan()
     setSembunyi(true)
     try {
       window.localStorage.setItem(KUNCI_SEMBUNYI, '1')
     } catch {
       /* abaikan */
     }
-  }, [])
+  }
 
-  const tampilkanLagi = useCallback(() => {
+  const tampilkanLagi = () => {
     setSembunyi(false)
     try {
       window.localStorage.removeItem(KUNCI_SEMBUNYI)
     } catch {
       /* abaikan */
     }
-  }, [])
+    bicara('Halo, aku Magi!', 2000)
+    jadwalkanJalan()
+  }
 
-  // --- Gestur pada Magi ---
+  // --- Gestur pada Magi (setia pada demo) ---
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    aturBosan()
-    if (tidur) {
-      bangun()
-      return
-    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    hentikanJalan()
+    if (timerJalan.current) clearTimeout(timerJalan.current)
     const s = g.current
     s.menekan = true
+    s.diseret = false
     s.xAwal = e.clientX
     s.yAwal = e.clientY
-    s.xAkhir = e.clientX
-    s.yAkhir = e.clientY
-    s.gantiArah = 0
+    s.px = e.clientX
+    s.py = e.clientY
+    s.tAwal = performance.now()
     s.gerakTotal = 0
     s.arahTerakhir = 0
-    s.tAwal = Date.now()
-    s.diMagi = true
-    s.dipegang = false
-    timerPegang.current = setTimeout(() => {
-      if (!g.current.menekan) return
-      g.current.dipegang = true
-    }, 350)
-    timerTidur.current = setTimeout(() => {
-      if (g.current.menekan && !g.current.dipegang && g.current.gerakTotal < 12) mulaiTidur()
-    }, 900)
+    s.terakhir = null
+    s.balik = []
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = g.current
-    if (!s.menekan) return
-    const dx = e.clientX - s.xAkhir
-    const dy = e.clientY - s.yAkhir
-    s.gerakTotal += Math.abs(dx) + Math.abs(dy)
-    const arah = dx > 2 ? 1 : dx < -2 ? -1 : 0
-    if (arah !== 0 && s.arahTerakhir !== 0 && arah !== s.arahTerakhir) s.gantiArah++
-    if (arah !== 0) s.arahTerakhir = arah
-    s.xAkhir = e.clientX
-    s.yAkhir = e.clientY
-    if (s.dipegang) {
-      if (timerTidur.current) clearTimeout(timerTidur.current)
-      const wrap = wrapRef.current
-      if (wrap) {
-        const r = wrap.getBoundingClientRect()
-        setPos(jepitPos({ x: r.left + dx, y: r.top + dy }))
+    const t = performance.now()
+    // Seret: mulai mengikuti pointer begitu bergerak > 6px.
+    if (s.menekan) {
+      const mdx = e.clientX - s.px
+      const mdy = e.clientY - s.py
+      s.gerakTotal += Math.abs(mdx) + Math.abs(mdy)
+      if (!s.diseret && Math.hypot(e.clientX - s.xAwal, e.clientY - s.yAwal) > 6) {
+        s.diseret = true
+        setDiseret(true)
       }
-      return
+      if (s.diseret) {
+        aturPos(jepitPos({ x: posRef.current.x + mdx, y: posRef.current.y + mdy }))
+      }
+      s.px = e.clientX
+      s.py = e.clientY
     }
-    if (s.gerakTotal > 30 && Math.abs(dx) < 18) {
-      if (emosiRef.current !== 'senang') senang()
-    }
-    if (s.gantiArah >= 4 && s.gerakTotal > 120) {
-      if (emosiRef.current !== 'pusing') pusing()
-      s.gantiArah = 0
+    // Usap pelan / goyang cepat — dihitung dari setiap gerakan di atas Magi.
+    if (s.terakhir) {
+      const dx = e.clientX - s.terakhir.x
+      const dy = e.clientY - s.terakhir.y
+      const v = Math.hypot(dx, dy) / Math.max(t - s.terakhir.t, 1)
+      let pd = s.terakhir.dx
+      if (Math.abs(dx) > 3) {
+        if (pd && Math.sign(dx) !== Math.sign(pd)) s.balik.push({ t, v })
+        pd = dx
+      }
+      s.balik = s.balik.filter((r) => t - r.t < 900)
+      if (s.balik.filter((r) => r.v > 0.9).length >= 4) {
+        // Goyang cepat: pusing.
+        if (moodRef.current !== 'dizzy') {
+          aturMood('dizzy', 2200, 'Pusing...')
+        } else if (timerMood.current) {
+          clearTimeout(timerMood.current)
+          timerMood.current = setTimeout(kembaliSantai, 2200)
+        }
+        s.balik = []
+        spawnEfek('bintang', 2)
+      } else if (
+        !s.menekan &&
+        v < 0.9 &&
+        s.balik.length >= 2 &&
+        moodRef.current !== 'angry' &&
+        moodRef.current !== 'dizzy'
+      ) {
+        // Usap pelan (tanpa menekan, seperti demo): senang.
+        if (moodRef.current !== 'happy') aturMood('happy', 0, 'Hihi~ enak diusap!')
+        if (timerMood.current) clearTimeout(timerMood.current)
+        timerMood.current = setTimeout(kembaliSantai, 1400)
+        if (t - s.fxTerakhir > 280) {
+          spawnEfek('hati', 1)
+          s.fxTerakhir = t
+        }
+      }
+      s.terakhir = { x: e.clientX, y: e.clientY, t, dx: pd }
+    } else {
+      s.terakhir = { x: e.clientX, y: e.clientY, t, dx: 0 }
     }
   }
 
@@ -367,44 +357,37 @@ export function MagiMelayang() {
     const s = g.current
     if (!s.menekan) return
     s.menekan = false
-    if (timerPegang.current) clearTimeout(timerPegang.current)
-    if (timerTidur.current) clearTimeout(timerTidur.current)
-    const durasi = Date.now() - s.tAwal
-    if (s.dipegang) {
-      s.dipegang = false
-      setEmosi('pindah')
-      hati()
-      setPos((p) => {
-        if (p) {
-          try {
-            window.localStorage.setItem(KUNCI_POS, JSON.stringify(p))
-          } catch {
-            /* abaikan */
-          }
-        }
-        return p
-      })
-      return
+    setDiseret(false)
+    const durasi = performance.now() - s.tAwal
+    if (s.diseret) {
+      s.diseret = false
+      simpanPos(posRef.current)
+    } else if (durasi < 250 && s.gerakTotal < 12) {
+      // Ketuk cepat: marah.
+      aturMood('angry', 1800, 'Hmph! Jangan dicolek!')
+      spawnEfek('urat', 3)
     }
-    if (durasi < 250 && s.gerakTotal < 12) {
-      const sekarang = Date.now()
-      if (sekarang - s.ketukTerakhir < 350) {
-        if (timerKetukGanda.current) clearTimeout(timerKetukGanda.current)
-        s.ketukTerakhir = 0
-        tertawa()
-      } else {
-        s.ketukTerakhir = sekarang
-        timerKetukGanda.current = setTimeout(() => kesal(), 320)
-      }
-    }
+    s.terakhir = null
+    s.balik = []
+    jadwalkanJalan()
   }
 
   const onPointerCancel = () => {
     const s = g.current
     s.menekan = false
-    s.dipegang = false
-    if (timerPegang.current) clearTimeout(timerPegang.current)
-    if (timerTidur.current) clearTimeout(timerTidur.current)
+    s.diseret = false
+    setDiseret(false)
+    s.terakhir = null
+    s.balik = []
+  }
+
+  const onTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+    // Jalan-jalan selesai: diam di tempat baru, simpan posisi, jadwalkan lagi.
+    if (e.propertyName !== 'left' || !jalanRef.current) return
+    jalanRef.current = false
+    setJalan(false)
+    simpanPos(posRef.current)
+    jadwalkanJalan()
   }
 
   if (!tampil || !siap || !pos) return null
@@ -413,7 +396,7 @@ export function MagiMelayang() {
     return (
       <button
         type="button"
-        className="mgm-kembali"
+        className="mgm2-kembali"
         onClick={tampilkanLagi}
         aria-label="Tampilkan Magi"
         title="Tampilkan Magi"
@@ -426,189 +409,198 @@ export function MagiMelayang() {
     )
   }
 
-  const wajahMata =
-    emosi === 'senang' || emosi === 'tertawa' || emosi === 'makan' || emosi === 'menari' || emosi === 'pindah'
-      ? 'senang'
-      : emosi
-  const kelasAnimasi =
-    emosi === 'santai'
-      ? 'mgm-idle'
-      : emosi === 'senang'
-        ? 'mgm-senang'
-        : emosi === 'tertawa'
-          ? 'mgm-tertawa'
-          : emosi === 'pusing'
-            ? 'mgm-pusing'
-            : emosi === 'kesal'
-              ? 'mgm-kesal'
-              : emosi === 'menari'
-                ? 'mgm-menari'
-                : emosi === 'tidur'
-                  ? 'mgm-tidur'
-                  : ''
+  // Gelembung dibalik ke kiri bila Magi di tepi kanan supaya tidak terpotong.
+  const balikGelembung = pos.x + 120 + 180 > window.innerWidth
 
   return (
     <div
       ref={wrapRef}
-      className="mgm-wrap"
-      style={{ left: pos.x, top: pos.y }}
+      className={`mgm2-wrap${jalan ? ' mgm2-walking' : ''}${diseret ? ' mgm2-dragging' : ''}`}
+      data-mood={mood}
+      style={{ left: pos.x, top: pos.y, transition: jalan ? `left ${durasiJalan}s linear` : undefined }}
+      onTransitionEnd={onTransitionEnd}
       role="group"
-      aria-label="Magi si larva maggot"
+      aria-label="Magi, maskot tunas yang ramah"
     >
-      <div className="mgm-efek-lapisan" aria-hidden="true">
-        {efek.map((e) => (
-          <span key={e.id} className={`mgm-efek ${e.kelas}`} style={{ left: e.x, top: e.y }}>
-            {e.isi}
+      <div className="mgm2-efek-lapisan" aria-hidden="true">
+        {efek.map((f) => (
+          <span
+            key={f.id}
+            className="mgm2-fx"
+            style={
+              {
+                left: `${f.x}%`,
+                top: `${f.y}%`,
+                '--mgm2-dx': `${f.dx}px`,
+                '--mgm2-r': `${f.r}deg`,
+              } as React.CSSProperties
+            }
+          >
+            {f.jenis === 'hati' ? HATI_SVG : f.jenis === 'bintang' ? BINTANG_SVG : URAT_SVG}
           </span>
         ))}
       </div>
 
       <button
         type="button"
-        className="mgm-aksi"
-        onClick={() => setMenuBuka((b) => !b)}
-        aria-label="Aksi Magi"
-        aria-expanded={menuBuka}
+        className="mgm2-sembunyi"
+        onClick={sembunyikan}
+        aria-label="Sembunyikan Magi"
+        title="Sembunyikan Magi"
       >
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-          <circle cx="3" cy="9" r="2" fill="currentColor" />
-          <circle cx="9" cy="9" r="2" fill="currentColor" />
-          <circle cx="15" cy="9" r="2" fill="currentColor" />
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2 2 L10 10 M10 2 L2 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
 
-      {menuBuka && (
-        <div className="mgm-menu" role="menu" aria-label="Aksi Magi">
-          <button type="button" role="menuitem" onClick={makan}>
-            Beri makan
-          </button>
-          <button type="button" role="menuitem" onClick={menari}>
-            Ajak menari
-          </button>
-          <button type="button" role="menuitem" onClick={tidur ? bangun : mulaiTidur}>
-            {tidur ? 'Bangunkan' : 'Tidur'}
-          </button>
-          <button type="button" role="menuitem" onClick={sembunyikan}>
-            Sembunyikan Magi
-          </button>
-        </div>
-      )}
-
       <div
-        className={`mgm-magi ${kelasAnimasi}${g.current.dipegang ? ' mgm-dipegang' : ''}`}
-        role="img"
-        aria-label="Magi si larva maggot"
-        tabIndex={0}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            if (tidur) bangun()
-            else senang()
-          }
-        }}
+        className={`mgm2-bubble${gelembung.tampil ? ' on' : ''}${balikGelembung ? ' mgm2-balik' : ''}`}
+        role="status"
       >
-        <svg viewBox="0 0 200 140">
-          <line x1="82" y1="38" x2="76" y2="22" stroke="#14532D" strokeWidth="3" strokeLinecap="round" />
-          <line x1="118" y1="38" x2="124" y2="22" stroke="#14532D" strokeWidth="3" stroke-linecap="round" />
-          <circle cx="76" cy="20" r="5" fill="#14532D" />
-          <circle cx="124" cy="20" r="5" fill="#14532D" />
-          <g aria-hidden="true">
-            <path d="M100 52 L100 36" stroke="#2E7D32" strokeWidth="3" strokeLinecap="round" />
-            <path d="M100 36 Q86 22 76 30 Q88 40 100 36z" fill="#4D8A4F" />
-            <path d="M100 36 Q114 22 124 30 Q112 40 100 36z" fill="#5DA85F" />
-          </g>
-          <g style={emosi === 'kesal' ? { filter: 'sepia(.4) saturate(3) hue-rotate(-30deg)' } : undefined}>
-            <ellipse cx="100" cy="88" rx="76" ry="40" fill="#FFF7E6" stroke="#14532D" strokeWidth="3" />
-            <path
-              d="M52 62 q8 26 0 52 M82 54 q8 34 0 68 M112 54 q8 34 0 68 M142 62 q8 26 0 52"
-              stroke="#E8D9B0"
-              strokeWidth="3"
-              fill="none"
-            />
-            <ellipse cx="52" cy="112" rx="10" ry="6" fill="#FFF7E6" stroke="#14532D" strokeWidth="2" />
-            <ellipse cx="148" cy="112" rx="10" ry="6" fill="#FFF7E6" stroke="#14532D" strokeWidth="2" />
-          </g>
-          <g>
-            <ellipse cx="56" cy="94" rx="11" ry="7" fill="#F4A7A7" />
-            <ellipse cx="144" cy="94" rx="11" ry="7" fill="#F4A7A7" />
-          </g>
-          <g style={kedip ? { opacity: 0.1 } : undefined}>
-            {wajahMata === 'santai' && (
-              <>
-                <circle cx="78" cy="80" r="9" fill="#14532D" />
-                <circle cx="122" cy="80" r="9" fill="#14532D" />
-                <circle cx="81" cy="77" r="3.5" fill="#fff" />
-                <circle cx="125" cy="77" r="3.5" fill="#fff" />
-              </>
-            )}
-            {wajahMata === 'senang' && (
-              <>
-                <path d="M70 82 q8 -10 16 0" stroke="#14532D" strokeWidth="4" fill="none" strokeLinecap="round" />
-                <path d="M114 82 q8 -10 16 0" stroke="#14532D" stroke-width="4" fill="none" strokeLinecap="round" />
-              </>
-            )}
-            {wajahMata === 'pusing' && (
-              <>
-                <path
-                  d="M78 80 m-7 0 a7 7 0 1 1 14 0 a4 4 0 1 1 -8 0 a2 2 0 1 1 4 0"
-                  stroke="#14532D"
-                  strokeWidth="3"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M122 80 m-7 0 a7 7 0 1 1 14 0 a4 4 0 1 1 -8 0 a2 2 0 1 1 4 0"
-                  stroke="#14532D"
-                  strokeWidth="3"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              </>
-            )}
-            {wajahMata === 'kesal' && (
-              <>
-                <circle cx="78" cy="82" r="9" fill="#14532D" />
-                <circle cx="122" cy="82" r="9" fill="#14532D" />
-                <path d="M68 70 L88 76 M132 70 L112 76" stroke="#14532D" strokeWidth="4" strokeLinecap="round" />
-              </>
-            )}
-            {wajahMata === 'tidur' && (
-              <>
-                <path d="M70 82 q8 8 16 0" stroke="#14532D" strokeWidth="4" fill="none" strokeLinecap="round" />
-                <path d="M114 82 q8 8 16 0" stroke="#14532D" strokeWidth="4" fill="none" strokeLinecap="round" />
-              </>
-            )}
-            {wajahMata === 'bosan' && (
-              <>
-                <path d="M70 80 h16 M114 80 h16" stroke="#14532D" strokeWidth="4" strokeLinecap="round" />
-              </>
-            )}
-          </g>
-          {emosi === 'santai' || emosi === 'menari' || emosi === 'pindah' || emosi === 'tidur' || (emosi === 'makan' && mengunyah) ? (
-            <path d="M86 100 q14 10 28 0" stroke="#14532D" strokeWidth="4" fill="none" strokeLinecap="round" />
-          ) : null}
-          {emosi === 'senang' || emosi === 'tertawa' || (emosi === 'makan' && !mengunyah) ? (
-            <path d="M86 98 q14 4 28 0 q-4 16 -14 16 q-10 0 -14 -16z" fill="#B83232" />
-          ) : null}
-          {emosi === 'pusing' && (
-            <path
-              d="M86 102 q7 -6 14 0 q7 6 14 0"
-              stroke="#14532D"
-              strokeWidth="4"
-              fill="none"
-              strokeLinecap="round"
-            />
-          )}
-          {emosi === 'kesal' && (
-            <path d="M88 108 q12 -8 24 0" stroke="#14532D" strokeWidth="4" fill="none" strokeLinecap="round" />
-          )}
-          {emosi === 'bosan' && <ellipse cx="100" cy="104" rx="8" ry="11" fill="#5C3A21" />}
-        </svg>
+        {gelembung.teks}
       </div>
+
+      <div className="mgm2-pop">
+        <div
+          className="mgm2-magi"
+          role="button"
+          tabIndex={0}
+          aria-label="Magi, maskot tunas yang ramah"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onPointerLeave={() => {
+            g.current.terakhir = null
+            g.current.balik = []
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              aturMood('happy', 1500, 'Hihi~ enak diusap!')
+              spawnEfek('hati', 2)
+            }
+          }}
+        >
+          <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <path
+                id="mgm2-bp"
+                d="M200 112C290 112 352 172 352 252C352 330 290 372 200 372C110 372 48 330 48 252C48 172 110 112 200 112Z"
+              />
+              <radialGradient id="mgm2-body" cx="40%" cy="30%" r="80%">
+                <stop offset="0" stopColor="#FFFDF7" />
+                <stop offset=".6" stopColor="#FFF1D9" />
+                <stop offset="1" stopColor="#FFE0B5" />
+              </radialGradient>
+              <linearGradient id="mgm2-leaf-a" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#C6F3D3" />
+                <stop offset="1" stopColor="#7DD9A3" />
+              </linearGradient>
+              <linearGradient id="mgm2-leaf-b" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#B9EFC9" />
+                <stop offset="1" stopColor="#5FC98C" />
+              </linearGradient>
+              <radialGradient id="mgm2-cheek">
+                <stop offset="0" stopColor="#FF8FA9" stopOpacity=".85" />
+                <stop offset="1" stopColor="#FF8FA9" stopOpacity="0" />
+              </radialGradient>
+              <clipPath id="mgm2-mc">
+                <path d="M178 258Q200 292 222 258Q200 266 178 258Z" />
+              </clipPath>
+            </defs>
+            <ellipse className="mgm2-shadow" cx="200" cy="392" rx="100" ry="14" fill="#6FCF97" opacity=".28" />
+            <g className="mgm2-float">
+              <ellipse className="mgm2-foot-l" cx="152" cy="366" rx="32" ry="20" fill="#FFD3B0" stroke="#EFCB9F" strokeWidth="3" />
+              <ellipse className="mgm2-foot-r" cx="248" cy="366" rx="32" ry="20" fill="#FFD3B0" stroke="#EFCB9F" strokeWidth="3" />
+              <ellipse cx="66" cy="268" rx="25" ry="22" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="3.5" transform="rotate(-20 66 268)" />
+              <use href="#mgm2-bp" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="4" />
+              <use href="#mgm2-bp" className="mgm2-tint" fill="#FF5C6C" />
+              <path d="M150 128C128 190 128 300 150 362" fill="none" stroke="#F6DDB6" strokeWidth="5" strokeLinecap="round" opacity=".7" />
+              <path d="M250 128C272 190 272 300 250 362" fill="none" stroke="#F6DDB6" strokeWidth="5" strokeLinecap="round" opacity=".7" />
+              <ellipse cx="124" cy="166" rx="34" ry="16" fill="#fff" opacity=".6" transform="rotate(-32 124 166)" />
+              <path d="M200 118V88" stroke="#4FB57C" strokeWidth="7" strokeLinecap="round" fill="none" />
+              <g className="mgm2-leaf-l">
+                <path d="M200 100C176 72 130 74 118 100C146 116 184 116 200 100Z" fill="url(#mgm2-leaf-a)" stroke="#4FB57C" strokeWidth="3.5" strokeLinejoin="round" />
+              </g>
+              <g className="mgm2-leaf-r">
+                <path d="M200 100C224 72 270 74 282 100C254 116 216 116 200 100Z" fill="url(#mgm2-leaf-b)" stroke="#4FB57C" strokeWidth="3.5" strokeLinejoin="round" />
+              </g>
+
+              <ellipse className="mgm2-cheek" cx="108" cy="262" rx="30" ry="19" fill="url(#mgm2-cheek)" />
+              <ellipse className="mgm2-cheek" cx="292" cy="262" rx="30" ry="19" fill="url(#mgm2-cheek)" />
+
+              {/* mata: normal */}
+              <g className="mgm2-e-normal">
+                <g className="mgm2-eye">
+                  <ellipse cx="152" cy="228" rx="27" ry="31" fill="#3A2E4F" />
+                  <ellipse cx="152" cy="238" rx="19" ry="17" fill="#6A57A0" opacity=".45" />
+                  <circle cx="142" cy="215" r="10.5" fill="#fff" />
+                  <circle cx="166" cy="244" r="5.5" fill="#fff" />
+                </g>
+                <g className="mgm2-eye">
+                  <ellipse cx="248" cy="228" rx="27" ry="31" fill="#3A2E4F" />
+                  <ellipse cx="248" cy="238" rx="19" ry="17" fill="#6A57A0" opacity=".45" />
+                  <circle cx="238" cy="215" r="10.5" fill="#fff" />
+                  <circle cx="262" cy="244" r="5.5" fill="#fff" />
+                </g>
+              </g>
+              {/* mata: senang ^ ^ */}
+              <g className="mgm2-e-happy" fill="none" stroke="#3A2E4F" strokeWidth="9" strokeLinecap="round">
+                <path d="M126 238Q152 204 178 238" />
+                <path d="M222 238Q248 204 274 238" />
+              </g>
+              {/* mata: pusing (spiral) */}
+              <g className="mgm2-e-dizzy" fill="none" stroke="#3A2E4F" strokeWidth="4.5" strokeLinecap="round">
+                <path className="mgm2-spiral" d="M148 228m0 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a14 14 0 1 1 28 0a19 19 0 1 1-38 0" transform="translate(4 0)" />
+                <path className="mgm2-spiral" d="M244 228m0 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a14 14 0 1 1 28 0a19 19 0 1 1-38 0" transform="translate(4 0)" />
+              </g>
+              {/* alis marah */}
+              <g className="mgm2-brows" stroke="#3A2E4F" strokeWidth="9" strokeLinecap="round">
+                <path d="M118 186L180 208" />
+                <path d="M282 186L220 208" />
+              </g>
+
+              {/* mulut: normal */}
+              <g className="mgm2-m-normal">
+                <path d="M178 258Q200 292 222 258Q200 266 178 258Z" fill="#C24A66" stroke="#C24A66" strokeWidth="4" strokeLinejoin="round" />
+                <ellipse cx="200" cy="274" rx="10" ry="6" fill="#FF8FA6" clipPath="url(#mgm2-mc)" />
+              </g>
+              {/* mulut: senang */}
+              <g className="mgm2-m-happy">
+                <path d="M170 254Q200 308 230 254Z" fill="#C24A66" stroke="#C24A66" strokeWidth="4" strokeLinejoin="round" />
+                <ellipse cx="200" cy="277" rx="10" ry="6" fill="#FF8FA6" />
+              </g>
+              {/* mulut: marah */}
+              <path className="mgm2-m-angry" d="M178 280Q200 256 222 280" fill="none" stroke="#C24A66" strokeWidth="7" strokeLinecap="round" />
+              {/* mulut: pusing */}
+              <path className="mgm2-m-dizzy" d="M174 268q9-12 18 0t18 0t18 0" fill="none" stroke="#C24A66" strokeWidth="6" strokeLinecap="round" />
+
+              {/* lengan kanan melambai */}
+              <g className="mgm2-wave">
+                <ellipse cx="344" cy="228" rx="23" ry="38" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="3.5" transform="rotate(22 344 228)" />
+              </g>
+              {/* urat marah (SVG, pengganti emoji 💢) */}
+              <g className="mgm2-vein" transform="translate(270 140)">
+                <path
+                  d="M0-18 C5-18 7-12 7-6 C13-6 19-4 19 2 C19 8 13 10 7 10 C7 16 5 22 0 22 C-5 22 -7 16 -7 10 C-13 10 -19 8 -19 2 C-19-4 -13-6 -7-6 C-7-12 -5-18 0-18 Z"
+                  fill="#E5484D"
+                  stroke="#B3271E"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              </g>
+              {/* bintang pusing (SVG, pengganti emoji ⭐✨) */}
+              <g className="mgm2-stars mgm2-spin">
+                <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(200 40)" />
+                <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(118 130) scale(.8)" />
+                <path d={BINTANG_PATH} fill="#F2B705" stroke="#C88A00" strokeWidth="1.5" transform="translate(282 130) scale(.8)" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div className="mgm2-nama">Magi</div>
     </div>
   )
 }
