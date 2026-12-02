@@ -217,10 +217,10 @@ export function TokoKantin({
   }
 
   return (
-    <div className="aia-stack">
+    <div className="aia-stack tk-toko">
       <section className="aia-card" aria-label="Toko Kantin">
         <span className="aia-kicker">Kantin Sekolah</span>
-        <h2 className="aia-section-title" style={{ marginTop: 0 }}>
+        <h2 className="aia-section-title tk-judul" style={{ marginTop: 0 }}>
           Toko Kantin
         </h2>
         <p className="aia-muted" style={{ marginTop: 0 }}>
