@@ -825,6 +825,29 @@ button.bento-card { cursor: pointer; }
 .auth-card .auth-switch a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
 .auth-card .auth-security { margin: 22px 0 0; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.25); color: #BBF7D0; font-size: 13px; text-align: center; }
 
+/* Animasi masuk bertahap halaman auth (2 Des 2026): anak-anak langsung
+   .auth-card muncul berurutan — hanya opacity/transform, fill-mode both,
+   jadi konten yang muncul belakangan (mis. pesan sukses OTP) tetap
+   terlihat penuh setelah animasinya selesai. */
+.auth-card > * { animation: auth-rise-in 0.45s ease-out both; }
+@keyframes auth-rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.auth-card > *:nth-child(1) { animation-delay: 0.05s; }
+.auth-card > *:nth-child(2) { animation-delay: 0.12s; }
+.auth-card > *:nth-child(3) { animation-delay: 0.19s; }
+.auth-card > *:nth-child(4) { animation-delay: 0.26s; }
+.auth-card > *:nth-child(5) { animation-delay: 0.33s; }
+.auth-card > *:nth-child(6) { animation-delay: 0.40s; }
+.auth-card > *:nth-child(n+7) { animation-delay: 0.47s; }
+
+/* Dekor memudar masuk (2 Des 2026): hanya opacity, supaya tidak bentrok
+   dengan animasi idle yang memakai transform. Aturan di bawah (bak, daun,
+   Magi) menimpa aturan ini karena letaknya lebih akhir di berkas —
+   bukit + bintang tetap memakai fade ini. */
+.auth-decor > * { animation: auth-decor-fade 0.7s ease-out both; }
+@keyframes auth-decor-fade { from { opacity: 0; } to { opacity: 1; } }
+.auth-decor > *:nth-child(1) { animation-delay: 0s; }
+.auth-decor > *:nth-child(2) { animation-delay: 0.12s; }
+
 /* Hover + micro-interaction halaman masuk (diminta user 2 Des 2026):
    kartu naik halus saat halaman dimuat, tombol terangkat saat hover
    dan mengecil saat ditekan, kolom isian menyala saat fokus, logo
@@ -852,6 +875,42 @@ button.bento-card { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .auth-card, .auth-decor-sparkles path, .auth-decor-magi { animation: none; }
   .auth-card .auth-google, .auth-card .auth-submit, .auth-card .auth-field input, .auth-card .brand-emblem, .auth-card .auth-recovery-link a, .auth-card .auth-switch a { transition: none; }
+}
+
+/* Daun mengambang di latar halaman masuk (2 Des 2026): 3 daun SVG di
+   components/auth-decor.tsx, melayang pelan (translate + rotate saja).
+   Opacity rendah dibakar ke fill-opacity di SVG, bukan ke opacity
+   elemen, supaya tidak tertimpa animasi fade masuk di atas.
+   Hanya desktop — di HP disembunyikan supaya tidak menutupi kartu. */
+.auth-decor-leaf { position: absolute; pointer-events: none; }
+.auth-decor-leaf-1 { top: 16%; left: 7%; width: 46px; animation: auth-decor-fade 0.7s ease-out 0.2s both, auth-leaf-float 10s ease-in-out 1s infinite; }
+.auth-decor-leaf-2 { top: 52%; right: 5%; width: 36px; animation: auth-decor-fade 0.7s ease-out 0.32s both, auth-leaf-float 11s ease-in-out 1.2s infinite; }
+.auth-decor-leaf-3 { top: 10%; right: 24%; width: 30px; animation: auth-decor-fade 0.7s ease-out 0.44s both, auth-leaf-float 12s ease-in-out 1.4s infinite; }
+@keyframes auth-leaf-float { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 50% { transform: translate(6px, -12px) rotate(8deg); } }
+@media (max-width: 640px) { .auth-decor-leaf { display: none; } }
+
+/* Magi berkedip (2 Des 2026): mata berkedip singkat tiap ~5 detik. */
+.auth-magi-eye { transform-box: fill-box; transform-origin: center; animation: auth-blink 5s ease-in-out infinite; }
+@keyframes auth-blink { 0%, 90%, 100% { transform: scaleY(1); } 93%, 95% { transform: scaleY(0.08); } }
+
+/* Magi bereaksi saat kolom input fokus (2 Des 2026): melompat kecil.
+   Memakai properti `translate` (bukan `transform`) supaya tidak
+   mengganggu animasi auth-bob yang sedang berjalan di elemen yang sama. */
+.auth-decor-magi { transition: translate 0.35s ease; }
+.auth-page:has(.auth-field input:focus) .auth-decor-magi { translate: 0 -8px; }
+
+/* Bak mini bergoyang halus (2 Des 2026): rotate ±1,5deg, ~4 detik.
+   Fade masuk digabung di daftar animasi yang sama. */
+.auth-decor-bins { animation: auth-decor-fade 0.7s ease-out 0.3s both, auth-bins-sway 4s ease-in-out 0.8s infinite; transform-origin: bottom center; }
+@keyframes auth-bins-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+
+/* Semua animasi auth baru di atas dimatikan bila prefers-reduced-motion.
+   Blok ini diletakkan sesudah semua aturan animasi auth supaya menang
+   atas aturan animasi di atas (spesifisitas sama, urutan lebih akhir). */
+@media (prefers-reduced-motion: reduce) {
+  .auth-card > *, .auth-decor > *, .auth-decor-leaf, .auth-decor-bins, .auth-magi-eye { animation: none; }
+  .auth-decor-magi, .upd-signout-btn { transition: none; }
+  .auth-page:has(.auth-field input:focus) .auth-decor-magi { translate: none; }
 }
 .signout-button { width: 44px; height: 44px; }
 .signout-button svg { width: 15px; height: 15px; }
@@ -1858,7 +1917,9 @@ button.bento-card { cursor: pointer; }
 .upd-name-actions .upd-save-btn { margin-top: 6px; }
 
 .upd-divider { height: 1px; margin: 12px 16px 0; background: var(--line); }
-.upd-signout-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 12px 16px 16px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--danger-bg); color: var(--danger-fg); font-size: 14px; font-weight: 700; cursor: pointer; }
+.upd-signout-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 12px 16px 16px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--danger-bg); color: var(--danger-fg); font-size: 14px; font-weight: 700; cursor: pointer; transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease; }
+.upd-signout-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-bg) 85%, #000); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+.upd-signout-btn:active:not(:disabled) { transform: translateY(0) scale(0.98); box-shadow: none; }
 
 .upd-toast { position: fixed; z-index: 70; bottom: 20px; left: 50%; max-width: min(92vw, 420px); padding: 12px 16px; border-radius: 8px; background: var(--foreground); color: var(--background); font-size: 14px; line-height: 1.5; box-shadow: 0 10px 30px rgba(10, 51, 35, .3); transform: translateX(-50%); }
 

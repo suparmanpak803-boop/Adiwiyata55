@@ -1,8 +1,10 @@
 // Dekorasi halaman masuk gaya login Adiwiyata (disetujui user 2 Des 2026):
 // bukit hijau, bintang kuning, lima bak mini, tumbler, dan Magi di atas
-// daun. Murni hiasan: aria-hidden + pointer-events none (CSS), jadi
-// tidak mengganggu fokus, klik, atau pembaca layar. Dipakai di
-// auth-form (masuk/daftar) dan auth-recovery-form (lupa kata sandi).
+// daun, ditambah 3 daun mengambang (2 Des 2026). Murni hiasan:
+// aria-hidden + pointer-events none (CSS), jadi tidak mengganggu fokus,
+// klik, atau pembaca layar. Dipakai di auth-form (masuk/daftar) dan
+// auth-recovery-form (lupa kata sandi). Mata Magi (.auth-magi-eye)
+// berkedip lewat CSS; daun (.auth-decor-leaf) melayang pelan lewat CSS.
 export function AuthDecor() {
   return (
     <div className="auth-decor" aria-hidden="true">
@@ -11,6 +13,18 @@ export function AuthDecor() {
         <path fill="#FBBF24" d="M60 10 L72 52 L114 64 L72 76 L60 118 L48 76 L6 64 L48 52 Z" />
         <path fill="#F59E0B" d="M140 40 L147 68 L175 75 L147 82 L140 110 L133 82 L105 75 L133 68 Z" />
         <path fill="#FBBF24" d="M30 100 L35 120 L55 125 L35 130 L30 150 L25 130 L5 125 L25 120 Z" />
+      </svg>
+      <svg className="auth-decor-leaf auth-decor-leaf-1" viewBox="0 0 48 48">
+        <path fill="#4d8a4f" fillOpacity="0.55" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#2E7D32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      <svg className="auth-decor-leaf auth-decor-leaf-2" viewBox="0 0 48 48">
+        <path fill="#839958" fillOpacity="0.45" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#5c7240" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      <svg className="auth-decor-leaf auth-decor-leaf-3" viewBox="0 0 48 48">
+        <path fill="#2E7D32" fillOpacity="0.4" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#1B5E20" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       <svg className="auth-decor-bins" viewBox="0 0 230 110">
         <g>
@@ -38,8 +52,8 @@ export function AuthDecor() {
         <g>
           <ellipse cx="95" cy="72" rx="42" ry="22" fill="#FFF7E6" />
           <path d="M60 60 q6 12 0 24 M80 56 q6 16 0 32 M100 56 q6 16 0 32 M120 58 q6 14 0 28" stroke="#E8D9B0" strokeWidth="3" fill="none" />
-          <circle cx="128" cy="62" r="4" fill="#14532D" />
-          <circle cx="140" cy="66" r="4" fill="#14532D" />
+          <circle className="auth-magi-eye" cx="128" cy="62" r="4" fill="#14532D" />
+          <circle className="auth-magi-eye" cx="140" cy="66" r="4" fill="#14532D" />
           <path d="M128 76 q8 7 16 0" stroke="#14532D" strokeWidth="3" fill="none" strokeLinecap="round" />
         </g>
         <path fill="#4d8a4f" d="M150 44 q18 -16 30 -4 q-8 16 -30 4z" />
