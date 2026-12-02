@@ -27,7 +27,7 @@
 .game-stage { max-width: 640px; margin: 22px auto 0; padding: 28px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--aia-card, var(--card)); text-align: center; transition: background .2s; }
 .game-stage.benar { background: color-mix(in srgb, var(--sage) 70%, var(--card)); }
 .game-stage.salah { background: color-mix(in srgb, #e5484d 14%, var(--card)); }
-.game-hud { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.game-hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-soft); }
 .game-hud b { color: var(--foreground); font-size: 18px; }
 .game-item { margin: 30px 0 8px; font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: clamp(30px, 7vw, 44px); letter-spacing: -1px; }
 .game-hint { margin: 0 0 22px; color: var(--ink-soft); font-size: 13px; }
@@ -80,7 +80,7 @@
 .game-bak-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 4px; }
 .game-bak-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--aia-card, var(--card)); font-size: 12px; font-weight: 700; }
 .game-bak-dot { width: 12px; height: 12px; border-radius: 50%; }
-.game-fakta { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; }
+.game-fakta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 4px; }
 .game-fakta-chip { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 2px; max-width: 110px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--aia-card, var(--card)); font-size: 13px; font-weight: 800; text-align: center; }
 .game-fakta-chip svg { width: 18px; height: 18px; color: var(--aia-leaf, var(--green)); }
 .game-fakta-chip span { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
@@ -171,6 +171,7 @@
 .game-canvas.tg-canvas { border: 2px solid var(--foreground); border-radius: 18px; }
 @media (max-width: 480px) {
   .tg-bak-chip { padding: 5px 8px; font-size: 11px; }
+  .tb-fakta .game-fakta-chip, .tg-fakta .game-fakta-chip, .kz-fakta .game-fakta-chip { padding: 6px 10px; font-size: 12px; }
 }
 /* ==========================================================================
    Kuis Adiwiyata — tampilan baru (2 Des 2026). Hanya dipakai komponen
