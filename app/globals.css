@@ -1653,6 +1653,11 @@ button.bento-card { cursor: pointer; }
 .education-related-list > button:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) {
   .anim-scroll-progress { display: none; }
+  /* Reveal saat scroll: di bawah reduced motion kartu tidak boleh
+     menunggu observer — paksa terlihat penuh. !important menang atas
+     gaya inline Motion (opacity 0 dari varian hidden). */
+  .pillar-card, .impact-card, .education-card, .bento-card,
+  .monitoring-kpi, .grade-summary-card, .kader-grid li { opacity: 1 !important; transform: none !important; }
   .primary-button:active, .text-button:active, .icon-button:active,
   .education-primary-link:active, .education-primary-button:active,
   .education-outline-button:active, .education-filter-chip:active,

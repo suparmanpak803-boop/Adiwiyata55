@@ -193,3 +193,7 @@
 .leaderboard-tabs button{transition:transform .15s ease}
 .leaderboard-tabs button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.leaderboard-refresh:active,.leaderboard-tabs button:active{transform:none}.leaderboard-refresh,.leaderboard-tabs button{transition:none}}
+
+/* Animasi UI (2 Des 2026, tugas animasi a): di bawah
+   prefers-reduced-motion, kartu podium tidak boleh menunggu observer. */
+@media(prefers-reduced-motion:reduce){.podium-card{opacity:1!important;transform:none!important}}

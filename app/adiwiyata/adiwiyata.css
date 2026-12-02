@@ -230,3 +230,8 @@
 .adi-round-link{transition:transform .15s ease}
 .adi-round-link:active{transform:scale(.92)}
 @media(prefers-reduced-motion:reduce){.adi-primary:active,.adi-secondary:active,.adi-filters button:active,.adi-round-link:active{transform:none}.adi-primary,.adi-secondary,.adi-filters button,.adi-round-link{transition:none}}
+
+/* Animasi UI (2 Des 2026, tugas animasi a): di bawah
+   prefers-reduced-motion, kartu reveal tidak boleh menunggu observer —
+   paksa terlihat penuh (!important menang atas gaya inline Motion). */
+@media(prefers-reduced-motion:reduce){.adi-activity-card,.adi-division-card,.adi-gallery-card,.adi-article-card,.adi-doc-card,.adi-about-card{opacity:1!important;transform:none!important}}
