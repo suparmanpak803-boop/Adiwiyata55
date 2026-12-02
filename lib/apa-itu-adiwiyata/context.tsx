@@ -5,7 +5,7 @@
 // dengan render server), lalu disimpan kembali setiap state berubah,
 // tiap 30 detik, dan saat tab ditutup / disembunyikan.
 
-import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { syncSettings } from '@/components/game/apa-itu-adiwiyata/suara'
 import { CHAPTER_ORDER } from './chapters'
 import {
@@ -20,6 +20,16 @@ import {
   type PetakId,
 } from './dunia-hidup'
 import { freshSave, loadSave, saveSave } from './storage'
+import {
+  antreanTertunda,
+  bacaStatusSinkron,
+  cobaKirimAntrean,
+  kirimSimpanan,
+  langgananStatusSinkron,
+  migrasiSimpananLokal,
+  setPemasokSimpanan,
+  type StatusSinkron,
+} from './sync'
 import {
   BEKAL_DARURAT_LAPAR,
   BEKAL_JATAH,
@@ -635,15 +645,104 @@ interface CampaignContextValue {
   dispatch: React.Dispatch<CampaignAction>
   /** True setelah save dari localStorage selesai dimuat (mount pertama). */
   hydrated: boolean
+  /** Status sinkronisasi simpanan ke server (Fase 2) — dibaca HUD. */
+  statusSinkron: StatusSinkron
 }
+
+/**
+ * Aksi yang memicu kirim ke server (Fase 2) — momen penting saja, BUKAN
+ * tiap state berubah: tahap/misi selesai, hadiah harian diklaim, barang
+ * dibeli (termasuk Eco-Shop + tanam pohon), koin arkade, pilah/setor
+ * sampah, tamat, dan mulai dari awal. Pembelian makanan/minuman yang
+ * tidak mengubah inventaris ikut terkirim lewat interval 60 detik /
+ * sembunyikan tab. START_NEW memakai `paksa` supaya reset juga naik ke
+ * server (kalau tidak, server menyimpan progres lama dan Fase 3 bisa
+ * mengembalikannya).
+ */
+const AKSI_TONGGAK = new Set<CampaignAction['type']>([
+  'COMPLETE_STAGE',
+  'COMPLETE_CHAPTER',
+  'COMPLETE_TUGAS_STAGE',
+  'COMPLETE_TUGAS',
+  'KLAIM_HADIAH_HARIAN',
+  'BELI',
+  'BELI_ECO',
+  'TANAM_POHON',
+  'ARKADE_KOIN',
+  'PILAH_SAMPAH',
+  'SETOR_BANK_SAMPAH',
+  'FINISH_CAMPAIGN',
+  'START_NEW',
+])
 
 const CampaignContext = createContext<CampaignContextValue | null>(null)
 
 export function CampaignProvider({ children }: { children: ReactNode }) {
-  const [save, dispatch] = useReducer(reducer, undefined, () => freshSave())
+  const [save, dispatchAsli] = useReducer(reducer, undefined, () => freshSave())
   const [hydrated, setHydrated] = useState(false)
   const saveRef = useRef(save)
   saveRef.current = save
+
+  // --- Sinkronisasi server (Fase 2) ---
+  // Status dibaca HUD; dispatch dibungkus supaya aksi tonggak (misi
+  // selesai, hadiah diklaim, barang dibeli, ...) menjadwalkan satu kiriman
+  // — autosave lokal (saveSave) tetap jalan seperti sekarang, kirim server
+  // hanya tambahan, bukan pengganti.
+  const [statusSinkron, setStatusSinkron] = useState<StatusSinkron>(bacaStatusSinkron())
+  useEffect(() => langgananStatusSinkron(setStatusSinkron), [])
+  const mintaKirimRef = useRef<{ paksa: boolean } | null>(null)
+  const timerKirimRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dispatch = useCallback(
+    (action: CampaignAction) => {
+      if (AKSI_TONGGAK.has(action.type)) {
+        mintaKirimRef.current = { paksa: action.type === 'START_NEW' }
+      }
+      dispatchAsli(action)
+    },
+    [dispatchAsli],
+  )
+
+  // Kirim yang dijadwalkan aksi tonggak: dijeda 2 detik (supaya beberapa
+  // aksi berurutan — mis. pilah beberapa sampah — jadi satu kiriman) dan
+  // memakai saveRef supaya yang dikirim selalu versi terbaru.
+  useEffect(() => {
+    if (!hydrated || !mintaKirimRef.current) return
+    const { paksa } = mintaKirimRef.current
+    mintaKirimRef.current = null
+    if (timerKirimRef.current !== null) return
+    timerKirimRef.current = setTimeout(() => {
+      timerKirimRef.current = null
+      void kirimSimpanan(saveRef.current, { paksa })
+    }, 2_000)
+  }, [save, hydrated])
+
+  // Migrasi simpanan lokal lama (Fase 2): sekali saat game dibuka setelah
+  // login — GET server dulu, unggah bila lokal lebih baru / server kosong,
+  // jangan timpa bila server lebih baru. Berjalan setelah hidrasi supaya
+  // yang dibandingkan adalah save yang baru dimuat.
+  useEffect(() => {
+    if (!hydrated) return
+    void migrasiSimpananLokal(saveRef.current).then(() => {
+      // Antrean dari sesi sebelumnya (mis. offline lalu tutup game)
+      // dikirim ulang dengan simpanan terkini.
+      if (antreanTertunda()) void cobaKirimAntrean(saveRef.current)
+    })
+  }, [hydrated])
+
+  // Percobaan ulang terjadwal memakai simpanan terkini dari provider ini.
+  useEffect(() => {
+    setPemasokSimpanan(() => saveRef.current)
+  }, [])
+
+  // Kirim tiap 60 detik bila ada perubahan sejak kiriman terakhir
+  // (kirimSimpanan sendiri tidak memanggil jaringan bila tidak ada yang
+  // berubah — jadi interval ini murah).
+  useEffect(() => {
+    const interval = setInterval(() => {
+      void kirimSimpanan(saveRef.current)
+    }, 60_000)
+    return () => clearInterval(interval)
+  }, [])
 
   // Muat save tersimpan setelah mount (hindari selisih render server/klien).
   useEffect(() => {
@@ -679,22 +778,42 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   }, [save.volumeMusik, save.volumeEfek, save.muted])
 
   // Autosave tiap 30 detik + saat tab ditutup/disembunyikan.
+  // Kirim server (Fase 2) ikut di momen yang sama: visibilitychange
+  // hidden + pagehide (POST keepalive — sempat terkirim saat tab
+  // ditutup), dan kirim ulang antrean begitu online lagi.
   useEffect(() => {
     const persist = () => saveSave(saveRef.current)
+    const kirimSegera = () => {
+      void kirimSimpanan(saveRef.current, { segera: true })
+    }
     const interval = setInterval(persist, 30_000)
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') persist()
+      if (document.visibilityState === 'hidden') {
+        persist()
+        kirimSegera()
+      }
+    }
+    const onPageHide = () => {
+      persist()
+      kirimSegera()
+    }
+    const onOnline = () => {
+      void cobaKirimAntrean(saveRef.current)
     }
     window.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('beforeunload', persist)
+    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('online', onOnline)
     return () => {
       clearInterval(interval)
       window.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('beforeunload', persist)
+      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('online', onOnline)
     }
   }, [])
 
-  return <CampaignContext.Provider value={{ save, dispatch, hydrated }}>{children}</CampaignContext.Provider>
+  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron }}>{children}</CampaignContext.Provider>
 }
 
 export function useCampaign(): CampaignContextValue {

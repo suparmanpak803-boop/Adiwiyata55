@@ -21,6 +21,7 @@ import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import type { ChapterId, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { GerbangNama } from './gerbang-nama'
+import { PenandaSinkron } from './hud-dunia'
 import { LayarAwal } from './layar-awal'
 import { CaraBermain } from './cara-bermain'
 import { LaporanPagi } from './laporan-pagi'
@@ -358,7 +359,8 @@ function Shell() {
       {/* Bar atas: tombol Keluar selalu terlihat di semua layar (dunia, misi,
           tab sistem) — di atas HUD dunia dan tombol bisu, jadi tidak bentrok.
           Keluar kembali ke portal (`/`), tempat game ini dibuka. */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <PenandaSinkron />
         <button
           type="button"
           className="aia-btn aia-btn-ghost"

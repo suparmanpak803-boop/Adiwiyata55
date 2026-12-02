@@ -357,6 +357,30 @@
   color: #fbbf24;
 }
 
+/* Penanda status sinkronisasi simpanan (Fase 2): chip berlatar solid
+   hijau gelap #0A3323 + teks krem #F7F4D5 = 12,48:1 — lolos ≥4,5:1 di
+   mode terang MAUPUN gelap (warna chip tetap di kedua mode), jadi tetap
+   terbaca di atas latar game yang ramai. Membungkus di layar sempit. */
+.aia-sinkron {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0a3323;
+  color: #f7f4d5;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.aia-sinkron svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .aia-hud-peringatan svg {
     color: #fbbf24;

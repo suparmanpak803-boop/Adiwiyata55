@@ -16,7 +16,9 @@
 //   tetap terlihat di kedua mode.
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Banknote, Leaf, UtensilsCrossed } from 'lucide-react'
+import { AlertTriangle, Banknote, Check, CloudDownload, CloudOff, HardDrive, Leaf, LoaderCircle, UtensilsCrossed } from 'lucide-react'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
 
 const AMBANG_RENDAH = 25
 
@@ -65,6 +67,45 @@ export function AngkaAnimasi({
 }) {
   const tampil = useAngkaAnimasi(nilai, 500, dariNol ?? false)
   return <>{format ? format(tampil) : tampil.toLocaleString('id-ID')}</>
+}
+
+/**
+ * Penanda status sinkronisasi simpanan ke server (Fase 2) — teks kecil
+ * dan jujur, tanpa pop-up. Dirender di bar atas game (index.tsx) supaya
+ * terlihat di semua layar game, bukan hanya di peta dunia.
+ *
+ * Kontras: chip berlatar solid hijau gelap #0A3323 dengan teks krem
+ * #F7F4D5 — 12,48:1 di mode terang MAUPUN gelap (warna chip tetap di
+ * kedua mode, jadi tidak tergantung latar game yang ramai di belakangnya).
+ */
+const LABEL_SINKRON: Record<StatusSinkron, string> = {
+  tersimpan: 'Tersimpan di akunmu',
+  mengirim: 'Menyimpan…',
+  menunggu: 'Belum tersimpan ke server (offline)',
+  'server-lebih-baru': 'Ada simpanan lebih baru di akunmu',
+  'lokal-saja': 'Hanya tersimpan di perangkat ini',
+}
+
+export function PenandaSinkron() {
+  const { statusSinkron } = useCampaign()
+  const ikon =
+    statusSinkron === 'tersimpan' ? (
+      <Check aria-hidden="true" />
+    ) : statusSinkron === 'mengirim' ? (
+      <LoaderCircle aria-hidden="true" />
+    ) : statusSinkron === 'menunggu' ? (
+      <CloudOff aria-hidden="true" />
+    ) : statusSinkron === 'server-lebih-baru' ? (
+      <CloudDownload aria-hidden="true" />
+    ) : (
+      <HardDrive aria-hidden="true" />
+    )
+  return (
+    <span role="status" className="aia-sinkron">
+      {ikon}
+      {LABEL_SINKRON[statusSinkron]}
+    </span>
+  )
 }
 
 /** Satu bar kebutuhan (Lapar / Haus) dengan peringatan bila rendah. */
