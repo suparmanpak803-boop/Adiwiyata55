@@ -1,6 +1,7 @@
 // Dekorasi halaman masuk gaya login Adiwiyata (disetujui user 2 Des 2026):
 // bukit hijau, bintang kuning, lima bak mini, tumbler, dan Magi di atas
-// daun, ditambah 3 daun mengambang (2 Des 2026). Murni hiasan:
+// daun, ditambah 3 daun mengambang (2 Des 2026) dan sampah melayang +
+// gelembung + panah daur ulang (2 Des 2026). Murni hiasan:
 // aria-hidden + pointer-events none (CSS), jadi tidak mengganggu fokus,
 // klik, atau pembaca layar. Dipakai di auth-form (masuk/daftar) dan
 // auth-recovery-form (lupa kata sandi). Mata Magi (.auth-magi-eye)
@@ -25,6 +26,41 @@ export function AuthDecor() {
       <svg className="auth-decor-leaf auth-decor-leaf-3" viewBox="0 0 48 48">
         <path fill="#2E7D32" fillOpacity="0.4" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
         <path d="M24 8 L21 40" stroke="#1B5E20" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      {/* Sampah melayang + hiasan latar (2 Des 2026, susulan): ikon sampah
+          transparan dari public/game/sampah/ + 2 daun tambahan, gelembung,
+          dan panah daur ulang. Mengisi area krem di kiri-kanan kartu. */}
+      <img className="auth-trash auth-trash-1 auth-trash--m" src="/game/sampah/kulit-pisang.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-2" src="/game/sampah/botol-plastik.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-3 auth-trash--m" src="/game/sampah/koran.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-4" src="/game/sampah/masker.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-5 auth-trash--m" src="/game/sampah/kaleng-minuman.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-6" src="/game/sampah/kantong-plastik.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-7" src="/game/sampah/lampu-neon.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-8 auth-trash--m" src="/game/sampah/baterai.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-9" src="/game/sampah/kardus.png" alt="" draggable="false" decoding="async" />
+      <img className="auth-trash auth-trash-10" src="/game/sampah/sisa-nasi.png" alt="" draggable="false" decoding="async" />
+      <svg className="auth-decor-leaf auth-decor-leaf-4" viewBox="0 0 48 48">
+        <path fill="#839958" fillOpacity="0.5" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#5c7240" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      <svg className="auth-decor-leaf auth-decor-leaf-5" viewBox="0 0 48 48">
+        <path fill="#2E7D32" fillOpacity="0.45" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#1B5E20" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      <span className="auth-decor-bubble auth-decor-bubble-1" />
+      <span className="auth-decor-bubble auth-decor-bubble-2" />
+      <span className="auth-decor-bubble auth-decor-bubble-3" />
+      <span className="auth-decor-bubble auth-decor-bubble-4" />
+      <svg className="auth-decor-recycle auth-decor-recycle-1" viewBox="0 0 48 48">
+        <defs><marker id="auth-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4d8a4f" /></marker></defs>
+        <path d="M24 6 A18 18 0 0 1 41 22" fill="none" stroke="#4d8a4f" strokeOpacity="0.55" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#auth-arrow-a)" />
+        <path d="M24 42 A18 18 0 0 1 7 26" fill="none" stroke="#4d8a4f" strokeOpacity="0.55" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#auth-arrow-a)" />
+      </svg>
+      <svg className="auth-decor-recycle auth-decor-recycle-2" viewBox="0 0 48 48">
+        <defs><marker id="auth-arrow-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2E7D32" /></marker></defs>
+        <path d="M24 6 A18 18 0 0 1 41 22" fill="none" stroke="#2E7D32" strokeOpacity="0.55" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#auth-arrow-b)" />
+        <path d="M24 42 A18 18 0 0 1 7 26" fill="none" stroke="#2E7D32" strokeOpacity="0.55" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#auth-arrow-b)" />
       </svg>
       <svg className="auth-decor-bins" viewBox="0 0 230 110">
         <g>
