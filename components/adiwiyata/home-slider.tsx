@@ -12,21 +12,32 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
   const [touching, setTouching] = useState(false)
   const [documentActive, setDocumentActive] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(true)
+  // Apakah perangkat punya kursor (mouse/trackpad)? Di HP layar sentuh
+  // tidak ada hover: ketukan memicu mouseenter tiruan yang menempel,
+  // sehingga autoplay berhenti selamanya setelah sekali ketuk.
+  const [canHover, setCanHover] = useState(false)
   const pointerStart = useRef<number | null>(null)
   const count = slides.length
   const current = count ? slides[Math.min(activeIndex, count - 1)] : null
-  const automatic = count > 1 && settings.autoplay && !reducedMotion && !hovered && !touching && documentActive
+  // Jeda saat hover/fokus hanya berlaku di perangkat berkursor; di HP
+  // sentuhan sudah dijeda lewat `touching` selama jari menempel.
+  const automatic = count > 1 && settings.autoplay && !reducedMotion && !(canHover && hovered) && !touching && documentActive
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const hoverQuery = window.matchMedia('(hover: hover)')
     const updateMotion = () => setReducedMotion(motion.matches)
+    const updateHover = () => setCanHover(hoverQuery.matches)
     const updateVisibility = () => setDocumentActive(!document.hidden)
     updateMotion()
+    updateHover()
     updateVisibility()
     motion.addEventListener('change', updateMotion)
+    hoverQuery.addEventListener('change', updateHover)
     document.addEventListener('visibilitychange', updateVisibility)
     return () => {
       motion.removeEventListener('change', updateMotion)
+      hoverQuery.removeEventListener('change', updateHover)
       document.removeEventListener('visibilitychange', updateVisibility)
     }
   }, [])
