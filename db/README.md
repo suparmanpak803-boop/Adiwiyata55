@@ -22,6 +22,10 @@ aman dijalankan ulang):
 7. `tahap-6-admin-laporan.sql` — kolom admin laporan
    (`saran_terbaik`, `sinkron_*`, `diperbarui_pada`, kolom settings
    laporan di `adiwiyata_settings`).
+8. `migrations/0008_game_saves.sql` — tabel `game_saves` (simpanan
+   game ikut akun, Fase 1, 2 Des 2026) + saklar darurat `simpan_server`
+   di `game_settings`. Penomoran mengikuti `db/semua-migrasi.sql`
+   (bagian 0004–0007 hanya ada di file gabungan itu).
 
 Dua file `0002_*` tidak konflik (definisi `adiwiyata_classes` identik),
 tetapi urutan antar-runner bisa berbeda — bila suatu saat migrasi

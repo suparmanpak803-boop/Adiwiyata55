@@ -1,12 +1,13 @@
-// Dibuat otomatis dari db/semua-migrasi.sql (531 baris) — jangan edit manual.
+// Dibuat otomatis dari db/semua-migrasi.sql (562 baris) — jangan edit manual.
 // Dipakai tombol "Perbaiki tabel yang hilang" di /admin/diagnostik untuk
 // menjalankan ulang migrasi idempotent pada database yang dipakai aplikasi.
 // Isi file ini harus selalu sama dengan db/semua-migrasi.sql.
 export const MIGRATION_SQL = `-- ================================================================
 -- Adiwiyata 55 — SEMUA MIGRASI DALAM SATU FILE
--- Dibuat otomatis dari 7 file migrasi, urutan sesuai db/README.md.
--- Ditambah: migrations/0007_backup_log.sql (hanya di file gabungan
--- ini, supaya tombol "Perbaiki tabel yang hilang" bisa membuatnya).
+-- Dibuat otomatis dari 8 file migrasi, urutan sesuai db/README.md.
+-- Ditambah: migrations/0004_struktur_petugas.sql s.d.
+-- migrations/0007_backup_log.sql (hanya di file gabungan ini, supaya
+-- tombol "Perbaiki tabel yang hilang" bisa membuatnya).
 -- Cara pakai: buka SQL Editor di Neon Console, tempel seluruh isi
 -- file ini, lalu klik Run. Aman dijalankan ulang (idempotent).
 -- ================================================================
@@ -541,4 +542,25 @@ CREATE TABLE IF NOT EXISTS public.backup_log (
   status text NOT NULL DEFAULT 'berhasil',
   catatan text NOT NULL DEFAULT ''
 );
+
+-- ---------- migrations/0008_game_saves.sql ----------
+-- Simpanan game "Apa itu Adiwiyata" ikut akun (Fase 1, 2 Des 2026).
+-- Satu baris per pengguna: seluruh CampaignSave (JSONB) + waktu server
+-- (disimpan_pada) sebagai penentu aturan bentrok "yang terbaru menang"
+-- (keputusan Fase 0 (c)). Dijalankan admin lewat tombol "Perbaiki tabel
+-- yang hilang" di /admin/diagnostik (idempotent — aman dijalankan ulang).
+-- Baris 'simpan_server' di game_settings adalah saklar darurat: admin
+-- mematikan sinkronisasi dengan UPDATE aktif = false tanpa deploy ulang
+-- game kembali ke mode lokal penuh. Bila baris belum ada, route
+-- menganggap sinkronisasi aktif.
+CREATE TABLE IF NOT EXISTS public.game_saves (
+  user_id uuid PRIMARY KEY,
+  "save" jsonb NOT NULL,
+  save_version integer NOT NULL DEFAULT 1,
+  disimpan_pada timestamptz NOT NULL DEFAULT now(),
+  diperbarui_pada timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS game_saves_user_idx ON public.game_saves (user_id);
+INSERT INTO public.game_settings (game_key) VALUES ('simpan_server')
+  ON CONFLICT (game_key) DO NOTHING;
 `
