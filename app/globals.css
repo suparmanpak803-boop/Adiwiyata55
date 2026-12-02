@@ -612,7 +612,11 @@ button.bento-card { cursor: pointer; }
   .school-label { display: none; }
   .hero-section { grid-template-columns: 1fr .8fr; min-height: 480px; }
   .hero-copy { padding-left: 0; }
-  .hero-art { min-height: 310px; transform: scale(.85); }
+  .hero-art { min-height: 310px; }
+  /* Slider portal di tablet (kolom sempit): kartu disembunyikan supaya
+     tidak menumpuk judul; judul diberi lebar penuh. */
+  .hero-art .home-slider-copy { width: calc(100% - 40px); }
+  .hero-art .home-slider-cards { display: none; }
   .art-orbit { width: 320px; height: 210px; }
   .orbit-two { width: 230px; height: 320px; }
   .education-card-1, .education-card-2, .education-card-3, .education-card-4 { grid-column: span 6; }
@@ -641,7 +645,7 @@ button.bento-card { cursor: pointer; }
   .primary-button { min-height: 44px; gap: 12px; padding: 0 12px; font-size: 13px; }
   .text-button { gap: 7px; font-size: 13px; }
   .hero-caption { margin-top: 27px; font-size: 11px; }
-  .hero-art { min-height: 285px; margin: 4px auto 0; transform: scale(.79); transform-origin: center; width: 100%; }
+  .hero-art { min-height: 0; margin: 4px auto 0; width: 100%; }
   .earth-disc { width: 285px; }
   .art-orbit { width: 320px; height: 210px; }
   .orbit-two { width: 230px; height: 320px; }
@@ -1230,6 +1234,11 @@ button.bento-card { cursor: pointer; }
 @media (max-width: 700px) {
   .home-slider { margin-bottom: 22px; }
   .home-slider-frame { aspect-ratio: 4 / 5; }
+  /* Slider portal di HP: bingkai ikut 4/5 (bukan 4/3) supaya judul,
+     kartu, dan kontrol tidak menumpuk; kartu dimunculkan lagi. */
+  .hero-art .home-slider-frame { aspect-ratio: 4 / 5; }
+  .hero-art .home-slider-cards { display: flex; }
+  .hero-art .home-slider-copy { width: auto; }
   .home-slider-empty { aspect-ratio: 4 / 3; }
   .home-slider-copy { left: 18px; right: 18px; top: 22px; bottom: auto; width: auto; transform: none; }
   .home-slider-copy h1, .home-slider-copy h2 { margin: 8px 0 5px; font-size: 40px; }
