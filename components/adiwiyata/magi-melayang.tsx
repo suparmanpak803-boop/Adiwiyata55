@@ -9,9 +9,9 @@
 // Gestur (setia pada demo): seret = pindah (posisi tersimpan per perangkat),
 // ketuk 1x = senang, ketuk 2x = marah, usap pelan = senang + hati, goyang cepat = pusing +
 // bintang. Menu aksi lewat tombol titik tiga: Beri makan, Ajak menari,
-// Tidur/Bangun (ketuk saat tidur = bangun). Magi TIDAK jalan-jalan sendiri —
-// tetap di tempatnya sampai diseret. Magi disembunyikan lewat tombol x kecil
-// di sudutnya. Semua efek memakai SVG inline — tanpa emoji.
+// Tidur/Bangun (ketuk saat tidur = bangun), Sembunyikan Magi. Magi TIDAK
+// jalan-jalan sendiri — tetap di tempatnya sampai diseret. Magi yang
+// disembunyikan dimunculkan lagi lewat tombol daun kecil. Semua efek memakai SVG inline — tanpa emoji.
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
@@ -502,18 +502,6 @@ export function MagiMelayang() {
 
       <button
         type="button"
-        className="mgm2-sembunyi"
-        onClick={sembunyikan}
-        aria-label="Sembunyikan Magi"
-        title="Sembunyikan Magi"
-      >
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2 2 L10 10 M10 2 L2 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
         className="mgm2-menu-btn"
         onClick={() => setMenuBuka((b) => !b)}
         aria-label="Menu aksi Magi"
@@ -577,6 +565,14 @@ export function MagiMelayang() {
               Tidur
             </button>
           )}
+          <button
+            type="button"
+            className="mgm2-menu-item"
+            role="menuitem"
+            onClick={sembunyikan}
+          >
+            Sembunyikan Magi
+          </button>
         </div>
       )}
 

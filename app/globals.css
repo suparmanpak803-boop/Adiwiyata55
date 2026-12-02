@@ -2068,7 +2068,8 @@ button.bento-card { cursor: pointer; }
    kelas mgm2-*). Menggantikan Magi lama "larva maggot" (kelas mgm-*, dihapus).
    Menu aksi (Beri makan, Ajak menari, Tidur/Bangun) + dansa + tidur
    ditambahkan 2 Des 2026 malam; jalan-jalan sendiri dihapus; ukuran
-   diperkecil jadi 96px desktop / 84px HP.
+   diperkecil jadi 96px desktop / 84px HP. Tombol x dihapus 2 Des 2026 —
+   Sembunyikan Magi pindah ke dalam menu titik tiga.
    Fixed di viewport, di bawah scrim drawer (z 40) supaya tidak menutupi menu.
    Semua animasi memakai namespace mgm2-* agar tidak bentrok dengan CSS situs.
    Warna teks label #2F7048 di atas #EAF9F0 = 5,47:1; gelembung #3A2E4F di
@@ -2170,7 +2171,6 @@ button.bento-card { cursor: pointer; }
   transform-origin: bottom right;
 }
 
-.mgm2-sembunyi,
 .mgm2-menu-btn {
   position: absolute;
   right: -8px;
@@ -2188,12 +2188,6 @@ button.bento-card { cursor: pointer; }
   box-shadow: 0 2px 6px rgba(47, 112, 72, 0.25);
 }
 
-/* Di bawah zona gelembung (gelembung menempati ~26px di atas Magi):
-   di top:-8px tombol ini menumpuk gelembung saat gelembung tidak dibalik. */
-.mgm2-sembunyi {
-  top: 30px;
-}
-
 .mgm2-menu-btn {
   top: 64px;
 }
@@ -2202,12 +2196,11 @@ button.bento-card { cursor: pointer; }
   background: #eaf9f0;
 }
 
-.mgm2-sembunyi:active,
 .mgm2-menu-btn:active {
   transform: translateY(1px);
 }
 
-/* Menu aksi (Beri makan, Ajak menari, Tidur/Bangun) — dibuka ke samping
+/* Menu aksi (Beri makan, Ajak menari, Tidur/Bangun, Sembunyikan Magi) — dibuka ke samping
    Magi supaya tidak terpotong di bawah viewport; dibalik ke kanan bila
    Magi di tepi kiri. Teks #3A2E4F di atas putih = 12,47:1 (≥ 4,5:1). */
 .mgm2-menu {
