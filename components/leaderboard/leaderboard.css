@@ -115,7 +115,7 @@
 .admin-content-warning.is-warning { border-color: color-mix(in srgb, #b45309 45%, var(--line)); color: #9a5a18; }
 .admin-content-table-wrap { margin-top: 13px; }
 .admin-content-actions { display: flex; gap: 8px; }
-.admin-content-actions button { min-height: 44px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--green); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.admin-content-actions button { min-height: 44px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--green); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .admin-content-actions button.danger { color: #a64a3f; }
 .admin-content-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .csv-file-label { position: relative; display: inline-flex !important; min-height: 44px; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--green) !important; background: var(--background); cursor: pointer; }
@@ -182,3 +182,6 @@
    (label ringkasan/alat, thead tabel, subjudul, podium, footer) naik ke 12px.
    Tabel HP (<=560px): padding sel 10px 11px -> 9px 8px supaya lebih banyak
    kolom terlihat dalam kartu; scroll horizontal tetap di dalam kartu. */
+
+/* Gelombang D (2 Des 2026) — penyeragaman: .admin-content-actions button radius 5px -> 6px
+   (menyamai .secondary-button/.adi-primary/.primary-button). Warna tidak berubah. */
