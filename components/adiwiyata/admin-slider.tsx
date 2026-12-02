@@ -273,7 +273,7 @@ export function AdminSlider({ data }: { data: SliderPageData }) {
           <div className="slider-setting-toggles">
             <Toggle label="Putar otomatis" description="Ganti slide otomatis" checked={settingsDraft.autoplay} onChange={(checked) => setSettingsDraft((current) => ({ ...current, autoplay: checked }))} />
             <Toggle label="Panah navigasi" description="Tampilkan tombol sebelumnya/berikutnya" checked={settingsDraft.tampilPanah} onChange={(checked) => setSettingsDraft((current) => ({ ...current, tampilPanah: checked }))} />
-            <Toggle label="Indikator titik" description="Tampilkan pilihan slide" checked={settingsDraft.tampilDots} onChange={(checked) => setSettingsDraft((current) => ({ ...current, tampilDots: checked }))} />
+            <Toggle label="Kartu slide" description="Tampilkan kartu slide berikutnya" checked={settingsDraft.tampilDots} onChange={(checked) => setSettingsDraft((current) => ({ ...current, tampilDots: checked }))} />
           </div>
         </div>
         <div className="slider-admin-footer"><p>Pemutaran otomatis berhenti saat kursor berada di slider, tab tidak aktif, atau preferensi gerak dikurangi.</p><button className="primary-button" type="submit" disabled={busy}><Save aria-hidden="true" /> Simpan pengaturan</button></div>

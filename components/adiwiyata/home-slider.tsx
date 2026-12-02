@@ -91,6 +91,12 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
     setTouching(false)
   }
 
+  // Kartu di kanan menampilkan 4 slide berikutnya (melingkar), seperti
+  // slider Globe Express di video referensi. Kartu ke-4 mengintip di tepi.
+  const nextSlides = count > 1 ? Array.from({ length: 4 }, (_, offset) => slides[(activeIndex + offset + 1) % count]) : []
+  // Nomor slide 2 digit ("01") seperti di video referensi.
+  const slideNumber = String(Math.min(activeIndex, count - 1) + 1).padStart(2, '0')
+
   return (
     <section
       className={`home-slider${preview ? ' home-slider-preview' : ''}`}
@@ -118,43 +124,65 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
             className="home-slider-image"
           />
           <div className="home-slider-overlay" />
+          {/* Garis emas di atas: progres keseluruhan (slide ke-n dari total). */}
+          {count > 1 && (
+            <div className="home-slider-topbar" aria-hidden="true">
+              <span style={{ width: `${((Math.min(activeIndex, count - 1) + 1) / count) * 100}%` }} />
+            </div>
+          )}
           <div className="home-slider-copy">
             <span className="home-slider-kicker">SEKOLAH ADIWIYATA</span>
             {current.judul && (titleAsH1 ? <h1>{current.judul}</h1> : <h2>{current.judul}</h2>)}
             {current.deskripsi && <p>{current.deskripsi}</p>}
-            {current.ctaTeks && current.ctaUrl && <CtaLink slide={current} />}
+            <div className="home-slider-cta-row">
+              {/* Tombol putar/jeda emas di samping CTA, seperti titik emas +
+                  tombol "Discover location" di video referensi. */}
+              {count > 1 && (
+                <button
+                  type="button"
+                  className="home-slider-play"
+                  aria-label={reducedMotion ? 'Autoplay dinonaktifkan sesuai preferensi gerak' : playing ? 'Jeda autoplay' : 'Putar autoplay'}
+                  aria-pressed={playing && !reducedMotion}
+                  disabled={reducedMotion}
+                  onClick={() => { setPlaying((value) => !value); setProgress(0) }}
+                >
+                  {playing && !reducedMotion ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+                </button>
+              )}
+              {current.ctaTeks && current.ctaUrl && <CtaLink slide={current} />}
+            </div>
           </div>
-          {count > 1 && settings.tampilPanah && (
-            <div className="home-slider-arrows">
-              <button type="button" aria-label="Slide sebelumnya" onClick={() => goTo(activeIndex - 1)}><ArrowLeft aria-hidden="true" /></button>
-              <button type="button" aria-label="Slide berikutnya" onClick={() => goTo(activeIndex + 1)}><ArrowRight aria-hidden="true" /></button>
-            </div>
-          )}
+          {/* Kartu slide berikutnya (pengganti titik-titik lama). Pengaturan
+              tampilDots di admin kini mengendalikan baris kartu ini. */}
           {count > 1 && settings.tampilDots && (
-            <div className="home-slider-dots" role="group" aria-label="Pilih slide">
-              {slides.map((slide, index) => <button
-                key={slide.id}
-                type="button"
-                className={index === activeIndex ? 'is-active' : ''}
-                aria-label={`Tampilkan slide ${index + 1}${slide.judul ? `: ${slide.judul}` : ''}`}
-                aria-current={index === activeIndex ? 'true' : undefined}
-                onClick={() => goTo(index)}
-              />)}
+            <div className="home-slider-cards" role="group" aria-label="Pilih slide">
+              {nextSlides.map((slide, offset) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  className={`home-slider-card${offset === 3 ? ' is-peek' : ''}`}
+                  aria-label={`Tampilkan slide: ${slide.judul ?? `slide ${((activeIndex + offset + 1) % count) + 1}`}`}
+                  onClick={() => goTo(activeIndex + offset + 1)}
+                >
+                  <Image src={slide.imageUrl} alt="" fill sizes="(max-width: 700px) 96px, 152px" className="home-slider-card-image" />
+                  <span className="home-slider-card-text">
+                    <span className="home-slider-card-name">{slide.judul ?? `Slide ${((activeIndex + offset + 1) % count) + 1}`}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           )}
-          {automatic && <div className="home-slider-progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>}
           {count > 1 && (
-            <button
-              type="button"
-              className="home-slider-play"
-              aria-label={reducedMotion ? 'Autoplay dinonaktifkan sesuai preferensi gerak' : playing ? 'Jeda autoplay' : 'Putar autoplay'}
-              aria-pressed={playing && !reducedMotion}
-              disabled={reducedMotion}
-              onClick={() => { setPlaying((value) => !value); setProgress(0) }}
-            >
-              {playing && !reducedMotion ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-              <span className="sr-only">{playing && !reducedMotion ? 'Jeda' : 'Putar'}</span>
-            </button>
+            <div className="home-slider-bottom">
+              {settings.tampilPanah && (
+                <div className="home-slider-arrows">
+                  <button type="button" aria-label="Slide sebelumnya" onClick={() => goTo(activeIndex - 1)}><ArrowLeft aria-hidden="true" /></button>
+                  <button type="button" aria-label="Slide berikutnya" onClick={() => goTo(activeIndex + 1)}><ArrowRight aria-hidden="true" /></button>
+                </div>
+              )}
+              {automatic && <div className="home-slider-track" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>}
+              <span className="home-slider-num" aria-hidden="true">{slideNumber}</span>
+            </div>
           )}
           <span className="sr-only" aria-live="polite" aria-atomic="true">Slide {activeIndex + 1} dari {count}{current.judul ? `: ${current.judul}` : ''}</span>
         </div>

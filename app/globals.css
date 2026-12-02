@@ -21,7 +21,7 @@
    next/font di <html> (app/layout.tsx) tidak ada; selektor kelas next/font
    menang atas selektor elemen ini. --font-game-display dan
    --font-game-sans dipakai gaya game, bukan file ini. */
-html { --font-display: Georgia, 'Times New Roman', serif; --font-sans: system-ui, sans-serif; }
+html { --font-display: Georgia, 'Times New Roman', serif; --font-sans: system-ui, sans-serif; --font-condensed: 'Oswald', 'Arial Narrow', sans-serif; }
 
 :root {
   color-scheme: light;
@@ -1061,31 +1061,45 @@ button.bento-card { cursor: pointer; }
 .home-slider { position: relative; width: min(1440px, 100%); margin: 0 auto 34px; overflow: hidden; background: #0A3323; color: #FFFFFF; outline-offset: -5px; touch-action: pan-y; }
 .home-slider-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; isolation: isolate; background: #0A3323; }
 .home-slider-image { z-index: -2; object-fit: cover; object-position: center; }
-.home-slider-overlay { position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #071a11e8 0%, #091c126e 38%, #071a1100 76%), linear-gradient(90deg, #081a1233 0%, transparent 68%); }
-.home-slider-copy { position: absolute; left: clamp(20px, 7vw, 94px); bottom: clamp(38px, 6vw, 76px); width: min(620px, calc(100% - 190px)); }
+/* Scrim kiri gelap supaya judul putih tetap terbaca di atas foto apa pun. */
+.home-slider-overlay { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #071a11d9 0%, #071a1180 42%, #071a1100 72%), linear-gradient(0deg, #071a11c4 0%, #071a1100 42%); }
+/* Garis emas di atas: progres keseluruhan (slide ke-n dari total). Emas
+   #E3A72F disengaja seperti video referensi; --solar situs kini hijau
+   lumut/rose (palet teratai), bukan emas. */
+.home-slider-topbar { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #ffffff47; z-index: 3; }
+.home-slider-topbar span { display: block; height: 100%; background: #E3A72F; transition: width .5s ease; }
+.home-slider-copy { position: absolute; left: clamp(20px, 6vw, 72px); top: 50%; width: min(440px, 48%); transform: translateY(-50%); }
 .home-slider-kicker { display: inline-flex; color: #F7F4D5; font-size: 11px; font-weight: 700; letter-spacing: .15em; }
-.home-slider-copy h1, .home-slider-copy h2 { margin: 12px 0 8px; color: #FFFFFF; font-family: var(--font-display), Georgia, 'Times New Roman', serif; font-size: clamp(26px, 3.4vw, 44px); font-weight: 400; letter-spacing: -.045em; line-height: 1.05; text-wrap: balance; }
-.home-slider-copy p { max-width: 540px; margin: 0; color: #F7F4D5; font-size: clamp(15px, 1.5vw, 16px); line-height: 1.65; }
-/* Slider di dalam hero portal jauh lebih sempit daripada lebar layar:
-   bingkai dibuat lebih tinggi (4/3) supaya foto tampil besar, dan judul
-   diperkecil supaya tidak mendominasi foto. */
-.hero-art .home-slider-frame { aspect-ratio: 4 / 3; }
-.hero-art .home-slider-copy h1, .hero-art .home-slider-copy h2 { font-size: clamp(24px, 2.4vw, 32px); }
-.home-slider-cta { width: fit-content; min-height: 44px; margin-top: 18px; padding: 0 14px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #ffffffa8; border-radius: 7px; background: #0A3323; color: #FFFFFF; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .2s ease, transform .2s ease; }
-.home-slider-cta:hover { transform: translateY(-1px); background: #ffffff30; }
+.home-slider-copy h1, .home-slider-copy h2 { margin: 10px 0 12px; color: #FFFFFF; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: clamp(40px, 5.4vw, 78px); font-weight: 600; letter-spacing: .01em; line-height: .96; text-transform: uppercase; text-wrap: balance; }
+.home-slider-copy p { max-width: 380px; margin: 0; color: #F7F4D5; font-size: clamp(15px, 1.5vw, 16px); line-height: 1.6; }
+.home-slider-cta-row { display: flex; align-items: center; gap: 14px; margin-top: 24px; }
+.home-slider-cta { width: fit-content; min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #ffffffbf; border-radius: 999px; background: #0a332359; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; transition: background .2s ease, transform .2s ease; }
+.home-slider-cta:hover { transform: translateY(-1px); background: #ffffff38; }
 .home-slider-cta svg { width: 14px; height: 14px; }
-.home-slider-arrows { position: absolute; top: 50%; right: clamp(16px, 4vw, 46px); display: flex; gap: 8px; transform: translateY(-50%); }
-.home-slider-arrows button, .home-slider-play { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #ffffffa3; border-radius: 50%; background: #0A3323; color: #FFFFFF; cursor: pointer; transition: background .2s ease, transform .2s ease; }
-.home-slider-arrows button:hover, .home-slider-play:hover { transform: scale(1.06); background: #ffffff30; }
-.home-slider-arrows svg { width: 17px; height: 17px; }
-.home-slider-dots { position: absolute; right: 92px; bottom: 23px; display: flex; align-items: center; gap: 8px; }
-.home-slider-dots button { width: 8px; height: 8px; padding: 0; border: 1px solid #FFFFFF; border-radius: 999px; background: #ffffff66; cursor: pointer; transition: width .2s ease, background .2s ease; }
-.home-slider-dots button.is-active { width: 23px; background: #FFFFFF; }
-.home-slider-play { position: absolute; right: 26px; bottom: 12px; width: 44px; height: 44px; }
-.home-slider-play svg { width: 14px; height: 14px; }
+/* Tombol putar/jeda emas di samping CTA (ikon hijau gelap di atas emas
+   kontras 6,5:1). */
+.home-slider-play { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: #E3A72F; color: #0A3323; cursor: pointer; transition: transform .2s ease; }
+.home-slider-play:hover { transform: scale(1.06); }
+.home-slider-play svg { width: 14px; height: 14px; margin-left: 2px; }
 .home-slider-play:disabled { cursor: not-allowed; opacity: .72; }
-.home-slider-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: #ffffff48; }
-.home-slider-progress span { display: block; height: 100%; background: var(--solar); transition: width .08s linear; }
+/* Kartu slide berikutnya di kanan (pengganti titik-titik). Kartu ke-4
+   mengintip di tepi kanan seperti video referensi. */
+.home-slider-cards { position: absolute; right: 24px; top: 50%; display: flex; gap: 14px; transform: translateY(-50%); z-index: 2; }
+.home-slider-card { position: relative; width: clamp(118px, 10.5vw, 152px); aspect-ratio: 3 / 4.1; flex: none; padding: 0; overflow: hidden; border: 1px solid #ffffff59; border-radius: 14px; background: #0A3323; cursor: pointer; text-align: left; transition: transform .25s ease; }
+.home-slider-card:hover { transform: translateY(-6px); }
+.home-slider-card.is-peek { margin-right: -72px; opacity: .9; }
+.home-slider-card-image { object-fit: cover; }
+.home-slider-card-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 12px 12px; background: linear-gradient(0deg, #000000bf 0%, #00000000 100%); color: #FFFFFF; }
+.home-slider-card-name { display: block; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 600; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+/* Baris bawah: panah + bilah progres autoplay + nomor besar. */
+.home-slider-bottom { position: absolute; left: clamp(20px, 6vw, 72px); right: clamp(16px, 3vw, 40px); bottom: clamp(18px, 2.6vw, 32px); display: flex; align-items: center; gap: 18px; z-index: 2; }
+.home-slider-arrows { display: flex; gap: 10px; flex: none; }
+.home-slider-arrows button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #ffffffa3; border-radius: 50%; background: transparent; color: #FFFFFF; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.home-slider-arrows button:hover { transform: scale(1.06); background: #ffffff30; }
+.home-slider-arrows svg { width: 17px; height: 17px; }
+.home-slider-track { flex: 1; height: 2px; overflow: hidden; background: #ffffff59; }
+.home-slider-track span { display: block; height: 100%; background: #E3A72F; }
+.home-slider-num { min-width: 46px; color: #FFFFFF; font-family: var(--font-condensed), 'Oswald', 'Arial Narrow', sans-serif; font-size: 34px; font-weight: 300; line-height: 1; letter-spacing: .04em; text-align: right; }
 .home-slider-empty { position: relative; min-height: 410px; aspect-ratio: 16 / 9; padding: clamp(30px, 8vw, 106px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 82% 14%, #839958 0, #105666 26%, transparent 56%), linear-gradient(120deg, #0A3323, #105666 58%, #9DB380); color: #FFFFFF; }
 .home-slider-empty::after { position: absolute; right: -8%; bottom: -80%; width: 52%; aspect-ratio: 1; border: 1px solid #ffffff32; border-radius: 50%; box-shadow: 0 0 0 26px #ffffff0c, 0 0 0 54px #ffffff0a; content: ''; }
 .home-slider-empty-mark { position: absolute; top: 16%; right: 19%; width: 130px; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #ffffff48; border-radius: 50%; transform: rotate(-35deg); }
@@ -1095,11 +1109,24 @@ button.bento-card { cursor: pointer; }
 .home-slider-empty-mark span:nth-child(3) { transform: rotate(240deg) translateY(-16%); }
 .home-slider-empty h1, .home-slider-empty h2 { margin: 14px 0 8px; font-family: var(--font-display), Georgia, 'Times New Roman', serif; font-size: clamp(34px, 5vw, 58px); font-weight: 400; letter-spacing: -.05em; }
 .home-slider-empty p { max-width: 470px; margin: 0; color: #F7F4D5; font-size: clamp(15px, 1.5vw, 16px); line-height: 1.7; }
+/* Slider di dalam hero portal jauh lebih sempit daripada lebar layar:
+   bingkai dibuat lebih tinggi (4/3) supaya foto tampil besar, judul
+   diperkecil, dan hanya 2 kartu yang muat di kanan. */
+.hero-art .home-slider-frame { aspect-ratio: 4 / 3; }
+.hero-art .home-slider-copy { left: 20px; width: min(400px, 52%); }
+.hero-art .home-slider-copy h1, .hero-art .home-slider-copy h2 { font-size: clamp(24px, 2.4vw, 32px); }
+.hero-art .home-slider-copy p { font-size: 14px; }
+.hero-art .home-slider-card { width: 96px; }
+.hero-art .home-slider-card:nth-child(n+3) { display: none; }
+.hero-art .home-slider-num { font-size: 26px; min-width: 36px; }
 .home-slider-preview { width: 100%; margin: 0; border-radius: 12px; }
 .home-slider-preview .home-slider-frame, .home-slider-preview .home-slider-empty { aspect-ratio: 16 / 9; min-height: 0; }
-.home-slider-preview .home-slider-copy { left: 5%; bottom: 12%; width: 78%; }
+.home-slider-preview .home-slider-copy { left: 5%; top: 50%; bottom: auto; width: 46%; transform: translateY(-50%); }
 .home-slider-preview .home-slider-copy h1, .home-slider-preview .home-slider-copy h2 { font-size: clamp(24px, 4vw, 42px); }
 .home-slider-preview .home-slider-copy p { font-size: 15px; }
+.home-slider-preview .home-slider-card { width: 96px; }
+.home-slider-preview .home-slider-card.is-peek { display: none; }
+.home-slider-preview .home-slider-num { font-size: 26px; min-width: 36px; }
 @keyframes slider-fade-in { from { opacity: .35; } to { opacity: 1; } }
 @keyframes slider-slide-in { from { opacity: .5; transform: translateX(2%); } to { opacity: 1; transform: translateX(0); } }
 .home-slider[data-transition='fade'] .home-slider-frame { animation: slider-fade-in .45s ease-out both; }
@@ -1202,25 +1229,30 @@ button.bento-card { cursor: pointer; }
 
 @media (max-width: 700px) {
   .home-slider { margin-bottom: 22px; }
-  .home-slider-frame, .home-slider-empty { aspect-ratio: 4 / 3; }
-  .home-slider-copy { left: 20px; bottom: 54px; width: calc(100% - 116px); }
-  .home-slider-copy h1, .home-slider-copy h2 { margin: 8px 0 5px; font-size: clamp(24px, 7vw, 34px); }
-  .home-slider-copy p { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .home-slider-frame { aspect-ratio: 4 / 5; }
+  .home-slider-empty { aspect-ratio: 4 / 3; }
+  .home-slider-copy { left: 18px; right: 18px; top: 22px; bottom: auto; width: auto; transform: none; }
+  .home-slider-copy h1, .home-slider-copy h2 { margin: 8px 0 5px; font-size: 40px; }
+  .home-slider-copy p { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .home-slider-kicker { font-size: 11px; }
-  .home-slider-cta { min-height: 44px; margin-top: 10px; padding: 0 10px; font-size: 13px; }
-  .home-slider-arrows { top: 18px; right: 14px; transform: none; }
-  .home-slider-arrows button { width: 44px; height: 44px; }
+  .home-slider-cta-row { margin-top: 16px; }
+  .home-slider-play { width: 38px; height: 38px; }
+  .home-slider-cta { min-height: 44px; margin-top: 0; padding: 0 16px; font-size: 12px; }
+  .home-slider-cards { top: auto; bottom: 66px; left: 18px; right: 0; transform: none; gap: 10px; }
+  .home-slider-card { width: 96px; }
+  .home-slider-card .home-slider-card-name { font-size: 12px; }
+  .home-slider-card.is-peek { margin-right: -58px; }
+  .home-slider-bottom { left: 18px; right: 18px; bottom: 16px; gap: 12px; }
+  .home-slider-arrows button { width: 40px; height: 40px; }
   .home-slider-arrows svg { width: 15px; height: 15px; }
-  .home-slider-dots { right: 73px; bottom: 18px; gap: 6px; }
-  .home-slider-dots button { width: 7px; height: 7px; }
-  .home-slider-dots button.is-active { width: 17px; }
-  .home-slider-play { right: 18px; bottom: 8px; width: 30px; height: 30px; }
+  .home-slider-num { font-size: 26px; min-width: 36px; }
   .home-slider-empty { min-height: 276px; padding: 27px; }
   .home-slider-empty-mark { top: 11%; right: 10%; width: 83px; }
   .home-slider-empty h1, .home-slider-empty h2 { font-size: 34px; }
   .home-slider-empty p { max-width: 245px; font-size: 15px; }
   .home-slider-preview .home-slider-frame, .home-slider-preview .home-slider-empty { aspect-ratio: 4 / 3; }
-  .home-slider-preview .home-slider-copy { bottom: 15%; width: 75%; }
+  .home-slider-preview .home-slider-cards { display: none; }
+  .home-slider-preview .home-slider-copy { top: 50%; bottom: auto; left: 5%; width: 75%; transform: translateY(-50%); }
   .slider-admin-page { width: calc(100% - 30px); padding-top: 17px; }
   .slider-admin-header { padding-bottom: 70px; }
   .slider-admin-title-row { margin-top: 17px; }
@@ -1312,7 +1344,7 @@ button.bento-card { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .home-slider[data-transition] .home-slider-frame { animation: none; }
-  .home-slider-progress span, .home-slider-dots button, .home-slider-cta { transition: none; }
+  .home-slider-track span, .home-slider-card, .home-slider-cta, .home-slider-topbar span { transition: none; }
 }
 
 .kader-report-shell { min-height: 100vh; background: var(--background); color: var(--foreground); }
