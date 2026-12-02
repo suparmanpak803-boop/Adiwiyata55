@@ -219,3 +219,78 @@
   .kz-pertanyaan { font-size: 18px; }
   .game-option.kz-pilihan-item { padding: 10px 12px; font-size: 14px; }
 }
+
+/* ==========================================================================
+   Landscape (Tugas 2, 2 Des 2026) — BLOK B. Digabung dari
+   hidden_files/panduan-popup-landscape/ls.css. Gerbang sama seperti BLOK A.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+  /* --- Panggung arcade: padding dipangkas supaya cadangan 180px di rumus
+     kanvas cukup (padding atas 28px -> 16px, bawah 22px -> 16px). --- */
+  .game-stage {
+    padding: 16px 14px;
+  }
+
+  /* --- Judul layar judul: clamp berbasis vw di landscape bisa mencapai
+     62-68px; ganti ke vh supaya judul tidak memakan setengah viewport. --- */
+  .tg-judul,
+  .tb-judul,
+  .kz-judul {
+    font-size: clamp(32px, 9vh, 44px);
+  }
+
+  .kz-judul-kecil {
+    font-size: 26px;
+  }
+
+  /* --- 3. Kanvas arcade (Tangkap Sampah + Trashketball, 360x480):
+     tinggi diikat ke viewport, lebar mengikuti rasio 3:4 (width: auto).
+     Pembungkus ikut menyempit supaya overlay jeda (inset: 0) tetap
+     menempel persis di kanvas. max-height 480px = ukuran asli kanvas. --- */
+  .game-canvas-wrap {
+    max-width: calc((100vh - 180px) * 0.75);
+    max-width: calc((100dvh - 180px) * 0.75);
+  }
+
+  .game-canvas {
+    width: auto;
+    height: calc(100vh - 180px);
+    height: calc(100dvh - 180px);
+    max-height: 480px;
+  }
+
+  /* Margin vertikal dipangkas: nama item besar + kontrol. */
+  .game-item {
+    margin: 12px 0 6px;
+  }
+
+  .game-controls {
+    margin: 10px 0 2px;
+  }
+
+  .game-aturan {
+    margin: 10px 0 4px;
+  }
+
+  /* --- Kuis Adiwiyata (tanpa kanvas): pilihan jadi 2 kolom supaya soal +
+     4 pilihan + penjelasan muat tanpa scroll panjang; kartu soal + pilihan
+     dipadatkan. --- */
+  .game-options.kz-pilihan {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .kz-soal-card {
+    margin: 10px 0;
+    padding: 12px;
+  }
+
+  .kz-pertanyaan {
+    font-size: 18px;
+  }
+
+  .game-option.kz-pilihan-item {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+}

@@ -2735,3 +2735,167 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Pop-up panduan peta (Tugas 1, 2 Des 2026). Dipakai jelajah.tsx +
+   rumah.tsx (kelas pd-*). Digabung dari hidden_files/panduan-popup-landscape/pd.css.
+   ========================================================================== */
+.aia-shell .pd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* --- Kartu modal: selebar Cara Bermain, bisa di-scroll bila panjang. --- */
+.aia-shell .pd-kartu {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+/* --- Baris tombol "Panduan" di bawah peta: satu baris, membungkus. --- */
+.aia-shell .pd-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Tombol "Panduan": pil hantu satu baris, tinggi sentuh 52px,
+   bingkai tebal + bayangan keras seperti .aia-btn.jz-btn. --- */
+.aia-shell .pd-btn-panduan {
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.aia-shell .pd-btn-panduan:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--jz-bayang);
+}
+
+/* Layar sempit: tombol sedikit lebih ramping, tinggi sentuh tetap 52px. */
+@media (max-width: 480px) {
+  .aia-shell .pd-btn-panduan {
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-shell .pd-btn-panduan:active {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Landscape (Tugas 2, 2 Des 2026) — BLOK A. Digabung dari
+   hidden_files/panduan-popup-landscape/ls.css. Gerbang: orientation
+   landscape + max-height 600px + max-width 1023px (portrait/desktop tidak kena).
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+  /* --- 1. Shell melebar supaya kanvas peta bisa lebih besar; padding
+     bawah menyesuaikan nav yang diringkas (88px -> 64px). --- */
+  .aia-shell {
+    max-width: 1100px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  /* --- 4. Bottom nav ringkas: tombol tetap 44px (target sentuh minimum
+     proyek), hanya padding + huruf yang dikecilkan. Total nav ~52px. --- */
+  .aia-bottom-nav {
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  }
+
+  .aia-bottom-nav .aia-nav-btn {
+    min-height: 44px;
+    padding: 3px 2px;
+    font-size: 10px;
+  }
+
+  /* --- 2. Kanvas Jelajah/Rumah: tinggi mengikuti viewport yang tersedia.
+     !important wajib karena tinggi + minHeight diatur inline di TSX.
+     clamp bawah 220px menjaga joystick tetap utuh (lihat header);
+     clamp atas 420px supaya tidak membesar berlebihan di viewport 600px. --- */
+  .aia-shell .jz-kanvas-wrap,
+  .aia-shell .rm-kanvas-wrap {
+    height: clamp(220px, calc(100vh - 190px), 420px) !important;
+    height: clamp(220px, calc(100dvh - 190px), 420px) !important;
+    min-height: 220px !important;
+  }
+
+  /* --- 2. HUD ringkas di landscape supaya cadangan 190px di atas cukup:
+     padding kartu HUD 10px -> 6px, huruf 13px -> 12px. Satu baris di
+     shell lebar; tetap membungkus (flex-wrap: wrap diwarisi). --- */
+  .aia-shell .aia-hud {
+    font-size: 12px;
+  }
+
+  .aia-shell .aia-hud.jz-hud,
+  .aia-shell .aia-hud.jz-hud-misi {
+    padding: 6px 10px;
+  }
+
+  /* --- Layar Awal + Gerbang Nama: tetap kartu tengah 640px seperti di
+     desktop, supaya sampul + tombol tidak membentang selebar 1100px.
+     Kanvas hero dibatasi tingginya supaya tidak mendorong tombol ke
+     bawah lipatan. --- */
+  .aia-shell .aia-layar-awal,
+  .aia-shell .aia-gerbang-nama {
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .aia-shell .aia-hero-kanvas {
+    max-height: calc(100vh - 200px);
+    max-height: calc(100dvh - 200px);
+  }
+
+  /* --- 5. MisiShell: sabuk pengaman eksplisit — baris HUD + titik
+     progres tetap membungkus di landscape (aturan dasar sudah membungkus;
+     ini hanya menegaskan, bukan mengubah perilaku). --- */
+  .aia-shell .ms-hud,
+  .aia-shell .ms-titik-wrap {
+    flex-wrap: wrap;
+  }
+
+  /* --- 5. Arena minigames: tinggi dibatasi viewport, dengan lantai
+     minimum supaya tetap bisa dimainkan (bukan sekadar strip).
+     TangkapJatuh 320px -> 200-320px; ThrowAim 280px -> 180-280px.
+     CariPerbedaan (aspect-ratio 4/3): lebar yang dibatasi dari anggaran
+     tinggi, supaya rasio tetap terjaga dan tidak setinggi 700px+ di
+     shell yang sudah melebar. --- */
+  .aia-shell .ix-tangkap-area {
+    height: clamp(200px, calc(100vh - 200px), 320px);
+    height: clamp(200px, calc(100dvh - 200px), 320px);
+  }
+
+  .aia-shell .ix-lempar-area {
+    height: clamp(180px, calc(100vh - 200px), 280px);
+    height: clamp(180px, calc(100dvh - 200px), 280px);
+  }
+
+  .aia-shell .ix-cari-area {
+    width: min(100%, calc((100vh - 220px) * 4 / 3));
+    width: min(100%, calc((100dvh - 220px) * 4 / 3));
+    margin-inline: auto;
+  }
+
+  /* Grafik batang: lantai 240px -> 200px supaya lebih sedikit scroll;
+     isi yang lebih tinggi tetap mengembangkan kartu (hanya min-height). */
+  .aia-shell .ix-grafik {
+    min-height: 200px;
+  }
+}

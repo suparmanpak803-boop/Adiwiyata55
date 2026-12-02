@@ -366,6 +366,12 @@ export function Rumah({
   const tujuanRef = useRef<TujuanJalan | null>(null)
   const coarseRef = useRef(false)
   const [isDesktop, setIsDesktop] = useState(false)
+  /** Pop-up panduan rumah: tampil sekali untuk pemain baru (flag
+   * localStorage aia-petunjuk-rumah-v1); dibuka lagi kapan saja via
+   * tombol "Panduan" di bawah peta. Nilai awal false — flag dibaca di
+   * useEffect (bukan inisialisasi state) supaya tidak ada masalah
+   * hydration/SSR. */
+  const [tampilPetunjuk, setTampilPetunjuk] = useState(false)
   const rafRef = useRef(0)
   const lastRef = useRef(0)
   /** Kamera halus (smoothing + deadzone + look-ahead); baru dibuat tiap
@@ -404,6 +410,26 @@ export function Rumah({
     dialogRef.current = null
     setDialog(null)
     setDialogIdx(0)
+  }
+
+  /** Tutup pop-up panduan rumah + simpan flag "sudah dibaca" supaya
+   * modal tidak muncul lagi (termasuk saat pulang dari sekolah). */
+  const tutupPetunjuk = () => {
+    klik()
+    try {
+      window.localStorage.setItem('aia-petunjuk-rumah-v1', '1')
+    } catch {
+      /* localStorage tidak tersedia — modal tampil lagi lain kali */
+    }
+    setTampilPetunjuk(false)
+  }
+
+  /** Buka overlay Cara Bermain dari pop-up panduan: flag ikut
+   * tersimpan + pop-up ditutup dulu supaya tidak menumpuk di bawah
+   * overlay Cara Bermain. */
+  const bukaPanduanLengkap = () => {
+    tutupPetunjuk()
+    onOpenPanduan()
   }
 
   const lanjutDialog = () => {
@@ -562,6 +588,18 @@ export function Rumah({
     return () => {
       mqCoarse.removeEventListener('change', perbarui)
       mqFine.removeEventListener('change', perbarui)
+    }
+  }, [])
+
+  // Pop-up panduan rumah (sekali per perangkat): bila flag
+  // aia-petunjuk-rumah-v1 belum ada, tampilkan modal saat rumah
+  // pertama kali dibuka. Berangkat lalu pulang tidak memunculkan
+  // lagi karena flag sudah tersimpan saat modal ditutup.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('aia-petunjuk-rumah-v1') !== '1') setTampilPetunjuk(true)
+    } catch {
+      setTampilPetunjuk(true)
     }
   }, [])
 
@@ -993,6 +1031,7 @@ export function Rumah({
 
       <div
         ref={wrapRef}
+        className="rm-kanvas-wrap"
         style={{
           position: 'relative',
           height: 'min(62vh, 480px)',
@@ -1086,13 +1125,58 @@ export function Rumah({
         )}
       </div>
 
-      <p className="aia-muted">
-        {isDesktop
-          ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati objek lalu tekan E untuk berinteraksi.'
-          : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati objek lalu ketuk tombol Aksi.'}{' '}
-        Kasur untuk istirahat (Lapar +30, Haus +30) 1x sehari, kulkas untuk minum (Haus +30) dengan jeda 30 menit,
-        dan Ibu memberimu uang saku Rp5.000 + sarapan 1x sehari. Pintu di bawah membawamu berangkat ke sekolah.
-      </p>
+      <div className="pd-baris">
+        <button type="button" className="aia-btn aia-btn-ghost pd-btn-panduan" onClick={() => setTampilPetunjuk(true)}>
+          Panduan
+        </button>
+      </div>
+
+      {tampilPetunjuk && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panduan rumah"
+          className="pd-overlay"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            background: 'rgba(0,0,0,0.5)',
+          }}
+        >
+          <section
+            className="aia-card jz-kartu-dialog pd-kartu"
+            aria-labelledby="aia-petunjuk-rumah-title"
+            style={{ width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto' }}
+          >
+            <div>
+              <span className="aia-kicker">Panduan</span>
+              <h2 id="aia-petunjuk-rumah-title" className="aia-section-title" style={{ margin: 0 }}>
+                Panduan rumah
+              </h2>
+            </div>
+            <p className="aia-muted">
+              {isDesktop
+                ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati objek lalu tekan E untuk berinteraksi.'
+                : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati objek lalu ketuk tombol Aksi.'}{' '}
+              Kasur untuk istirahat (Lapar +30, Haus +30) 1x sehari, kulkas untuk minum (Haus +30) dengan jeda 30 menit,
+              dan Ibu memberimu uang saku Rp5.000 + sarapan 1x sehari. Pintu di bawah membawamu berangkat ke sekolah.
+            </p>
+            <div className="aia-actions">
+              <button type="button" className="aia-btn aia-btn-aksi" onClick={tutupPetunjuk}>
+                Mengerti
+              </button>
+              <button type="button" className="aia-btn aia-btn-ghost" onClick={bukaPanduanLengkap}>
+                Panduan lengkap
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

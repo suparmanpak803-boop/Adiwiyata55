@@ -1330,6 +1330,12 @@ export function Jelajah({
   const [isDesktop, setIsDesktop] = useState(false)
   /** true bila laptop/desktop berlayar lebar — canvas dunia boleh lebih tinggi. */
   const [isDesktopLebar, setIsDesktopLebar] = useState(false)
+  /** Pop-up panduan peta: tampil sekali untuk pemain baru (flag
+   * localStorage aia-petunjuk-jelajah-v1); dibuka lagi kapan saja via
+   * tombol "Panduan" di bawah peta. Nilai awal false — flag dibaca di
+   * useEffect (bukan inisialisasi state) supaya tidak ada masalah
+   * hydration/SSR. */
+  const [tampilPetunjuk, setTampilPetunjuk] = useState(false)
   const trashRef = useRef<boolean[]>(peta.sampah.map(() => false))
   const popsRef = useRef<{ x: number; y: number; t: number; teks: string }[]>([])
   const rafRef = useRef(0)
@@ -1390,6 +1396,26 @@ export function Jelajah({
     dialogRef.current = null
     setDialogNpc(null)
     setDialogIdx(0)
+  }
+
+  /** Tutup pop-up panduan peta + simpan flag "sudah dibaca" supaya
+   * modal tidak muncul lagi (termasuk saat pindah peta lalu kembali). */
+  const tutupPetunjuk = () => {
+    klik()
+    try {
+      window.localStorage.setItem('aia-petunjuk-jelajah-v1', '1')
+    } catch {
+      /* localStorage tidak tersedia — modal tampil lagi lain kali */
+    }
+    setTampilPetunjuk(false)
+  }
+
+  /** Buka overlay Cara Bermain dari pop-up panduan: flag ikut
+   * tersimpan + pop-up ditutup dulu supaya tidak menumpuk di bawah
+   * overlay Cara Bermain. */
+  const bukaPanduanLengkap = () => {
+    tutupPetunjuk()
+    onOpenPanduan()
   }
 
   /** Buka dialog pilah (dipakai tombol, keyboard, dan ketuk bak). */
@@ -1636,6 +1662,18 @@ export function Jelajah({
       mqCoarse.removeEventListener('change', perbarui)
       mqFine.removeEventListener('change', perbarui)
       mqLebar.removeEventListener('change', perbarui)
+    }
+  }, [])
+
+  // Pop-up panduan peta (sekali per perangkat): bila flag
+  // aia-petunjuk-jelajah-v1 belum ada, tampilkan modal saat peta
+  // pertama kali dibuka. Pindah peta lalu kembali tidak memunculkan
+  // lagi karena flag sudah tersimpan saat modal ditutup.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('aia-petunjuk-jelajah-v1') !== '1') setTampilPetunjuk(true)
+    } catch {
+      setTampilPetunjuk(true)
     }
   }, [])
 
@@ -3144,17 +3182,62 @@ export function Jelajah({
         )}
       </div>
 
-      <p className="aia-muted jz-petunjuk-bawah">
-        {isDesktop
-          ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati NPC lalu klik NPC-nya atau tekan E untuk bicara.'
-          : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati NPC lalu ketuk "Bicara" atau tekan E.'}{' '}
-        NPC dengan tanda ! punya misi untukmu. Pindah peta lewat portal di tepi peta (Kantin, Kebun, Pos Maggot,
-        Taman) — tombolnya muncul saat kamu berdiri di portal. Ketuk petak kebun untuk menyiram atau memanen, ketuk kotak maggot untuk
-        memberi makan Magi, dan pungut sampah liar yang berserakan, lalu pilah di Tempat Sampah Terpilah di Gerbang
-        atau setor sekaligus ke Bank Sampah di Kebun untuk Koin Hijau dan uang. Booth Eco-Shop di Kebun
-        menjual Sepatu Eco-Runner, Pin Duta, dan Panel Surya pakai Koin Hijau. Mau main santai? Temui Kak Yoga di Gerbang untuk Tangkap Sampah,
-        Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
-      </p>
+      <div className="pd-baris">
+        <button type="button" className="aia-btn aia-btn-ghost pd-btn-panduan" onClick={() => setTampilPetunjuk(true)}>
+          Panduan
+        </button>
+      </div>
+
+      {tampilPetunjuk && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panduan peta sekolah"
+          className="pd-overlay"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            background: 'rgba(0,0,0,0.5)',
+          }}
+        >
+          <section
+            className="aia-card jz-kartu-dialog pd-kartu"
+            aria-labelledby="aia-petunjuk-jelajah-title"
+            style={{ width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto' }}
+          >
+            <div>
+              <span className="aia-kicker">Panduan</span>
+              <h2 id="aia-petunjuk-jelajah-title" className="aia-section-title" style={{ margin: 0 }}>
+                Panduan peta sekolah
+              </h2>
+            </div>
+            <p className="aia-muted">
+              {isDesktop
+                ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati NPC lalu klik NPC-nya atau tekan E untuk bicara.'
+                : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati NPC lalu ketuk "Bicara" atau tekan E.'}{' '}
+              NPC dengan tanda ! punya misi untukmu. Pindah peta lewat portal di tepi peta (Kantin, Kebun, Pos Maggot,
+              Taman) — tombolnya muncul saat kamu berdiri di portal. Ketuk petak kebun untuk menyiram atau memanen, ketuk kotak maggot untuk
+              memberi makan Magi, dan pungut sampah liar yang berserakan, lalu pilah di Tempat Sampah Terpilah di Gerbang
+              atau setor sekaligus ke Bank Sampah di Kebun untuk Koin Hijau dan uang. Booth Eco-Shop di Kebun
+              menjual Sepatu Eco-Runner, Pin Duta, dan Panel Surya pakai Koin Hijau. Mau main santai? Temui Kak Yoga di Gerbang untuk Tangkap Sampah,
+              Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
+            </p>
+            <div className="aia-actions">
+              <button type="button" className="aia-btn aia-btn-aksi" onClick={tutupPetunjuk}>
+                Mengerti
+              </button>
+              <button type="button" className="aia-btn aia-btn-ghost" onClick={bukaPanduanLengkap}>
+                Panduan lengkap
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
