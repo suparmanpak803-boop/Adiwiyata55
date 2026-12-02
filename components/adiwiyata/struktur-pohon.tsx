@@ -102,9 +102,9 @@ export function StrukturPohon({ data }: { data: StrukturPetugas }) {
           <p className="pohon-tagline">Batang yang kokoh, cabang yang rindang, daun yang tumbuh bersama.</p>
         </div>
         <svg className="pohon-banner-pohon" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-          <circle cx="90" cy="24" r="13" fill="#f2b705" />
+          <circle cx="90" cy="24" r="13" fill="#D3968C" />
           <circle cx="60" cy="44" r="25" fill="#2f8f5f" />
-          <circle cx="36" cy="60" r="19" fill="#236b4d" />
+          <circle cx="36" cy="60" r="19" fill="#0A3323" />
           <circle cx="84" cy="60" r="19" fill="#2f8f5f" />
           <rect x="57" y="76" width="6" height="28" rx="3" fill="#8a5a3b" />
           <path d="M30 110h60" stroke="#8a5a3b" strokeWidth="4" strokeLinecap="round" />

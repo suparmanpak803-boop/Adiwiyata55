@@ -153,13 +153,13 @@
 }
 
 /* Gelombang A — kontras mode gelap: teks merah/amber gelap hanya
-   2,3–2,6:1 di atas kartu gelap #1B2F24; di tema gelap diganti ke
+   2,3–2,6:1 di atas kartu gelap #335141; di tema gelap diganti ke
    varian terang (#ffd0c8 merah, #f2c94c amber). Tombol reset merah
-   (#a64a3f) di tema gelap teksnya diganti ke #FFFDF6 (5,62:1) karena
-   --primary-foreground gelap (#122019) hanya 2,95:1 di atasnya. */
+   (#a64a3f) di tema gelap teksnya diganti ke #FFFFFF (5,72:1) karena
+   --primary-foreground gelap (#0A3323) hanya 2,43:1 di atasnya. */
 :root[data-theme='dark'] .leaderboard-state.is-error,
 :root[data-theme='dark'] .diagnostic-status.missing,
 :root[data-theme='dark'] .admin-content-actions button.danger { color: #ffd0c8; }
 :root[data-theme='dark'] .admin-content-warning.is-warning { color: #f2c94c; }
 :root[data-theme='dark'] .diagnostic-status.warning { color: #f2c94c; }
-:root[data-theme='dark'] .admin-reset-controls button { color: #FFFDF6; }
+:root[data-theme='dark'] .admin-reset-controls button { color: #FFFFFF; }

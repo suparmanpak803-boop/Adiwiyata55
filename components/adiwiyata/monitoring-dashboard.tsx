@@ -8,7 +8,7 @@ import { ExternalLink, Leaf, Recycle, Users } from 'lucide-react'
 import type { SpreadsheetSummary } from '@/app/actions/deposits'
 import { fetchJson } from '@/lib/api-client'
 
-const chartColors = ['#236b4d', '#8dbb78', '#d7e8a5', '#5f8d73', '#c99b61']
+const chartColors = ['#0A3323', '#8dbb78', '#d7e8a5', '#5f8d73', '#c99b61']
 
 export function MonitoringDashboard({ summary: initialSummary, initialError, classes, role, initialClassName }: {
   summary: SpreadsheetSummary | null

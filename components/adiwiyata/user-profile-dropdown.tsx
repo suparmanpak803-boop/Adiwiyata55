@@ -112,47 +112,47 @@ function PresetAvatar({ id, size }: { id: PresetId; size: number }) {
   if (id === 'daun') {
     return (
       <svg {...common}>
-        <circle cx="32" cy="32" r="32" fill="#FBF6E9" />
+        <circle cx="32" cy="32" r="32" fill="#F7F4D5" />
         <path
           d="M32 50 C14 44 10 26 20 12 C36 14 50 26 48 44 C44 50 38 52 32 50 Z"
-          fill="#236B4D"
+          fill="#0A3323"
         />
-        <path d="M32 48 C30 36 30 24 34 14" stroke="#FBF6E9" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <path d="M32 38 L24 32 M32 30 L40 24" stroke="#FBF6E9" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path d="M32 48 C30 36 30 24 34 14" stroke="#F7F4D5" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <path d="M32 38 L24 32 M32 30 L40 24" stroke="#F7F4D5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
     )
   }
   if (id === 'tumbler') {
     return (
       <svg {...common}>
-        <circle cx="32" cy="32" r="32" fill="#FBF6E9" />
-        <path d="M22 16 h20 l-3 34 a4 4 0 0 1 -4 4 h-6 a4 4 0 0 1 -4 -4 Z" fill="#2E7FA8" />
-        <path d="M22 26 h20" stroke="#FBF6E9" strokeWidth="3" />
-        <path d="M38 16 L44 8" stroke="#236B4D" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="32" cy="38" r="5" fill="#F2B705" />
+        <circle cx="32" cy="32" r="32" fill="#F7F4D5" />
+        <path d="M22 16 h20 l-3 34 a4 4 0 0 1 -4 4 h-6 a4 4 0 0 1 -4 -4 Z" fill="#105666" />
+        <path d="M22 26 h20" stroke="#F7F4D5" strokeWidth="3" />
+        <path d="M38 16 L44 8" stroke="#0A3323" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx="32" cy="38" r="5" fill="#D3968C" />
       </svg>
     )
   }
   if (id === 'bumi') {
     return (
       <svg {...common}>
-        <circle cx="32" cy="32" r="32" fill="#FBF6E9" />
-        <circle cx="32" cy="34" r="18" fill="#2E7FA8" />
+        <circle cx="32" cy="32" r="32" fill="#F7F4D5" />
+        <circle cx="32" cy="34" r="18" fill="#105666" />
         <path
           d="M22 30 C26 24 32 26 34 30 C36 34 30 38 26 36 C22 34 20 33 22 30 Z M38 40 C42 38 46 40 46 44 C44 48 38 48 36 44 C35 42 36 41 38 40 Z"
-          fill="#236B4D"
+          fill="#0A3323"
         />
-        <path d="M16 34 a18 18 0 0 1 32 0" stroke="#F2B705" strokeWidth="2" fill="none" />
+        <path d="M16 34 a18 18 0 0 1 32 0" stroke="#D3968C" strokeWidth="2" fill="none" />
       </svg>
     )
   }
   return (
     <svg {...common}>
-      <circle cx="32" cy="32" r="32" fill="#FBF6E9" />
-      <path d="M32 14 L54 24 L32 34 L10 24 Z" fill="#C96F3B" />
-      <path d="M20 30 v10 c0 5 24 5 24 0 v-10 l-12 5 Z" fill="#236B4D" />
-      <path d="M50 26 v12" stroke="#C96F3B" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="50" cy="42" r="2.5" fill="#F2B705" />
+      <circle cx="32" cy="32" r="32" fill="#F7F4D5" />
+      <path d="M32 14 L54 24 L32 34 L10 24 Z" fill="#D3968C" />
+      <path d="M20 30 v10 c0 5 24 5 24 0 v-10 l-12 5 Z" fill="#0A3323" />
+      <path d="M50 26 v12" stroke="#D3968C" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="50" cy="42" r="2.5" fill="#839958" />
     </svg>
   )
 }
