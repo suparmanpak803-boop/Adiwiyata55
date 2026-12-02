@@ -934,10 +934,10 @@ button.bento-card { cursor: pointer; }
 @media (max-width: 640px) {
   .auth-trash, .auth-decor-bubble, .auth-decor-recycle { display: none; }
   .auth-trash--m { display: block; }
-  .auth-trash-1 { top: 4px; left: 6px; width: 26px; }
-  .auth-trash-5 { top: 4px; right: 6px; width: 26px; }
+  .auth-trash-1 { top: 12px; left: 6px; width: 26px; }
+  .auth-trash-5 { top: 12px; right: 6px; width: 26px; }
   .auth-trash-3 { top: auto; bottom: 118px; left: calc(50% - 32px); width: 28px; }
-  .auth-trash-8 { top: auto; bottom: 148px; left: calc(50% + 6px); width: 26px; }
+  .auth-trash-8 { top: auto; bottom: 100px; left: calc(50% + 6px); width: 26px; }
 }
 
 /* Semua animasi auth baru di atas dimatikan bila prefers-reduced-motion.
