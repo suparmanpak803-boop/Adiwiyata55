@@ -28,6 +28,7 @@ const footerLinks: { label: string; href: string; section?: Section }[] = [
   { label: 'Struktur Petugas Adiwiyata', href: '/adiwiyata/struktur', section: 'struktur' },
   { label: 'Artikel & Berita', href: '/adiwiyata/publikasi', section: 'publikasi' },
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen', section: 'dokumen' },
+  { label: 'Video Edukasi', href: '/edukasi' },
   { label: 'Portal Adiwiyata', href: '/' },
 ]
 

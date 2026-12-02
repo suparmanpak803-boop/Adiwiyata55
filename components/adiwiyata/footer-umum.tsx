@@ -8,7 +8,10 @@ import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 // Footer bersama untuk semua halaman yang belum punya footer sendiri.
 // Beranda portal (/) sudah punya .site-footer dan /adiwiyata/* sudah punya
 // .adi-footer, jadi keduanya tidak ditumpuk footer kedua. /game tidak
-// mendapat footer atas permintaan user.
+// mendapat footer atas permintaan user, begitu juga halaman yang berhubungan
+// dengan login (/sign-in, /sign-up, /forgot-password, /reset-password).
+const TANPA_FOOTER = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
+
 const TAUTAN_FOOTER: { label: string; href: string }[] = [
   { label: 'Beranda', href: '/adiwiyata' },
   { label: 'Tentang Kami', href: '/adiwiyata/tentang' },
@@ -18,6 +21,7 @@ const TAUTAN_FOOTER: { label: string; href: string }[] = [
   { label: 'Struktur Petugas Adiwiyata', href: '/adiwiyata/struktur' },
   { label: 'Artikel & Berita', href: '/adiwiyata/publikasi' },
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen' },
+  { label: 'Video Edukasi', href: '/edukasi' },
   { label: 'Portal Adiwiyata', href: '/' },
 ]
 
@@ -26,7 +30,8 @@ export function FooterUmum() {
   if (
     pathname === '/' ||
     pathname.startsWith('/adiwiyata') ||
-    pathname.startsWith('/game')
+    pathname.startsWith('/game') ||
+    TANPA_FOOTER.some((p) => pathname === p || pathname.startsWith(p + '/'))
   ) {
     return null
   }
