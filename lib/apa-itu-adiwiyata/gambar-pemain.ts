@@ -88,23 +88,43 @@ export function gambarPemain(
     g.lineTo(-11 + goyang, 16)
     g.closePath()
     g.fill()
+    // Garis tepi halus di ujung rok.
+    g.strokeStyle = 'rgba(38,48,31,0.25)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.moveTo(-11 + goyang, 16)
+    g.lineTo(11 + goyang, 16)
+    g.stroke()
     g.fillStyle = '#37474f'
-    g.fillRect(-7, 15, 5, 2)
-    g.fillRect(2, 15, 5, 2)
+    rr(g, -7, 15, 5, 2, 1)
+    g.fill()
+    rr(g, 2, 15, 5, 2, 1)
+    g.fill()
   } else {
+    // Ujung celana membulat (tetap di dalam jejak kaki sampai y+16).
     g.fillStyle = '#37474f'
-    g.fillRect(-7, 8 + langkah * 0.3, 5, 8)
-    g.fillRect(2, 8 - langkah * 0.3, 5, 8)
+    rr(g, -7, 8 + langkah * 0.3, 5, 8, 2)
+    g.fill()
+    rr(g, 2, 8 - langkah * 0.3, 5, 8, 2)
+    g.fill()
   }
-  // Badan (warna baju/kerah mengikuti kostum yang dipakai).
+  // Badan (warna baju/kerah mengikuti kostum yang dipakai): sudut lebih
+  // membulat + garis tepi halus supaya chibi terasa lembut.
   g.fillStyle = warna.baju
-  rr(g, -10, -4, 20, 15, 6)
+  rr(g, -10, -4, 20, 15, 7)
   g.fill()
+  g.strokeStyle = 'rgba(38,48,31,0.28)'
+  g.lineWidth = 1.2
+  rr(g, -10, -4, 20, 15, 7)
+  g.stroke()
   g.fillStyle = warna.kerah
   g.fillRect(-10, -4, 20, 4)
   g.fillStyle = warna.baju
-  g.fillRect(-13, -2, 4, 10)
-  g.fillRect(9, -2, 4, 10)
+  // Lengan mengayun tipis berlawanan arah dengan langkah kaki.
+  rr(g, -13, -2 - langkah * 0.3, 4, 10, 2)
+  g.fill()
+  rr(g, 9, -2 + langkah * 0.3, 4, 10, 2)
+  g.fill()
   // Dasi abu-abu + badge OSIS di dada (sama untuk siswa dan siswi).
   g.fillStyle = '#78909c'
   g.beginPath()
@@ -124,17 +144,29 @@ export function gambarPemain(
   g.beginPath()
   g.arc(0, -13, 10, 0, Math.PI * 2)
   g.fill()
+  g.strokeStyle = 'rgba(38,48,31,0.25)'
+  g.lineWidth = 1.2
+  g.beginPath()
+  g.arc(0, -13, 10, 0, Math.PI * 2)
+  g.stroke()
   g.fillStyle = warna.rambut
   g.beginPath()
   g.arc(0, -14, 10, Math.PI, 0)
   g.fill()
+  g.strokeStyle = 'rgba(38,48,31,0.2)'
+  g.beginPath()
+  g.arc(0, -14, 10, Math.PI, 0)
+  g.stroke()
   // Rambut siswi lebih panjang: helai di kedua sisi kepala.
   if (siswi) {
     g.fillStyle = warna.rambut
-    g.fillRect(-10, -17, 3.5, 13)
-    g.fillRect(6.5, -17, 3.5, 13)
+    rr(g, -10, -17, 3.5, 13, 1.5)
+    g.fill()
+    rr(g, 6.5, -17, 3.5, 13, 1.5)
+    g.fill()
   }
-  // Mata (tidak terlihat saat menghadap ke atas).
+  // Mata, pipi merona, dan senyum tipis (tidak terlihat saat menghadap
+  // ke atas — sama seperti mata sebelumnya).
   if (p.arah !== 'atas') {
     const ex = p.arah === 'kiri' ? -2 : p.arah === 'kanan' ? 2 : 0
     g.fillStyle = '#212121'
@@ -144,6 +176,18 @@ export function gambarPemain(
     g.beginPath()
     g.arc(3.5 + ex, -12, 1.4, 0, Math.PI * 2)
     g.fill()
+    g.fillStyle = 'rgba(255,130,115,0.5)'
+    g.beginPath()
+    g.arc(-6.5 + ex, -9, 1.9, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.arc(6.5 + ex, -9, 1.9, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = '#212121'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.arc(0 + ex, -8.5, 2.5, Math.PI * 0.15, Math.PI * 0.85)
+    g.stroke()
   }
   g.restore()
 }

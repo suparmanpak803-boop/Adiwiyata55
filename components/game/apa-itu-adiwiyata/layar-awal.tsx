@@ -128,7 +128,7 @@ function HeroAwal() {
   return (
     <canvas
       ref={ref}
-      className="aia-hero-kanvas"
+      className="aia-hero-kanvas la-hero-kanvas"
       role="img"
       aria-label="Sampul game: pagi di Gerbang sekolah, tokoh chibi berdiri di depan lima bak pilah warna-warni, Magi si larva maggot di sampingnya."
     />
@@ -185,19 +185,19 @@ export function LayarAwal({
   ]
 
   return (
-    <section className="aia-card aia-layar-awal" aria-labelledby="aia-awal-title">
+    <section className="aia-card aia-layar-awal la-kartu" aria-labelledby="aia-awal-title">
       <HeroAwal />
-      <span className="aia-kicker">Kampanye · Adiwiyata 55</span>
-      <h2 id="aia-awal-title" className="aia-judul-hero">
-        Apa itu Adiwiyata?
+      <span className="aia-kicker la-kicker">Kampanye · Adiwiyata 55</span>
+      <h2 id="aia-awal-title" className="aia-judul-hero la-judul">
+        Apa itu <em>Adiwiyata?</em>
       </h2>
       <p className="aia-muted">
         Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,
         dan selesaikan 6 misi bersama Magi si larva maggot. Tidak ada yang benar-benar sampah.
       </p>
       {progres ? (
-        <section className="aia-card aia-spotlight" aria-label="Lanjutkan petualanganmu" style={{ marginTop: 12 }}>
-          <span className="aia-kicker">Lanjutkan petualanganmu</span>
+        <section className="aia-card aia-spotlight la-spotlight" aria-label="Lanjutkan petualanganmu" style={{ marginTop: 12 }}>
+          <span className="aia-kicker la-kicker">Lanjutkan petualanganmu</span>
           {berikut ? (
             <>
               <strong style={{ fontSize: 17, lineHeight: 1.4 }}>
@@ -234,33 +234,18 @@ export function LayarAwal({
       )}
       {tampilPemilih && (
         <div style={{ marginTop: 4 }}>
-          <p className="aia-label" id="aia-pilih-karakter-label" style={{ marginBottom: 8 }}>
+          <p className="aia-label la-label" id="aia-pilih-karakter-label" style={{ marginBottom: 8 }}>
             Pilih karaktermu
           </p>
-          <div
-            role="group"
-            aria-labelledby="aia-pilih-karakter-label"
-            style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}
-          >
+          <div role="group" aria-labelledby="aia-pilih-karakter-label" className="la-karakter-grup">
             {PILIHAN_KARAKTER.map((pilihan) => {
               const dipilih = save.jenisKelamin === pilihan.id
               return (
                 <button
                   key={pilihan.id}
                   type="button"
-                  className="aia-btn"
+                  className={dipilih ? 'aia-btn la-karakter la-karakter--dipilih' : 'aia-btn la-karakter'}
                   aria-pressed={dipilih}
-                  style={{
-                    flex: 1,
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    gap: 4,
-                    minHeight: 44,
-                    textAlign: 'left',
-                    borderWidth: 2,
-                    borderColor: dipilih ? 'var(--aia-leaf)' : undefined,
-                    background: dipilih ? 'color-mix(in srgb, var(--aia-leaf) 10%, transparent)' : undefined,
-                  }}
                   onClick={() => {
                     klik()
                     dispatch({ type: 'PILIH_KARAKTER', jenisKelamin: pilihan.id })
@@ -288,8 +273,7 @@ export function LayarAwal({
         {progres ? (
           <button
             type="button"
-            className="aia-btn aia-btn-aksi aia-btn-block"
-            style={{ minHeight: 48 }}
+            className="aia-btn aia-btn-aksi aia-btn-block la-btn-utama"
             onClick={() => {
               playPop()
               onLanjutkan()
@@ -300,8 +284,7 @@ export function LayarAwal({
         ) : (
           <button
             type="button"
-            className="aia-btn aia-btn-aksi aia-btn-block"
-            style={{ minHeight: 48 }}
+            className="aia-btn aia-btn-aksi aia-btn-block la-btn-utama"
             disabled={perluPilihKarakter}
             onClick={() => {
               playPop()
@@ -314,8 +297,7 @@ export function LayarAwal({
         {progres && (
           <button
             type="button"
-            className="aia-btn aia-btn-ghost aia-btn-block"
-            style={{ minHeight: 44 }}
+            className="aia-btn aia-btn-ghost aia-btn-block la-btn-hantu"
             onClick={() => {
               klik()
               setTanyaBaru(true)
@@ -326,8 +308,7 @@ export function LayarAwal({
         )}
         <button
           type="button"
-          className="aia-btn aia-btn-ghost aia-btn-block"
-          style={{ minHeight: 44 }}
+          className="aia-btn aia-btn-ghost aia-btn-block la-btn-hantu"
           onClick={() => {
             klik()
             onBukaPanduan()
@@ -360,7 +341,7 @@ export function LayarAwal({
             background: 'rgba(0,0,0,0.5)',
           }}
         >
-          <section className="aia-card" style={{ width: '100%', maxWidth: 420 }}>
+          <section className="aia-card la-dialog" style={{ width: '100%', maxWidth: 420 }}>
             <h3 className="aia-section-title" style={{ marginTop: 0 }}>
               Mulai dari awal?
             </h3>
@@ -368,8 +349,7 @@ export function LayarAwal({
             <div className="aia-actions">
               <button
                 type="button"
-                className="aia-btn aia-btn-danger"
-                style={{ minHeight: 44 }}
+                className="aia-btn aia-btn-danger la-btn-bahaya"
                 onClick={() => {
                   playPop()
                   setTanyaBaru(false)
@@ -380,8 +360,7 @@ export function LayarAwal({
               </button>
               <button
                 type="button"
-                className="aia-btn aia-btn-ghost"
-                style={{ minHeight: 44 }}
+                className="aia-btn aia-btn-ghost la-btn-hantu"
                 onClick={() => {
                   klik()
                   setTanyaBaru(false)

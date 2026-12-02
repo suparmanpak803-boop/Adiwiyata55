@@ -2044,3 +2044,451 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   .ix-ketuk:active, .ix-chat-balasan, .ix-kantin-tindakan, .ix-cerita-kartu, .ix-menara-kartu, .ix-kuis-pilihan, .ix-sortir-target, .ix-panen-petak, .ix-puzzle-petak, .ix-pipa-sel, .ix-drag-target, .ix-grafik-batang, .ix-memori-kartu, .ix-lempar-meter span, .ix-btn, .ix-btn-utama { transition: none; }
   .ix-ketuk:active, .ix-ritme-tombol:active { transform: none; }
 }
+
+/* ==========================================================================
+   GELOMBANG 2 — Layar Awal (.la-*) + Jelajah UI (.jz-*) — 2 Des 2026.
+   Ditempel dari scratch redesign-gelombang-2/la.css + jz-ui.css oleh
+   koordinator (satu edit berurutan supaya tidak tabrakan). Adegan kanvas
+   Jelajah (bangunStatis + objek) diubah langsung di jelajah.tsx.
+   ========================================================================== */
+/* ============================================================
+   .la-* — bahasa desain baru Layar Awal (2 Des 2026)
+   Dipakai: components/game/apa-itu-adiwiyata/layar-awal.tsx
+   Tempel di akhir apa-itu-adiwiyata.css (setelah blok .ms-*).
+   Kartu berbingkai tebal + bayangan keras, kicker pil putih
+   miring, judul Fredoka raksasa, tombol pil kuning 52px —
+   mengikuti pola .ms-* / .tg-* / .kz-* gelombang sebelumnya.
+   Semua warna memakai variabel tema .aia-shell (ikut mode
+   terang/gelap); hanya tombol kuning + tombol bahaya memakai
+   warna tetap (kontras terhitung di kedua tema karena latar
+   dan teksnya tetap).
+
+   Kontras (dihitung 2 Des 2026, WCAG 2.x):
+   - #26301f di #f2b705 (tombol utama) ............ 7,57:1
+   - #26301f di #fffdf6 (teks kartu, terang) ..... 13,53:1
+   - #eef4e6 di #1b2f24 (teks kartu, gelap) ...... 12,66:1
+   - #5c6b52 di #fffdf6 (teks redup, terang) ...... 5,61:1
+   - #a9bda0 di #1b2f24 (teks redup, gelap) ....... 7,08:1
+   - #fff di #236b4d (chip Dipilih, terang) ....... 6,40:1
+   - #fff di #2f7d4f (chip Dipilih, gelap) ........ 5,04:1
+   - #236b4d di #fffdf6 (aksen judul, terang) ..... 6,29:1
+   - #9fd2ae di #1b2f24 (aksen judul, gelap) ...... 8,32:1
+   - #fff di #b83232 (tombol bahaya, terang) ...... 5,93:1
+   - #122019 di #ff8a80 (tombol bahaya, gelap) .... 7,38:1
+   Semua pasangan teks baru >= 4,5:1 (judul display >= 3:1,
+   tercapai 6,29:1 / 8,32:1).
+   Semua baris pil/chip/tombol memakai flex-wrap: wrap
+   (.aia-actions sudah membungkus; .la-karakter-grup membungkus)
+   dan muat di lebar 360px: pemilih karakter menumpuk jadi
+   1 kolom (flex-basis 160px > ruang ~292px), tombol aksi
+   selebar kartu, tombol dialog 15px muat berdampingan
+   (~255px dari ~284px ruang isi dialog).
+   ============================================================ */
+
+/* --- Kartu luar: bingkai tebal + bayangan keras --- */
+.aia-shell .aia-layar-awal.la-kartu {
+  padding: 20px 16px 24px;
+  border: 2px solid var(--foreground);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--foreground);
+}
+
+/* --- Kanvas hero: bingkai supaya menyatu dengan kartu --- */
+.aia-shell .aia-layar-awal .la-hero-kanvas {
+  border: 2px solid var(--foreground);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--foreground);
+}
+
+/* --- Kicker: pil putih miring --- */
+.aia-shell .aia-layar-awal .la-kicker {
+  display: inline-block;
+  padding: 5px 14px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+/* --- Judul hero: Fredoka raksasa --- */
+.aia-shell .aia-layar-awal .la-judul {
+  margin: 14px 0 8px;
+  color: var(--foreground);
+  font-family: var(--aia-serif);
+  font-size: clamp(36px, 10vw, 54px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.aia-shell .aia-layar-awal .la-judul em {
+  font-style: normal;
+  color: var(--aia-leaf);
+}
+
+/* --- Kartu sorotan misi: gaya kartu misi, tetap berbingkai hijau
+   daun (identitas "ini yang harus dilakukan") + bayangan keras. --- */
+.aia-shell .aia-layar-awal .la-spotlight {
+  border: 2px solid var(--aia-leaf);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--aia-leaf);
+}
+
+/* --- Pemilih karakter --- */
+.aia-shell .aia-layar-awal .la-label {
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.aia-shell .aia-layar-awal .la-karakter-grup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.aia-shell .aia-layar-awal .la-karakter {
+  flex: 1 1 160px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  box-shadow: 0 4px 0 var(--foreground);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.aia-shell .aia-layar-awal .la-karakter:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--foreground);
+}
+
+.aia-shell .aia-layar-awal .la-karakter strong {
+  font-family: var(--aia-serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.aia-shell .aia-layar-awal .la-karakter--dipilih {
+  border-color: var(--aia-leaf);
+  background: color-mix(in srgb, var(--aia-leaf) 12%, var(--card));
+  box-shadow: 0 4px 0 var(--aia-leaf);
+}
+
+.aia-shell .aia-layar-awal .la-karakter--dipilih:active {
+  box-shadow: 0 1px 0 var(--aia-leaf);
+}
+
+/* --- Tombol aksi utama: pil kuning 52px --- */
+.aia-shell .aia-layar-awal .la-btn-utama {
+  min-height: 52px;
+  padding: 12px 26px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: #f2b705;
+  color: #26301f;
+  font-family: var(--aia-serif);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 var(--foreground);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+/* --- Tombol hantu: pil putih 52px --- */
+.aia-shell .aia-layar-awal .la-btn-hantu {
+  min-height: 52px;
+  padding: 12px 26px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--aia-serif);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 var(--foreground);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+/* --- Tombol bahaya dialog: pil merah isi --- */
+.aia-shell .aia-layar-awal .la-btn-bahaya {
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: #b83232;
+  color: #fff;
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 var(--foreground);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.aia-shell .aia-layar-awal .la-btn-utama:active,
+.aia-shell .aia-layar-awal .la-btn-hantu:active,
+.aia-shell .aia-layar-awal .la-btn-bahaya:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--foreground);
+}
+
+.aia-shell .aia-layar-awal .la-btn-utama svg,
+.aia-shell .aia-layar-awal .la-btn-hantu svg,
+.aia-shell .aia-layar-awal .la-btn-bahaya svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-theme='dark'] .aia-shell .la-btn-bahaya {
+  background: #ff8a80;
+  color: #122019;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .aia-shell .la-btn-bahaya {
+    background: #ff8a80;
+    color: #122019;
+  }
+}
+
+/* --- Dialog konfirmasi: kartu berbingkai tebal --- */
+.aia-shell .la-dialog {
+  padding: 20px;
+  border: 2px solid var(--foreground);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--foreground);
+}
+
+.aia-shell .la-dialog .aia-section-title {
+  font-size: 22px;
+}
+
+/* Tombol dialog 15px supaya "Ya, mulai baru" + "Batal" muat
+   berdampingan di lebar 360px. */
+.aia-shell .la-dialog .la-btn-hantu,
+.aia-shell .la-dialog .la-btn-bahaya {
+  font-size: 15px;
+}
+/* ==========================================================================
+   Jelajah — gelombang 2 (tokoh + UI sekitar kanvas).
+   Bahasa desain yang disetujui (mock Tangkap Sampah / Trashketball):
+   kartu berbingkai tebal 2px + bayangan keras, chip pil, tombol pil
+   kuning 52px untuk aksi utama, judul Fredoka, isi Nunito.
+   Semua kelas berprefix .jz-*. File ini TIDAK mengganti
+   apa-itu-adiwiyata.css — tempel/ impor SETELAH-nya (mis. di index.tsx,
+   di bawah `import './apa-itu-adiwiyata.css'`), supaya aturan .jz-*
+   yang spesifikasinya setara tetap menang.
+   Spesifisitas sengaja dibuat >= .aia-shell + 2 kelas (0,3,0) pada
+   aturan turunan, supaya menang atas aturan mode gelap
+   `:root[data-theme='dark'] .aia-btn-primary` (0,3,0) tanpa
+   bergantung pada urutan impor.
+   Kontras (dihitung, WCAG AA >= 4,5:1):
+   - teks #26301f di kartu #fffdf6 (terang): 13,53:1
+   - teks #eef4e6 di kartu #1b2f24 (gelap): 12,66:1
+   - teks #1c2b12 di kuning #ffd54a (tombol aksi, dua mode): 10,59:1
+   - teks lembut #5c6b52 di latar #fbf6e9 (terang): 5,29:1
+   - teks lembut #a9bda0 di latar #122019 (gelap): 8,40:1
+   - putih #fff di hijau #236b4d (tombol portal terang): 6,40:1
+   - teks #102219 di hijau terang #9fd2ae (tombol portal gelap): 9,73:1
+   - hijau #236b4d di kartu #fffdf6 (tombol ghost terang): 6,29:1
+   - hijau terang #9fd2ae di kartu #1b2f24 (tombol ghost gelap): 8,32:1
+   - teks di tint misi 10% daun + 90% kartu: 11,69:1 (terang) / 10,13:1 (gelap)
+   - teks di latar panduan pemula (22% kuning + 78% kartu): 12,53:1 / 7,14:1
+   Semua baris pil/chip/tombol memakai flex-wrap: wrap (diwarisi dari
+   .aia-hud / .aia-actions) dan muat di lebar 360px.
+   ========================================================================== */
+
+/* --- Token garis + bayangan keras (terang: gelap; gelap: garis terang
+   supaya bingkai tetap terbaca di atas kartu gelap). --- */
+.aia-shell {
+  --jz-garis: #26301f;
+  --jz-bayang: #26301f;
+  --jz-kuning: #ffd54a;
+  --jz-teks-kuning: #1c2b12;
+}
+
+:root[data-theme='dark'] .aia-shell {
+  --jz-garis: #cfe0c2;
+  --jz-bayang: #060d08;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .aia-shell {
+    --jz-garis: #cfe0c2;
+    --jz-bayang: #060d08;
+  }
+}
+
+/* --- HUD atas: kartu berbingkai tebal + bayangan keras. --- */
+.aia-hud.jz-hud {
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Baris misi: kartu HUD yang sama + tint hijau lembut (sorotan misi). */
+.aia-hud.jz-hud-misi {
+  background: color-mix(in srgb, var(--aia-leaf) 10%, var(--card));
+}
+
+/* Tombol "Lihat semua misi" di baris misi: bingkai tebal + bayangan. */
+.aia-shell .jz-hud-misi .aia-btn {
+  border: 2px solid var(--jz-garis);
+  box-shadow: 0 3px 0 var(--jz-bayang);
+  font-family: var(--aia-serif);
+}
+
+/* Tombol ikon di HUD atas (? dan bisu): pil bulat berbingkai tebal. */
+.aia-shell .jz-hud .aia-icon-btn,
+.aia-shell .jz-kartu-dialog .aia-icon-btn {
+  border: 2px solid var(--jz-garis);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--jz-bayang);
+}
+
+/* Paragraf "Semua misi selesai": kartu sorotan hijau. */
+.aia-muted.jz-misi-selesai {
+  padding: 10px 14px;
+  border: 2px solid var(--aia-leaf);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--aia-leaf) 10%, var(--card));
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Petunjuk keyboard (desktop): kartu kecil berbingkai. */
+.aia-muted.jz-petunjuk {
+  padding: 8px 12px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--jz-bayang);
+  color: var(--ink-soft);
+}
+
+/* --- Pembungkus kanvas: bingkai tebal + bayangan keras. --- */
+.jz-kanvas-wrap {
+  border: 2px solid var(--jz-garis);
+  box-shadow: 0 6px 0 var(--jz-bayang);
+}
+
+/* --- Chip nama peta di atas kanvas: pil Fredoka berbingkai tebal. --- */
+.aia-chip.jz-chip-nama {
+  padding: 8px 14px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--jz-bayang);
+  color: var(--foreground);
+  font-family: var(--aia-serif);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Chip toast: bingkai tebal + bayangan (tetap boleh membungkus). */
+.aia-chip.jz-chip-toast {
+  border: 2px solid var(--jz-garis);
+  box-shadow: 0 3px 0 var(--jz-bayang);
+}
+
+/* Panduan pemula Magi: bingkai gelap (bukan kuning) + bayangan keras. */
+.aia-panduan-pemula.jz-panduan {
+  border: 2px solid var(--jz-garis);
+  box-shadow: 0 4px 0 var(--jz-bayang);
+}
+
+/* --- Tombol di sekitar kanvas: pil tebal 52px + bayangan keras.
+   Dipakai bersama .aia-btn-aksi (kuning, aksi utama) atau
+   .aia-btn-primary (hijau, portal). Warna latar/teks TIDAK diubah di
+   sini — diwarisi dari kelas aksi yang sudah teruji kontrasnya. --- */
+.aia-btn.jz-btn {
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.aia-btn.jz-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--jz-bayang);
+}
+
+/* --- Tombol di dalam kartu dialog: perlakuan yang sama untuk semua
+   tombol dialog (Mulai misi, Main, Setor, Buka Kantin, Tutup, Lanjut).
+   Latar/teks tetap dari kelas .aia-btn-aksi / .aia-btn-ghost / .aia-btn
+   masing-masing; hanya bingkai, bayangan, dan tipografi yang diseragamkan.
+   Tombol bak pilah (tanpa kelas .aia-btn) TIDAK tersentuh. --- */
+.aia-shell .jz-kartu-dialog .aia-btn {
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.aia-shell .jz-kartu-dialog .aia-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--jz-bayang);
+}
+
+/* Kartu dialog: bingkai tebal + bayangan keras (menang atas .aia-card). */
+.aia-card.jz-kartu-dialog {
+  border: 2px solid var(--jz-garis);
+  box-shadow: 0 6px 0 var(--jz-bayang);
+}
+
+/* --- Paragraf petunjuk panjang di bawah kanvas: kartu berbingkai. --- */
+.aia-muted.jz-petunjuk-bawah {
+  padding: 14px 16px;
+  border: 2px solid var(--jz-garis);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--jz-bayang);
+  color: var(--ink-soft);
+}
+
+/* Layar sempit: HUD dan tombol tetap membungkus; tombol kanvas sedikit
+   lebih ramping tapi tinggi sentuh tetap 52px. */
+@media (max-width: 480px) {
+  .aia-hud.jz-hud {
+    padding: 8px 12px;
+  }
+
+  .aia-btn.jz-btn,
+  .aia-shell .jz-kartu-dialog .aia-btn {
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-btn.jz-btn:active,
+  .aia-shell .jz-kartu-dialog .aia-btn:active {
+    transform: none;
+  }
+}

@@ -164,11 +164,85 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
       if ((x / petak + y / petak) % 2 === 0) g.fillRect(x, y, petak, petak)
     }
   }
+  // Tekstur rumput (benih dari id peta supaya tiap peta stabil):
+  // rumpun rumput kecil, bercak hijau gelap, dan bunga-bunga kecil.
+  // Digambar sebelum jalan/zona/bangunan, jadi yang tertutup tetap rapi.
+  const acakRumput = mulberry32(20261202 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
+  g.strokeStyle = '#7fb95c'
+  g.lineWidth = 1.5
+  for (let i = 0; i < 110; i += 1) {
+    const tx = acakRumput() * peta.lebar
+    const ty = acakRumput() * peta.tinggi
+    g.beginPath()
+    g.moveTo(tx - 3, ty)
+    g.lineTo(tx - 4, ty - 5)
+    g.moveTo(tx, ty)
+    g.lineTo(tx, ty - 6)
+    g.moveTo(tx + 3, ty)
+    g.lineTo(tx + 4, ty - 5)
+    g.stroke()
+  }
+  g.fillStyle = 'rgba(46,125,50,0.08)'
+  for (let i = 0; i < 16; i += 1) {
+    g.beginPath()
+    g.ellipse(acakRumput() * peta.lebar, acakRumput() * peta.tinggi, 18 + acakRumput() * 22, 10 + acakRumput() * 10, 0, 0, Math.PI * 2)
+    g.fill()
+  }
+  for (let i = 0; i < 18; i += 1) {
+    const fx = acakRumput() * peta.lebar
+    const fy = acakRumput() * peta.tinggi
+    const putih = i % 2 === 0
+    g.fillStyle = putih ? '#ffffff' : '#ffd54a'
+    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]] as const) {
+      g.beginPath()
+      g.arc(fx + dx, fy + dy, 2, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.fillStyle = putih ? '#f2b705' : '#ef6c00'
+    g.beginPath()
+    g.arc(fx, fy, 2, 0, Math.PI * 2)
+    g.fill()
+  }
 
   // Jalan tanah utama (nanti tertutup zona/bangunan bila bersilangan).
+  // Posisi dan lebar tetap; tepi ditegaskan, kerikil, dan garis tengah.
   g.fillStyle = 'rgba(233,212,166,0.6)'
   g.fillRect(0, peta.tinggi / 2 - 26, peta.lebar, 52)
   g.fillRect(peta.lebar / 2 - 26, 0, 52, peta.tinggi)
+  const acakJalan = mulberry32(20261203 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
+  g.fillStyle = 'rgba(141,110,99,0.5)'
+  for (let i = 0; i < 60; i += 1) {
+    g.beginPath()
+    g.ellipse(acakJalan() * peta.lebar, peta.tinggi / 2 - 22 + acakJalan() * 44, 2.5, 1.8, 0, 0, Math.PI * 2)
+    g.fill()
+  }
+  for (let i = 0; i < 60; i += 1) {
+    g.beginPath()
+    g.ellipse(peta.lebar / 2 - 22 + acakJalan() * 44, acakJalan() * peta.tinggi, 2.5, 1.8, 0, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.strokeStyle = '#b89b5e'
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(0, peta.tinggi / 2 - 26)
+  g.lineTo(peta.lebar, peta.tinggi / 2 - 26)
+  g.moveTo(0, peta.tinggi / 2 + 26)
+  g.lineTo(peta.lebar, peta.tinggi / 2 + 26)
+  g.moveTo(peta.lebar / 2 - 26, 0)
+  g.lineTo(peta.lebar / 2 - 26, peta.tinggi)
+  g.moveTo(peta.lebar / 2 + 26, 0)
+  g.lineTo(peta.lebar / 2 + 26, peta.tinggi)
+  g.stroke()
+  g.strokeStyle = 'rgba(141,110,99,0.45)'
+  g.lineWidth = 2
+  g.setLineDash([14, 12])
+  g.beginPath()
+  g.moveTo(0, peta.tinggi / 2)
+  g.lineTo(peta.lebar, peta.tinggi / 2)
+  g.moveTo(peta.lebar / 2, 0)
+  g.lineTo(peta.lebar / 2, peta.tinggi)
+  g.stroke()
+  g.setLineDash([])
 
   // Zona: area berwarna + label. Di layar sempit, label zona dekoratif
   // (tanpa misi, mis. Plaza / Teras / Taman & Toilet / Pos Data)
@@ -183,6 +257,11 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.lineWidth = 3
     rr(g, z.x, z.y, z.w, z.h, 14)
     g.stroke()
+    // Bingkai dalam tipis supaya area zona terbaca rapi di atas rumput.
+    g.strokeStyle = 'rgba(255,255,255,0.55)'
+    g.lineWidth = 1.5
+    rr(g, z.x + 5, z.y + 5, z.w - 10, z.h - 10, 10)
+    g.stroke()
     if (sempit && !z.chapterId) continue
     g.font = sempit ? 'bold 12px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif'
     const lebarTeks = g.measureText(z.nama).width
@@ -191,19 +270,84 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.fillStyle = 'rgba(0,0,0,0.55)'
     rr(g, cx - lebarTeks / 2 - 10, cy - 13, lebarTeks + 20, 24, 12)
     g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.35)'
+    g.lineWidth = 1
+    rr(g, cx - lebarTeks / 2 - 10, cy - 13, lebarTeks + 20, 24, 12)
+    g.stroke()
     g.fillStyle = '#ffffff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillText(z.nama, cx, cy + 1)
   }
 
-  // Bangunan (dinding): badan + atap.
+  // Bangunan (dinding): badan + atap + detail rapi, tetap di dalam
+  // rect d.x/d.y/d.w/d.h yang sama. Rect besar (gedung) dapat atap
+  // genting + jendela + pintu; rect sedang (bedeng/meja/kolam) hanya
+  // garis dalam + garis papan; dinding tepi tipis hanya kilau tepi.
   for (const d of peta.dinding) {
     g.fillStyle = '#8d6e63'
     rr(g, d.x, d.y, d.w, d.h, 6)
     g.fill()
     g.fillStyle = '#a1887f'
     g.fillRect(d.x + 4, d.y + 4, d.w - 8, 10)
+    if (d.w >= 120 && d.h >= 70) {
+      // Atap genting: pita gelap + garis-garis genting.
+      g.fillStyle = '#6d4c41'
+      g.fillRect(d.x + 4, d.y + 4, d.w - 8, 12)
+      g.strokeStyle = 'rgba(255,255,255,0.25)'
+      g.lineWidth = 1
+      for (let tx = d.x + 14; tx < d.x + d.w - 8; tx += 14) {
+        g.beginPath()
+        g.moveTo(tx, d.y + 4)
+        g.lineTo(tx, d.y + 16)
+        g.stroke()
+      }
+      // Jendela berbingkai putih + pintu di tengah bawah.
+      const jendela = (jx: number, jy: number) => {
+        g.fillStyle = '#b7e2ee'
+        g.fillRect(jx, jy, 22, 18)
+        g.strokeStyle = '#ffffff'
+        g.lineWidth = 2
+        g.strokeRect(jx, jy, 22, 18)
+        g.lineWidth = 1.5
+        g.beginPath()
+        g.moveTo(jx + 11, jy)
+        g.lineTo(jx + 11, jy + 18)
+        g.moveTo(jx, jy + 9)
+        g.lineTo(jx + 22, jy + 9)
+        g.stroke()
+      }
+      jendela(d.x + 14, d.y + 28)
+      jendela(d.x + d.w - 36, d.y + 28)
+      g.fillStyle = '#5d4037'
+      rr(g, d.x + d.w / 2 - 11, d.y + d.h - 30, 22, 30, 4)
+      g.fill()
+      g.strokeStyle = '#4e342e'
+      g.lineWidth = 1.5
+      rr(g, d.x + d.w / 2 - 11, d.y + d.h - 30, 22, 30, 4)
+      g.stroke()
+      g.fillStyle = '#ffd54a'
+      g.beginPath()
+      g.arc(d.x + d.w / 2 + 6, d.y + d.h - 15, 2, 0, Math.PI * 2)
+      g.fill()
+    } else if (d.w >= 40 && d.h >= 30) {
+      // Garis dalam + garis papan supaya permukaan tidak polos.
+      g.strokeStyle = 'rgba(255,255,255,0.25)'
+      g.lineWidth = 1.5
+      rr(g, d.x + 4, d.y + 18, d.w - 8, d.h - 22, 4)
+      g.stroke()
+      g.strokeStyle = 'rgba(0,0,0,0.15)'
+      g.lineWidth = 1
+      g.beginPath()
+      g.moveTo(d.x + 6, d.y + d.h / 2)
+      g.lineTo(d.x + d.w - 6, d.y + d.h / 2)
+      g.stroke()
+    } else {
+      // Dinding tepi tipis: kilau tipis di sisi dalam.
+      g.fillStyle = 'rgba(255,255,255,0.25)'
+      if (d.h <= 12) g.fillRect(d.x, d.y + d.h - 2, d.w, 2)
+      else g.fillRect(d.x + d.w - 2, d.y, 2, d.h)
+    }
     g.strokeStyle = '#6d4c41'
     g.lineWidth = 2
     rr(g, d.x, d.y, d.w, d.h, 6)
@@ -234,6 +378,11 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     rr(g, portal.x, portal.y, portal.w, portal.h, 8)
     g.stroke()
     g.setLineDash([])
+    // Bingkai dalam padat supaya penanda portal terbaca jelas.
+    g.strokeStyle = jalanPulang ? 'rgba(141,110,99,0.7)' : 'rgba(255,255,255,0.7)'
+    g.lineWidth = 1.5
+    rr(g, portal.x + 4, portal.y + 4, portal.w - 8, portal.h - 8, 5)
+    g.stroke()
     g.font = sempit ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
     const lebarLabel = g.measureText(portal.label).width
     const cyLabel = portal.y + portal.h / 2
@@ -253,6 +402,10 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.fillStyle = 'rgba(0,0,0,0.55)'
     rr(g, x0Label, cyLabel - 11, lebarLabel + 16, 22, 11)
     g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.35)'
+    g.lineWidth = 1
+    rr(g, x0Label, cyLabel - 11, lebarLabel + 16, 22, 11)
+    g.stroke()
     g.fillStyle = '#ffffff'
     g.textAlign = align
     g.textBaseline = 'middle'
@@ -291,17 +444,29 @@ function gambarPohon(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   gambarBayangan(g, x, y + 16, r * 0.9, r * 0.28)
   g.fillStyle = '#6d4c41'
   g.fillRect(x - 3, y + 4, 6, 12)
-  g.fillStyle = '#4e9a3d'
+  g.strokeStyle = '#4e342e'
+  g.lineWidth = 1
+  g.strokeRect(x - 3, y + 4, 6, 12)
   g.beginPath()
-  g.arc(x - 6, y - 4, r * 0.7, 0, Math.PI * 2)
-  g.fill()
-  g.beginPath()
-  g.arc(x + 7, y - 2, r * 0.7, 0, Math.PI * 2)
-  g.fill()
-  g.fillStyle = '#5cb85c'
-  g.beginPath()
-  g.arc(x, y - 10, r * 0.75, 0, Math.PI * 2)
-  g.fill()
+  g.moveTo(x, y + 4)
+  g.lineTo(x - 5, y - 4)
+  g.moveTo(x, y + 4)
+  g.lineTo(x + 5, y - 4)
+  g.stroke()
+  // Tajuk berlapis: gelap di belakang, terang di depan, garis tepi halus.
+  const lapis = (lx: number, ly: number, lr: number, warna: string) => {
+    g.fillStyle = warna
+    g.beginPath()
+    g.arc(lx, ly, lr, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = 'rgba(38,48,31,0.35)'
+    g.lineWidth = 1.5
+    g.stroke()
+  }
+  lapis(x - 7, y - 2, r * 0.7, '#3e8e41')
+  lapis(x + 7, y - 2, r * 0.7, '#4e9a3d')
+  lapis(x, y - 10, r * 0.75, '#5cb85c')
+  lapis(x - 3, y - 13, r * 0.4, '#7cc46a')
 }
 
 /**
@@ -328,19 +493,43 @@ const POHON_DITANAM_POSISI: { x: number; y: number }[] = [
 function gambarSampah(g: CanvasRenderingContext2D, x: number, y: number, i: number) {
   g.save()
   g.translate(x, y)
+  // Bayangan kecil di bawah sampah supaya "menapak" di rumput.
+  g.fillStyle = 'rgba(0,0,0,0.15)'
+  g.beginPath()
+  g.ellipse(0, 8, 7, 2.5, 0, 0, Math.PI * 2)
+  g.fill()
   if (i % 3 === 0) {
     // Botol plastik hijau.
     g.fillStyle = '#66bb6a'
     rr(g, -4, -6, 8, 12, 3)
     g.fill()
+    g.strokeStyle = '#2e7d32'
+    g.lineWidth = 1.5
+    rr(g, -4, -6, 8, 12, 3)
+    g.stroke()
+    g.fillStyle = '#2e7d32'
     g.fillRect(-1.5, -10, 3, 5)
+    g.fillStyle = '#bfe3ec'
+    g.fillRect(-4, -1, 8, 4)
+    g.fillStyle = 'rgba(255,255,255,0.6)'
+    g.fillRect(-3, -5, 2, 10)
   } else if (i % 3 === 1) {
     // Kaleng.
     g.fillStyle = '#b0bec5'
     rr(g, -5, -6, 10, 12, 2)
     g.fill()
+    g.strokeStyle = '#546e7a'
+    g.lineWidth = 1.5
+    rr(g, -5, -6, 10, 12, 2)
+    g.stroke()
     g.fillStyle = '#78909c'
     g.fillRect(-5, -6, 10, 3)
+    g.fillStyle = '#eceff1'
+    g.beginPath()
+    g.ellipse(0, -6, 5, 2, 0, 0, Math.PI * 2)
+    g.fill()
+    g.fillStyle = '#e53935'
+    g.fillRect(-5, 0, 10, 3)
   } else {
     // Bungkus.
     g.fillStyle = '#ff7043'
@@ -350,6 +539,17 @@ function gambarSampah(g: CanvasRenderingContext2D, x: number, y: number, i: numb
     g.lineTo(-7, 6)
     g.closePath()
     g.fill()
+    g.strokeStyle = '#bf360c'
+    g.lineWidth = 1.5
+    g.stroke()
+    g.strokeStyle = 'rgba(255,255,255,0.6)'
+    g.lineWidth = 1
+    g.beginPath()
+    g.moveTo(-3, -4)
+    g.lineTo(3, -4)
+    g.moveTo(-5, 1)
+    g.lineTo(5, 1)
+    g.stroke()
   }
   g.restore()
 }
@@ -370,6 +570,17 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
   g.lineWidth = 2
   rr(g, pos.x - 20, pos.y - 10, 40, 22, 6)
   g.stroke()
+  // Garis dalam + butir tanah supaya bedeng tidak polos.
+  g.strokeStyle = 'rgba(255,255,255,0.25)'
+  g.lineWidth = 1
+  rr(g, pos.x - 17, pos.y - 7, 34, 16, 4)
+  g.stroke()
+  g.fillStyle = 'rgba(0,0,0,0.18)'
+  for (const [sx, sy] of [[-14, -4], [12, -5], [-12, 7], [14, 6], [0, -6]] as const) {
+    g.beginPath()
+    g.arc(pos.x + sx, pos.y + sy, 1.5, 0, Math.PI * 2)
+    g.fill()
+  }
   // Tanaman: hijau bila segar, cokelat bila layu.
   const daun = petak.layu ? '#a1887f' : '#4e9a3d'
   const daunTerang = petak.layu ? '#8d6e63' : '#66bb6a'
@@ -387,9 +598,13 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
     g.beginPath()
     g.ellipse(cx - 4, cy, 4, 6, -0.5, 0, Math.PI * 2)
     g.fill()
+    g.strokeStyle = '#2e7d32'
+    g.lineWidth = 1
+    g.stroke()
     g.beginPath()
     g.ellipse(cx + 4, cy, 4, 6, 0.5, 0, Math.PI * 2)
     g.fill()
+    g.stroke()
   } else if (petak.tahap === 2) {
     // Semak hijau.
     g.fillStyle = daun
@@ -403,6 +618,9 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
     g.beginPath()
     g.arc(cx, cy - 5, 7, 0, Math.PI * 2)
     g.fill()
+    g.strokeStyle = '#2e7d32'
+    g.lineWidth = 1
+    g.stroke()
   } else {
     // Berbunga: batang + bunga kuning.
     g.strokeStyle = daun
@@ -427,6 +645,19 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
       g.beginPath()
       g.arc(cx + fx, cy + fy, 3.5, 0, Math.PI * 2)
       g.fill()
+      g.strokeStyle = '#d9a91f'
+      g.lineWidth = 1
+      g.stroke()
+    }
+    g.fillStyle = '#ef6c00'
+    for (const [fx, fy] of [
+      [-6, -8],
+      [6, -8],
+      [0, -13],
+    ] as const) {
+      g.beginPath()
+      g.arc(cx + fx, cy + fy, 1.5, 0, Math.PI * 2)
+      g.fill()
     }
   }
   // Tanda layu: tetes air di atas tanaman (tanda butuh disiram).
@@ -445,6 +676,10 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
   g.fillStyle = 'rgba(0,0,0,0.55)'
   rr(g, cx - lebarTeks / 2 - 7, pos.y + 16, lebarTeks + 14, 18, 9)
   g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.35)'
+  g.lineWidth = 1
+  rr(g, cx - lebarTeks / 2 - 7, pos.y + 16, lebarTeks + 14, 18, 9)
+  g.stroke()
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
@@ -465,6 +700,14 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
   g.stroke()
   g.fillStyle = '#a1887f'
   g.fillRect(pos.x - 16, pos.y - 9, 32, 4)
+  g.strokeStyle = '#5d4037'
+  g.lineWidth = 1
+  g.strokeRect(pos.x - 16, pos.y - 9, 32, 4)
+  // Garis papan di bawah larva.
+  g.beginPath()
+  g.moveTo(pos.x - 18, pos.y + 11)
+  g.lineTo(pos.x + 18, pos.y + 11)
+  g.stroke()
   // Larva hijau sebanyak tahap+1.
   const jumlah = maggot.tahap + 1
   for (let i = 0; i < jumlah; i += 1) {
@@ -473,6 +716,9 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
     g.beginPath()
     g.ellipse(lx, pos.y + 5, 5, 3.5, 0, 0, Math.PI * 2)
     g.fill()
+    g.strokeStyle = '#558b2f'
+    g.lineWidth = 1
+    g.stroke()
     g.fillStyle = '#212121'
     g.beginPath()
     g.arc(lx + 2, pos.y + 4, 1, 0, Math.PI * 2)
@@ -483,6 +729,10 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
   g.fillStyle = 'rgba(0,0,0,0.55)'
   rr(g, pos.x - 18, pos.y - 22, 36, 6, 3)
   g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.3)'
+  g.lineWidth = 1
+  rr(g, pos.x - 18, pos.y - 22, 36, 6, 3)
+  g.stroke()
   g.fillStyle = warnaBar
   const lebarIsi = Math.max(0, Math.min(1, maggot.lapar / 100)) * 32
   if (lebarIsi > 0) {
@@ -522,6 +772,10 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
   g.fillStyle = 'rgba(0,0,0,0.55)'
   rr(g, cx - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
   g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.35)'
+  g.lineWidth = 1
+  rr(g, cx - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
+  g.stroke()
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
@@ -547,9 +801,25 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
     g.lineWidth = 2
     rr(g, x, cy - 16, lebarBak, 30, 5)
     g.stroke()
-    // Tutup bak.
+    // Alur vertikal + kilau supaya bak terbaca sebagai benda berbingkai.
+    g.strokeStyle = 'rgba(255,255,255,0.3)'
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.moveTo(x + lebarBak / 2 - 6, cy - 8)
+    g.lineTo(x + lebarBak / 2 - 6, cy + 10)
+    g.moveTo(x + lebarBak / 2 + 6, cy - 8)
+    g.lineTo(x + lebarBak / 2 + 6, cy + 10)
+    g.stroke()
+    g.fillStyle = 'rgba(255,255,255,0.35)'
+    g.fillRect(x + 3, cy - 13, 3, 24)
+    // Tutup bak membulat di atas badan.
     g.fillStyle = 'rgba(0,0,0,0.25)'
-    g.fillRect(x + 2, cy - 16, lebarBak - 4, 6)
+    rr(g, x + 1, cy - 19, lebarBak - 2, 7, 3)
+    g.fill()
+    g.strokeStyle = 'rgba(0,0,0,0.35)'
+    g.lineWidth = 1.5
+    rr(g, x + 1, cy - 19, lebarBak - 2, 7, 3)
+    g.stroke()
     g.font = 'bold 9px system-ui, sans-serif'
     // Gelombang B: singkatan putih 9px di atas rumput #93cc6f hanya
     // 1,89:1. Pil gelap yang sama dengan label zona/NPC (rgba 0,0,0,0.55)
@@ -558,6 +828,10 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
     g.fillStyle = 'rgba(0,0,0,0.55)'
     rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 4, cy + 24 - 7, lebarSingkatan + 8, 14, 7)
     g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.35)'
+    g.lineWidth = 1
+    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 4, cy + 24 - 7, lebarSingkatan + 8, 14, 7)
+    g.stroke()
     g.fillStyle = '#ffffff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
@@ -585,14 +859,23 @@ function gambarBankSampah(g: CanvasRenderingContext2D, disorot: boolean, pos: { 
     g.setLineDash([])
   }
   // Koin di atas meja.
-  g.fillStyle = '#ffd54a'
-  g.strokeStyle = '#8d6e00'
-  g.lineWidth = 1.5
   for (const dx of [-18, 18]) {
+    g.fillStyle = '#ffd54a'
+    g.strokeStyle = '#8d6e00'
+    g.lineWidth = 1.5
     g.beginPath()
     g.arc(cx + dx, cy - h / 2 - 4, 7, 0, Math.PI * 2)
     g.fill()
     g.stroke()
+    g.strokeStyle = '#b58900'
+    g.lineWidth = 1
+    g.beginPath()
+    g.arc(cx + dx, cy - h / 2 - 4, 4, 0, Math.PI * 2)
+    g.stroke()
+    g.fillStyle = 'rgba(255,255,255,0.7)'
+    g.beginPath()
+    g.arc(cx + dx - 2, cy - h / 2 - 6, 1.5, 0, Math.PI * 2)
+    g.fill()
   }
   // Bayangan alas di bawah meja.
   gambarBayangan(g, cx, cy + h / 2 + 3, w / 2, 7)
@@ -603,6 +886,15 @@ function gambarBankSampah(g: CanvasRenderingContext2D, disorot: boolean, pos: { 
   g.strokeStyle = 'rgba(0,0,0,0.35)'
   g.lineWidth = 2
   rr(g, cx - w / 2, cy - h / 2, w, h, 6)
+  g.stroke()
+  // Kilau atas + garis laci supaya meja tidak polos.
+  g.fillStyle = 'rgba(255,255,255,0.25)'
+  g.fillRect(cx - w / 2 + 4, cy - h / 2 + 3, w - 8, 3)
+  g.strokeStyle = 'rgba(0,0,0,0.25)'
+  g.lineWidth = 1
+  g.beginPath()
+  g.moveTo(cx - w / 2 + 6, cy + h / 2 - 7)
+  g.lineTo(cx + w / 2 - 6, cy + h / 2 - 7)
   g.stroke()
   g.fillStyle = '#ffffff'
   g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
@@ -637,6 +929,10 @@ function gambarBoothEco(g: CanvasRenderingContext2D, disorot: boolean, pos: { x:
   for (const dx of [-36, -12, 12, 36]) {
     g.fillRect(cx + dx - 6, cy - h / 2 - 10, 12, 10)
   }
+  g.strokeStyle = 'rgba(0,0,0,0.35)'
+  g.lineWidth = 2
+  rr(g, cx - w / 2, cy - h / 2 - 10, w, 10, 5)
+  g.stroke()
   // Bayangan alas di bawah stan.
   gambarBayangan(g, cx, cy + h / 2 + 3, w / 2, 6)
   // Stan hijau + label.
@@ -649,6 +945,17 @@ function gambarBoothEco(g: CanvasRenderingContext2D, disorot: boolean, pos: { x:
   g.lineWidth = 2
   rr(g, cx - w / 2, cy - h / 2, w, h, 6)
   g.stroke()
+  // Garis papan + kilau atas supaya stan tidak polos.
+  g.strokeStyle = 'rgba(0,0,0,0.15)'
+  g.lineWidth = 1
+  g.beginPath()
+  g.moveTo(cx - 32, cy - h / 2 + 4)
+  g.lineTo(cx - 32, cy + h / 2 - 4)
+  g.moveTo(cx + 32, cy - h / 2 + 4)
+  g.lineTo(cx + 32, cy + h / 2 - 4)
+  g.stroke()
+  g.fillStyle = 'rgba(255,255,255,0.3)'
+  g.fillRect(cx - w / 2 + 4, cy - h / 2 + 2, w - 8, 2)
   g.fillStyle = '#1c2b12'
   g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
   g.textAlign = 'center'
@@ -669,6 +976,11 @@ function gambarPanelSurya(g: CanvasRenderingContext2D, pos: { x: number; y: numb
   g.fillStyle = '#2e7fa8'
   rr(g, x, y, w, h, 4)
   g.fill()
+  // Selang-seling sel terang supaya panel terbaca sebagai deret sel.
+  g.fillStyle = 'rgba(255,255,255,0.12)'
+  for (let i = 0; i < 4; i += 2) {
+    g.fillRect(x + (w / 4) * i + 1, y + 1, w / 4 - 2, h - 2)
+  }
   g.strokeStyle = '#1f5f7d'
   g.lineWidth = 1.5
   rr(g, x, y, w, h, 4)
@@ -685,6 +997,17 @@ function gambarPanelSurya(g: CanvasRenderingContext2D, pos: { x: number; y: numb
   g.moveTo(x + 2, y + h / 2)
   g.lineTo(x + w - 2, y + h / 2)
   g.stroke()
+  // Kilau diagonal di dalam panel.
+  g.save()
+  rr(g, x, y, w, h, 4)
+  g.clip()
+  g.strokeStyle = 'rgba(255,255,255,0.35)'
+  g.lineWidth = 5
+  g.beginPath()
+  g.moveTo(x + 28, y + h + 4)
+  g.lineTo(x + 52, y - 4)
+  g.stroke()
+  g.restore()
 }
 
 /** Warna tint waktu nyata: pagi hangat, siang netral, sore jingga, malam biru gelap. */
@@ -713,6 +1036,16 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.fillStyle = '#8bc34a'
     g.beginPath()
     g.ellipse(0, 2, 13, 10, 0, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = 'rgba(51,105,30,0.55)'
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.ellipse(0, 2, 13, 10, 0, 0, Math.PI * 2)
+    g.stroke()
+    // Kilau lembut di sisi kiri.
+    g.fillStyle = 'rgba(255,255,255,0.35)'
+    g.beginPath()
+    g.ellipse(-5, -2, 3, 2, -0.5, 0, Math.PI * 2)
     g.fill()
     g.fillStyle = '#689f38'
     g.beginPath()
@@ -749,6 +1082,11 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.lineWidth = 1.5
     rr(g, -8, -12, 16, 24, 6)
     g.stroke()
+    // Kilau vertikal di sisi kiri botol (terpotong pita label biru di
+    // tengah — seperti pantulan pada botol sungguhan).
+    g.fillStyle = 'rgba(255,255,255,0.55)'
+    rr(g, -6, -10, 3, 18, 1.5)
+    g.fill()
     g.fillStyle = '#2e7fa8'
     g.fillRect(-3.5, -19, 7, 7)
     g.fillRect(-8, -1, 16, 6)
@@ -760,10 +1098,15 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.arc(3, -7, 1.5, 0, Math.PI * 2)
     g.fill()
   } else {
-    // Orang: badan warna khas + kepala.
+    // Orang: badan warna khas + kepala (sudut lebih membulat + garis
+    // tepi halus, seperti chibi pemain).
     g.fillStyle = n.warna
-    rr(g, -10, -4, 20, 16, 7)
+    rr(g, -10, -4, 20, 16, 8)
     g.fill()
+    g.strokeStyle = 'rgba(38,48,31,0.3)'
+    g.lineWidth = 1.5
+    rr(g, -10, -4, 20, 16, 8)
+    g.stroke()
     if (n.nama === 'Kang Kantin') {
       g.fillStyle = '#ffffff'
       g.fillRect(-7, 0, 14, 11)
@@ -776,6 +1119,11 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
     g.fill()
+    g.strokeStyle = 'rgba(38,48,31,0.25)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.arc(0, -13, 10, 0, Math.PI * 2)
+    g.stroke()
     if (n.nama === 'Pak Kebun') {
       // Topi lebar.
       g.fillStyle = '#8d6e63'
@@ -798,6 +1146,24 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.beginPath()
     g.arc(3.5, -12, 1.4, 0, Math.PI * 2)
     g.fill()
+    // Pipi merona tipis.
+    g.fillStyle = 'rgba(255,130,115,0.5)'
+    g.beginPath()
+    g.arc(-6.5, -9, 1.8, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.arc(6.5, -9, 1.8, 0, Math.PI * 2)
+    g.fill()
+  }
+  // Senyum tipis permanen saat tidak diajak bicara; saat diajak bicara,
+  // blok R7 di bawah menggambar senyum yang lebih lebar.
+  if (!senyum) {
+    const mulutKecilY = n.nama === 'Magi' ? 4 : n.nama === 'Pak Plastik' ? -2 : -8
+    g.strokeStyle = '#212121'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.arc(0, mulutKecilY, 2.5, Math.PI * 0.15, Math.PI * 0.85)
+    g.stroke()
   }
   // R7: NPC yang sedang diajak bicara tersenyum — mulut melengkung di
   // bawah mata (posisi mulut mengikuti bentuk tokoh: Magi di y 4, Pak
@@ -1807,24 +2173,39 @@ export function Jelajah({
         const joy = joyRef.current
         const cx = 84
         const cy = view.h - (portalRef.current ? 164 : 84)
-        ctx.globalAlpha = 0.16
+        // Cincin luar lebih tegas (garis 3px) + cincin dalam tipis supaya
+        // area joystick terbaca sebagai kontrol, bukan noda di peta.
+        ctx.globalAlpha = 0.22
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 0.4
+        ctx.globalAlpha = 0.55
         ctx.strokeStyle = '#ffffff'
-        ctx.lineWidth = 2
+        ctx.lineWidth = 3
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
         ctx.stroke()
-        if (joy.aktif) {
-          ctx.globalAlpha = 0.6
-          ctx.fillStyle = '#ffffff'
-          ctx.beginPath()
-          ctx.arc(cx + joy.vx * 34, cy + joy.vy * 34, 22, 0, Math.PI * 2)
-          ctx.fill()
-        }
+        ctx.globalAlpha = 0.35
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(cx, cy, JARI_JOYSTICK - 8, 0, Math.PI * 2)
+        ctx.stroke()
+        // Knob selalu terlihat (diam = di tengah, lebih redup); saat aktif
+        // lebih pekat + garis tepi hijau supaya arah gerak terbaca.
+        const kx = cx + (joy.aktif ? joy.vx * 34 : 0)
+        const ky = cy + (joy.aktif ? joy.vy * 34 : 0)
+        ctx.globalAlpha = joy.aktif ? 0.8 : 0.4
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath()
+        ctx.arc(kx, ky, 22, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = joy.aktif ? 0.7 : 0.45
+        ctx.strokeStyle = '#236b4d'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(kx, ky, 22, 0, Math.PI * 2)
+        ctx.stroke()
         ctx.globalAlpha = 1
       }
     }
@@ -2281,7 +2662,7 @@ export function Jelajah({
 
   return (
     <div className="aia-stack">
-      <div className="aia-hud">
+      <div className="aia-hud jz-hud">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
         </span>
@@ -2323,7 +2704,7 @@ export function Jelajah({
       />
 
       {misiAktif && pemberiAktif ? (
-        <div className="aia-hud">
+        <div className="aia-hud jz-hud jz-hud-misi">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '1 1 220px' }}>
             <Flag aria-hidden="true" /> Misi {CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: {CHAPTERS[misiAktif].judul} — temui{' '}
             {pemberiAktif.nama} di {LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}
@@ -2333,7 +2714,7 @@ export function Jelajah({
           </button>
         </div>
       ) : kaderSelesai < 8 ? (
-        <div className="aia-hud">
+        <div className="aia-hud jz-hud jz-hud-misi">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '1 1 220px' }}>
             <Flag aria-hidden="true" /> Misi Tambahan: {kaderSelesai}/8 selesai — temui pemberi Misi Tambahan di dunia
           </span>
@@ -2342,26 +2723,27 @@ export function Jelajah({
           </button>
         </div>
       ) : (
-        <p className="aia-muted" style={{ margin: 0 }}>
+        <p className="aia-muted jz-misi-selesai" style={{ margin: 0 }}>
           Semua misi selesai! Kamu Pahlawan Adiwiyata!
         </p>
       )}
 
       {isDesktop && (
-        <p className="aia-muted" style={{ margin: 0, fontSize: 12 }}>
+        <p className="aia-muted jz-petunjuk" style={{ margin: 0, fontSize: 12 }}>
           Keyboard: WASD / panah gerak · E bicara, pilah, atau setor · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
         </p>
       )}
 
       <div
         ref={wrapRef}
+        className="jz-kanvas-wrap"
         style={{
           position: 'relative',
           // Desktop lebar: area main lebih tinggi (dunia 960x640, jadi
           // 640px menampilkan penuh tinggi dunia); HP tetap seperti semula.
           height: isDesktopLebar ? 'min(72vh, 640px)' : 'min(62vh, 520px)',
           minHeight: 360,
-          borderRadius: 16,
+          borderRadius: 20,
           overflow: 'hidden',
           touchAction: 'none',
           background: '#7cb85c',
@@ -2381,11 +2763,11 @@ export function Jelajah({
           style={{ position: 'absolute', top: 12, left: 12, zIndex: 4 }}
           aria-label={`Peta ${peta.nama}`}
         >
-          <span className="aia-chip">{peta.nama}</span>
+          <span className="aia-chip jz-chip-nama">{peta.nama}</span>
         </div>
 
         {tampilkanPanduan && (
-          <div className="aia-panduan-pemula" role="status">
+          <div className="aia-panduan-pemula jz-panduan" role="status">
             Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!
           </div>
         )}
@@ -2398,7 +2780,7 @@ export function Jelajah({
             role="status"
             aria-live="polite"
           >
-            <span className="aia-chip aia-chip-wrap">{toast}</span>
+            <span className="aia-chip aia-chip-wrap jz-chip-toast">{toast}</span>
           </div>
         )}
 
@@ -2418,7 +2800,7 @@ export function Jelajah({
             {nearby && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
+                className="aia-btn aia-btn-aksi jz-btn"
                 onClick={() => bukaDialog(nearby)}
                 aria-label={`Bicara dengan ${nearby.nama}`}
               >
@@ -2428,7 +2810,7 @@ export function Jelajah({
             {dekatPilah && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
+                className="aia-btn aia-btn-aksi jz-btn"
                 onClick={bukaPilah}
                 aria-label="Buka Tempat Sampah Terpilah"
               >
@@ -2438,7 +2820,7 @@ export function Jelajah({
             {dekatBank && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
+                className="aia-btn aia-btn-aksi jz-btn"
                 onClick={bukaBank}
                 aria-label="Buka Bank Sampah"
               >
@@ -2448,7 +2830,7 @@ export function Jelajah({
             {dekatEco && (
               <button
                 type="button"
-                className="aia-btn aia-btn-primary"
+                className="aia-btn aia-btn-aksi jz-btn"
                 onClick={bukaEco}
                 aria-label="Buka Booth Eco-Shop"
               >
@@ -2461,7 +2843,7 @@ export function Jelajah({
         {dekatPortal && !dialogNpc && !dialogPilah && !dialogBank && (
           <button
             type="button"
-            className="aia-btn aia-btn-primary"
+            className="aia-btn aia-btn-primary jz-btn"
             style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 4 }}
             onClick={() => pindahPortal(dekatPortal)}
             aria-label={dekatPortal.tujuan === 'rumah' ? 'Pulang ke rumah' : `Pindah ke ${dekatPortal.label}`}
@@ -2477,7 +2859,7 @@ export function Jelajah({
             aria-label={`Bicara dengan ${dialogNpc.nama}`}
             style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card">
+            <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div>
                   <span className="aia-kicker">{dialogNpc.peran}</span>
@@ -2592,7 +2974,7 @@ export function Jelajah({
                 </>
               ) : (
                 <div className="aia-actions">
-                  <button type="button" className="aia-btn aia-btn-primary" onClick={lanjutDialog}>
+                  <button type="button" className="aia-btn aia-btn-aksi jz-btn" onClick={lanjutDialog}>
                     Lanjut
                   </button>
                   <button type="button" className="aia-btn aia-btn-ghost" onClick={tutupDialog}>
@@ -2610,7 +2992,7 @@ export function Jelajah({
             aria-label="Tempat Sampah Terpilah"
             style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card">
+            <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div>
                   <span className="aia-kicker">Pilah 5 Bak</span>
@@ -2719,7 +3101,7 @@ export function Jelajah({
             aria-label="Bank Sampah"
             style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card">
+            <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div>
                   <span className="aia-kicker">Kebun</span>
@@ -2762,7 +3144,7 @@ export function Jelajah({
         )}
       </div>
 
-      <p className="aia-muted">
+      <p className="aia-muted jz-petunjuk-bawah">
         {isDesktop
           ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati NPC lalu klik NPC-nya atau tekan E untuk bicara.'
           : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati NPC lalu ketuk "Bicara" atau tekan E.'}{' '}
