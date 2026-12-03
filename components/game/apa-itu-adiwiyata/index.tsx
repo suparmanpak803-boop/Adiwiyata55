@@ -355,11 +355,11 @@ function Shell() {
   }
 
   return (
-    <div className="aia-shell">
+    <div className="aia-shell" data-layar={screen}>
       {/* Bar atas: tombol Keluar selalu terlihat di semua layar (dunia, misi,
           tab sistem) — di atas HUD dunia dan tombol bisu, jadi tidak bentrok.
           Keluar kembali ke portal (`/`), tempat game ini dibuka. */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div className="aia-bar-atas" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <PenandaSinkron />
         <button
           type="button"

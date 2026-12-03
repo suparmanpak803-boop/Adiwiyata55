@@ -834,12 +834,52 @@
    dan tidak ada warna/tema yang disentuh.
    ========================================================================== */
 @media (min-width: 1024px) {
-  /* Shell lebih lebar (~1120px), tetap di tengah. .aia-shell adalah shell
+  /* Shell bingkai tengah (~1024px), tetap di tengah. .aia-shell adalah shell
      yang dipakai runner (index.tsx). */
   .aia-shell {
-    max-width: 1120px;
+    max-width: 1024px;
     margin: 0 auto;
     padding: 0 32px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* Bingkai tengah (Des 2026): isi permainan dibatasi supaya di laptop
+     tidak membentang selebar shell — slot misi, sampul, adegan, dan grid
+     memori tetap selebar layar kecil; kanvas dunia 960px. Hanya di desktop;
+     HP tidak kena (aturan di luar blok ini tak diubah). */
+  .aia-shell .aia-slot {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .aia-shell .ms-kartu > img {
+    max-width: 720px;
+    margin-inline: auto;
+    display: block;
+  }
+
+  .aia-shell .mg1-scene,
+  .aia-shell .mg2-adegan {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  /* Aturan dasar .mg1-scene memakai `margin: 0 0 12px` dengan spesifisitas
+     yang sama tapi muncul belakangan di file, jadi tanpa pengulangan kelas
+     di sini margin-inline di atas kalah dan adegan menempel kiri. */
+  .aia-shell .mg1-scene.mg1-scene {
+    margin-inline: auto;
+  }
+
+  .aia-shell .ix-memori-grid {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 560px;
+    margin-inline: auto;
+  }
+
+  .aia-shell .jz-kanvas-wrap,
+  .aia-shell .rm-kanvas-wrap {
+    max-width: 960px;
+    margin-inline: auto;
   }
 
   /* Ring fokus keyboard di shell live (.aia-shell). */
@@ -875,7 +915,7 @@
   .aia-bottom-nav {
     left: 50%;
     right: auto;
-    width: min(1120px, 100%);
+    width: min(1024px, 100%);
     transform: translateX(-50%);
     padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
     border-left: 1px solid var(--line);
@@ -889,7 +929,7 @@
   }
 
   /* Layar Awal: tetap kartu tengah yang nyaman (maks. 640px), supaya
-     gambar sampul & tombol tidak membentang selebar 1120px. */
+     gambar sampul & tombol tidak membentang selebar 1024px. */
   .aia-layar-awal {
     max-width: 640px;
     margin: 24px auto 0;
@@ -2869,7 +2909,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   /* --- 1. Shell melebar supaya kanvas peta bisa lebih besar; padding
      bawah menyesuaikan nav yang diringkas (88px -> 64px). --- */
   .aia-shell {
-    max-width: 1100px;
+    max-width: 1024px;
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 
@@ -2909,7 +2949,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   }
 
   /* --- Layar Awal + Gerbang Nama: tetap kartu tengah 640px seperti di
-     desktop, supaya sampul + tombol tidak membentang selebar 1100px.
+     desktop, supaya sampul + tombol tidak membentang selebar 1024px.
      Kanvas hero dibatasi tingginya supaya tidak mendorong tombol ke
      bawah lipatan. --- */
   .aia-shell .aia-layar-awal,
