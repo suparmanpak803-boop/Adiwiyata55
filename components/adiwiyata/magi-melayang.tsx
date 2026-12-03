@@ -663,7 +663,9 @@ export function MagiMelayang() {
             <g className="mgm2-float">
               <ellipse className="mgm2-foot-l" cx="152" cy="366" rx="32" ry="20" fill="#FFD3B0" stroke="#EFCB9F" strokeWidth="3" />
               <ellipse className="mgm2-foot-r" cx="248" cy="366" rx="32" ry="20" fill="#FFD3B0" stroke="#EFCB9F" strokeWidth="3" />
-              <ellipse cx="66" cy="268" rx="25" ry="22" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="3.5" transform="rotate(-20 66 268)" />
+              <g className="mgm2-wave-l">
+                <ellipse cx="66" cy="268" rx="25" ry="22" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="3.5" transform="rotate(-20 66 268)" />
+              </g>
               <use href="#mgm2-bp" fill="url(#mgm2-body)" stroke="#EFCB9F" strokeWidth="4" />
               <use href="#mgm2-bp" className="mgm2-tint" fill="#FF5C6C" />
               <path d="M150 128C128 190 128 300 150 362" fill="none" stroke="#F6DDB6" strokeWidth="5" strokeLinecap="round" opacity=".7" />

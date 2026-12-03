@@ -2355,6 +2355,26 @@ button.bento-card { cursor: pointer; }
   }
 }
 
+/* Lengan kiri melambai (3 Des 2026) — cermin lengan kanan dengan fase
+   berlawanan sejak awal: kanan -8deg ↔ 24deg, kiri -24deg ↔ 8deg,
+   sehingga keduanya melambai bergantian. transform-origin 82px 262px
+   adalah cermin 318px pada viewBox 400 (400-318=82), di bahu kiri. */
+.mgm2-wave-l {
+  transform-origin: 82px 262px;
+  transform-box: view-box;
+  animation: mgm2-wave-l 2.2s ease-in-out infinite;
+}
+
+@keyframes mgm2-wave-l {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
 .mgm2-leaf-l,
 .mgm2-leaf-r {
   transform-origin: 200px 128px;
@@ -2449,6 +2469,10 @@ button.bento-card { cursor: pointer; }
   animation-duration: 0.6s;
 }
 
+.mgm2-wrap[data-mood="happy"] .mgm2-wave-l {
+  animation-duration: 0.6s;
+}
+
 /* Menari (menu "Ajak menari", 3 detik) — goyang + putar kecil. Aturan ini
    diletakkan setelah blok senang supaya menang atas mgm2-squish saat
    menari (keduanya memakai .mgm2-float). */
@@ -2467,6 +2491,10 @@ button.bento-card { cursor: pointer; }
 }
 
 .mgm2-wrap.mgm2-dancing .mgm2-wave {
+  animation-duration: 0.3s;
+}
+
+.mgm2-wrap.mgm2-dancing .mgm2-wave-l {
   animation-duration: 0.3s;
 }
 
@@ -2492,6 +2520,11 @@ button.bento-card { cursor: pointer; }
 .mgm2-wrap[data-mood="angry"] .mgm2-wave {
   animation: none;
   transform: rotate(-30deg);
+}
+
+.mgm2-wrap[data-mood="angry"] .mgm2-wave-l {
+  animation: none;
+  transform: rotate(30deg);
 }
 
 .mgm2-vein {
@@ -2525,6 +2558,10 @@ button.bento-card { cursor: pointer; }
   animation-duration: 3s;
 }
 
+.mgm2-wrap[data-mood="dizzy"] .mgm2-wave-l {
+  animation-duration: 3s;
+}
+
 /* Tidur — mata tertutup, mengambang tenang dan pelan, lengan diam,
    huruf Z naik perlahan. */
 .mgm2-wrap[data-mood="sleep"] .mgm2-float {
@@ -2536,6 +2573,10 @@ button.bento-card { cursor: pointer; }
 }
 
 .mgm2-wrap[data-mood="sleep"] .mgm2-wave {
+  animation: none;
+}
+
+.mgm2-wrap[data-mood="sleep"] .mgm2-wave-l {
   animation: none;
 }
 
@@ -2628,6 +2669,7 @@ button.bento-card { cursor: pointer; }
   .mgm2-shadow,
   .mgm2-eye,
   .mgm2-wave,
+  .mgm2-wave-l,
   .mgm2-leaf-l,
   .mgm2-leaf-r,
   .mgm2-vein,
