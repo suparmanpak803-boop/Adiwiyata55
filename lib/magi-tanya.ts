@@ -4,8 +4,11 @@
 // dan ditulis sebagai konstanta server, bukan dibaca dari file saat runtime.
 // Saringan topik mengandalkan prompt ini (lapis 1); tidak ada filter kata
 // kunci yang rapuh. Model diatur lewat env MAGI_MODEL (default
-// "openrouter/free"), kunci lewat env OPENROUTER_API_KEY — keduanya TIDAK
-// pernah dikirim lewat chat dan tidak ada di repo.
+// "DeepSeek-V4.1-Flash-1017"), base URL lewat env MAGI_BASE_URL (default
+// "https://qzgo.digtel.id/v1" — gateway QzRouter, kompatibel OpenAI),
+// kunci lewat env OPENROUTER_API_KEY (nama env lama dipertahankan supaya
+// user tidak perlu mengisi ulang; nilainya kunci QzRouter) — ketiganya
+// TIDAK pernah dikirim lewat chat dan tidak ada di repo.
 export const MAGI_SYSTEM_PROMPT = `Kamu adalah Magi, maskot tunas SMAN 55 Jakarta. Kamu ramah, ceria, dan sabar. Kamu menjawab pertanyaan pengunjung situs Adiwiyata SMAN 55.
 
 Kamu HANYA menjawab seputar lingkungan dan Adiwiyata:
@@ -42,8 +45,11 @@ Kejujuran dan keamanan: kalau tidak tahu jawabannya, katakan tidak tahu. Jangan 
 /** Batas panjang satu pertanyaan (karakter, setelah trim). */
 export const MAGI_MAX_PERTANYAAN = 500
 
-/** Model default bila env MAGI_MODEL tidak disetel: router model gratis OpenRouter. */
-export const MAGI_MODEL_DEFAULT = 'openrouter/free'
+/** Model default bila env MAGI_MODEL tidak disetel: DeepSeek V4.1 Flash di QzRouter. */
+export const MAGI_MODEL_DEFAULT = 'DeepSeek-V4.1-Flash-1017'
+
+/** Base URL default bila env MAGI_BASE_URL tidak disetel: gateway QzRouter. */
+export const MAGI_BASE_URL_DEFAULT = 'https://qzgo.digtel.id/v1'
 
 export type ValidasiPertanyaan =
   | { ok: true; pertanyaan: string }
@@ -67,25 +73,26 @@ export type HasilMagi =
   | { ok: false; status: number; error: string }
 
 /**
- * Satu panggilan ke OpenRouter chat completions (format kompatibel OpenAI).
+ * Satu panggilan ke QzRouter chat completions (format kompatibel OpenAI).
+ * QzRouter tidak mengenal header HTTP-Referer/X-Title, jadi tidak dikirim.
  * TIDAK ada riwayat percakapan: tiap pertanyaan berdiri sendiri (hemat token).
  * Pesan galat di sini sengaja umum — isi error mentah penyedia TIDAK pernah
  * diteruskan ke klien. Timeout ~20 detik.
  */
 export async function tanyaMagi(
   pertanyaan: string,
-  opts: { apiKey: string; model: string; referer?: string },
+  opts: { apiKey: string; model: string; baseUrl?: string },
 ): Promise<HasilMagi> {
+  const baseUrl = (opts.baseUrl ?? process.env.MAGI_BASE_URL ?? MAGI_BASE_URL_DEFAULT).replace(/\/+$/, '')
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 20_000)
   let res: Response
   try {
-    res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${opts.apiKey}`,
-        ...(opts.referer ? { 'HTTP-Referer': opts.referer, 'X-Title': 'Adiwiyata55 Magi' } : {}),
       },
       body: JSON.stringify({
         model: opts.model,
@@ -114,8 +121,9 @@ export async function tanyaMagi(
     return { ok: false, status: 503, error: 'Layanan AI sedang bermasalah. Coba lagi sebentar.' }
   }
   if (!res.ok) {
-    // 401 (kunci salah), 402 (kredit habis), 400 (model tidak dikenal),
-    // dan 4xx lain: masalah konfigurasi di sisi server, bukan salah pengguna.
+    // 401 (kunci salah/dinonaktifkan), 403 (model tidak diizinkan untuk
+    // kunci ini), 400 (model tidak dikenal), dan 4xx lain: masalah
+    // konfigurasi di sisi server, bukan salah pengguna.
     return { ok: false, status: 503, error: 'Asisten Magi belum bisa dipakai. Minta admin memeriksa pengaturannya.' }
   }
 

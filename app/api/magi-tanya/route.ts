@@ -3,10 +3,13 @@
 // auth getPortalUser (401 bila belum login), cek origin, rate limit
 // allowRequest fail-closed, body via readJsonBody, jawab no-store.
 // TIDAK ada riwayat percakapan — tiap pertanyaan berdiri sendiri.
-// Kunci OpenRouter dari env OPENROUTER_API_KEY (dimasukkan user sendiri di
-// Vercel); bila belum disetel route menjawab 503 yang jujur tanpa
-// membocorkan detail apa pun tentang kunci/env. Uji end-to-end butuh kunci
-// itu di Vercel — tanpa kunci, route ini hanya bisa diuji sampai 503.
+// Kunci QzRouter dari env OPENROUTER_API_KEY (dimasukkan user sendiri di
+// Vercel — nama env lama dipertahankan supaya user tidak perlu mengisi
+// ulang; nilainya kunci QzRouter, bukan OpenRouter), fallback
+// QZROUTER_API_KEY lalu MAGI_API_KEY. Bila belum disetel route menjawab
+// 503 yang jujur tanpa membocorkan detail apa pun tentang kunci/env.
+// Uji end-to-end butuh kunci itu di Vercel — tanpa kunci, route ini
+// hanya bisa diuji sampai 503.
 import { NextResponse } from 'next/server'
 import { getPortalUser } from '@/lib/auth/access'
 import { pool } from '@/lib/db'
@@ -93,7 +96,7 @@ export async function POST(request: Request) {
 
   // Kunci belum disetel: jawab 503 yang jujur SEBELUM memakan kuota
   // rate limit — tanpa membocorkan detail apa pun tentang kunci/env.
-  const apiKey = process.env.OPENROUTER_API_KEY
+  const apiKey = process.env.OPENROUTER_API_KEY || process.env.QZROUTER_API_KEY || process.env.MAGI_API_KEY
   if (!apiKey) {
     return NextResponse.json(
       { error: 'Asisten Magi belum dikonfigurasi. Minta admin menambahkan kunci API di pengaturan deployment.' },
@@ -108,11 +111,10 @@ export async function POST(request: Request) {
   const hasil = await tanyaMagi(pertanyaan, {
     apiKey,
     model,
-    referer: new URL(request.url).origin,
   })
   if (!hasil.ok) {
     // Catat status mentah di log server saja; klien hanya menerima pesan umum.
-    console.error('[api/magi-tanya openrouter]', { status: hasil.status, model, pertanyaan_len: pertanyaan.length })
+    console.error('[api/magi-tanya qzrouter]', { status: hasil.status, model, pertanyaan_len: pertanyaan.length })
     return NextResponse.json({ error: hasil.error }, { status: hasil.status, headers: NO_STORE })
   }
 
