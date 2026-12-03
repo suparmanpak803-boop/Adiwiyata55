@@ -8,13 +8,13 @@
 // login tetap bersih).
 // Gestur (setia pada demo): seret = pindah (posisi tersimpan per perangkat),
 // ketuk 1x = senang, ketuk 2x = marah, usap pelan = senang + hati, goyang cepat = pusing +
-// bintang. Menu aksi lewat tombol titik tiga: Beri makan, Ajak menari,
+// bintang. Menu aksi lewat tombol titik tiga: Tanya Magi, Beri makan, Ajak menari,
 // Tidur/Bangun (ketuk saat tidur = bangun), Sembunyikan Magi. Magi TIDAK
 // jalan-jalan sendiri — tetap di tempatnya sampai diseret. Magi yang
 // disembunyikan dimunculkan lagi lewat tombol daun kecil. Semua efek memakai SVG inline — tanpa emoji.
 
 import { useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 const KUNCI_POS = 'magi-pos-v1'
 const KUNCI_SEMBUNYI = 'magi-sembunyi-v1'
@@ -73,6 +73,7 @@ const BINTANG_PATH =
 
 export function MagiMelayang() {
   const pathname = usePathname()
+  const router = useRouter()
   const [siap, setSiap] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [sembunyi, setSembunyi] = useState(false)
@@ -184,6 +185,20 @@ export function MagiMelayang() {
   }
 
   // --- Aksi menu (tombol titik tiga) ---
+  // Tanya Magi: membuka kotak chat "Tanya Magi" di portal. Magi ini
+  // dirender di root layout (di luar portal), jadi tidak bisa memanggil
+  // state portal langsung — di beranda (/) dibuka lewat event jendela
+  // yang didengar portal; dari halaman lain, pindah dulu ke beranda
+  // dengan penanda ?tanya-magi=1 supaya panel terbuka setelah tiba.
+  const tanyaMagi = () => {
+    setMenuBuka(false)
+    if (pathname === '/') {
+      window.dispatchEvent(new CustomEvent('buka-tanya-magi'))
+    } else {
+      router.push('/?tanya-magi=1')
+    }
+  }
+
   const batalkanKetuk = () => {
     if (timerKetuk.current) {
       clearTimeout(timerKetuk.current)
@@ -518,6 +533,14 @@ export function MagiMelayang() {
 
       {menuBuka && (
         <div className={`mgm2-menu${balikMenu ? ' mgm2-menu-kanan' : ''}`} role="menu" aria-label="Aksi Magi">
+          <button
+            type="button"
+            className="mgm2-menu-item"
+            role="menuitem"
+            onClick={tanyaMagi}
+          >
+            Tanya Magi
+          </button>
           <button
             type="button"
             className="mgm2-menu-item"

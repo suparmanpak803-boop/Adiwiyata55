@@ -40,7 +40,7 @@ import type { getDepositPageData } from '@/app/actions/deposits'
 import { authClient } from '@/lib/auth/client'
 import type { PortalUser } from '@/lib/auth/access'
 import { HomeSlider } from '@/components/adiwiyata/home-slider'
-import { MagiChatButton, MagiChatPanel } from '@/components/adiwiyata/magi-chat'
+import { MagiChatPanel } from '@/components/adiwiyata/magi-chat'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import type { SliderPageData } from '@/lib/slider/data'
 
@@ -218,7 +218,7 @@ function GuideDialog({ onClose, role }: { onClose: () => void; role: 'admin' | '
     </ul>
     <p>Di menu samping, ketujuh menu admin itu dikelompokkan di bawah label MENU ADMIN.</p></>}
     <h3>Butuh bantuan?</h3>
-    <p>Ketuk <strong>Tanya Magi</strong> di beranda untuk bertanya soal pilah sampah, kompos, tanaman, atau game Adiwiyata. Atau hubungi kader Adiwiyata atau admin sekolah.</p>
+    <p>Ketuk tombol titik tiga di <strong>Magi</strong>, lalu pilih <strong>Tanya Magi</strong>, untuk bertanya soal pilah sampah, kompos, tanaman, atau game Adiwiyata. Atau hubungi kader Adiwiyata atau admin sekolah.</p>
   </div><button className="primary-button" onClick={onClose}>Tutup panduan <ArrowRight aria-hidden="true" /></button></section></div>
 }
 
@@ -265,6 +265,22 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const [dark, setDark] = useState<boolean | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
   const [magiChatOpen, setMagiChatOpen] = useState(false)
+  // "Tanya Magi" dari menu titik tiga Magi melayang (komponen itu hidup
+  // di root layout, di luar portal): di beranda dibuka lewat event
+  // jendela; dari halaman lain Magi mengarah ke /?tanya-magi=1 dan panel
+  // dibuka sekali saat portal tiba, lalu penandanya dibersihkan.
+  useEffect(() => {
+    const buka = () => setMagiChatOpen(true)
+    window.addEventListener('buka-tanya-magi', buka)
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('tanya-magi') === '1') {
+      setMagiChatOpen(true)
+      params.delete('tanya-magi')
+      const sisa = params.toString()
+      window.history.replaceState(null, '', sisa ? `/?${sisa}` : '/')
+    }
+    return () => window.removeEventListener('buka-tanya-magi', buka)
+  }, [])
   const [signingOut, setSigningOut] = useState(false)
   // Salinan pengguna lokal: diperbarui saat kelas disimpan dari
   // dropdown, supaya badge trigger berubah tanpa muat ulang.
@@ -395,7 +411,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
       {view === 'pengaturan' ? <SheetsSettingsPanel initialUrl={sheetsConfig?.url ?? ''} initiallyConfigured={sheetsConfig?.configured ?? false} /> : view === 'video' ? <EducationVideoSettingsPanel data={educationVideoData ?? { videos: [], error: null }} /> : view === 'monitoring' ? <MonitoringDashboard summary={depositData.sheetsSummary} initialError={depositData.sheetsError} classes={depositData.classes} role={user.role} initialClassName={monitoringClassFilter} /> : view === 'setoran' ? <DepositWorkspace data={depositData} defaultClassName={profileUser.className} /> : view === 'kelas' ? <ClassDirectory classes={depositData.classes} isAdmin={user.role === 'admin'} /> : view === 'syaratpetugas' ? <SyaratPetugasView /> : <>
         <section className="hero-section">
           <div className="hero-top">
-          <div className="hero-copy"><span className="hero-kicker">MASALAH DI SEKOLAH KITA</span><span className="hero-magi" aria-hidden="true"><svg viewBox="0 0 68 60" focusable="false"><path d="M34 4C52 4 64 16 64 30c0 16-12 26-30 26S4 46 4 30C4 16 16 4 34 4Z" fill="#839958" stroke="currentColor" strokeWidth="2" /><ellipse cx="24" cy="26" rx="4.5" ry="6" fill="currentColor" /><ellipse cx="44" cy="26" rx="4.5" ry="6" fill="currentColor" /><path d="M26 40q8 8 16 0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></span><h1 aria-label="Sampah menumpuk. Saatnya memilah."><WordReveal text="Sampah menumpuk." /><br /><em><WordReveal text="Saatnya memilah." /></em></h1><p>{totalKg > 0 ? <>Sekolah kita sudah memilah <strong>{formatKg(pilahKg)} kg</strong> sampah, tapi <strong>{formatKg(residualKg)} kg</strong> masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</> : <>Sekolah kita memilah sampah setiap hari, tapi sebagian masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</>}</p><div className="hero-actions"><button className="primary-button" onClick={() => document.getElementById('edukasi')?.scrollIntoView({ behavior: 'smooth' })}>Jelajahi Adiwiyata <ArrowDownRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('edukasi')}>Video edukasi <ArrowRight aria-hidden="true" /></button><MagiChatButton onOpen={() => setMagiChatOpen(true)} /></div><div className="hero-caption"><span className="hero-caption-line" /> <span>MASALAH · AKSI · BUKTI</span></div></div>
+          <div className="hero-copy"><span className="hero-kicker">MASALAH DI SEKOLAH KITA</span><span className="hero-magi" aria-hidden="true"><svg viewBox="0 0 68 60" focusable="false"><path d="M34 4C52 4 64 16 64 30c0 16-12 26-30 26S4 46 4 30C4 16 16 4 34 4Z" fill="#839958" stroke="currentColor" strokeWidth="2" /><ellipse cx="24" cy="26" rx="4.5" ry="6" fill="currentColor" /><ellipse cx="44" cy="26" rx="4.5" ry="6" fill="currentColor" /><path d="M26 40q8 8 16 0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></span><h1 aria-label="Sampah menumpuk. Saatnya memilah."><WordReveal text="Sampah menumpuk." /><br /><em><WordReveal text="Saatnya memilah." /></em></h1><p>{totalKg > 0 ? <>Sekolah kita sudah memilah <strong>{formatKg(pilahKg)} kg</strong> sampah, tapi <strong>{formatKg(residualKg)} kg</strong> masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</> : <>Sekolah kita memilah sampah setiap hari, tapi sebagian masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</>}</p><div className="hero-actions"><button className="primary-button" onClick={() => document.getElementById('edukasi')?.scrollIntoView({ behavior: 'smooth' })}>Jelajahi Adiwiyata <ArrowDownRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('edukasi')}>Video edukasi <ArrowRight aria-hidden="true" /></button></div><div className="hero-caption"><span className="hero-caption-line" /> <span>MASALAH · AKSI · BUKTI</span></div></div>
           <div className="hero-logo" aria-hidden="true"><span className="hero-logo-ring" /><img className="hero-logo-img" src="/adiwiyata-logo.png" alt="" /></div>
           </div>
           <div className="hero-art"><HomeSlider slides={sliderData.slides} settings={sliderData.settings} /></div>
