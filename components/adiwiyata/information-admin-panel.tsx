@@ -116,11 +116,14 @@ function writePath(source: AdiwiyataSiteContent, path: string, value: string): A
   return next as unknown as AdiwiyataSiteContent
 }
 
-export function InformationAdminPanel({ initialContent }: { initialContent: AdiwiyataSiteContent }) {
+export function InformationAdminPanel({ initialContent, asMain = true }: { initialContent: AdiwiyataSiteContent; asMain?: boolean }) {
   const [content, setContent] = useState(initialContent)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  // Di dalam portal, panel dirender di dalam <main> portal — pakai <div>
+  // supaya tidak ada dua <main> dalam satu halaman.
+  const Tag = asMain ? 'main' : 'div'
 
   async function saveContent() {
     setSaving(true)
@@ -144,7 +147,7 @@ export function InformationAdminPanel({ initialContent }: { initialContent: Adiw
   }
 
   return (
-    <main className="information-admin-page" aria-labelledby="information-admin-title">
+    <Tag className="information-admin-page" aria-labelledby="information-admin-title">
       <header className="information-admin-heading">
         <Link className="information-back-link" href="/"><ArrowLeft aria-hidden="true" /> Kembali ke portal</Link>
         <span className="information-admin-mark"><Leaf aria-hidden="true" /></span>
@@ -211,6 +214,6 @@ export function InformationAdminPanel({ initialContent }: { initialContent: Adiw
         <button className="information-reset-button" type="button" disabled={saving} onClick={() => { setContent(DEFAULT_ADIWIYATA_SITE_CONTENT); setMessage('Konten bawaan dimuat ke formulir. Simpan untuk menerapkannya.'); setError('') }}><RotateCcw aria-hidden="true" /> Muat teks bawaan</button>
         <button className="primary-button information-save-button" type="button" disabled={saving} onClick={() => { void saveContent() }}>{saving ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Save aria-hidden="true" />}{saving ? 'Menyimpan…' : 'Simpan perubahan'}</button>
       </div>
-    </main>
+    </Tag>
   )
 }
