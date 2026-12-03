@@ -32,7 +32,7 @@ const ADMIN_LINKS = [
   { href: '/admin/slider', label: 'Slider beranda', Icon: ImagePlus },
   { href: '/admin/struktur', label: 'Struktur Adiwiyata', Icon: Landmark },
   { href: '/admin/diagnostik', label: 'Diagnostik', Icon: BarChart3 },
-  { href: '/admin/adiwiyata/informasi', label: 'Informasi Adiwiyata', Icon: Settings },
+  { href: '/admin/adiwiyata/informasi', label: 'Atur Informasi Adiwiyata', Icon: Settings },
 ] as const
 
 // Bilah atas bersama untuk semua halaman /admin/*: tombol Menu (membuka
@@ -115,6 +115,7 @@ export function AdminTopbar() {
               </button>
             </div>
             <nav>
+              <span className="drawer-group-label"><BookOpen aria-hidden="true" />HALAMAN PUBLIK</span>
               <a className="drawer-link" href="/">
                 <Leaf aria-hidden="true" />
                 <span>Beranda portal</span>
@@ -125,13 +126,15 @@ export function AdminTopbar() {
                 <span>Informasi Adiwiyata</span>
                 <ArrowRight className="drawer-arrow" aria-hidden="true" />
               </a>
-              {ADMIN_LINKS.map(({ href, label, Icon }) => (
-                <a key={href} className={isActive(href) ? 'drawer-link active' : 'drawer-link'} href={href}>
-                  <Icon aria-hidden="true" />
-                  <span>{label}</span>
-                  <ArrowRight className="drawer-arrow" aria-hidden="true" />
-                </a>
-              ))}
+              <div className="drawer-group">
+                {ADMIN_LINKS.map(({ href, label, Icon }) => (
+                  <a key={href} className={isActive(href) ? 'drawer-link active' : 'drawer-link'} href={href}>
+                    <Icon aria-hidden="true" />
+                    <span>{label}</span>
+                    <ArrowRight className="drawer-arrow" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
               <button type="button" className="drawer-link" disabled={signingOut} onClick={() => { void handleSignOut() }}>
                 <LogOut aria-hidden="true" />
                 <span>{signingOut ? 'Keluar…' : 'Keluar'}</span>
