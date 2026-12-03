@@ -2,8 +2,9 @@
 
 import { useState, useTransition, type FormEvent, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Search, ShieldCheck, Users } from 'lucide-react'
-import { searchAdminUsers, setJenisPengguna, updateAdminUserRole } from '@/app/actions/admin-users'
+import { ArrowLeft, Check, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { addBulkPetugas, searchAdminUsers, setJenisPengguna, updateAdminUserRole, type BulkPetugasResult } from '@/app/actions/admin-users'
+import { parseBulkEmails } from '@/lib/bulk-petugas'
 import type { ManagedAccount, ManagedPortalRole } from '@/lib/admin-user-management'
 import type { JenisPengguna } from '@/lib/auth/access'
 
@@ -37,6 +38,13 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
   const [searchPending, startSearch] = useTransition()
   const [savePending, startSave] = useTransition()
   const [saveJenisPending, startSaveJenis] = useTransition()
+  const [bulkEmails, setBulkEmails] = useState('')
+  const [bulkClass, setBulkClass] = useState('')
+  const [bulkExpires, setBulkExpires] = useState('')
+  const [bulkResult, setBulkResult] = useState<Extract<BulkPetugasResult, { success: true }> | null>(null)
+  const [bulkPending, startBulk] = useTransition()
+  const bulkParsed = parseBulkEmails(bulkEmails)
+  const bulkToday = new Date().toISOString().slice(0, 10)
 
   function getDraft(account: ManagedAccount): AccountDraft {
     return drafts[account.id] ?? { role: account.role, jenisPengguna: account.jenisPengguna, className: account.className ?? '', expiresOn: account.expiresOn ?? '' }
@@ -67,6 +75,33 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault()
+  }
+
+  function submitBulk(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage('')
+    setError('')
+    setBulkResult(null)
+    startBulk(async () => {
+      try {
+        const result = await addBulkPetugas({ emailText: bulkEmails, className: bulkClass, expiresOn: bulkExpires || null })
+        if (!result.success) throw new Error(result.error)
+        setBulkResult(result)
+        // Perbarui daftar di bawah supaya peran baru langsung terlihat
+        // tanpa harus mencari ulang; akun yang tidak tampil di daftar
+        // tetap tersimpan di server.
+        const changed = new Set([...result.ditambahkan, ...result.diperbarui])
+        if (changed.size > 0) {
+          setAccounts((current) => current.map((item) => changed.has(item.email.toLowerCase())
+            ? { ...item, role: 'petugas' as const, className: bulkClass, expiresOn: bulkExpires || null }
+            : item))
+        }
+        setBulkEmails('')
+        router.refresh()
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Penambahan petugas massal belum berhasil. Periksa koneksi, lalu coba lagi.')
+      }
+    })
   }
 
   function saveAccount(event: FormEvent<HTMLFormElement>, account: ManagedAccount) {
@@ -148,6 +183,37 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
         <button className="secondary-button" type="submit" disabled={searchPending}>{searchPending ? 'Mencari…' : 'Cari akun'}</button>
       </form>
       <p className="user-admin-search-hint">Maksimal 250 hasil per pencarian. Gunakan nama atau email untuk menemukan akun.</p>
+
+      <section className="user-admin-bulk" aria-label="Tambah petugas massal">
+        <div className="user-admin-bulk-heading">
+          <span className="user-admin-overview-mark"><UserPlus aria-hidden="true" /></span>
+          <div><h2>Tambah petugas massal</h2><p>Tempel daftar email, satu per baris. Semua akun yang ditemukan diberi peran Petugas dengan kelas yang sama. Jenis pengguna tiap akun tidak diubah.</p></div>
+        </div>
+        <form className="user-admin-bulk-form" onSubmit={submitBulk}>
+          <label className="user-admin-field user-admin-bulk-emails"><span>Daftar email</span>
+            <textarea value={bulkEmails} disabled={bulkPending} rows={6} placeholder={'contoh@sekolah.id\ncontoh2@sekolah.id'} onChange={(event) => setBulkEmails(event.target.value)} aria-describedby="user-admin-bulk-hint" />
+            <small id="user-admin-bulk-hint">Satu email per baris, maksimal 100 email. Hanya akun yang sudah pernah masuk yang bisa ditambahkan — akun yang belum pernah login akan dilaporkan supaya diminta login dulu sekali. Akun admin tidak diubah.</small>
+          </label>
+          <div className="user-admin-bulk-row">
+            <label className="user-admin-field"><span>Kelas tugas</span><select value={bulkClass} required disabled={bulkPending} onChange={(event) => setBulkClass(event.target.value)}>
+              <option value="" disabled>Pilih kelas</option>{classes.map((className) => <option value={className} key={className}>{className}</option>)}
+            </select></label>
+            <label className="user-admin-field"><span>Peran berlaku sampai</span><input type="date" value={bulkExpires} min={bulkToday} disabled={bulkPending} onChange={(event) => setBulkExpires(event.target.value)} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
+            <div className="user-admin-save-wrap">
+              <button className="primary-button" type="submit" disabled={bulkPending || bulkParsed.valid.length === 0 || !bulkClass}>
+                {bulkPending ? 'Memproses…' : <><UserPlus aria-hidden="true" /> Proses {bulkParsed.valid.length > 0 ? `${bulkParsed.valid.length} email` : 'daftar email'}</>}
+              </button>
+              {bulkParsed.invalid.length > 0 && <small>{bulkParsed.invalid.length} baris berformat tidak valid dan akan dilewati.</small>}
+            </div>
+          </div>
+        </form>
+        {bulkResult && <div className="user-admin-bulk-result" role="status">
+          <p><strong>Hasil pemrosesan:</strong> {bulkResult.ringkasan.ditambahkan} ditambahkan, {bulkResult.ringkasan.diperbarui} diperbarui, {bulkResult.ringkasan.dilewati} dilewati, {bulkResult.ringkasan.tidakDitemukan} tidak ditemukan, {bulkResult.ringkasan.gagal} gagal.</p>
+          {bulkResult.tidakDitemukan.length > 0 && <div className="user-admin-bulk-group"><strong>Tidak ditemukan — minta pemiliknya masuk sekali, lalu kirim lagi:</strong><ul>{bulkResult.tidakDitemukan.map((email) => <li key={email}>{email}</li>)}</ul></div>}
+          {bulkResult.gagal.length > 0 && <div className="user-admin-bulk-group is-error"><strong>Gagal:</strong><ul>{bulkResult.gagal.map((item) => <li key={item.email}>{item.email} — {item.alasan}</li>)}</ul></div>}
+          {bulkResult.dilewati.length > 0 && <div className="user-admin-bulk-group"><strong>Dilewati:</strong><ul>{bulkResult.dilewati.map((item) => <li key={item.email}>{item.email} — {item.alasan}</li>)}</ul></div>}
+        </div>}
+      </section>
 
       {accounts.length > 0 ? <section className="user-admin-list" aria-label="Daftar akun">
         {accounts.map((account) => {

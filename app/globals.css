@@ -1722,6 +1722,26 @@ button.bento-card { cursor: pointer; }
 .user-admin-search input::placeholder { color: var(--ink-soft); }
 .user-admin-search .secondary-button { min-height: 44px; flex: 0 0 auto; }
 .user-admin-search-hint { margin: 7px 0 17px; color: var(--ink-soft); font-size: 12px; }
+.user-admin-bulk { margin: 0 0 20px; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); box-shadow: 0 5px 18px color-mix(in srgb, #0A3323 2%, transparent); }
+.user-admin-bulk-heading { display: flex; align-items: flex-start; gap: 12px; }
+.user-admin-bulk-heading h2 { margin: 0; color: var(--foreground); font-size: 15px; font-weight: 650; }
+.user-admin-bulk-heading p { margin: 5px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.user-admin-bulk-form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+.user-admin-bulk-emails textarea { width: 100%; min-height: 132px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; line-height: 1.6; resize: vertical; }
+.user-admin-bulk-emails textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.user-admin-bulk-emails textarea:disabled { opacity: .65; }
+.user-admin-bulk-emails small, .user-admin-bulk-row small { color: var(--ink-soft); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.user-admin-bulk-row { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(180px, 1fr) auto; align-items: end; gap: 12px; margin-top: 12px; }
+.user-admin-bulk-row .user-admin-field input[type="date"] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; }
+.user-admin-bulk-row .user-admin-field input[type="date"]:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.user-admin-bulk-row .user-admin-field input[type="date"]:disabled { opacity: .65; }
+.user-admin-bulk-result { margin-top: 15px; padding: 13px; border: 1px solid #b8d6be; border-radius: 7px; background: #eaf3e8; color: #225536; font-size: 13px; line-height: 1.6; }
+.user-admin-bulk-result > p { margin: 0; }
+.user-admin-bulk-group { margin-top: 10px; }
+.user-admin-bulk-group ul { margin: 5px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
+.user-admin-bulk-group.is-error { color: #8c332c; }
+:root[data-theme='dark'] .user-admin-bulk-result { border-color: #3c5a45; background: #1e3527; color: #c8e6cd; }
+:root[data-theme='dark'] .user-admin-bulk-group.is-error { color: #ffd0c8; }
 .user-admin-list { display: grid; gap: 10px; }
 .user-admin-card { padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); box-shadow: 0 5px 18px color-mix(in srgb, #0A3323 2%, transparent); }
 .user-admin-card-heading { display: flex; min-width: 0; align-items: center; gap: 11px; }
@@ -1752,6 +1772,8 @@ button.bento-card { cursor: pointer; }
   .user-admin-header .slider-admin-title-row { margin-top: 19px; }
   .user-admin-header > p { font-size: 13px; }
   .user-admin-controls { grid-template-columns: 1fr 1fr; }
+  .user-admin-bulk-row { grid-template-columns: 1fr 1fr; }
+  .user-admin-bulk-row .user-admin-save-wrap { grid-column: 1 / -1; }
   .user-admin-save-wrap { grid-column: 1 / -1; justify-items: stretch; }
   .user-admin-save-wrap .primary-button { width: 100%; }
   .user-admin-save-wrap small { max-width: none; text-align: left; }
@@ -1768,6 +1790,9 @@ button.bento-card { cursor: pointer; }
   .user-admin-avatar { width: 32px; height: 32px; font-size: 13px; }
   .user-admin-role-badge { margin-left: auto; padding: 4px 7px; font-size: 12px; }
   .user-admin-controls { grid-template-columns: 1fr; gap: 10px; }
+  .user-admin-bulk { padding: 13px; }
+  .user-admin-bulk-row { grid-template-columns: 1fr; gap: 10px; }
+  .user-admin-bulk-row .user-admin-save-wrap { grid-column: 1; }
   .user-admin-controls.user-admin-jenis-controls { grid-template-columns: 1fr; }
   .user-admin-save-wrap { grid-column: 1; }
 }

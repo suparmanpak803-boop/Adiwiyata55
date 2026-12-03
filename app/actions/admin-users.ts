@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { asc, eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { db, pool } from '@/lib/db'
 import { adiwiyataUserRoles, neonAuthUsers } from '@/lib/db/schema'
+import { BULK_PETUGAS_MAX_EMAILS, classifyBulkTarget, emptyBulkSummary, parseBulkEmails, type BulkSummary } from '@/lib/bulk-petugas'
 import { getFallbackClassMaster, getClassMasterData } from '@/lib/class-master'
 import { normalizeClassCode } from '@/lib/class-codes'
 import { requirePortalRole, type JenisPengguna } from '@/lib/auth/access'
@@ -115,6 +116,138 @@ export async function updateAdminUserRole(input: { userId: string; role: Managed
       return { success: false as const, error: 'Sesi Admin tidak valid. Silakan masuk kembali.' }
     }
     return { success: false as const, error: 'Perubahan akses belum berhasil disimpan. Periksa koneksi, lalu coba lagi.' }
+  }
+}
+
+export type BulkPetugasFailure = { email: string; alasan: string }
+
+export type BulkPetugasResult =
+  | {
+      success: true
+      ringkasan: BulkSummary
+      ditambahkan: string[]
+      diperbarui: string[]
+      tidakDitemukan: string[]
+      dilewati: BulkPetugasFailure[]
+      gagal: BulkPetugasFailure[]
+    }
+  | { success: false; error: string }
+
+// Validasi kelas + masa berlaku untuk petugas massal — aturan yang sama
+// dengan updateAdminUserRole (kelas harus aktif di master, tanggal
+// berakhir tidak boleh lampau dalam WIB), supaya satu sumber kebenaran
+// per aturan tidak bercabang diam-diam.
+async function resolveBulkPetugasClass(className: string): Promise<string> {
+  const normalizedClass = normalizeClassCode(typeof className === 'string' ? className.trim() : '')
+  if (!normalizedClass) throw new UserManagementError('Pilih kelas yang menjadi tanggung jawab petugas.')
+  const master = await getClassMasterData().catch(() => getFallbackClassMaster())
+  const matchedClass = master.classes.find((item) => item.active && normalizeClassCode(item.code) === normalizedClass)
+  if (!matchedClass) throw new UserManagementError('Kelas tidak ditemukan atau sudah tidak aktif.')
+  return matchedClass.code
+}
+
+function validateBulkPetugasExpiry(expiresOn: string | null): string | null {
+  if (!expiresOn) return null
+  const parsedExpiry = new Date(`${expiresOn}T00:00:00.000Z`)
+  const todayJakarta = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || Number.isNaN(parsedExpiry?.getTime()) || parsedExpiry?.toISOString().slice(0, 10) !== expiresOn || expiresOn < todayJakarta) {
+    throw new UserManagementError('Tanggal berakhir harus hari ini atau tanggal setelahnya.')
+  }
+  return expiresOn
+}
+
+// Tambah petugas massal: tempel daftar email, satu per baris. Peran yang
+// diberikan selalu petugas; jenis pengguna TIDAK disentuh (upsert di bawah
+// hanya menulis role/className/expiresOn, jadi jenis lama tetap).
+// Akun admin — diri sendiri maupun admin lain — dilewati, tidak pernah
+// diturunkan menjadi petugas. Email yang belum pernah login tidak ada di
+// neon_auth.user, jadi dilaporkan "tidak ditemukan", bukan dibuatkan akun.
+export async function addBulkPetugas(input: { emailText: string; className: string; expiresOn: string | null }): Promise<BulkPetugasResult> {
+  try {
+    const actor = await requirePortalRole(['admin'])
+    // Batas laju seperti action sejenis (10/menit per admin).
+    if (!(await allowRequest(`petugas-massal:${actor.id}`, 10, 60))) throw new UserManagementError('Terlalu banyak pengiriman petugas massal. Coba lagi sebentar.')
+    if (!input || typeof input !== 'object' || typeof input.emailText !== 'string') {
+      throw new UserManagementError('Daftar email belum diisi.')
+    }
+
+    const { valid, invalid } = parseBulkEmails(input.emailText)
+    if (valid.length === 0) {
+      throw new UserManagementError(invalid.length > 0
+        ? 'Tidak ada email valid yang bisa diproses. Periksa format email, satu per baris.'
+        : 'Daftar email masih kosong. Tempel satu email per baris.')
+    }
+    if (valid.length > BULK_PETUGAS_MAX_EMAILS) {
+      throw new UserManagementError(`Maksimal ${BULK_PETUGAS_MAX_EMAILS} email per kiriman. Daftar ini berisi ${valid.length} email unik.`)
+    }
+
+    const assignedClass = await resolveBulkPetugasClass(input.className)
+    const expiresOn = validateBulkPetugasExpiry(typeof input.expiresOn === 'string' && input.expiresOn ? input.expiresOn : null)
+
+    const found = await pool.query<{ id: string; email: string; role: string | null }>(
+      `SELECT u.id::text AS id, lower(u.email) AS email, r.role
+         FROM neon_auth."user" u
+         LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = u.id
+        WHERE lower(u.email) = ANY($1::text[])`,
+      [valid],
+    )
+    const targetByEmail = new Map(found.rows.map((row) => [row.email, row]))
+
+    const ringkasan = emptyBulkSummary()
+    const ditambahkan: string[] = []
+    const diperbarui: string[] = []
+    const tidakDitemukan: string[] = []
+    const dilewati: BulkPetugasFailure[] = []
+    const gagal: BulkPetugasFailure[] = invalid.map((email) => ({ email, alasan: 'Format email tidak valid.' }))
+    ringkasan.gagal = gagal.length
+
+    for (const email of valid) {
+      const target = targetByEmail.get(email)
+      if (!target) {
+        ringkasan.tidakDitemukan += 1
+        tidakDitemukan.push(email)
+        continue
+      }
+      const decision = classifyBulkTarget(
+        { id: target.id, role: target.role === 'admin' || target.role === 'officer' || target.role === 'visitor' ? target.role : null },
+        actor.id,
+      )
+      if (decision.outcome === 'dilewati') {
+        ringkasan.dilewati += 1
+        dilewati.push({ email, alasan: decision.reason ?? 'Akun dilewati.' })
+        continue
+      }
+      try {
+        await db
+          .insert(adiwiyataUserRoles)
+          .values({ userId: target.id, role: 'officer', className: assignedClass, expiresOn, updatedAt: new Date() })
+          .onConflictDoUpdate({
+            target: adiwiyataUserRoles.userId,
+            set: { role: 'officer', className: assignedClass, expiresOn, updatedAt: new Date() },
+          })
+        if (decision.outcome === 'diperbarui') {
+          ringkasan.diperbarui += 1
+          diperbarui.push(email)
+        } else {
+          ringkasan.ditambahkan += 1
+          ditambahkan.push(email)
+        }
+      } catch {
+        ringkasan.gagal += 1
+        gagal.push({ email, alasan: 'Gagal menyimpan akses. Coba kirim lagi email ini.' })
+      }
+    }
+
+    revalidatePath('/admin/petugas')
+    revalidatePath('/')
+    revalidatePath('/laporan-kader')
+    return { success: true, ringkasan, ditambahkan, diperbarui, tidakDitemukan, dilewati, gagal }
+  } catch (error) {
+    if (error instanceof UserManagementError) return { success: false as const, error: error.message }
+    if (error instanceof Error && (error.message === 'UNAUTHORIZED' || error.message === 'FORBIDDEN')) {
+      return { success: false as const, error: 'Sesi Admin tidak valid. Silakan masuk kembali.' }
+    }
+    return { success: false as const, error: 'Penambahan petugas massal belum berhasil. Periksa koneksi, lalu coba lagi.' }
   }
 }
 
