@@ -2656,3 +2656,224 @@ button.bento-card { cursor: pointer; }
    1.5px -> 1.3px. Penyeragaman: .primary-button + .kader-report-actions radius 5px -> 6px
    (menyamai .secondary-button/.adi-primary), .count-pill radius 20px -> 999px (menyamai
    pil/badge lain). Warna tidak berubah; kontras tidak berubah. */
+
+/* ==========================================================================
+   Tanya Magi — kotak chat asisten AI di portal (3 Des 2026; komponen
+   components/adiwiyata/magi-chat.tsx, kelas mgc-*). Panel memakai scrim
+   .notice-backdrop yang sudah ada (z 40). Kontras teks/latar terukur
+   (semua ≥ 4,5:1, terang + gelap): gelembung Magi 11,38:1 / 7,41:1,
+   gelembung pengguna 13,90:1 / 12,48:1, gelembung galat 6,44:1 / 8,91:1,
+   judul 13,90:1 / 7,88:1, teks redup (subjudul, penghitung, placeholder,
+   "sedang mengetik") 8,77:1 / 5,43:1, chip 13,90:1 / 7,88:1,
+   tombol Kirim 13,90:1 / 12,48:1.
+   ========================================================================== */
+.mgc-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(430px, 100%);
+  height: min(600px, calc(100dvh - 40px));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 20px 70px #0003;
+  overflow: hidden;
+}
+
+.mgc-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mgc-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.mgc-heading { flex: 1; min-width: 0; }
+
+.mgc-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--foreground);
+}
+
+.mgc-heading small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mgc-close { flex: 0 0 auto; }
+
+.mgc-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mgc-bubble {
+  max-width: 85%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.mgc-bubble-magi {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.mgc-bubble-kamu {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.mgc-bubble-galat {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.mgc-typing {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+  animation: mgc-kedip 1.6s ease-in-out infinite;
+}
+
+@keyframes mgc-kedip {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.mgc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 12px;
+}
+
+.mgc-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.mgc-chip:hover { border-color: var(--foreground); }
+.mgc-chip:disabled { cursor: wait; opacity: 0.6; }
+
+.mgc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.mgc-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mgc-input-row { display: flex; gap: 8px; }
+
+.mgc-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.mgc-input::placeholder { color: var(--muted-foreground); }
+
+.mgc-input:disabled { opacity: 0.6; }
+
+.mgc-send {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mgc-send svg { width: 16px; height: 16px; }
+.mgc-send:disabled { cursor: wait; opacity: 0.6; }
+
+.mgc-counter {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.mgc-chip:focus-visible,
+.mgc-input:focus-visible,
+.mgc-send:focus-visible,
+.mgc-close:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .mgc-dialog { height: min(600px, calc(100dvh - 40px)); }
+  .mgc-list { padding: 14px 16px; }
+  .mgc-chips { padding: 0 16px 10px; }
+  .mgc-form { padding: 10px 12px 12px; }
+  .mgc-send span { display: none; }
+  .mgc-send { padding: 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mgc-typing { animation: none; }
+}
