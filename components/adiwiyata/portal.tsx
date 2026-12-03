@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react'
 import { EDU_DEFAULTS, KADER_LIST } from '@/lib/edu-defaults'
+import { FAKTA_HARIAN, faktaHariIni } from '@/lib/fakta-harian'
 
 const EDU_SECTION_ICONS: Record<string, typeof Leaf> = { sprout: Sprout, landmark: Landmark, handshake: Handshake, recycle: Recycle }
 import { DEFAULT_ADIWIYATA_SITE_CONTENT } from '@/lib/adiwiyata-site-content'
@@ -265,6 +266,12 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const [dark, setDark] = useState<boolean | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
   const [magiChatOpen, setMagiChatOpen] = useState(false)
+  /** Fakta hari ini ("1 hari 1 fakta"): dihitung di klien setelah mount
+   * supaya tidak ada selisih tanggal server (UTC) vs perangkat (WIB). */
+  const [fakta, setFakta] = useState(FAKTA_HARIAN[0])
+  useEffect(() => {
+    setFakta(faktaHariIni())
+  }, [])
   // "Tanya Magi" dari menu titik tiga Magi melayang (komponen itu hidup
   // di root layout, di luar portal): di beranda dibuka lewat event
   // jendela; dari halaman lain Magi mengarah ke /?tanya-magi=1 dan panel
@@ -420,7 +427,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         <div className="home-marquee" aria-hidden="true"><span>PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span><span aria-hidden="true">PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span></div>
         <EducationSections />
         <section className="portal-bento" aria-labelledby="portal-title"><div className="bento-heading"><div><span className="eyebrow">JAWABAN KAMI</span><h2 id="portal-title" aria-label="Gerakan yang bisa kita mulai"><WordReveal text="Gerakan yang bisa kita mulai" /></h2></div><p>Jawaban kami atas masalah sampah: gerakan yang bisa diikuti, bukti yang bisa dilihat, dan orang-orang di baliknya.</p></div><motion.div className="bento-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}><motion.button className="bento-card bento-class" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('kelas')}><span className="bento-icon"><Users aria-hidden="true" /></span><span className="eyebrow">ORANG-ORANGNYA</span><strong>Kenali kelas<br />dan kadernya.</strong><span className="bento-link">Buka daftar kelas <ArrowRight aria-hidden="true" /></span><span className="bento-decoration"><CountUp value={depositData.classes.length} /></span></motion.button><motion.button className="bento-card bento-monitor" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('monitoring')}><span className="bento-icon"><BarChart3 aria-hidden="true" /></span><span className="eyebrow">BUKTI NYATA</span><strong>{totalKg > 0 ? <>{pilahPct}% sampah<br />sudah terpilah.</> : <>Pantau aksi<br />bersama.</>}</strong><span className="bento-link">Lihat dashboard <ArrowRight aria-hidden="true" /></span></motion.button><motion.article className="bento-card bento-note" variants={fadeUpChild} whileHover={{ y: -4 }}><span className="eyebrow">KOMITMEN KITA</span><strong>Lebih bijak<br />memilah.</strong><p>Kenali jenis sampah, kurangi yang sekali pakai, dan bawa wadah makan dari rumah.</p><Leaf className="bento-leaf" aria-hidden="true" /></motion.article></motion.div></section>
-        <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">AJAKAN</span><h2 id="story-cta-title" aria-label="Bumi ini kita pinjam dari generasi mendatang."><WordReveal text="Bumi ini kita pinjam dari generasi mendatang." /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Game <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
+        <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Game <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
       </>}
 
       <footer className="site-footer"><div className="footer-brand"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span><strong>SMAN 55 Jakarta</strong><small>PROGRAM ADIWIYATA</small></span></div><p>Merawat lingkungan dimulai dari kebiasaan bersama.</p><span className="footer-mark">ADIWIYATA <span>·</span> JAKARTA</span></footer>
