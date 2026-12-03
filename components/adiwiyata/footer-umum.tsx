@@ -6,10 +6,11 @@ import { ArrowRight } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 
 // Footer bersama untuk semua halaman yang belum punya footer sendiri.
-// Beranda portal (/) sudah punya .site-footer dan /adiwiyata/* sudah punya
-// .adi-footer, jadi keduanya tidak ditumpuk footer kedua. /game tidak
-// mendapat footer atas permintaan user, begitu juga halaman yang berhubungan
-// dengan login (/sign-in, /sign-up, /forgot-password, /reset-password).
+// Beranda portal (/) sudah punya .site-footer, /adiwiyata/* sudah punya
+// .adi-footer, dan /edukasi sudah punya .education-footer, jadi ketiganya
+// tidak ditumpuk footer kedua. /game tidak mendapat footer atas permintaan
+// user, begitu juga halaman yang berhubungan dengan login (/sign-in,
+// /sign-up, /forgot-password, /reset-password).
 const TANPA_FOOTER = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
 
 const TAUTAN_FOOTER: { label: string; href: string }[] = [
@@ -29,6 +30,7 @@ export function FooterUmum() {
   const pathname = usePathname()
   if (
     pathname === '/' ||
+    pathname === '/edukasi' ||
     pathname.startsWith('/adiwiyata') ||
     pathname.startsWith('/game') ||
     TANPA_FOOTER.some((p) => pathname === p || pathname.startsWith(p + '/'))
