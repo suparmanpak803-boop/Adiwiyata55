@@ -20,6 +20,11 @@ export interface ThrowAimProps {
   /** Bila true, permainan dijeda. Komponen ini tidak punya jam sendiri,
    *  jadi prop diterima saja. */
   terjeda?: boolean
+  /** Teks saat belum bisa melempar karena target belum dipilih
+   *  (bila tidak diisi, dipakai teks umum). */
+  petunjukPilih?: string
+  /** Dipanggil saat seretan mulai/berakhir (untuk panduan langkah di misi). */
+  onTarikChange?: (aktif: boolean) => void
   /** kekuatan 0..1, arah derajat (0 = kanan, -90 = lurus ke atas). */
   onLempar: (kekuatan: number, arahDerajat: number) => void
 }
@@ -38,12 +43,23 @@ export function ThrowAim({
   targetLabel,
   modeSatuKetukan = false,
   disabled = false,
+  petunjukPilih,
+  onTarikChange,
   onLempar,
 }: ThrowAimProps) {
   const kurangi = useKurangiAnimasi()
   const [tarik, setTarik] = useState<Titik | null>(null)
   const [titik, setTitik] = useState<Titik[]>([])
   const [terbang, setTerbang] = useState(false)
+
+  // Kabari misi saat seretan mulai/berakhir, supaya panduan langkah di
+  // atas bisa mengikuti aksi pemain. Disimpan di ref agar efek di bawah
+  // tidak jalan ulang setiap render.
+  const tarikCbRef = useRef(onTarikChange)
+  tarikCbRef.current = onTarikChange
+  useEffect(() => {
+    tarikCbRef.current?.(tarik !== null)
+  }, [tarik])
 
   const areaRef = useRef<HTMLDivElement | null>(null)
   const bendaRef = useRef<HTMLButtonElement | null>(null)
@@ -228,17 +244,26 @@ export function ThrowAim({
         {titik.map((p, i) => (
           <span key={i} className="ix-lempar-titik" style={{ left: p.x, top: p.y }} aria-hidden="true" />
         ))}
+        {disabled && !terbang && (
+          <span className="ix-lempar-tunggu">{petunjukPilih ?? 'Pilih dulu targetnya di atas.'}</span>
+        )}
+        {!terbang && (
+          <span className="ix-lempar-nama" aria-hidden="true">{label}</span>
+        )}
+        {!disabled && !tarik && !terbang && (
+          <span className="ix-lempar-seret" aria-hidden="true">↙ Tarik ke sini</span>
+        )}
         <button
           type="button"
           ref={bendaRef}
-          className="ix-lempar-benda"
+          className={`ix-lempar-benda${!disabled && !tarik && !terbang ? ' ix-lempar-benda-siap' : ''}`}
           style={{
             transform: tarik ? `translate(${tarik.x}px, ${tarik.y}px)` : undefined,
             opacity: terbang ? 0.4 : 1,
             cursor: modeSatuKetukan ? 'default' : 'grab',
           }}
           disabled={disabled || terbang}
-          aria-label={`${label}. ${modeSatuKetukan ? 'Ketuk target untuk melempar.' : 'Tahan lalu tarik ke belakang, lepas untuk melempar. Atau pakai Panah Atas/Bawah untuk kekuatan, lalu Spasi.'}`}
+          aria-label={`${label}. ${modeSatuKetukan ? 'Ketuk target untuk melempar.' : 'Tahan lalu tarik ke belakang, lepas untuk melempar.'}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -249,16 +274,29 @@ export function ThrowAim({
         </button>
       </div>
 
-      <div className="ix-lempar-meter" role="progressbar" aria-valuenow={Math.round(kekuatan * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Kekuatan lemparan">
-        <span style={{ width: `${kekuatan * 100}%` }} />
+      <div className="ix-lempar-meter-wrap">
+        <span className="ix-lempar-meter-label">Kekuatan</span>
+        <div className="ix-lempar-meter" role="progressbar" aria-valuenow={Math.round(kekuatan * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Kekuatan lemparan">
+          <span style={{ width: `${kekuatan * 100}%` }} />
+        </div>
+        <span className="ix-lempar-meter-angka" aria-hidden="true">{Math.round(kekuatan * 100)}%</span>
       </div>
-      <p className="aia-muted" style={{ textAlign: 'center', margin: 0 }}>
-        {modeSatuKetukan
-          ? `Ketuk target untuk melempar ${label}.`
-          : tarik
-            ? `Kekuatan ${Math.round(kekuatan * 100)}% — lepas untuk melempar!`
-            : `Tahan ${label}, tarik ke belakang, lalu lepas untuk melempar. Atau pakai Panah Atas/Bawah untuk kekuatan, lalu Spasi.`}
-      </p>
+      <div className="ix-lempar-petunjuk" role="status">
+        {modeSatuKetukan ? (
+          <><strong>Ketuk target untuk melempar {label}.</strong></>
+        ) : disabled ? (
+          <><strong>{petunjukPilih ?? 'Pilih dulu targetnya di atas.'}</strong></>
+        ) : tarik ? (
+          <><strong>Kekuatan {Math.round(kekuatan * 100)}% — lepas untuk melempar!</strong></>
+        ) : (
+          <><strong>Seret {label} ke belakang, lalu lepas.</strong> Makin jauh tarikannya, makin kuat lemparannya.</>
+        )}
+        {!modeSatuKetukan && (
+          <span className="ix-lempar-kbd">
+            Atau pakai keyboard: <kbd>↑</kbd> <kbd>↓</kbd> kekuatan · <kbd>Spasi</kbd> lempar
+          </span>
+        )}
+      </div>
 
       {modeSatuKetukan && (
         <button

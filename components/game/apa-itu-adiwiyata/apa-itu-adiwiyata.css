@@ -1929,7 +1929,44 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .ix-lempar-benda:focus-visible { outline: 3px solid var(--aia-leaf, #236b4d); outline-offset: 2px; }
 .ix-lempar-titik { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #92400e; opacity: .85; pointer-events: none; }
 .ix-lempar-meter { height: 14px; border-radius: 999px; border: 2px solid var(--foreground); background: var(--card); overflow: hidden; }
-.ix-lempar-meter span { display: block; height: 100%; background: #f2b705; transition: width .05s linear; }
+.ix-lempar-meter span { display: block; height: 100%; background: linear-gradient(90deg, #5d9b52, #f2b705 60%, #c96f3b); transition: width .05s linear; }
+
+/* --- ThrowAim remake (Des 2026): nama barang, petunjuk seret, kotak petunjuk
+   tegak (font-style normal, teks gelap, rata kiri) — menggantikan kalimat
+   kecil abu-abu di tengah yang sulit dibaca. --- */
+.ix-lempar-nama { position: absolute; left: 12px; bottom: 96px; max-width: 160px; padding: 4px 10px; border: 2px solid #26301f; border-radius: 999px; background: #fffdf6; color: #26301f; font-size: 12px; font-weight: 800; line-height: 1.3; pointer-events: none; }
+.ix-lempar-seret { position: absolute; left: 100px; bottom: 46px; padding: 4px 10px; border-radius: 999px; background: var(--foreground); color: var(--card); font-size: 12px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.ix-lempar-tunggu { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px; border: 2px solid #26301f; border-radius: 999px; background: #fffdf6; color: #26301f; font-size: 13px; font-weight: 800; text-align: center; pointer-events: none; }
+.ix-lempar-benda-siap { animation: ix-lempar-siap 1.2s ease-in-out infinite; }
+@keyframes ix-lempar-siap { 0%, 100% { box-shadow: 0 4px 0 #26301f, 0 0 0 0 rgba(35, 107, 77, .45); } 50% { box-shadow: 0 4px 0 #26301f, 0 0 0 12px rgba(35, 107, 77, 0); } }
+.ix-lempar-meter-wrap { display: flex; align-items: center; gap: 8px; }
+.ix-lempar-meter-label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--foreground); }
+.ix-lempar-meter-wrap .ix-lempar-meter { flex: 1; }
+.ix-lempar-meter-angka { font-size: 13px; font-weight: 800; min-width: 38px; text-align: right; color: var(--foreground); }
+.ix-lempar-petunjuk { border: 2px solid var(--foreground); border-radius: 14px; background: var(--card); color: var(--foreground); padding: 10px 12px; font-style: normal; font-size: 14px; line-height: 1.5; text-align: left; }
+.ix-lempar-kbd { display: block; margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
+.ix-lempar-kbd kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1.5px solid var(--foreground); border-bottom-width: 3px; border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; font-weight: 800; text-align: center; }
+/* Sengaja selalu tampil (juga di HP): baris ini kecil, dan laptop layar
+   sentuh melaporkan hover:none — menyembunyikannya di sana justru
+   menghilangkan petunjuk keyboard dari pengguna laptop. */
+
+/* --- Panduan 3 langkah Tas Pagi tahap 2 (remake Des 2026): langkah aktif
+   menyala, langkah selesai bercentang. --- */
+.tp-langkah { list-style: none; margin: 0 0 10px; padding: 0; display: flex; gap: 8px; }
+.tp-langkah li { flex: 1; display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 2px solid var(--foreground); border-radius: 14px; background: var(--card); color: var(--ink-soft); }
+.tp-langkah li.tp-langkah-aktif { background: #eef7e6; border-color: #236b4d; color: #26301f; box-shadow: 0 3px 0 #26301f; }
+.tp-langkah li.tp-langkah-selesai { border-color: #236b4d; color: #26301f; }
+.tp-langkah-nomor { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.tp-langkah-aktif .tp-langkah-nomor, .tp-langkah-selesai .tp-langkah-nomor { background: #236b4d; border-color: #236b4d; color: #fff; }
+.tp-langkah-teks { display: flex; flex-direction: column; line-height: 1.25; font-size: 13px; }
+.tp-langkah-teks small { font-size: 11px; color: var(--ink-soft); }
+@media (max-width: 480px) { .tp-langkah-teks small { display: none; } }
+
+/* Kartu zona yang menunggu dipilih: berdenyut pelan supaya pemain tahu harus
+   mengetuk salah satu dulu. */
+.mg1-zona-tunggu { animation: mg1-zona-tunggu 1.2s ease-in-out infinite; }
+@keyframes mg1-zona-tunggu { 0%, 100% { box-shadow: 0 4px 0 var(--foreground); } 50% { box-shadow: 0 4px 0 var(--foreground), 0 0 0 4px rgba(35, 107, 77, .35); } }
+@media (prefers-reduced-motion: reduce) { .mg1-zona-tunggu, .ix-lempar-benda-siap { animation: none; } }
 
 /* --- PanenKetuk: petak jadi bedengan kebun (krem + strip tanah) --- */
 .ix-panen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

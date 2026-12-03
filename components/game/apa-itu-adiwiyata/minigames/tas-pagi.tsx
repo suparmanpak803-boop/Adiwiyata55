@@ -202,6 +202,9 @@ export function TasPagi({
   const [umpan, setUmpan] = useState<{ jenis: 'benar' | 'salah'; teks: string; poin?: number } | null>(null)
   const [timerKey, setTimerKey] = useState(0)
   const [aim, setAim] = useState<Zona | null>(null)
+  // True saat pemain sedang menyeret barang (dari ThrowAim) — dipakai
+  // panduan langkah supaya mengikuti aksi pemain secara langsung.
+  const [sedangTarik, setSedangTarik] = useState(false)
 
   const selesaiRef = useRef(false)
   const lanjutRef = useRef(false)
@@ -704,12 +707,50 @@ export function TasPagi({
 
             {!modeSatuKetukan && tahap === 2 && (
               <>
+                {/* Panduan 3 langkah (remake Des 2026): alur main yang tadinya
+                    tersebar di kalimat-kalimat kecil kini terlihat sekaligus
+                    dan mengikuti aksi pemain — langkah aktif menyala. */}
+                <ol className="tp-langkah" aria-label="Cara main: tiga langkah">
+                  <li className={aim === null ? 'tp-langkah-aktif' : 'tp-langkah-selesai'}>
+                    <span className="tp-langkah-nomor" aria-hidden="true">
+                      {aim === null ? '1' : <Check style={{ width: 14, height: 14 }} />}
+                    </span>
+                    <span className="tp-langkah-teks">
+                      <strong>Pilih zona</strong>
+                      <small>Ketuk Tas / Tinggalkan</small>
+                    </span>
+                  </li>
+                  <li
+                    className={
+                      aim !== null && !sedangTarik
+                        ? 'tp-langkah-aktif'
+                        : sedangTarik
+                          ? 'tp-langkah-selesai'
+                          : ''
+                    }
+                  >
+                    <span className="tp-langkah-nomor" aria-hidden="true">
+                      {sedangTarik ? <Check style={{ width: 14, height: 14 }} /> : '2'}
+                    </span>
+                    <span className="tp-langkah-teks">
+                      <strong>Seret barangnya</strong>
+                      <small>Tahan lalu tarik ke belakang</small>
+                    </span>
+                  </li>
+                  <li className={sedangTarik ? 'tp-langkah-aktif' : ''}>
+                    <span className="tp-langkah-nomor" aria-hidden="true">3</span>
+                    <span className="tp-langkah-teks">
+                      <strong>Lepas untuk melempar</strong>
+                      <small>Makin jauh, makin kuat</small>
+                    </span>
+                  </li>
+                </ol>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   {(['tas', 'tinggalkan'] as Zona[]).map((zona) => (
                     <button
                       key={zona}
                       type="button"
-                      className="aia-btn aia-btn-block mg1-zona"
+                      className={`aia-btn aia-btn-block mg1-zona${aim === null ? ' mg1-zona-tunggu' : ''}`}
                       disabled={resolving}
                       aria-pressed={aim === zona}
                       onClick={() => setAim(zona)}
@@ -741,6 +782,8 @@ export function TasPagi({
                   ikon={<IkonBarang aria-hidden="true" style={{ width: 28, height: 28 }} />}
                   targetLabel={aim === 'tinggalkan' ? 'Tinggalkan' : 'Tas'}
                   disabled={aim === null || resolving}
+                  petunjukPilih="Pilih dulu: Tas atau Tinggalkan di atas."
+                  onTarikChange={setSedangTarik}
                   terjeda={terjeda}
                   onLempar={(kekuatan) => lemparHasil(kekuatan)}
                 />
@@ -835,14 +878,17 @@ export function TasPagi({
               </p>
             )}
 
-            <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
-              <Hand aria-hidden="true" style={{ width: 14, height: 14, verticalAlign: -2 }} />{' '}
-              {modeSatuKetukan
-                ? 'Ketuk barang untuk memilih, lalu ketuk zona.'
-                : tahap === 2
-                  ? 'Ketuk Tas atau Tinggalkan untuk membidik, lalu tarik dan lepas untuk melempar.'
+            {/* Petunjuk bawah lama: untuk tahap 2 mode seret sudah diganti
+                panduan 3 langkah di atas + kotak petunjuk di ThrowAim,
+                jadi kalimat kecil ini disembunyikan di tahap itu saja. */}
+            {!(tahap === 2 && !modeSatuKetukan) && (
+              <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
+                <Hand aria-hidden="true" style={{ width: 14, height: 14, verticalAlign: -2 }} />{' '}
+                {modeSatuKetukan
+                  ? 'Ketuk barang untuk memilih, lalu ketuk zona.'
                   : 'Seret barang ke zona, atau ketuk barang lalu ketuk zona.'}
-            </p>
+              </p>
+            )}
           </div>
 
           {umpan?.jenis === 'salah' && <EfekSalah tampil petunjuk={petunjuk} />}
