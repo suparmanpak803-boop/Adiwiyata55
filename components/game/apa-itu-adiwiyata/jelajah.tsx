@@ -36,7 +36,8 @@ import {
 } from '@/lib/apa-itu-adiwiyata/partikel'
 import { AngkaAnimasi, HudStatus } from './hud-dunia'
 import { type NpcDunia } from '@/lib/apa-itu-adiwiyata/dunia'
-import { PETA, cariTitik, type PetaDunia, type PetaId, type PortalPeta } from '@/lib/apa-itu-adiwiyata/content/peta'
+import { PETA, cariTitik, itemSampahHarian, type PetaDunia, type PetaId, type PortalPeta } from '@/lib/apa-itu-adiwiyata/content/peta'
+import { tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
 import {
   beriMakanMaggot,
   NAMA_TANAMAN,
@@ -1931,11 +1932,13 @@ export function Jelajah({
           if (s.idx >= dunia.sampahLiar || trashRef.current[i]) continue
           if (Math.hypot(s.x - p.x, s.y - p.y) < 26) {
             trashRef.current[i] = true
-            popsRef.current.push({ x: s.x, y: s.y, t: 0, teks: s.nama })
+            // Item hari ini di titik ini (dek harian: 12 item berbeda).
+            const item = itemSampahHarian(s.idx, tanggalHariIni())
+            popsRef.current.push({ x: s.x, y: s.y, t: 0, teks: item.name })
             // Tier kecil: 3-4 partikel di titik sampah (tanpa angka —
             // nama sampah sudah tampil lewat pop yang sudah ada).
             feedback(partikelRef.current, 'kecil', s.x, s.y, [], { reduced: reducedRef.current })
-            dispatch({ type: 'PUNGUT_SAMPAH', item: s.icon })
+            dispatch({ type: 'PUNGUT_SAMPAH', item: item.icon })
             klik()
           }
         }
@@ -2646,12 +2649,14 @@ export function Jelajah({
         return
       }
       trashRef.current[i] = true
-      popsRef.current.push({ x: s.x, y: s.y, t: 0, teks: s.nama })
+      // Item hari ini di titik ini (dek harian: 12 item berbeda).
+      const item = itemSampahHarian(s.idx, tanggalHariIni())
+      popsRef.current.push({ x: s.x, y: s.y, t: 0, teks: item.name })
       // Tier kecil: 3-4 partikel di titik sampah (tanpa angka — nama
       // sampah sudah tampil lewat pop yang sudah ada).
       feedback(partikelRef.current, 'kecil', s.x, s.y, [], { reduced: reducedRef.current })
       klik()
-      dispatch({ type: 'PUNGUT_SAMPAH', item: s.icon })
+      dispatch({ type: 'PUNGUT_SAMPAH', item: item.icon })
       return
     }
 

@@ -27,7 +27,8 @@
 //   (Perpustakaan) dihapus — NPC-nya (Kak Raka) pindah ke Taman dan label
 //   lokasinya diperbarui di misi.ts / tugas.ts. Plaza tetap ada sebagai
 //   zona di Gerbang.
-import type { ChapterId, TongSampah, TugasKaderId } from '../types'
+import type { ChapterId, TugasKaderId } from '../types'
+import { WASTE_ITEMS } from '@/lib/waste-items'
 
 export interface ZonaDunia {
   id: string
@@ -65,17 +66,13 @@ export interface NpcDunia {
   radiusGerak?: number
 }
 
+/** Titik sampah liar: hanya posisi. Itemnya TIDAK ditulis di sini —
+ * didapat dari dek harian (itemSampahHarian) supaya tiap hari beda. */
 export interface SampahJatuh {
   /** Indeks global 0..11 lintas peta (diisi otomatis, bukan ditulis manual). */
   idx: number
   x: number
   y: number
-  /** Nama yang tampil saat dipungut. */
-  nama: string
-  /** Ikon item (slug file di public/game/sampah/, tanpa .png) — identitas
-   * sampah yang dipungut. Baknya TIDAK ditulis di sini: didapat dari
-   * WASTE_ITEMS lewat ikon, supaya klasifikasi tidak bocor ke pemain. */
-  icon: string
 }
 
 /** Portal antar peta. Interaksi EKSPLISIT (tombol/E/ketuk), bukan
@@ -274,9 +271,9 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 480, y: 280, nama: 'Daun kering', icon: 'daun-kering' },
-      { x: 220, y: 140, nama: 'Botol plastik', icon: 'botol-plastik' },
-      { x: 520, y: 140, nama: 'Koran bekas', icon: 'koran' },
+      { x: 480, y: 280 },
+      { x: 220, y: 140 },
+      { x: 520, y: 140 },
     ]),
     portal: [
       { id: 'ke-kantin', label: 'Ke Kantin', x: 12, y: 200, w: 48, h: 64, tujuan: 'kantin', masukX: 80, masukY: 232 },
@@ -328,8 +325,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 450, y: 340, nama: 'Sisa apel', icon: 'sisa-apel' },
-      { x: 150, y: 350, nama: 'Kardus', icon: 'kardus' },
+      { x: 450, y: 340 },
+      { x: 150, y: 350 },
     ]),
     portal: [portalKembali(80, 232)],
     titikInteraksi: [],
@@ -398,8 +395,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 360, y: 320, nama: 'Ranting kering', icon: 'ranting' },
-      { x: 620, y: 380, nama: 'Kaleng penyok', icon: 'kaleng-penyok' },
+      { x: 360, y: 320 },
+      { x: 620, y: 380 },
     ]),
     portal: [portalKembali(152, 70)],
     titikInteraksi: [
@@ -439,8 +436,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 300, y: 420, nama: 'Baterai bekas', icon: 'baterai' },
-      { x: 520, y: 380, nama: 'Styrofoam', icon: 'styrofoam' },
+      { x: 300, y: 420 },
+      { x: 520, y: 380 },
     ]),
     portal: [portalKembali(640, 232)],
     titikInteraksi: [{ id: 'kotak-maggot', x: 480, y: 160 }],
@@ -526,9 +523,9 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 300, y: 200, nama: 'Puntung rokok', icon: 'puntung-rokok' },
-      { x: 600, y: 420, nama: 'Botol sampo', icon: 'botol-sampo' },
-      { x: 120, y: 420, nama: 'Lampu neon', icon: 'lampu-neon' },
+      { x: 300, y: 200 },
+      { x: 600, y: 420 },
+      { x: 120, y: 420 },
     ]),
     portal: [portalKembali(572, 70)],
     titikInteraksi: [{ id: 'panel-surya', x: 366, y: 96 }],
@@ -545,6 +542,53 @@ export const PETA: Record<PetaId, PetaDunia> = {
       idxGlobal += 1
     }
   }
+}
+
+/** Jumlah titik sampah liar (sama dengan MAKS_SAMPAH_LIAR di dunia-hidup;
+ * ditulis di sini supaya tidak ada impor berputar peta <-> dunia-hidup). */
+const JUMLAH_SAMPAH_HARIAN = 12
+
+/** Benih angka dari tanggal 'YYYY-MM-DD' (FNV-1a) — dek yang sama untuk
+ * semua pemain di hari yang sama. */
+function benihDariTanggal(tanggal: string): number {
+  let h = 2166136261
+  for (let i = 0; i < tanggal.length; i++) {
+    h ^= tanggal.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+/** PRNG kecil deterministik (mulberry32) dari benih tanggal. */
+function mulberry32(benih: number): () => number {
+  let a = benih >>> 0
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Dek sampah hari ini: 12 item BERBEDA dari 54 item WASTE_ITEMS, diacak
+ * dari tanggal (sama untuk semua pemain di hari yang sama, ganti tiap
+ * hari). Satu item per titik sampah liar (urut idx global 0..11). */
+export function dekSampahHarian(tanggal: string): (typeof WASTE_ITEMS)[number][] {
+  const acak = mulberry32(benihDariTanggal(tanggal))
+  const deck = [...WASTE_ITEMS]
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(acak() * (i + 1))
+    ;[deck[i], deck[j]] = [deck[j], deck[i]]
+  }
+  return deck.slice(0, JUMLAH_SAMPAH_HARIAN)
+}
+
+/** Item sampah di titik global ke-idx pada tanggal itu (dipakai saat
+ * dipungut; di luar jangkauan -> item pertama). */
+export function itemSampahHarian(idxGlobal: number, tanggal: string): (typeof WASTE_ITEMS)[number] {
+  const deck = dekSampahHarian(tanggal)
+  return deck[idxGlobal] ?? deck[0]
 }
 
 /** Semua NPC di semua peta (bentuk lama dari dunia.ts, dipertahankan
