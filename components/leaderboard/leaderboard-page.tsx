@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { motion } from 'motion/react'
 import { ArrowDown, ArrowUp, Download, Leaf, Medal, RefreshCw, ShieldCheck, Trophy } from 'lucide-react'
 import { BarFill, CountUp, Reveal, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
+import { MagiFace } from '@/components/adiwiyata/magi-face'
 import { fetchJson } from '@/lib/api-client'
 import './leaderboard.css'
 
@@ -161,6 +162,12 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
   return (
     <main className="leaderboard-page">
       <header className="leaderboard-header">
+        <svg className="leaderboard-leaves" viewBox="0 0 200 130" aria-hidden="true">
+          <path d="M148 128C158 92 172 58 198 22" fill="none" stroke="#839958" strokeWidth="3" strokeLinecap="round" opacity=".5" />
+          <path d="M198 22C172 8 140 12 130 34C154 48 184 42 198 22Z" fill="#839958" opacity=".5" />
+          <path d="M172 66C148 54 120 60 112 80C134 92 162 86 172 66Z" fill="#105666" opacity=".45" />
+          <path d="M152 100C130 92 108 100 102 116C122 126 146 118 152 100Z" fill="#D3968C" opacity=".5" />
+        </svg>
         <a href="/" className="leaderboard-back">← Kembali ke beranda</a>
         <div className="leaderboard-title-row"><span className="leaderboard-mark"><Trophy aria-hidden="true" /></span><div><span className="eyebrow">ADIWIYATA · AKSI NYATA</span><h1 aria-label="Leaderboard"><WordReveal text="Leaderboard" /></h1><p>Apresiasi untuk warga sekolah yang terus bergerak menjaga bumi.</p></div></div>
         <div className="leaderboard-summary"><div><span>Periode berjalan</span><strong>{data?.state?.mulai ? formatDate(data.state.mulai) : 'Memuat periode…'}</strong></div><div><span>Reset berikutnya</span><strong>{formatDate(data?.state?.reset_berikutnya)}</strong></div></div>
@@ -195,14 +202,18 @@ export function LeaderboardPage({ initialTab = 'pengguna', initialInitials = fal
         {isLoading && <div className="leaderboard-state">Memuat peringkat terbaru…</div>}
         {error && <div className="leaderboard-state is-error" role="alert">{error.message}<button onClick={() => void mutate()}>Coba lagi</button></div>}
         {customError && <div className="leaderboard-state" role="alert">{customError}</div>}
-        {!isLoading && !error && !customError && rows.length === 0 && <div className="leaderboard-state">Belum ada data pada periode ini. Jadilah yang pertama memulai aksi baik.</div>}
+        {!isLoading && !error && !customError && rows.length === 0 && <div className="leaderboard-state leaderboard-state--empty"><svg className="leaderboard-empty-art" viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="84" rx="24" ry="5" fill="#839958" opacity=".35" /><path d="M48 84C48 70 48 60 48 50" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /><path d="M48 56C36 54 26 46 24 32C38 32 46 42 48 56Z" fill="#839958" /><path d="M48 56C60 54 70 46 72 32C58 32 50 42 48 56Z" fill="#D3968C" /><path d="M48 50C42 40 44 28 48 20C52 28 54 40 48 50Z" fill="#839958" opacity=".85" /></svg><p>Belum ada data pada periode ini. Jadilah yang pertama memulai aksi baik.</p></div>}
         {!isLoading && !error && !customError && rows.length > 0 && <>
-          {tab !== 'riwayat' && <motion.div className="leaderboard-podium" aria-label="Tiga peringkat teratas" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.slice(0, 3).map((row, index) => {
+          {tab !== 'riwayat' && <>
+            <div className="podium-cheer" aria-hidden="true"><span className="podium-cheer-bubble">Terus semangat, ya!</span><span className="podium-cheer-magi"><MagiFace mood="happy" /></span></div>
+            <motion.div className="leaderboard-podium" aria-label="Tiga peringkat teratas" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.slice(0, 3).map((row, index) => {
             const peringkatPodium = Number(row.peringkat ?? index + 1)
             const namaPodium = tab === 'sampah' ? String(row.class_name ?? row.kode_kelas ?? '') : String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')
             const nilaiSampah = tab === 'sampah' ? nilaiPodiumSampah(row) : null
-            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}><span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : tab === 'kampanye' ? <><CountUp value={Number(row.skor)} /> Koin Hijau</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>
-          })}</motion.div>}
+            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${String(row.user_id ?? row.kode_kelas)}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}>{peringkatPodium === 1 && <span className="podium-trophy"><Trophy aria-hidden="true" /></span>}<span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata</> : tab === 'kampanye' ? <><CountUp value={Number(row.skor)} /> Koin Hijau</> : <><CountUp value={Number(row.skor)} /> poin</>}</span></motion.article>
+          })}</motion.div>
+            <div className="leaderboard-podium-base" aria-hidden="true"><span className="podium-step podium-step--1" /><span className="podium-step podium-step--2" /><span className="podium-step podium-step--3" /></div>
+          </>}
           <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total</th><th scope="col">Per siswa</th><th scope="col">Rata-rata</th><th scope="col">Organik</th><th scope="col">Anorganik</th><th scope="col">Kertas</th><th scope="col">Residu</th><th scope="col">B3</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Lencana</th><th scope="col">{tab === 'kampanye' ? 'Koin Hijau' : 'Poin'}</th></>}</tr></thead><motion.tbody variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.map((row, index) => {
             const isOwn = tab === 'sampah' ? row.kode_kelas === data?.currentClass : row.user_id === data?.currentUserId
             const badgeList = Array.isArray(row.lencana) ? row.lencana as { badge_key: string; nama: string }[] : []

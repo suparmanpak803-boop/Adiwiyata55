@@ -230,3 +230,66 @@
 :root[data-theme='dark'] .tumbler-fill--kuning { background: #f2c94c; }
 :root[data-theme='dark'] .tumbler-fill--merah { background: #ffd0c8; }
 @media(prefers-reduced-motion:reduce){.leaderboard-table tbody tr{transition:none}}
+
+/* ==========================================================================
+   Leaderboard visual (3 Des 2026) — podium lebih hidup, Magi memberi
+   semangat, hiasan daun di header, ilustrasi keadaan kosong.
+   Hanya visual: data, tab, filter, sorting, dan perilaku tombol tidak
+   berubah. Semua animasi hanya transform/opacity dan mati bila
+   prefers-reduced-motion. Kontras terukur (terang/gelap): medali
+   emas 4,32/5,39 — perak 6,09/5,08 — perunggu 6,47/4,87 (ikon, ambang
+   3:1); gelembung Magi 13,90/7,88; teks keadaan kosong 7,88/8,61
+   (teks, ambang 4,5:1). Warna 5 bak tidak disentuh.
+   ========================================================================== */
+/* Hiasan daun di latar header: dekoratif (aria-hidden), di belakang isi. */
+.leaderboard-header { position: relative; overflow: hidden; }
+.leaderboard-header > * { position: relative; z-index: 1; }
+.leaderboard-leaves { position: absolute; top: -12px; right: -6px; z-index: 0; width: 190px; height: auto; pointer-events: none; }
+/* Magi memberi semangat di atas podium: wajah MagiFace dipakai ulang
+   (mood happy); gerak mengambang + kedip ikut dari kelas mgc-* di
+   globals.css, yang sudah mati bila prefers-reduced-motion. */
+.podium-cheer { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; margin: 4px 2px 10px; }
+.podium-cheer-bubble { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px 12px 4px 12px; background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.podium-cheer-magi { width: 62px; height: 62px; flex: none; }
+/* Piala juara 1: mengambang pelan. Medali per tempat memakai warna
+   emas/perak/perunggu yang sudah ada di CSS ini (gelap di terang,
+   terang di gelap supaya kontras ikon >= 3:1 di kedua tema). */
+.podium-trophy { color: #8a6d1f; animation: lb-float 3.6s ease-in-out infinite; }
+.podium-trophy svg { width: 26px; height: 26px; }
+:root[data-theme='dark'] .podium-trophy { color: #e6d89e; }
+.podium-card.place-1 .podium-medal { color: #8a6d1f; }
+.podium-card.place-2 .podium-medal { color: #4f6156; }
+.podium-card.place-3 .podium-medal { color: #7a4a1d; }
+:root[data-theme='dark'] .podium-card.place-1 .podium-medal { color: #e6d89e; }
+:root[data-theme='dark'] .podium-card.place-2 .podium-medal { color: #c9d4ce; }
+:root[data-theme='dark'] .podium-card.place-3 .podium-medal { color: #e8c88f; }
+@keyframes lb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* Tangga podium di bawah kartu: juara 1 paling tinggi. Dekoratif
+   (aria-hidden), tanpa teks — warna tint sama dengan kartu. */
+.leaderboard-podium-base { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: -6px 0 18px; }
+.podium-step { display: block; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; }
+.podium-step--1 { height: 34px; background: color-mix(in srgb, #e6d89e 45%, var(--card)); }
+.podium-step--2 { height: 22px; background: color-mix(in srgb, #c9d4ce 40%, var(--card)); }
+.podium-step--3 { height: 14px; background: color-mix(in srgb, #e8c88f 40%, var(--card)); }
+:root[data-theme='dark'] .podium-step--1 { background: color-mix(in srgb, #e6d89e 22%, var(--card)); }
+:root[data-theme='dark'] .podium-step--2 { background: color-mix(in srgb, #c9d4ce 22%, var(--card)); }
+:root[data-theme='dark'] .podium-step--3 { background: color-mix(in srgb, #e8c88f 22%, var(--card)); }
+/* Ilustrasi keadaan kosong: tunas bergoyang pelan (hanya transform). */
+.leaderboard-state--empty { gap: 6px; }
+.leaderboard-empty-art { width: 84px; height: 84px; margin: 0 auto; color: var(--green); animation: lb-sway 6s ease-in-out infinite; transform-origin: 50% 92%; }
+.leaderboard-state--empty p { margin: 0; }
+@keyframes lb-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+/* Hover baris tabel diperkuat (tanpa transform — transform di elemen tr
+   tidak konsisten antar-browser); latar tetap cukup terang untuk teks. */
+.leaderboard-table tbody tr:hover { background: color-mix(in srgb, var(--muted) 75%, var(--card)); }
+@media (max-width: 560px) {
+  .leaderboard-podium-base { gap: 7px; }
+  .podium-cheer-magi { width: 48px; height: 48px; }
+  .leaderboard-leaves { width: 140px; }
+  .podium-step--1 { height: 26px; }
+  .podium-step--2 { height: 18px; }
+  .podium-step--3 { height: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .podium-trophy, .leaderboard-empty-art { animation: none; }
+}
