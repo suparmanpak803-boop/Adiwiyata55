@@ -14,7 +14,8 @@
 // disembunyikan dimunculkan lagi lewat tombol daun kecil. Semua efek memakai SVG inline — tanpa emoji.
 
 import { useEffect, useRef, useState } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
+import { MagiChatPanel } from './magi-chat'
 
 const KUNCI_POS = 'magi-pos-v1'
 const KUNCI_SEMBUNYI = 'magi-sembunyi-v1'
@@ -73,7 +74,6 @@ const BINTANG_PATH =
 
 export function MagiMelayang() {
   const pathname = usePathname()
-  const router = useRouter()
   const [siap, setSiap] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [sembunyi, setSembunyi] = useState(false)
@@ -82,6 +82,7 @@ export function MagiMelayang() {
   const [efek, setEfek] = useState<Efek[]>([])
   const [menari, setMenari] = useState(false)
   const [menuBuka, setMenuBuka] = useState(false)
+  const [chatBuka, setChatBuka] = useState(false)
   const [diseret, setDiseret] = useState(false)
 
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -185,18 +186,11 @@ export function MagiMelayang() {
   }
 
   // --- Aksi menu (tombol titik tiga) ---
-  // Tanya Magi: membuka kotak chat "Tanya Magi" di portal. Magi ini
-  // dirender di root layout (di luar portal), jadi tidak bisa memanggil
-  // state portal langsung — di beranda (/) dibuka lewat event jendela
-  // yang didengar portal; dari halaman lain, pindah dulu ke beranda
-  // dengan penanda ?tanya-magi=1 supaya panel terbuka setelah tiba.
+  // Tanya Magi: membuka kotak chat di tempat — panel chat hidup di
+  // komponen ini (root layout), jadi tidak perlu pindah ke beranda lagi.
   const tanyaMagi = () => {
     setMenuBuka(false)
-    if (pathname === '/') {
-      window.dispatchEvent(new CustomEvent('buka-tanya-magi'))
-    } else {
-      router.push('/?tanya-magi=1')
-    }
+    setChatBuka(true)
   }
 
   const batalkanKetuk = () => {
@@ -287,6 +281,25 @@ export function MagiMelayang() {
     return () => window.removeEventListener('resize', jaga)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // "Tanya Magi": panel chat hidup di komponen ini (root layout), jadi
+  // dibuka lewat event jendela dari mana pun Magi tampil — menu Magi
+  // sendiri, tombol drawer portal, atau penanda ?tanya-magi=1 di tautan
+  // lama. Efek ikut jalan tiap pindah halaman (dep. pathname) supaya
+  // penanda di tautan tetap terbaca walau layout tidak dipasang ulang.
+  useEffect(() => {
+    const buka = () => setChatBuka(true)
+    window.addEventListener('buka-tanya-magi', buka)
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('tanya-magi') === '1') {
+      setChatBuka(true)
+      params.delete('tanya-magi')
+      const sisa = params.toString()
+      const path = window.location.pathname
+      window.history.replaceState(null, '', sisa ? `${path}?${sisa}` : path)
+    }
+    return () => window.removeEventListener('buka-tanya-magi', buka)
+  }, [pathname])
 
   const sembunyikan = () => {
     setMenuBuka(false)
@@ -463,10 +476,16 @@ export function MagiMelayang() {
     s.balik = []
   }
 
+  // Panel chat dirender bersama Magi (di cabang tampil maupun sembunyi),
+  // supaya "Tanya Magi" dari drawer portal tetap membuka chat walau Magi
+  // sedang disembunyikan. Panel sendiri tidak tampil bila belum dibuka.
+  const panelChat = <MagiChatPanel open={chatBuka} onClose={() => setChatBuka(false)} />
+
   if (!tampil || !siap || !pos) return null
 
   if (sembunyi) {
     return (
+      <>
       <button
         type="button"
         className="mgm2-kembali"
@@ -479,6 +498,8 @@ export function MagiMelayang() {
           <path d="M12 8 L12 20" stroke="#2E7D32" strokeWidth="1.6" />
         </svg>
       </button>
+      {panelChat}
+      </>
     )
   }
 
@@ -488,6 +509,7 @@ export function MagiMelayang() {
   const balikMenu = pos.x < 150
 
   return (
+    <>
     <div
       ref={wrapRef}
       className={`mgm2-wrap${menari ? ' mgm2-dancing' : ''}${diseret ? ' mgm2-dragging' : ''}`}
@@ -766,5 +788,7 @@ export function MagiMelayang() {
       </div>
       <div className="mgm2-nama">Magi</div>
     </div>
+    {panelChat}
+    </>
   )
 }

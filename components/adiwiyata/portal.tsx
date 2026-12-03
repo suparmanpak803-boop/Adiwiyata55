@@ -41,7 +41,6 @@ import type { getDepositPageData } from '@/app/actions/deposits'
 import { authClient } from '@/lib/auth/client'
 import type { PortalUser } from '@/lib/auth/access'
 import { HomeSlider } from '@/components/adiwiyata/home-slider'
-import { MagiChatPanel } from '@/components/adiwiyata/magi-chat'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import type { SliderPageData } from '@/lib/slider/data'
 
@@ -265,29 +264,14 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [dark, setDark] = useState<boolean | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [magiChatOpen, setMagiChatOpen] = useState(false)
   /** Fakta hari ini ("1 hari 1 fakta"): dihitung di klien setelah mount
    * supaya tidak ada selisih tanggal server (UTC) vs perangkat (WIB). */
   const [fakta, setFakta] = useState(FAKTA_HARIAN[0])
   useEffect(() => {
     setFakta(faktaHariIni())
   }, [])
-  // "Tanya Magi" dari menu titik tiga Magi melayang (komponen itu hidup
-  // di root layout, di luar portal): di beranda dibuka lewat event
-  // jendela; dari halaman lain Magi mengarah ke /?tanya-magi=1 dan panel
-  // dibuka sekali saat portal tiba, lalu penandanya dibersihkan.
-  useEffect(() => {
-    const buka = () => setMagiChatOpen(true)
-    window.addEventListener('buka-tanya-magi', buka)
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('tanya-magi') === '1') {
-      setMagiChatOpen(true)
-      params.delete('tanya-magi')
-      const sisa = params.toString()
-      window.history.replaceState(null, '', sisa ? `/?${sisa}` : '/')
-    }
-    return () => window.removeEventListener('buka-tanya-magi', buka)
-  }, [])
+  // "Tanya Magi" dari drawer: panel chat kini hidup di Magi melayang
+  // (root layout), jadi drawer hanya mengirim event jendela.
   const [signingOut, setSigningOut] = useState(false)
   // Salinan pengguna lokal: diperbarui saat kelas disimpan dari
   // dropdown, supaya badge trigger berubah tanpa muat ulang.
@@ -413,7 +397,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         </div>
       </header>
 
-      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); setMagiChatOpen(true) }}><MessageCircleQuestion aria-hidden="true" /><span>Tanya Magi</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button><button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
+      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); window.dispatchEvent(new CustomEvent('buka-tanya-magi')) }}><MessageCircleQuestion aria-hidden="true" /><span>Tanya Magi</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button><button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
 
       {view === 'pengaturan' ? <SheetsSettingsPanel initialUrl={sheetsConfig?.url ?? ''} initiallyConfigured={sheetsConfig?.configured ?? false} /> : view === 'video' ? <EducationVideoSettingsPanel data={educationVideoData ?? { videos: [], error: null }} /> : view === 'monitoring' ? <MonitoringDashboard summary={depositData.sheetsSummary} initialError={depositData.sheetsError} classes={depositData.classes} role={user.role} initialClassName={monitoringClassFilter} /> : view === 'setoran' ? <DepositWorkspace data={depositData} defaultClassName={profileUser.className} /> : view === 'kelas' ? <ClassDirectory classes={depositData.classes} isAdmin={user.role === 'admin'} /> : view === 'syaratpetugas' ? <SyaratPetugasView /> : <>
         <section className="hero-section">
@@ -433,7 +417,6 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
       <footer className="site-footer"><div className="footer-brand"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span><strong>SMAN 55 Jakarta</strong><small>PROGRAM ADIWIYATA</small></span></div><p>Merawat lingkungan dimulai dari kebiasaan bersama.</p><span className="footer-mark">ADIWIYATA <span>·</span> JAKARTA</span></footer>
 
       {guideOpen && <GuideDialog role={user.role} onClose={() => setGuideOpen(false)} />}
-      <MagiChatPanel open={magiChatOpen} onClose={() => setMagiChatOpen(false)} />
     </main>
   )
 }
