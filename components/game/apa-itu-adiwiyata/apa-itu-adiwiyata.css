@@ -882,6 +882,48 @@
     margin-inline: auto;
   }
 
+  /* Gelombang 2 (bingkai tengah): MisiShell jadi grid 2 kolom — kolom
+     utama (kotak GAMBAR = kartu header berisi sampul + judul + progres,
+     di bawahnya slot permainan + kartu Magi/Pos Hijau) maks. 720px di
+     tengah + rail sempit (±76px) berisi tombol Jeda/Keluar di samping.
+     Grid 2 kolom hanya saat rail ada (:has); tanpa rail (sebelum mulai /
+     saat intro/event) kolom utama tetap 720px di tengah lewat aturan
+     .ms-kolom-utama di bawah. Rail sticky supaya tetap terjangkau saat
+     menggulir misi yang panjang. Tombol Jeda/Keluar di baris progres
+     disembunyikan di desktop (rail yang memegangnya) dan tetap tampil
+     di HP. Bar atas runner: tombol Keluar disembunyikan di layar
+     bab/tugas desktop — rail sudah memegang Keluar di layar itu. */
+  .aia-shell .ms-bingkai:has(.ms-rail) {
+    grid-template-columns: minmax(0, 720px) 76px;
+    justify-content: center;
+    column-gap: 16px;
+    align-items: start;
+  }
+
+  .aia-shell .ms-kolom-utama {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .aia-shell .ms-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 16px;
+  }
+
+  .aia-shell .ms-tombol-progres {
+    display: none;
+  }
+
+  .aia-shell[data-layar='bab'] .aia-keluar-atas,
+  .aia-shell[data-layar='tugas'] .aia-keluar-atas {
+    display: none;
+  }
+
   /* Ring fokus keyboard di shell live (.aia-shell). */
   .aia-shell button:focus-visible,
   .aia-shell a:focus-visible,
@@ -1145,6 +1187,20 @@
    ========================================================================== */
 
 /* --- Kartu: bingkai tebal + bayangan keras --- */
+/* Gelombang 2 (bingkai tengah): kolom utama misi menampung semua kartu +
+   slot (jarak antar-anak sama seperti .aia-stack: grid, celah 12px),
+   rail kontrol disembunyikan di dasar — hanya tampil di desktop
+   (aturan @media di bawah). Di HP susunan tetap seperti semula. */
+.ms-kolom-utama {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ms-rail {
+  display: none;
+}
+
 .aia-shell .ms-kartu {
   border: 2px solid var(--foreground);
   border-radius: 24px;

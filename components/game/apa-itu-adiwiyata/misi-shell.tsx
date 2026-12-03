@@ -366,7 +366,8 @@ export function MisiShell({
   }
 
   return (
-    <div className="aia-stack">
+    <div className="aia-stack ms-bingkai">
+      <div className="ms-kolom-utama">
       <section className="aia-card ms-kartu" aria-labelledby="aia-misi-title">
         <img
           src={`/images/game/misi/${id}.jpg`}
@@ -419,7 +420,7 @@ export function MisiShell({
             <>
               <button
                 type="button"
-                className="aia-icon-btn ms-icon-btn"
+                className="aia-icon-btn ms-icon-btn ms-tombol-progres"
                 onClick={() => {
                   klik()
                   setTerjeda(true)
@@ -429,7 +430,7 @@ export function MisiShell({
               >
                 <Pause aria-hidden="true" />
               </button>
-              <button type="button" className="aia-icon-btn ms-icon-btn" onClick={onExit} aria-label="Keluar dari misi">
+              <button type="button" className="aia-icon-btn ms-icon-btn ms-tombol-progres" onClick={onExit} aria-label="Keluar dari misi">
                 <LogOut aria-hidden="true" />
               </button>
             </>
@@ -827,6 +828,33 @@ export function MisiShell({
           <ArrowLeft aria-hidden="true" /> Kembali ke dunia
         </button>
       </div>
+      </div>
+
+      {/* Gelombang 2 (bingkai tengah): rail Jeda/Keluar di samping kolom
+          utama — tombol yang sama persis (handler/state sama) seperti di
+          baris progres; di desktop tombol baris progres disembunyikan
+          (CSS .ms-tombol-progres) dan rail yang tampil; di HP rail
+          disembunyikan dan tombol baris progres yang tampil. Kondisi
+          tampilnya sama: permainan sedang berjalan, bukan intro/event. */}
+      {sudahMulai && tampilkanGame && !showEvent && !introAktif && (
+        <aside className="ms-rail" aria-label="Kontrol misi">
+          <button
+            type="button"
+            className="aia-icon-btn ms-icon-btn"
+            onClick={() => {
+              klik()
+              setTerjeda(true)
+            }}
+            aria-label="Jeda permainan"
+            title="Jeda (P)"
+          >
+            <Pause aria-hidden="true" />
+          </button>
+          <button type="button" className="aia-icon-btn ms-icon-btn" onClick={onExit} aria-label="Keluar dari misi">
+            <LogOut aria-hidden="true" />
+          </button>
+        </aside>
+      )}
 
       {terjeda && (
         <div

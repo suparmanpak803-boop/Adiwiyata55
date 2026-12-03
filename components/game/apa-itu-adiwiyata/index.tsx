@@ -356,14 +356,17 @@ function Shell() {
 
   return (
     <div className="aia-shell" data-layar={screen}>
-      {/* Bar atas: tombol Keluar selalu terlihat di semua layar (dunia, misi,
-          tab sistem) — di atas HUD dunia dan tombol bisu, jadi tidak bentrok.
-          Keluar kembali ke portal (`/`), tempat game ini dibuka. */}
+      {/* Bar atas: tombol Keluar terlihat di semua layar — KECUALI di
+          layar misi (bab/tugas) desktop, yang tombol Keluar-nya
+          disembunyikan CSS (.aia-keluar-atas) karena rail MisiShell sudah
+          memegang Keluar di layar itu; di HP tetap tampil. Di atas HUD
+          dunia dan tombol bisu, jadi tidak bentrok. Keluar kembali ke
+          portal (`/`), tempat game ini dibuka. */}
       <div className="aia-bar-atas" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <PenandaSinkron />
         <button
           type="button"
-          className="aia-btn aia-btn-ghost"
+          className="aia-btn aia-btn-ghost aia-keluar-atas"
           style={{ minHeight: 44 }}
           onClick={() => {
             klik()
