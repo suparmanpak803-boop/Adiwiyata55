@@ -2659,12 +2659,22 @@ button.bento-card { cursor: pointer; }
 
 /* ==========================================================================
    Tanya Magi — kotak chat asisten AI di portal (3 Des 2026; komponen
-   components/adiwiyata/magi-chat.tsx, kelas mgc-*). Panel memakai scrim
-   .notice-backdrop yang sudah ada (z 40). Kontras teks/latar terukur
-   (semua ≥ 4,5:1, terang + gelap): gelembung Magi 11,38:1 / 7,41:1,
-   gelembung pengguna 13,90:1 / 12,48:1, gelembung galat 6,44:1 / 8,91:1,
-   judul 13,90:1 / 7,88:1, teks redup (subjudul, penghitung, placeholder,
-   "sedang mengetik") 8,77:1 / 5,43:1, chip 13,90:1 / 7,88:1,
+   components/adiwiyata/magi-chat.tsx + magi-face.tsx, kelas mgc-*). Panel
+   memakai scrim .notice-backdrop yang sudah ada (z 40). Avatar header
+   adalah wajah Magi (MagiFace, viewBox terpotong "55 60 290 290", id di
+   <defs> berawalan mgc- supaya tidak bentrok dengan id mgm2-* Magi
+   melayang): berkedip berkala (4,8 dtk) + mengambang halus (7 dtk), dan
+   berubah senang (mata ^ ^) saat Magi sedang menjawab. Gelembung masuk
+   dengan fade + naik pelan (Magi dari kiri, pengguna dari kanan); saat
+   menunggu tampil tiga titik berdenyut; chip saran muncul bertahap.
+   Header bergradien lembut --muted -> --card. Semua animasi hanya
+   transform/opacity dan mati bila prefers-reduced-motion.
+   Kontras teks/latar terukur (semua ≥ 4,5:1, terang + gelap): gelembung
+   Magi 11,38:1 / 7,41:1, gelembung pengguna 13,90:1 / 12,48:1, gelembung
+   galat 6,44:1 / 8,91:1, judul 13,90:1 / 7,88:1 (terhadap --card) dan
+   11,38:1 / 7,41:1 (terhadap --muted, ujung gradien header), teks redup
+   (subjudul, penghitung, placeholder) 8,77:1 / 5,43:1 (terhadap --card)
+   dan 7,18:1 / 5,11:1 (terhadap --muted), chip 13,90:1 / 7,88:1,
    tombol Kirim 13,90:1 / 12,48:1.
    ========================================================================== */
 .mgc-dialog {
@@ -2687,6 +2697,11 @@ button.bento-card { cursor: pointer; }
   gap: 12px;
   padding: 16px 16px 16px 20px;
   border-bottom: 1px solid var(--line);
+  /* Sapuan lembut krem/teal dari --muted ke --card + sorot hijau halus di
+     kanan atas; judul tetap var(--foreground) di atasnya. */
+  background:
+    radial-gradient(140px 70px at 92% 0%, color-mix(in srgb, var(--green) 14%, transparent), transparent 70%),
+    linear-gradient(120deg, var(--muted), var(--card) 62%);
 }
 
 .mgc-avatar {
@@ -2698,6 +2713,34 @@ button.bento-card { cursor: pointer; }
   border-radius: 50%;
   background: var(--muted);
   color: var(--foreground);
+  overflow: hidden;
+}
+
+/* Wajah Magi di avatar: SVG mengisi penuh lingkaran. Mengambang halus
+   (jauh lebih pelan dari Magi melayang) + berkedip berkala. */
+.mgc-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mgc-ambang { animation: mgc-ambang 7s ease-in-out infinite; }
+
+@keyframes mgc-ambang {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.mgc-mata {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: mgc-mata-kedip 4.8s ease-in-out infinite;
+}
+
+@keyframes mgc-mata-kedip {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.08); }
+  97% { transform: scaleY(1); }
 }
 
 .mgc-heading { flex: 1; min-width: 0; }
@@ -2738,6 +2781,27 @@ button.bento-card { cursor: pointer; }
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  /* Masuk dengan fade + naik pelan (hanya transform/opacity). Fill
+     backwards supaya hover/posisi normal tidak tertahan keyframe akhir. */
+  animation: mgc-bubble-masuk .25s ease-out backwards;
+}
+
+@keyframes mgc-bubble-masuk {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mgc-bubble-magi { animation-name: mgc-bubble-masuk-kiri; }
+.mgc-bubble-kamu { animation-name: mgc-bubble-masuk-kanan; }
+
+@keyframes mgc-bubble-masuk-kiri {
+  from { opacity: 0; transform: translate(-6px, 6px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes mgc-bubble-masuk-kanan {
+  from { opacity: 0; transform: translate(6px, 6px); }
+  to { opacity: 1; transform: translate(0, 0); }
 }
 
 .mgc-bubble-magi {
@@ -2761,18 +2825,30 @@ button.bento-card { cursor: pointer; }
   color: var(--danger-fg);
 }
 
+/* Indikator mengetik: tiga titik berdenyut di gelembung Magi. */
 .mgc-typing {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 13px;
-  font-style: italic;
-  line-height: 1.5;
-  animation: mgc-kedip 1.6s ease-in-out infinite;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 14px;
+  padding-bottom: 14px;
 }
 
-@keyframes mgc-kedip {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+.mgc-titik {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--foreground);
+  opacity: 0.3;
+  animation: mgc-titik 1.2s ease-in-out infinite;
+}
+
+.mgc-titik:nth-child(2) { animation-delay: 0.15s; }
+.mgc-titik:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes mgc-titik {
+  0%, 100% { opacity: 0.3; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
 }
 
 .mgc-chips {
@@ -2791,9 +2867,22 @@ button.bento-card { cursor: pointer; }
   font-size: 13px;
   line-height: 1.5;
   cursor: pointer;
+  /* Muncul bertahap saat dialog dibuka (stagger lewat delay per anak). */
+  animation: mgc-chip-masuk 0.3s ease-out backwards;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.mgc-chip:hover { border-color: var(--foreground); }
+.mgc-chips .mgc-chip:nth-child(1) { animation-delay: 0.05s; }
+.mgc-chips .mgc-chip:nth-child(2) { animation-delay: 0.14s; }
+.mgc-chips .mgc-chip:nth-child(3) { animation-delay: 0.23s; }
+
+@keyframes mgc-chip-masuk {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mgc-chip:hover { border-color: var(--foreground); transform: translateY(-2px); box-shadow: 0 4px 12px #0002; }
+.mgc-chip:active { transform: translateY(0) scale(0.97); }
 .mgc-chip:disabled { cursor: wait; opacity: 0.6; }
 
 .mgc-form {
@@ -2831,6 +2920,11 @@ button.bento-card { cursor: pointer; }
 
 .mgc-input:disabled { opacity: 0.6; }
 
+/* Fokus bercahaya lembut (di samping outline hijau yang sudah ada). */
+.mgc-input:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent);
+}
+
 .mgc-send {
   display: inline-flex;
   flex: 0 0 auto;
@@ -2849,6 +2943,11 @@ button.bento-card { cursor: pointer; }
 
 .mgc-send svg { width: 16px; height: 16px; }
 .mgc-send:disabled { cursor: wait; opacity: 0.6; }
+
+/* Umpan balik ketuk yang jelas (hanya transform/filter). */
+.mgc-send { transition: transform 0.15s ease, filter 0.15s ease; }
+.mgc-send:hover:not(:disabled) { filter: brightness(1.07); }
+.mgc-send:active:not(:disabled) { transform: scale(0.94); }
 
 .mgc-counter {
   color: var(--muted-foreground);
@@ -2875,5 +2974,6 @@ button.bento-card { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mgc-typing { animation: none; }
+  .mgc-typing, .mgc-titik, .mgc-mata, .mgc-ambang, .mgc-bubble, .mgc-chip { animation: none !important; }
+  .mgc-chip, .mgc-send { transition: none; }
 }

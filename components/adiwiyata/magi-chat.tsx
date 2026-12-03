@@ -7,8 +7,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { MessageCircleQuestion, SendHorizontal, Sprout, X } from 'lucide-react'
+import { MessageCircleQuestion, SendHorizontal, X } from 'lucide-react'
 import { MAGI_MAX_PERTANYAAN } from '@/lib/magi-tanya'
+import { MagiFace } from './magi-face'
 
 type Pesan = { peran: 'kamu' | 'magi' | 'galat'; teks: string }
 
@@ -82,7 +83,7 @@ export function MagiChatPanel({ open, onClose }: { open: boolean; onClose: () =>
     <div className="notice-backdrop" role="presentation" onClick={onClose}>
       <section className="mgc-dialog" role="dialog" aria-modal="true" aria-labelledby="magi-chat-title" data-lenis-prevent onClick={(event) => event.stopPropagation()}>
         <header className="mgc-header">
-          <span className="mgc-avatar" aria-hidden="true"><Sprout size={20} /></span>
+          <span className="mgc-avatar" aria-hidden="true"><MagiFace mood={memuat ? 'happy' : 'normal'} /></span>
           <span className="mgc-heading">
             <h2 id="magi-chat-title">Tanya Magi</h2>
             <small>Asisten Adiwiyata SMAN 55 — hanya seputar lingkungan</small>
@@ -93,7 +94,13 @@ export function MagiChatPanel({ open, onClose }: { open: boolean; onClose: () =>
           {pesan.map((item, index) => (
             <p key={index} className={`mgc-bubble mgc-bubble-${item.peran}`}>{item.teks}</p>
           ))}
-          {memuat && <p className="mgc-typing" aria-label="Magi sedang mengetik">Magi sedang mengetik…</p>}
+          {memuat && (
+            <p className="mgc-bubble mgc-bubble-magi mgc-typing" aria-label="Magi sedang mengetik">
+              <span className="mgc-titik" />
+              <span className="mgc-titik" />
+              <span className="mgc-titik" />
+            </p>
+          )}
         </div>
         <div className="mgc-chips" aria-label="Contoh pertanyaan">
           {SARAN.map((saran) => (
