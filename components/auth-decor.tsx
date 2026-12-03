@@ -83,8 +83,8 @@ export function AuthDecor() {
           <rect x="188" y="55" width="30" height="45" rx="6" fill="#7a7a7a" />
           <rect x="186" y="50" width="34" height="9" rx="4" fill="#5f5f5f" />
         </g>
-        <path fill="#4d8a4f" d="M60 40 q14 -18 30 -8 q-6 18 -30 8z" />
-        <path fill="#2E7D32" d="M170 38 q16 -14 28 -2 q-8 14 -28 2z" />
+        <path fill="#F2B705" d="M60 40 q14 -18 30 -8 q-6 18 -30 8z" />
+        <path fill="#E07B39" d="M170 38 q16 -14 28 -2 q-8 14 -28 2z" />
       </svg>
       <svg className="auth-decor-magi" viewBox="0 0 190 110">
         <path fill="#2E7D32" d="M10 100 q80 -30 170 -6 q-80 26 -170 6z" />
@@ -95,7 +95,7 @@ export function AuthDecor() {
           <circle className="auth-magi-eye" cx="140" cy="66" r="4" fill="#14532D" />
           <path d="M128 76 q8 7 16 0" stroke="#14532D" strokeWidth="3" fill="none" strokeLinecap="round" />
         </g>
-        <path fill="#4d8a4f" d="M150 44 q18 -16 30 -4 q-8 16 -30 4z" />
+        <path fill="#F59E0B" d="M150 44 q18 -16 30 -4 q-8 16 -30 4z" />
       </svg>
       {/* Daun jatuh ala game (2 Des 2026): adaptasi CSS dari spawnDaun di
           lib/apa-itu-adiwiyata/partikel.ts — jatuh pelan dari atas, hanyut
