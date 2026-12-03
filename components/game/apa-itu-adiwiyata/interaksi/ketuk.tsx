@@ -29,6 +29,7 @@ export function TapSpam({
   ikon,
   modeSatuKetukan = false,
   disabled = false,
+  terjeda = false,
   onSelesai,
   onKetuk,
 }: TapSpamProps) {
@@ -73,6 +74,36 @@ export function TapSpam({
     if (e.repeat) return
     ketuk()
   }
+
+  // Keyboard level-window (capture): Enter/Spasi = satu ketukan —
+  // jalan walau fokus tidak di tombol (mis. pemain memakai mouse).
+  // Handler elemen di atas tetap ada sebagai cadangan; capture +
+  // stopPropagation mencegah aksi ganda. Listener hanya terpasang
+  // saat tahap aktif (tidak disabled, tidak terjeda); ketuk() sendiri
+  // menjaga supaya tidak jalan setelah selesai. Handler disimpan di
+  // ref supaya selalu memakai closure terbaru (hitungan ketukan).
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.repeat) return
+    ketuk()
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || terjeda) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, terjeda])
 
   return (
     <div className="aia-stack">

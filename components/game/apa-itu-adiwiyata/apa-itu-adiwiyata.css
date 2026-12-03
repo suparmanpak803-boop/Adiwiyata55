@@ -882,19 +882,23 @@
     margin-inline: auto;
   }
 
-  /* Gelombang 2 (bingkai tengah): MisiShell jadi grid 2 kolom — kolom
-     utama (kotak GAMBAR = kartu header berisi sampul + judul + progres,
-     di bawahnya slot permainan + kartu Magi/Pos Hijau) maks. 720px di
-     tengah + rail sempit (±76px) berisi tombol Jeda/Keluar di samping.
-     Grid 2 kolom hanya saat rail ada (:has); tanpa rail (sebelum mulai /
-     saat intro/event) kolom utama tetap 720px di tengah lewat aturan
-     .ms-kolom-utama di bawah. Rail sticky supaya tetap terjangkau saat
-     menggulir misi yang panjang. Tombol Jeda/Keluar di baris progres
-     disembunyikan di desktop (rail yang memegangnya) dan tetap tampil
-     di HP. Bar atas runner: tombol Keluar disembunyikan di layar
-     bab/tugas desktop — rail sudah memegang Keluar di layar itu. */
-  .aia-shell .ms-bingkai:has(.ms-rail) {
-    grid-template-columns: minmax(0, 720px) 76px;
+  /* Layar main dua kotak: MisiShell jadi grid 2 kolom — kolom utama
+     (kartu header berisi sampul + judul + progres, di bawahnya slot
+     permainan + kartu Magi/Pos Hijau) maks. 720px + panel kanan 224px
+     berisi ubin gambar misi + judul + 4 tombol (Jeda, Tanya, Suara,
+     Keluar). Grid 2 kolom hanya saat panel ada (:has); tanpa panel
+     (sebelum mulai / saat intro/event) kolom utama tetap 720px di tengah
+     lewat aturan .ms-kolom-utama di bawah. Panel sticky supaya tetap
+     terjangkau saat menggulir misi yang panjang. Lebar isi shell 960px
+     (1024 − padding 2×32), jadi 720 + 16 + 224 = 960 pas: kolom utama
+     TIDAK mengecil (panel 240px akan membuat jumlah 976px dan kolom
+     utama susut jadi 704px di semua lebar desktop — shell dibatasi
+     1024px, jadi bukan hanya di pita 1024–1039px). Tombol Jeda/Keluar di
+     baris progres disembunyikan di desktop (panel yang memegangnya) dan
+     tetap tampil di HP. Bar atas runner: tombol Keluar disembunyikan di
+     layar bab/tugas desktop — panel sudah memegang Keluar di layar itu. */
+  .aia-shell .ms-bingkai:has(.ms-panel) {
+    grid-template-columns: minmax(0, 720px) 224px;
     justify-content: center;
     column-gap: 16px;
     align-items: start;
@@ -906,13 +910,68 @@
     margin-inline: auto;
   }
 
-  .aia-shell .ms-rail {
+  /* Panel kanan misi: kartu stiker seperti .ms-kartu (bingkai tebal +
+     bayangan keras), ubin gambar hijau sage dengan ikon misi besar,
+     judul Fredoka, 4 tombol selebar panel. */
+  .aia-shell .ms-panel {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 12px;
     position: sticky;
     top: 16px;
+    padding: 16px;
+    border: 2px solid var(--foreground);
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: 0 6px 0 var(--foreground);
+  }
+
+  .aia-shell .ms-panel-gambar {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    background: var(--sage);
+    color: var(--green);
+  }
+
+  .aia-shell .ms-panel-gambar svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .aia-shell .ms-panel-judul {
+    margin: 0;
+    color: var(--foreground);
+    font-family: var(--aia-serif);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  .aia-shell .ms-panel-sub {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .aia-shell .ms-panel-tombol {
+    display: grid;
+    gap: 8px;
+  }
+
+  .aia-shell .ms-panel-btn {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .aia-shell .ms-panel-btn .ms-panel-tanya {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
   }
 
   .aia-shell .ms-tombol-progres {
@@ -1192,9 +1251,9 @@
    ========================================================================== */
 
 /* --- Kartu: bingkai tebal + bayangan keras --- */
-/* Gelombang 2 (bingkai tengah): kolom utama misi menampung semua kartu +
+/* Layar main dua kotak: kolom utama misi menampung semua kartu +
    slot (jarak antar-anak sama seperti .aia-stack: grid, celah 12px),
-   rail kontrol disembunyikan di dasar — hanya tampil di desktop
+   panel kanan disembunyikan di dasar — hanya tampil di desktop
    (aturan @media di bawah). Di HP susunan tetap seperti semula. */
 .ms-kolom-utama {
   display: grid;
@@ -1202,7 +1261,7 @@
   min-width: 0;
 }
 
-.ms-rail {
+.ms-panel {
   display: none;
 }
 

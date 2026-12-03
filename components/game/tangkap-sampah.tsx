@@ -94,12 +94,44 @@ function useGameSound(mutedGlobal: boolean) {
  * Sesi sepenuhnya lokal (tanpa server): skor diubah jadi Koin Hijau oleh
  * runner lewat onFinished, dan skor terbaik tersimpan di save kampanye.
  */
+
+/**
+ * Daftar cara main — dipakai APA ADANYA di layar judul dan di overlay
+ * bantuan panel kanan, supaya isinya selalu sama (satu sumber, bukan
+ * dua salinan teks).
+ */
+function CaraMainTangkapSampah() {
+  return (
+    <>
+      <div className="tg-bak-row" aria-label="Lima bak sampah">
+        {BINS.map((b) => (
+          <span key={b.id} className="tg-bak-chip" style={{ borderColor: b.color }}><BakMini color={b.color} />{b.label}</span>
+        ))}
+      </div>
+      <div className="game-fakta tg-fakta">
+        <div className="game-fakta-chip"><Target aria-hidden="true" />Tangkap<span>jenis di keranjang</span></div>
+        <div className="game-fakta-chip"><Heart aria-hidden="true" />3<span>nyawa</span></div>
+        <div className="game-fakta-chip"><Timer aria-hidden="true" />60 dtk<span>waktu main</span></div>
+      </div>
+      <ul className="game-aturan">
+        <li><MoveHorizontal aria-hidden="true" /><span>Geser keranjang dengan mouse, sentuhan, atau tombol panah kiri dan kanan.</span></li>
+        <li><Zap aria-hidden="true" /><span>Tangkapan beruntun menambah skor makin besar. Salah tangkap atau sampah yang diminta lolos mengurangi 1 nyawa.</span></li>
+      </ul>
+    </>
+  )
+}
 export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFinished: (score: number) => void }) {
   const { save, dispatch } = useCampaign()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hud, setHud] = useState({ score: 0, lives: 3, bin: BINS[0].label, left: DURASI_DETIK })
   const [stage, setStage] = useState<'judul' | 'main' | 'selesai'>('judul')
   const [paused, setPaused] = useState(false)
+  // Overlay bantuan panel kanan: game dijeda selama overlay terbuka
+  // (jeda()/lanjut() yang sama); bantuanSaatJeda mengingat apakah game
+  // memang sudah dijeda sebelum bantuan dibuka, supaya menutup bantuan
+  // tidak malah melanjutkan game yang tadinya dijeda.
+  const [bantuan, setBantuan] = useState(false)
+  const [bantuanSaatJeda, setBantuanSaatJeda] = useState(false)
   const [skorAkhir, setSkorAkhir] = useState(0)
   const [terbaikLama, setTerbaikLama] = useState(0)
   // F13: koin yang benar-benar diberikan (dijepit batas harian) + yang
@@ -158,6 +190,32 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   }
   const jeda = () => { pausedRef.current = true; setPaused(true) }
   const lanjut = () => { pausedRef.current = false; setPaused(false) }
+
+  // Enter/Spasi di layar judul: mulai main. Guard sama seperti keyboard
+  // mini-game (abaikan bila target INPUT/TEXTAREA/SELECT/contentEditable,
+  // abaikan Ctrl/Cmd/Alt, abaikan e.repeat); bila fokus sudah di sebuah
+  // tombol, biarkan perilaku bawaan tombol itu — jangan preventDefault,
+  // jangan mulai ganda (Enter di tombol "Mulai main" tetap memicu klik
+  // bawaannya). Listener capture phase, aktif hanya saat stage === 'judul'.
+  const onKeyDownJudul = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.repeat) return
+    e.preventDefault()
+    mulaiMain()
+  }
+  const onKeyDownJudulRef = useRef(onKeyDownJudul)
+  onKeyDownJudulRef.current = onKeyDownJudul
+  useEffect(() => {
+    if (stage !== 'judul') return
+    const h = (e: KeyboardEvent) => onKeyDownJudulRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [stage])
 
   useEffect(() => {
     if (stage !== 'main') return
@@ -348,20 +406,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         <span className="tg-kicker">ARKADE · SMAN 55</span>
         <h2 id="tangkap-judul" className="tg-judul">TANGKAP<br /><em>SAMPAH</em></h2>
         <p className="game-hint">Tangkap sampah yang jatuh dan masukkan ke bak yang tepat sebelum waktu habis.</p>
-        <div className="tg-bak-row" aria-label="Lima bak sampah">
-          {BINS.map((b) => (
-            <span key={b.id} className="tg-bak-chip" style={{ borderColor: b.color }}><BakMini color={b.color} />{b.label}</span>
-          ))}
-        </div>
-        <div className="game-fakta tg-fakta">
-          <div className="game-fakta-chip"><Target aria-hidden="true" />Tangkap<span>jenis di keranjang</span></div>
-          <div className="game-fakta-chip"><Heart aria-hidden="true" />3<span>nyawa</span></div>
-          <div className="game-fakta-chip"><Timer aria-hidden="true" />60 dtk<span>waktu main</span></div>
-        </div>
-        <ul className="game-aturan">
-          <li><MoveHorizontal aria-hidden="true" /><span>Geser keranjang dengan mouse, sentuhan, atau tombol panah kiri dan kanan.</span></li>
-          <li><Zap aria-hidden="true" /><span>Tangkapan beruntun menambah skor makin besar. Salah tangkap atau sampah yang diminta lolos mengurangi 1 nyawa.</span></li>
-        </ul>
+        <CaraMainTangkapSampah />
         <div className="game-actions game-actions--tumpuk">
           <button type="button" className="game-play tg-btn" onClick={mulaiMain}><Play aria-hidden="true" /> Mulai main</button>
           <button type="button" className="game-ghost tg-btn" onClick={onExit}><ArrowLeft aria-hidden="true" /> Kembali ke dunia</button>
@@ -410,7 +455,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         <button type="button" className="tg-mini ark-tombol-kontrol" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
 <button
           type="button"
-          className="aia-icon-btn"
+          className="aia-icon-btn ark-tombol-kontrol"
           aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
           aria-pressed={save.muted}
           onClick={() => {
@@ -427,18 +472,70 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         {paused && <div className="game-paused-overlay" role="status"><strong>Jeda</strong><span>Ketuk Lanjutkan untuk bermain lagi.</span></div>}
       </div>
     </section>
-      {/* Gelombang 3 (bingkai tengah): rail Jeda/Keluar di samping kotak
-          permainan — tombol yang sama persis (handler/state sama) seperti
-          di .game-controls; di desktop tombol .game-controls
-          disembunyikan (CSS .ark-tombol-kontrol) dan rail yang tampil;
-          di HP rail disembunyikan dan tombol .game-controls yang tampil.
+      {/* Layar main dua kotak: panel kanan berisi ubin gambar (bak sampah
+          yang sedang jadi target) + judul + 4 tombol (Jeda, Tanya, Suara,
+          Keluar) — handler/state sama persis seperti di .game-controls;
+          di desktop tombol .game-controls disembunyikan (CSS
+          .ark-tombol-kontrol, termasuk tombol bisu) dan panel yang tampil;
+          di HP panel disembunyikan dan tombol .game-controls yang tampil.
           Overlay Jeda tetap di dalam .game-canvas-wrap, menempel kanvas. */}
-      <aside className="ark-rail" aria-label="Kontrol permainan">
-        {paused
-          ? <button type="button" className="tg-mini tg-mini-utama" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
-          : <button type="button" className="tg-mini tg-mini-utama" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
-        <button type="button" className="tg-mini" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+      <aside className="ark-panel" aria-label="Panel permainan">
+        <div className="ark-panel-gambar" aria-hidden="true">
+          <BakMini color={binAktif.color} />
+        </div>
+        <h2 className="ark-panel-judul">Tangkap Sampah</h2>
+        <div className="ark-panel-tombol">
+          {paused
+            ? <button type="button" className="tg-mini tg-mini-utama ark-panel-btn" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
+            : <button type="button" className="tg-mini tg-mini-utama ark-panel-btn" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
+          <button
+            type="button"
+            className="tg-mini ark-panel-btn"
+            onClick={() => {
+              setBantuanSaatJeda(paused)
+              if (!paused) jeda()
+              setBantuan(true)
+            }}
+            aria-label="Cara bermain"
+          >
+            <span aria-hidden="true" className="ark-panel-tanya">?</span> Tanya
+          </button>
+          <button
+            type="button"
+            className="tg-mini ark-panel-btn"
+            aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+            aria-pressed={save.muted}
+            onClick={() => {
+              const next = !save.muted
+              dispatch({ type: 'SET_MUTED', muted: next })
+              setSuaraMuted(next)
+            }}
+          >
+            {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+          </button>
+          <button type="button" className="tg-mini ark-panel-btn" onClick={onExit} aria-label="Keluar dari permainan"><LogOut aria-hidden="true" /> Keluar</button>
+        </div>
       </aside>
+      {bantuan && (
+        <div className="ark-bantuan" role="dialog" aria-modal="true" aria-label="Cara bermain">
+          <section className="game-stage ark-bantuan-kartu" aria-labelledby="tangkap-bantuan-judul">
+            <h2 id="tangkap-bantuan-judul" className="game-judul">Cara bermain</h2>
+            <CaraMainTangkapSampah />
+            <div className="game-actions">
+              <button
+                type="button"
+                className="game-play"
+                onClick={() => {
+                  setBantuan(false)
+                  if (!bantuanSaatJeda) lanjut()
+                }}
+              >
+                Lanjutkan
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

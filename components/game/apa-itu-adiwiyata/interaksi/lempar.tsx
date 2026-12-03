@@ -43,6 +43,7 @@ export function ThrowAim({
   targetLabel,
   modeSatuKetukan = false,
   disabled = false,
+  terjeda = false,
   petunjukPilih,
   onTarikChange,
   onLempar,
@@ -183,6 +184,49 @@ export function ThrowAim({
       lemparSekarang(k, -60, kecepatanBidik(k))
     }
   }
+
+  // Keyboard level-window (capture): Panah Atas/Bawah = kekuatan,
+  // Spasi/Enter = lempar — jalan walau fokus tidak di tombol benda
+  // (mis. pemain memakai mouse). Handler elemen di atas tetap ada
+  // sebagai cadangan; capture + stopPropagation mencegah aksi ganda.
+  // Listener hanya terpasang saat tahap aktif (tidak disabled, tidak
+  // sedang terbang, bukan mode satu-ketukan, tidak terjeda). Handler
+  // disimpan di ref supaya selalu memakai closure terbaru (mis.
+  // onLempar dari parent) tanpa memasang-ulang listener tiap render.
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== ' ' && e.key !== 'Enter') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const k = clamp(bidikRef.current + (e.key === 'ArrowUp' ? 0.1 : -0.1), 0, 1)
+      bidikRef.current = k
+      ukurAsal()
+      const v = kecepatanBidik(k)
+      tarikRef.current = { x: -v.x / 5, y: -v.y / 5 }
+      setTarik(tarikRef.current)
+      setTitik(hitungLintasan(asalRef.current, v))
+    } else {
+      if (e.repeat) return
+      ukurAsal()
+      const k = bidikRef.current
+      lemparSekarang(k, -60, kecepatanBidik(k))
+    }
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || terbang || modeSatuKetukan || terjeda) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, terbang, modeSatuKetukan, terjeda])
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const awal = awalRef.current

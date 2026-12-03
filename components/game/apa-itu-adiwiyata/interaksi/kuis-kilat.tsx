@@ -170,6 +170,42 @@ export function KuisKilat({
     if (i >= 0 && i < kini.pilihan.length) nilaiJawaban(i)
   }
 
+  // Keyboard level-window (capture): tombol 1–4 atau A–D memilih
+  // jawaban — jalan walau fokus tidak di dalam div (mis. pemain
+  // memakai mouse). Handler elemen di atas tetap ada sebagai cadangan;
+  // capture + stopPropagation mencegah aksi ganda. Listener hanya
+  // terpasang saat tahap aktif (tidak disabled, belum selesai, tidak
+  // terjeda, ada soal aktif). e.repeat diabaikan supaya menahan tombol
+  // tidak menjawab soal berikutnya otomatis. Handler disimpan di ref
+  // supaya selalu memakai closure terbaru (soal aktif).
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (!kini || dijawabRef.current) return
+    const k = e.key.toUpperCase()
+    let i = -1
+    if (/^[1-9]$/.test(k)) i = Number.parseInt(k, 10) - 1
+    else if (/^[A-D]$/.test(k)) i = k.charCodeAt(0) - 65
+    if (i < 0 || i >= kini.pilihan.length) return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.repeat) return
+    nilaiJawaban(i)
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || selesai || terjeda || !kini) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, selesai, terjeda, kini])
+
   return (
     <div className="aia-stack" onKeyDown={onKeyDownPilihan}>
 

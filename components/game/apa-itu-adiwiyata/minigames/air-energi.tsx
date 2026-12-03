@@ -484,6 +484,34 @@ function TampungHujan({
     setTangkiX(x)
   }
 
+  // Keyboard level-window (capture): Panah Kiri/Kanan = geser tangki
+  // — jalan walau fokus tidak di area hujan (mis. pemain memakai
+  // mouse). Handler elemen tetap ada sebagai cadangan; capture +
+  // stopPropagation mencegah aksi ganda. Listener hanya terpasang
+  // saat tahap aktif (fase main, tidak terjeda). Handler disimpan di
+  // ref supaya selalu memakai closure terbaru (lebar tangki).
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    geserTangki(e.key === 'ArrowLeft' ? -1 : 1)
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (fase !== 'main' || terjeda) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [fase, terjeda])
+
   const tangkapLangsung = (idTetes: number) => {
     if (fase !== 'main') return
     // F12: guard race tick-vs-klik — tetes yang sudah dihitung tick

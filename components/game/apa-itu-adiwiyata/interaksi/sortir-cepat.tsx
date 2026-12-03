@@ -180,6 +180,38 @@ export function SortirCepat({
     jawab(target[n - 1].id)
   }
 
+  // Keyboard level-window (capture): tombol 1..n memilih target —
+  // jalan walau fokus tidak di dalam div (mis. pemain memakai mouse).
+  // Handler elemen di atas tetap ada sebagai cadangan; capture +
+  // stopPropagation mencegah aksi ganda. Listener hanya terpasang
+  // saat tahap aktif (tidak disabled, belum selesai, tidak terjeda,
+  // ada item). e.repeat diabaikan supaya menahan tombol tidak
+  // menjawab item berikutnya otomatis. Handler disimpan di ref
+  // supaya selalu memakai closure terbaru.
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    const n = Number.parseInt(e.key, 10)
+    if (Number.isNaN(n) || n < 1 || n > target.length) return
+    const targetEl = e.target as HTMLElement | null
+    const tag = targetEl?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || targetEl?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.repeat) return
+    jawab(target[n - 1].id)
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || selesai || terjeda || item.length === 0) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, selesai, terjeda, item.length])
+
   return (
     <div className="aia-stack" onKeyDown={onKeyDownPilihan}>
 

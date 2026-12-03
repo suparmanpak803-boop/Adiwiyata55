@@ -90,6 +90,28 @@ function useGameSound(mutedGlobal: boolean) {
  * Skor diubah jadi Koin Hijau oleh runner lewat onFinished, dan skor
  * terbaik tersimpan di save kampanye.
  */
+/**
+ * Daftar cara main — dipakai APA ADANYA di layar judul dan di overlay
+ * bantuan panel kanan, supaya isinya selalu sama (satu sumber, bukan
+ * dua salinan teks).
+ */
+function CaraMainTrashketball() {
+  return (
+    <>
+      <div className="game-fakta tb-fakta">
+        <div className="game-fakta-chip"><ListChecks aria-hidden="true" />10<span>ronde</span></div>
+        <div className="game-fakta-chip"><Timer aria-hidden="true" />15 dtk<span>per soal</span></div>
+        <div className="game-fakta-chip"><Coins aria-hidden="true" />maks +30<span>koin per main</span></div>
+      </div>
+      <ul className="game-aturan">
+        <li><Info aria-hidden="true" /><span>Jawaban benar +10 poin dan membuka satu lemparan. Garis Dekat +10, Sedang +20, Jauh +30 kalau sampahnya masuk.</span></li>
+        <li><Target aria-hidden="true" /><span>Seret sampahnya ke belakang lalu lepas untuk melempar. Titik-titik menunjukkan arah lemparanmu.</span></li>
+        <li><Wind aria-hidden="true" /><span>Angin bertiup di tiap ronde — perhatikan arah dan kekuatannya sebelum melempar.</span></li>
+      </ul>
+    </>
+  )
+}
+
 export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFinished: (score: number) => void }) {
   const { save, dispatch } = useCampaign()
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -106,6 +128,10 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
   const [benar, setBenar] = useState(0)
   const [masuk, setMasuk] = useState(0)
   const [jeda, setJeda] = useState(false)
+  // Overlay bantuan panel kanan: hitung mundur dibekukan selama overlay
+  // terbuka (penjaga `bantuan` di kedua effect timer di bawah); tombol
+  // Lanjutkan hanya menutup overlay, game tidak pernah dijeda di sini.
+  const [bantuan, setBantuan] = useState(false)
   const [skorAkhir, setSkorAkhir] = useState(0)
   const [terbaikLama, setTerbaikLama] = useState(0)
   // F13: koin yang benar-benar diberikan (dijepit batas harian) + yang
@@ -160,6 +186,32 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     setStage('main')
   }
 
+  // Enter/Spasi di layar judul: mulai main. Guard sama seperti keyboard
+  // mini-game (abaikan bila target INPUT/TEXTAREA/SELECT/contentEditable,
+  // abaikan Ctrl/Cmd/Alt, abaikan e.repeat); bila fokus sudah di sebuah
+  // tombol, biarkan perilaku bawaan tombol itu — jangan preventDefault,
+  // jangan mulai ganda (Enter di tombol "Mulai main" tetap memicu klik
+  // bawaannya). Listener capture phase, aktif hanya saat stage === 'judul'.
+  const onKeyDownJudul = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.repeat) return
+    e.preventDefault()
+    mulai()
+  }
+  const onKeyDownJudulRef = useRef(onKeyDownJudul)
+  onKeyDownJudulRef.current = onKeyDownJudul
+  useEffect(() => {
+    if (stage !== 'judul') return
+    const h = (e: KeyboardEvent) => onKeyDownJudulRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [stage])
+
   const jawab = useCallback((binIdx: number | null) => {
     if (terjawab || !rondeAktif) return
     setPilihan(binIdx)
@@ -176,18 +228,19 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     }
   }, [terjawab, rondeAktif, sound.playBenar, sound.playSalah])
 
-  // Hitung mundur soal; habis -> dianggap salah.
+  // Hitung mundur soal; habis -> dianggap salah. Berhenti juga saat
+  // overlay bantuan terbuka.
   useEffect(() => {
-    if (stage !== 'main' || fase !== 'soal' || terjawab || jeda || !ronde.length) return
+    if (stage !== 'main' || fase !== 'soal' || terjawab || jeda || bantuan || !ronde.length) return
     const timer = window.setInterval(() => {
       setSisaWaktu((sisa) => Math.max(0, sisa - 1))
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [stage, fase, terjawab, jeda, idx, ronde.length])
+  }, [stage, fase, terjawab, jeda, bantuan, idx, ronde.length])
 
   useEffect(() => {
-    if (stage === 'main' && fase === 'soal' && !terjawab && !jeda && ronde.length && sisaWaktu <= 0) jawab(null)
-  }, [stage, fase, terjawab, jeda, ronde.length, sisaWaktu, jawab])
+    if (stage === 'main' && fase === 'soal' && !terjawab && !jeda && !bantuan && ronde.length && sisaWaktu <= 0) jawab(null)
+  }, [stage, fase, terjawab, jeda, bantuan, ronde.length, sisaWaktu, jawab])
 
   const lanjutDariSoal = () => {
     if (!rondeAktif) return
@@ -765,16 +818,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         <span className="tb-kicker">ARKADE · SMAN 55</span>
         <h2 id="trashketball-judul" className="tb-judul">TRASH<br /><em>KET</em><span className="tb-judul-bola">BALL</span></h2>
         <p className="game-hint">Jawab bak sampah yang benar, lalu lempar sampah itu ke baknya. Makin jauh garis lemparnya, makin besar poinnya.</p>
-        <div className="game-fakta tb-fakta">
-          <div className="game-fakta-chip"><ListChecks aria-hidden="true" />10<span>ronde</span></div>
-          <div className="game-fakta-chip"><Timer aria-hidden="true" />15 dtk<span>per soal</span></div>
-          <div className="game-fakta-chip"><Coins aria-hidden="true" />maks +30<span>koin per main</span></div>
-        </div>
-        <ul className="game-aturan">
-          <li><Info aria-hidden="true" /><span>Jawaban benar +10 poin dan membuka satu lemparan. Garis Dekat +10, Sedang +20, Jauh +30 kalau sampahnya masuk.</span></li>
-          <li><Target aria-hidden="true" /><span>Seret sampahnya ke belakang lalu lepas untuk melempar. Titik-titik menunjukkan arah lemparanmu.</span></li>
-          <li><Wind aria-hidden="true" /><span>Angin bertiup di tiap ronde — perhatikan arah dan kekuatannya sebelum melempar.</span></li>
-        </ul>
+        <CaraMainTrashketball />
         <div className="game-actions game-actions--tumpuk">
           <button type="button" className="game-play tb-btn" onClick={mulai}><Play aria-hidden="true" /> Mulai main</button>
           <button type="button" className="game-ghost tb-btn" onClick={onExit}><LogOut aria-hidden="true" /> Kembali ke dunia</button>
@@ -844,7 +888,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         <button type="button" className="game-ghost ark-tombol-kontrol" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
 <button
           type="button"
-          className="aia-icon-btn"
+          className="aia-icon-btn ark-tombol-kontrol"
           aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
           aria-pressed={save.muted}
           onClick={() => {
@@ -942,17 +986,50 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         </>
       )}
     </section>
-      {/* Gelombang 3 (bingkai tengah): rail Jeda/Keluar di samping kotak
-          permainan — tombol yang sama persis (handler/state sama) seperti
-          di .game-controls; di desktop tombol .game-controls
-          disembunyikan (CSS .ark-tombol-kontrol) dan rail yang tampil;
-          di HP rail disembunyikan dan tombol .game-controls yang tampil.
-          Saat jeda, komponen ini diganti dialog Jeda (return terpisah)
-          yang punya tombol Lanjutkan/Keluar sendiri. */}
-      <aside className="ark-rail" aria-label="Kontrol permainan">
-        <button type="button" className="game-play" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
-        <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+      {/* Layar main dua kotak: panel kanan berisi ubin gambar + judul +
+          4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state sama persis
+          seperti di .game-controls; di desktop tombol .game-controls
+          disembunyikan (CSS .ark-tombol-kontrol, termasuk tombol bisu) dan
+          panel yang tampil; di HP panel disembunyikan dan tombol
+          .game-controls yang tampil. Saat jeda, komponen ini diganti dialog
+          Jeda (return terpisah) yang punya tombol Lanjutkan/Keluar sendiri. */}
+      <aside className="ark-panel" aria-label="Panel permainan">
+        <div className="ark-panel-gambar" aria-hidden="true">
+          <Target />
+        </div>
+        <h2 className="ark-panel-judul">Trashketball</h2>
+        <div className="ark-panel-tombol">
+          <button type="button" className="game-play ark-panel-btn" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={() => setBantuan(true)} aria-label="Cara bermain">
+            <span aria-hidden="true" className="ark-panel-tanya">?</span> Tanya
+          </button>
+          <button
+            type="button"
+            className="game-ghost ark-panel-btn"
+            aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+            aria-pressed={save.muted}
+            onClick={() => {
+              const next = !save.muted
+              dispatch({ type: 'SET_MUTED', muted: next })
+              setSuaraMuted(next)
+            }}
+          >
+            {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+          </button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={onExit} aria-label="Keluar dari permainan"><LogOut aria-hidden="true" /> Keluar</button>
+        </div>
       </aside>
+      {bantuan && (
+        <div className="ark-bantuan" role="dialog" aria-modal="true" aria-label="Cara bermain">
+          <section className="game-stage ark-bantuan-kartu" aria-labelledby="trashketball-bantuan-judul">
+            <h2 id="trashketball-bantuan-judul" className="game-judul">Cara bermain</h2>
+            <CaraMainTrashketball />
+            <div className="game-actions">
+              <button type="button" className="game-play" onClick={() => setBantuan(false)}>Lanjutkan</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

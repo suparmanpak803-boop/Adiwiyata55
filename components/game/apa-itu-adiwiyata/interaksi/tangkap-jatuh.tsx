@@ -220,6 +220,35 @@ export function TangkapJatuh({
     setKeranjangX(x)
   }
 
+  // Keyboard level-window (capture): Panah Kiri/Kanan = geser
+  // keranjang — jalan walau fokus tidak di area permainan (mis.
+  // pemain memakai mouse). Handler elemen tetap ada sebagai cadangan;
+  // capture + stopPropagation mencegah aksi ganda. Listener hanya
+  // terpasang saat tahap aktif (tidak disabled, belum selesai, tidak
+  // terjeda). Handler disimpan di ref supaya selalu memakai closure
+  // terbaru.
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    geserKeranjang(e.key === 'ArrowLeft' ? -1 : 1)
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || selesai || terjeda) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, selesai, terjeda])
+
   const skorSementara =
     totalBenar > 0
       ? clamp(Math.round((hitung.benar / totalBenar) * 100 - 5 * hitung.salah), 0, 100)

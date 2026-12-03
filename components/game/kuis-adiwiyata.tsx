@@ -27,6 +27,26 @@ function acakSoal(): Prepared[] {
 }
 
 /**
+ * Daftar cara main — dipakai APA ADANYA di layar judul dan di overlay
+ * bantuan panel kanan, supaya isinya selalu sama (satu sumber, bukan
+ * dua salinan teks).
+ */
+function CaraMainKuis() {
+  return (
+    <>
+      <div className="game-fakta kz-fakta">
+        <div className="game-fakta-chip"><ListChecks aria-hidden="true" />12<span>soal</span></div>
+        <div className="game-fakta-chip"><Timer aria-hidden="true" />20 dtk<span>per soal</span></div>
+        <div className="game-fakta-chip"><Coins aria-hidden="true" />×3<span>koin per benar</span></div>
+      </div>
+      <ul className="game-aturan">
+        <li><Info aria-hidden="true" /><span>Jawab sebelum waktu habis. Penjelasan muncul setelah tiap jawaban, jadi bisa sambil belajar.</span></li>
+      </ul>
+    </>
+  )
+}
+
+/**
  * Kuis Adiwiyata — game arkade di dunia kampanye, dibuka lewat NPC Kak Dara.
  * Soal sepenuhnya lokal dari SOAL_INSPEKSI (tanpa server): 12 soal, 20 detik
  * per soal. Jumlah jawaban benar diubah jadi Koin Hijau oleh runner lewat
@@ -42,6 +62,10 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
   const [left, setLeft] = useState(WAKTU_PER_SOAL)
   const [correct, setCorrect] = useState(0)
   const [jeda, setJeda] = useState(false)
+  // Overlay bantuan panel kanan: hitung mundur dibekukan selama overlay
+  // terbuka (penjaga `bantuan` di kedua effect timer di bawah); tombol
+  // Lanjutkan hanya menutup overlay, game tidak pernah dijeda di sini.
+  const [bantuan, setBantuan] = useState(false)
   const [skorAkhir, setSkorAkhir] = useState(0)
   const [terbaikLama, setTerbaikLama] = useState(0)
   // F13: koin yang benar-benar diberikan (dijepit batas harian) + yang
@@ -83,6 +107,32 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
     setStage('main')
   }
 
+  // Enter/Spasi di layar judul: mulai kuis. Guard sama seperti keyboard
+  // mini-game (abaikan bila target INPUT/TEXTAREA/SELECT/contentEditable,
+  // abaikan Ctrl/Cmd/Alt, abaikan e.repeat); bila fokus sudah di sebuah
+  // tombol, biarkan perilaku bawaan tombol itu — jangan preventDefault,
+  // jangan mulai ganda (Enter di tombol "Mulai" tetap memicu klik
+  // bawaannya). Listener capture phase, aktif hanya saat stage === 'judul'.
+  const onKeyDownJudul = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.repeat) return
+    e.preventDefault()
+    mulai()
+  }
+  const onKeyDownJudulRef = useRef(onKeyDownJudul)
+  onKeyDownJudulRef.current = onKeyDownJudul
+  useEffect(() => {
+    if (stage !== 'judul') return
+    const h = (e: KeyboardEvent) => onKeyDownJudulRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [stage])
+
   const answer = useCallback((option: number | null) => {
     if (revealed) return
     setChosen(option)
@@ -91,19 +141,20 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
     if (current && option === current.correctIndex) setCorrect((count) => count + 1)
   }, [revealed, questions, index])
 
-  // Hitung mundur 1 detik sekali; berhenti saat jawaban terbuka atau dijeda.
+  // Hitung mundur 1 detik sekali; berhenti saat jawaban terbuka, dijeda,
+  // atau overlay bantuan terbuka.
   useEffect(() => {
-    if (stage !== 'main' || revealed || jeda || !questions.length) return
+    if (stage !== 'main' || revealed || jeda || bantuan || !questions.length) return
     const timer = window.setInterval(() => {
       setLeft((sisa) => Math.max(0, sisa - 1))
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [stage, revealed, jeda, index, questions.length])
+  }, [stage, revealed, jeda, bantuan, index, questions.length])
 
   // Waktu habis -> jawab kosong (dianggap salah) begitu hitungan mencapai 0.
   useEffect(() => {
-    if (stage === 'main' && !revealed && !jeda && questions.length && left <= 0) answer(null)
-  }, [stage, revealed, jeda, questions.length, left, answer])
+    if (stage === 'main' && !revealed && !jeda && !bantuan && questions.length && left <= 0) answer(null)
+  }, [stage, revealed, jeda, bantuan, questions.length, left, answer])
 
   function next() {
     if (index >= questions.length - 1) { finishLocal(correct); return }
@@ -116,14 +167,7 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
         <span className="kz-kicker">ARKADE · SMAN 55</span>
         <h2 id="kuis-judul" className="kz-judul">KUIS<br /><em>ADIWIYATA</em></h2>
         <p className="game-hint">Jawab soal tentang sekolah hijau. Makin banyak benar, makin banyak Koin Hijau.</p>
-        <div className="game-fakta kz-fakta">
-          <div className="game-fakta-chip"><ListChecks aria-hidden="true" />12<span>soal</span></div>
-          <div className="game-fakta-chip"><Timer aria-hidden="true" />20 dtk<span>per soal</span></div>
-          <div className="game-fakta-chip"><Coins aria-hidden="true" />×3<span>koin per benar</span></div>
-        </div>
-        <ul className="game-aturan">
-          <li><Info aria-hidden="true" /><span>Jawab sebelum waktu habis. Penjelasan muncul setelah tiap jawaban, jadi bisa sambil belajar.</span></li>
-        </ul>
+        <CaraMainKuis />
         <div className="game-actions game-actions--tumpuk">
           <button type="button" className="game-play" onClick={mulai}><Play aria-hidden="true" /> Mulai</button>
           <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
@@ -187,7 +231,7 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
         <button type="button" className="game-ghost ark-tombol-kontrol" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
 <button
           type="button"
-          className="aia-icon-btn"
+          className="aia-icon-btn ark-tombol-kontrol"
           aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
           aria-pressed={save.muted}
           onClick={() => {
@@ -227,17 +271,50 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
         </div>
       )}
     </section>
-      {/* Gelombang 3 (bingkai tengah): rail Jeda/Keluar di samping kotak
-          permainan — tombol yang sama persis (handler/state sama) seperti
-          di .game-controls; di desktop tombol .game-controls
-          disembunyikan (CSS .ark-tombol-kontrol) dan rail yang tampil;
-          di HP rail disembunyikan dan tombol .game-controls yang tampil.
-          Saat jeda, komponen ini diganti dialog Jeda (return terpisah)
-          yang punya tombol Lanjutkan/Keluar sendiri. */}
-      <aside className="ark-rail" aria-label="Kontrol permainan">
-        <button type="button" className="game-play" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
-        <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+      {/* Layar main dua kotak: panel kanan berisi ubin gambar + judul +
+          4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state sama persis
+          seperti di .game-controls; di desktop tombol .game-controls
+          disembunyikan (CSS .ark-tombol-kontrol, termasuk tombol bisu) dan
+          panel yang tampil; di HP panel disembunyikan dan tombol
+          .game-controls yang tampil. Saat jeda, komponen ini diganti dialog
+          Jeda (return terpisah) yang punya tombol Lanjutkan/Keluar sendiri. */}
+      <aside className="ark-panel" aria-label="Panel permainan">
+        <div className="ark-panel-gambar" aria-hidden="true">
+          <ListChecks />
+        </div>
+        <h2 className="ark-panel-judul">Kuis Adiwiyata</h2>
+        <div className="ark-panel-tombol">
+          <button type="button" className="game-play ark-panel-btn" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={() => setBantuan(true)} aria-label="Cara bermain">
+            <span aria-hidden="true" className="ark-panel-tanya">?</span> Tanya
+          </button>
+          <button
+            type="button"
+            className="game-ghost ark-panel-btn"
+            aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+            aria-pressed={save.muted}
+            onClick={() => {
+              const next = !save.muted
+              dispatch({ type: 'SET_MUTED', muted: next })
+              setSuaraMuted(next)
+            }}
+          >
+            {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+          </button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={onExit} aria-label="Keluar dari permainan"><LogOut aria-hidden="true" /> Keluar</button>
+        </div>
       </aside>
+      {bantuan && (
+        <div className="ark-bantuan" role="dialog" aria-modal="true" aria-label="Cara bermain">
+          <section className="game-stage ark-bantuan-kartu" aria-labelledby="kuis-bantuan-judul">
+            <h2 id="kuis-bantuan-judul" className="game-judul">Cara bermain</h2>
+            <CaraMainKuis />
+            <div className="game-actions">
+              <button type="button" className="game-play" onClick={() => setBantuan(false)}>Lanjutkan</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

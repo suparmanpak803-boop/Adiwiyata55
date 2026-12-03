@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState, type ComponentType } from 'react'
-import { ArrowLeft, Banknote, Check, Droplets, Flag, Leaf, LogOut, Pause, Play, RotateCcw, Share2, Store, UtensilsCrossed } from 'lucide-react'
-import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { ArrowLeft, Banknote, Check, Droplets, Flag, Leaf, LogOut, Pause, Play, RotateCcw, Share2, Store, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react'
+import { CHAPTER_ICONS, CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { kunciCerita, PILIHAN_CERITA, pilihEpilog } from '@/lib/apa-itu-adiwiyata/content/cerita'
 import { AIR_KERAN_HAUS, BEKAL_DARURAT_LAPAR, buffAktif } from '@/lib/apa-itu-adiwiyata/content/toko'
@@ -34,7 +34,7 @@ import { KantinHijau } from './minigames/kantin-hijau'
 import { DataHijau } from './minigames/data-hijau'
 import { EcoCommunication } from './minigames/eco-communication'
 import { JejaringHijau } from './minigames/jejaring-hijau'
-import { bendera, duckMusik, klik, lencana, playMenang, playPop, startMusic, unduckMusik, type MusicMode } from './suara'
+import { bendera, duckMusik, klik, lencana, playMenang, playPop, setSuaraMuted, startMusic, unduckMusik, type MusicMode } from './suara'
 import { RayakanMisi } from './rayakan-misi'
 
 /**
@@ -168,6 +168,11 @@ export function MisiShell({
   const chapterId = kind === 'bab' ? (id as ChapterId) : null
   const tugasId = kind === 'tugas' ? (id as TugasKaderId) : null
   const meta = kind === 'bab' ? CHAPTERS[id as ChapterId] : TUGAS[id as TugasKaderId]
+  // Ikon ubin gambar panel kanan: bab memakai ikon babnya dari meta
+  // (sama seperti CHAPTER_ICONS); Misi Tambahan tidak punya ikon di meta
+  // (TUGAS[].icon kosong), jadi memakai Flag seperti daftar Misi Tambahan
+  // di misi.tsx (.aia-bab-icon).
+  const IkonMisi = chapterId ? CHAPTER_ICONS[CHAPTERS[chapterId].icon] : Flag
   const progress = kind === 'bab' ? save.chapters[id as ChapterId] : save.tugas[id as TugasKaderId]
   const tahapSelesai = progress.stages.filter((s) => s.status === 'done').length
   const semuaSelesai = tahapSelesai === 3
@@ -251,6 +256,16 @@ export function MisiShell({
     return () => unduckMusik()
   }, [dialogShellTerbuka])
 
+  // "Mulai Misi" di layar "Siap main?": dipakai tombol dan shortcut
+  // Enter/Spasi di bawah — satu fungsi supaya tidak ada dua salinan.
+  const mulaiMisi = () => {
+    klik()
+    setSudahMulai(true)
+    // Misi utama: tampilkan dulu dialog pembuka (satu baris di satu
+    // waktu, bisa dilewati). Misi Tambahan langsung main.
+    if (dialogAwal) setIntroIdx(0)
+  }
+
   // Shortcut keyboard P: jeda/lanjutkan misi (sama seperti tombol Jeda di
   // atas — hanya aktif saat permainan sedang berjalan). Esc saat jeda =
   // lanjutkan (konsisten: Esc menutup dialog). Tidak bentrok: tidak ada
@@ -277,6 +292,36 @@ export function MisiShell({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [sudahMulai, tampilkanGame, showEvent, terjeda, introAktif, panduanTerbuka])
+
+  // Enter/Spasi di layar "Siap main?": mulai misi. Guard sama seperti
+  // keyboard mini-game (abaikan bila target INPUT/TEXTAREA/SELECT/
+  // contentEditable, abaikan Ctrl/Cmd/Alt, abaikan e.repeat); bila fokus
+  // sudah di sebuah tombol, biarkan perilaku bawaan tombol itu — jangan
+  // preventDefault, jangan mulai ganda (Enter di tombol "Mulai Misi"
+  // tetap memicu klik bawaannya). Abaikan juga bila jeda/event/panduan
+  // terbuka. Listener capture phase, aktif hanya saat layar "Siap main?"
+  // tampil (syarat render yang sama seperti section di bawah).
+  const layarSiapMain = !sudahMulai && !(lemas && tampilkanGame)
+  const onKeyDownSiap = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.repeat) return
+    if (terjeda || showEvent || panduanTerbuka) return
+    e.preventDefault()
+    mulaiMisi()
+  }
+  const onKeyDownSiapRef = useRef(onKeyDownSiap)
+  onKeyDownSiapRef.current = onKeyDownSiap
+  useEffect(() => {
+    if (!layarSiapMain) return
+    const h = (e: KeyboardEvent) => onKeyDownSiapRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [layarSiapMain])
 
   const selesaikanTahap = (stageIndex: number, score: number) => {
     if (kind === 'bab' && chapterId) {
@@ -604,13 +649,7 @@ export function MisiShell({
             <button
               type="button"
               className="aia-btn ms-btn-utama"
-              onClick={() => {
-                klik()
-                setSudahMulai(true)
-                // Misi utama: tampilkan dulu dialog pembuka (satu baris di
-                // satu waktu, bisa dilewati). Misi Tambahan langsung main.
-                if (dialogAwal) setIntroIdx(0)
-              }}
+              onClick={mulaiMisi}
             >
               <Play aria-hidden="true" /> Mulai Misi
             </button>
@@ -830,29 +869,63 @@ export function MisiShell({
       </div>
       </div>
 
-      {/* Gelombang 2 (bingkai tengah): rail Jeda/Keluar di samping kolom
-          utama — tombol yang sama persis (handler/state sama) seperti di
-          baris progres; di desktop tombol baris progres disembunyikan
-          (CSS .ms-tombol-progres) dan rail yang tampil; di HP rail
+      {/* Layar main dua kotak: panel kanan berisi ubin gambar misi +
+          judul + 4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state
+          sama persis seperti tombol di baris progres / .game-controls;
+          di desktop tombol baris progres disembunyikan (CSS
+          .ms-tombol-progres) dan panel yang tampil; di HP panel
           disembunyikan dan tombol baris progres yang tampil. Kondisi
-          tampilnya sama: permainan sedang berjalan, bukan intro/event. */}
+          tampilnya sama seperti rel lama: permainan sedang berjalan,
+          bukan intro/event. Suara memakai pola arkade yang sama
+          (save.muted + SET_MUTED + setSuaraMuted); "?" hanya tampil
+          bila onOpenPanduan diisi, seperti tombol "?" baris progres. */}
       {sudahMulai && tampilkanGame && !showEvent && !introAktif && (
-        <aside className="ms-rail" aria-label="Kontrol misi">
-          <button
-            type="button"
-            className="aia-icon-btn ms-icon-btn"
-            onClick={() => {
-              klik()
-              setTerjeda(true)
-            }}
-            aria-label="Jeda permainan"
-            title="Jeda (P)"
-          >
-            <Pause aria-hidden="true" />
-          </button>
-          <button type="button" className="aia-icon-btn ms-icon-btn" onClick={onExit} aria-label="Keluar dari misi">
-            <LogOut aria-hidden="true" />
-          </button>
+        <aside className="ms-panel" aria-label="Panel misi">
+          <div className="ms-panel-gambar" aria-hidden="true">
+            <IkonMisi />
+          </div>
+          <h2 className="ms-panel-judul">{meta.judul}</h2>
+          <p className="ms-panel-sub">Misi · ±{meta.menit} menit</p>
+          <div className="ms-panel-tombol">
+            <button
+              type="button"
+              className="aia-btn ms-btn ms-panel-btn"
+              onClick={() => {
+                klik()
+                setTerjeda(true)
+              }}
+              aria-label="Jeda permainan"
+              title="Jeda (P)"
+            >
+              <Pause aria-hidden="true" /> Jeda
+            </button>
+            {onOpenPanduan && (
+              <button
+                type="button"
+                className="aia-btn ms-btn ms-panel-btn"
+                onClick={onOpenPanduan}
+                aria-label="Cara bermain"
+              >
+                <span aria-hidden="true" className="ms-panel-tanya">?</span> Tanya
+              </button>
+            )}
+            <button
+              type="button"
+              className="aia-btn ms-btn ms-panel-btn"
+              aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+              aria-pressed={save.muted}
+              onClick={() => {
+                const next = !save.muted
+                dispatch({ type: 'SET_MUTED', muted: next })
+                setSuaraMuted(next)
+              }}
+            >
+              {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+            </button>
+            <button type="button" className="aia-btn ms-btn ms-panel-btn" onClick={onExit} aria-label="Keluar dari misi">
+              <LogOut aria-hidden="true" /> Keluar
+            </button>
+          </div>
         </aside>
       )}
 

@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Minus, MoveHorizontal, Plus } from 'lucide-react'
 import { klik } from '../suara'
 import { clamp } from './util'
@@ -36,6 +36,7 @@ export function SliderLever({
   satuan = '',
   modeSatuKetukan = false,
   disabled = false,
+  terjeda = false,
   onUbah,
   onSelesai,
 }: SliderLeverProps) {
@@ -117,6 +118,56 @@ export function SliderLever({
       aturNilai(nilaiRef.current - langkah * 5)
     }
   }
+
+  // Keyboard level-window (capture): panah/Home/End/PageUp/PageDown =
+  // atur nilai — jalan walau fokus tidak di gagang tuas (mis. pemain
+  // memakai mouse). Handler elemen di atas tetap ada sebagai cadangan;
+  // capture + stopPropagation mencegah aksi ganda. Listener hanya
+  // terpasang saat tahap aktif (tidak disabled, tidak terjeda).
+  // Handler disimpan di ref supaya selalu memakai closure terbaru.
+  // Bila fokus di sebuah tombol, biarkan perilaku bawaan tombol itu —
+  // jangan preventDefault, jangan aksi ganda.
+  const onKeyDownWindow = (e: KeyboardEvent) => {
+    if (
+      e.key !== 'ArrowRight' &&
+      e.key !== 'ArrowUp' &&
+      e.key !== 'ArrowLeft' &&
+      e.key !== 'ArrowDown' &&
+      e.key !== 'Home' &&
+      e.key !== 'End' &&
+      e.key !== 'PageUp' &&
+      e.key !== 'PageDown'
+    )
+      return
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+    if (tag === 'BUTTON') return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      aturNilai(nilaiRef.current + langkah)
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      aturNilai(nilaiRef.current - langkah)
+    } else if (e.key === 'Home') {
+      aturNilai(min)
+    } else if (e.key === 'End') {
+      aturNilai(max)
+    } else if (e.key === 'PageUp') {
+      aturNilai(nilaiRef.current + langkah * 5)
+    } else if (e.key === 'PageDown') {
+      aturNilai(nilaiRef.current - langkah * 5)
+    }
+  }
+  const onKeyDownWindowRef = useRef(onKeyDownWindow)
+  onKeyDownWindowRef.current = onKeyDownWindow
+  useEffect(() => {
+    if (disabled || terjeda) return
+    const h = (e: KeyboardEvent) => onKeyDownWindowRef.current(e)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [disabled, terjeda])
 
   const persen = max > min ? ((nilai - min) / (max - min)) * 100 : 0
 

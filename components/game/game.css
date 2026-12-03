@@ -298,24 +298,48 @@
 }
 
 /* ==========================================================================
-   Gelombang 3 — rail arkade di samping kotak permainan (3 Des 2026).
-   Pola yang sama seperti rail misi gelombang 2: di desktop (>=1024px)
-   tombol Jeda/Keluar didobel ke rail sempit di samping stage (kotak
-   permainan 640px + rail 76px, tengah); tombol aslinya di .game-controls
-   disembunyikan di desktop (rail yang memegangnya) dan tetap tampil di
-   HP; rail disembunyikan di HP. Handler/state sama persis — tidak ada
-   logika baru. Pembungkus .ark-bingkai tidak punya gaya di bawah
-   1024px (div blok biasa), jadi tampilan HP identik seperti semula.
-   Overlay jeda (.game-paused-overlay, absolute di .game-canvas-wrap)
-   tidak tersentuh: tetap menempel kanvas. Tombol bisu tetap di
-   .game-controls di semua lebar.
+   Layar main dua kotak — panel kanan arkade (3 Des 2026, ganti rail
+   gelombang 3). Di desktop (>=1024px) stage (kotak permainan 640px)
+   berdampingan dengan panel kanan 224px berisi ubin gambar + judul +
+   4 tombol (Jeda, Tanya, Suara, Keluar); tombol aslinya di
+   .game-controls disembunyikan di desktop (panel yang memegangnya,
+   termasuk tombol bisu yang kini ikut berkelas ark-tombol-kontrol) dan
+   tetap tampil di HP; panel disembunyikan di HP. Handler/state sama
+   persis — tidak ada logika baru. Pembungkus .ark-bingkai tidak punya
+   gaya di bawah 1024px (div blok biasa), jadi tampilan HP identik
+   seperti semula. Overlay jeda (.game-paused-overlay, absolute di
+   .game-canvas-wrap) tidak tersentuh: tetap menempel kanvas.
+   Panel 224px (bukan 240px) supaya lebarnya sama dengan panel misi
+   (.ms-panel): 720 + 16 + 224 = 960 = isi shell, jadi kolom utama misi
+   tetap 720px; arkade sendiri muat di 240px (640 + 16 + 240 = 896),
+   tapi dua panel yang lebarnya beda akan terlihat saat pindah layar.
    ========================================================================== */
-.ark-rail { display: none; }
+.ark-panel { display: none; }
+
+/* Overlay bantuan panel kanan: dialog fixed menutupi layar (di atas
+   overlay Jeda), kartu berisi daftar cara main yang sama seperti layar
+   judul + tombol Lanjutkan. */
+.ark-bantuan {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.ark-bantuan-kartu {
+  width: 100%;
+  max-width: 560px;
+  margin: 0;
+}
 
 @media (min-width: 1024px) {
   .aia-shell .ark-bingkai {
     display: grid;
-    grid-template-columns: minmax(0, 640px) 76px;
+    grid-template-columns: minmax(0, 640px) 224px;
     justify-content: center;
     column-gap: 16px;
     align-items: start;
@@ -326,32 +350,70 @@
     margin: 22px 0 0;
   }
 
-  .aia-shell .ark-rail {
+  /* Panel kanan arkade: kartu seperti .game-stage, ubin gambar hijau
+     sage dengan ikon besar, judul Fredoka, 4 tombol selebar panel. */
+  .aia-shell .ark-panel {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
     gap: 12px;
     position: sticky;
     top: 16px;
     margin-top: 22px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--aia-card, var(--card));
   }
 
-  /* Tombol rail: ikon di atas label, selebar rail (76px). Ukuran
-     mengikuti gaya tiap arkade (tg-mini / game-play / game-ghost). */
-  .aia-shell .ark-rail .tg-mini,
-  .aia-shell .ark-rail .game-play,
-  .aia-shell .ark-rail .game-ghost {
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    min-height: 56px;
-    padding: 8px 4px;
-    font-size: 12px;
+  .aia-shell .ark-panel-gambar {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    border-radius: 14px;
+    background: var(--sage);
+    color: var(--green);
+  }
+
+  .aia-shell .ark-panel-gambar svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .aia-shell .ark-panel-judul {
+    margin: 0;
+    color: var(--foreground);
+    font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif;
+    font-size: 19px;
     line-height: 1.2;
-    text-align: center;
   }
 
-  /* Tombol Jeda/Keluar asli di .game-controls disembunyikan di desktop. */
+  .aia-shell .ark-panel-tombol {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* Tombol panel: baris ikon + label, selebar panel. Ukuran mengikuti
+     gaya tiap arkade (tg-mini / game-play / game-ghost). */
+  .aia-shell .ark-panel .tg-mini,
+  .aia-shell .ark-panel .game-play,
+  .aia-shell .ark-panel .game-ghost {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .aia-shell .ark-panel .ark-panel-tanya {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  /* Tombol Jeda/Keluar/bisu asli di .game-controls disembunyikan di desktop. */
   .aia-shell .ark-tombol-kontrol {
     display: none;
   }
