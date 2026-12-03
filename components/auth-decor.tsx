@@ -19,16 +19,16 @@ export function AuthDecor() {
         <path fill="#FBBF24" d="M30 100 L35 120 L55 125 L35 130 L30 150 L25 130 L5 125 L25 120 Z" />
       </svg>
       <svg className="auth-decor-leaf auth-decor-leaf-1" viewBox="0 0 48 48">
-        <path fill="#4d8a4f" fillOpacity="0.55" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
-        <path d="M24 8 L21 40" stroke="#2E7D32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path fill="#F2B705" fillOpacity="0.65" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#B45309" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       <svg className="auth-decor-leaf auth-decor-leaf-2" viewBox="0 0 48 48">
-        <path fill="#839958" fillOpacity="0.45" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
-        <path d="M24 8 L21 40" stroke="#5c7240" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path fill="#F59E0B" fillOpacity="0.6" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#92400E" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       <svg className="auth-decor-leaf auth-decor-leaf-3" viewBox="0 0 48 48">
-        <path fill="#2E7D32" fillOpacity="0.4" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
-        <path d="M24 8 L21 40" stroke="#1B5E20" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path fill="#E07B39" fillOpacity="0.6" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#9A3412" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       {/* Sampah melayang + hiasan latar (2 Des 2026, susulan): ikon sampah
           transparan dari public/game/sampah/ + 2 daun tambahan, gelembung,
@@ -44,12 +44,12 @@ export function AuthDecor() {
       <img className="auth-trash auth-trash-9" src="/game/sampah/kardus.png" alt="" draggable="false" decoding="async" />
       <img className="auth-trash auth-trash-10" src="/game/sampah/sisa-nasi.png" alt="" draggable="false" decoding="async" />
       <svg className="auth-decor-leaf auth-decor-leaf-4" viewBox="0 0 48 48">
-        <path fill="#839958" fillOpacity="0.5" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
-        <path d="M24 8 L21 40" stroke="#5c7240" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path fill="#C96F3B" fillOpacity="0.65" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#7C2D12" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       <svg className="auth-decor-leaf auth-decor-leaf-5" viewBox="0 0 48 48">
-        <path fill="#2E7D32" fillOpacity="0.45" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
-        <path d="M24 8 L21 40" stroke="#1B5E20" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <path fill="#F59E0B" fillOpacity="0.6" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" />
+        <path d="M24 8 L21 40" stroke="#92400E" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       <span className="auth-decor-bubble auth-decor-bubble-1" />
       <span className="auth-decor-bubble auth-decor-bubble-2" />
@@ -99,19 +99,20 @@ export function AuthDecor() {
       </svg>
       {/* Daun jatuh ala game (2 Des 2026): adaptasi CSS dari spawnDaun di
           lib/apa-itu-adiwiyata/partikel.ts — jatuh pelan dari atas, hanyut
-          + putar pelan, warna hijau WARNA_DAUN yang sama, memudar di akhir.
+          + putar pelan, warna musim gugur kuning/oren (3 Des 2026, dulu
+          hijau), memudar di akhir.
           Span luar = jatuh (translateY), SVG dalam = goyang + putar.
           10 daun di desktop, 4 di antaranya (--m) tampil di HP. */}
-      <span className="auth-fall-leaf auth-fall-leaf-1 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-2"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-3 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#8bc34a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#689f38" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-4"><svg viewBox="0 0 48 48"><path fill="#aed581" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7cb342" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-5"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-6 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-7"><svg viewBox="0 0 48 48"><path fill="#8bc34a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#689f38" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-8"><svg viewBox="0 0 48 48"><path fill="#aed581" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7cb342" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-9 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#4e9a3d" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#2e7d32" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
-      <span className="auth-fall-leaf auth-fall-leaf-10"><svg viewBox="0 0 48 48"><path fill="#66bb6a" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#388e3c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-1 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#F2B705" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#B45309" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-2"><svg viewBox="0 0 48 48"><path fill="#F59E0B" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#92400E" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-3 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#E07B39" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#9A3412" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-4"><svg viewBox="0 0 48 48"><path fill="#C96F3B" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7C2D12" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-5"><svg viewBox="0 0 48 48"><path fill="#F59E0B" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#92400E" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-6 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#F2B705" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#B45309" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-7"><svg viewBox="0 0 48 48"><path fill="#E07B39" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#9A3412" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-8"><svg viewBox="0 0 48 48"><path fill="#C96F3B" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#7C2D12" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-9 auth-fall-leaf--m"><svg viewBox="0 0 48 48"><path fill="#F59E0B" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#92400E" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
+      <span className="auth-fall-leaf auth-fall-leaf-10"><svg viewBox="0 0 48 48"><path fill="#F2B705" fillOpacity="0.7" d="M24 3 C40 11 45 27 35 40 C23 47 8 39 6 25 C4 14 12 7 24 3 Z" /><path d="M24 8 L21 40" stroke="#B45309" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" /></svg></span>
     </div>
   )
 }
