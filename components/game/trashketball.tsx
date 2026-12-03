@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Coins, Info, ListChecks, LogOut, Pause, Play, Target, Timer, Wind } from 'lucide-react'
+import { Coins, Info, ListChecks, LogOut, Pause, Play, Target, Timer, Volume2, VolumeX, Wind } from 'lucide-react'
 import { BINS, WASTE_ITEMS, type Bin } from '@/lib/waste-items'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinTrashketball, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
+import { setSuaraMuted } from './apa-itu-adiwiyata/suara'
 
 const W = 360, H = 480, LANTAI_Y = 440, BOLA_R = 9, G = 980
 const JUMLAH_RONDE = 10
@@ -44,10 +45,10 @@ function acakRonde(): Ronde[] {
 // Suara dibuat dengan Web Audio API (tanpa file audio), pola yang sama
 // seperti Tangkap Sampah: nada pendek untuk benar/masuk, bunyi rendah
 // untuk salah/meleset, dan jingle saat mulai/selesai.
-function useGameSound() {
+function useGameSound(mutedGlobal: boolean) {
   const ctxRef = useRef<AudioContext | null>(null)
-  const mutedRef = useRef(false)
-  const [muted, setMuted] = useState(false)
+  const mutedRef = useRef(mutedGlobal)
+  mutedRef.current = mutedGlobal
 
   const beep = useCallback((freq: number, dur = 0.12, type: OscillatorType = 'sine', delay = 0, volume = 0.15) => {
     if (mutedRef.current) return
@@ -79,13 +80,7 @@ function useGameSound() {
   const playMasuk = useCallback(() => { beep(523, 0.1); beep(659, 0.1, 'sine', 0.09); beep(784, 0.18, 'sine', 0.18) }, [beep])
   const playStart = useCallback(() => { beep(523, 0.1); beep(659, 0.1, 'sine', 0.09); beep(784, 0.16, 'sine', 0.18) }, [beep])
   const playEnd = useCallback(() => { beep(392, 0.14); beep(330, 0.14, 'sine', 0.12); beep(262, 0.24, 'sine', 0.24) }, [beep])
-  const toggleMuted = useCallback(() => {
-    const next = !mutedRef.current
-    mutedRef.current = next
-    setMuted(next)
-  }, [])
-
-  return { muted, toggleMuted, playBenar, playSalah, playMasuk, playStart, playEnd }
+  return { playBenar, playSalah, playMasuk, playStart, playEnd }
 }
 
 /**
@@ -96,7 +91,7 @@ function useGameSound() {
  * terbaik tersimpan di save kampanye.
  */
 export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFinished: (score: number) => void }) {
-  const { save } = useCampaign()
+  const { save, dispatch } = useCampaign()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [stage, setStage] = useState<'judul' | 'main' | 'selesai'>('judul')
   const [fase, setFase] = useState<'soal' | 'lempar'>('soal')
@@ -125,7 +120,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
   const skorRef = useRef(0)
   const benarRef = useRef(0)
   const masukRef = useRef(0)
-  const sound = useGameSound()
+  const sound = useGameSound(save.muted)
 
   const rondeAktif = ronde[idx]
   const binAktif = rondeAktif ? BINS.find((b) => b.id === rondeAktif.bin) : undefined
@@ -589,6 +584,12 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         for (let i = 0; i < 26; i += 1) {
           pvx += angin / 30
           pvy += G / 30
+          // Tarikan magnet yang sama seperti di fisika lemparan, supaya
+          // titik-titik tetap jujur menunjukkan ke mana bola akan pergi.
+          if (pvy > 0 && py > BIN_ATAS - 60 && py < BIN_ATAS) {
+            const selisih = BIN_X + BIN_LEBAR / 2 - px
+            if (Math.abs(selisih) < 70) pvx += Math.sign(selisih) * 150 / 30
+          }
           px += pvx / 30
           py += pvy / 30
           if (py > LANTAI_Y || px < 0 || px > W) break
@@ -615,40 +616,61 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       lastFrame = now
       if (status === 'terbang') {
         waktuTerbang += dt
-        const sebelumX = bola.x
-        bola.vy += G * dt
-        bola.vx += angin * dt
-        bola.x += bola.vx * dt
-        bola.y += bola.vy * dt
-        // Putaran + jejak gerak proyektil (visual saja).
-        sudutBola += (bola.vx / BOLA_R) * dt
-        jejak.push({ x: bola.x, y: bola.y })
-        if (jejak.length > 12) jejak.shift()
-        // Mulut bak: masuk dari atas dengan kecepatan turun -> gol.
-        if (
-          bola.vy > 0 &&
-          bola.x > BIN_X + 4 && bola.x < BIN_X + BIN_LEBAR - 4 &&
-          bola.y > BIN_ATAS - 4 && bola.y < BIN_ATAS + 12
-        ) {
-          bola.x = BIN_X + BIN_LEBAR / 2
-          bola.y = BIN_ATAS + 30
-          selesaikanLemparan('masuk')
-        } else if (
-          bola.x + BOLA_R > BIN_X && bola.x - BOLA_R < BIN_X + BIN_LEBAR &&
-          bola.y + BOLA_R > BIN_ATAS && bola.y - BOLA_R < BIN_ATAS + BIN_TINGGI
-        ) {
-          // Pantul sisi bak.
-          if (sebelumX + BOLA_R <= BIN_X) { bola.x = BIN_X - BOLA_R; bola.vx = -bola.vx * 0.35 }
-          else if (sebelumX - BOLA_R >= BIN_X + BIN_LEBAR) { bola.x = BIN_X + BIN_LEBAR + BOLA_R; bola.vx = -bola.vx * 0.35 }
-          else { bola.y = BIN_ATAS - BOLA_R; bola.vy = -Math.abs(bola.vy) * 0.3 }
-        } else if (bola.y + BOLA_R >= LANTAI_Y) {
-          bola.y = LANTAI_Y - BOLA_R
-          if (Math.abs(bola.vy) < 60) selesaikanLemparan('meleset')
-          else { bola.vy = -bola.vy * 0.45; bola.vx *= 0.7 }
-        } else if (bola.x < BOLA_R || bola.x > W - BOLA_R || bola.y < BOLA_R) {
-          if (bola.x < BOLA_R) { bola.x = BOLA_R; bola.vx = -bola.vx * 0.4 }
-          if (bola.x > W - BOLA_R) { bola.x = W - BOLA_R; bola.vx = -bola.vx * 0.4 }
-          if (bola.y < BOLA_R) { bola.y = BOLA_R; bola.vy = Math.abs(bola.vy) * 0.4 }
+        // Bagi satu frame menjadi sub-langkah kecil (maks 1/120 dtk):
+        // dulu bola dicek sekali per frame di jendela masuk setinggi 16px —
+        // di laptop lama yang frame-nya lambat, bola bisa melompati mulut
+        // bak dalam satu langkah lalu mental dari bibirnya.
+        const sub = Math.max(1, Math.ceil(dt / (1 / 120)))
+        const sdt = dt / sub
+        for (let i = 0; i < sub && status === 'terbang'; i += 1) {
+          const sebelumX = bola.x
+          const sebelumY = bola.y
+          bola.vy += G * sdt
+          bola.vx += angin * sdt
+          // Tarikan lembut ke tengah mulut bak saat bola sudah jatuh di
+          // dekat mulutnya — lemparan yang hampir masuk jadi masuk.
+          if (bola.vy > 0 && bola.y > BIN_ATAS - 60 && bola.y < BIN_ATAS) {
+            const tengahMulut = BIN_X + BIN_LEBAR / 2
+            const selisih = tengahMulut - bola.x
+            if (Math.abs(selisih) < 70) bola.vx += Math.sign(selisih) * 150 * sdt
+          }
+          bola.x += bola.vx * sdt
+          bola.y += bola.vy * sdt
+          // Putaran + jejak gerak proyektil (visual saja).
+          sudutBola += (bola.vx / BOLA_R) * sdt
+          jejak.push({ x: bola.x, y: bola.y })
+          if (jejak.length > 12) jejak.shift()
+          // Mulut bak: pusat bola MENYEBERANG garis mulut dari atas sambil
+          // jatuh -> gol. Menyeberang tidak bisa dilompati, berapa pun
+          // kecepatan bola dan selambat apa pun frame-nya.
+          if (
+            bola.vy > 0 &&
+            sebelumY < BIN_ATAS && bola.y >= BIN_ATAS &&
+            bola.x > BIN_X + 2 && bola.x < BIN_X + BIN_LEBAR - 2
+          ) {
+            bola.x = BIN_X + BIN_LEBAR / 2
+            bola.y = BIN_ATAS + 30
+            selesaikanLemparan('masuk')
+          } else if (
+            bola.x + BOLA_R > BIN_X && bola.x - BOLA_R < BIN_X + BIN_LEBAR &&
+            bola.y + BOLA_R > BIN_ATAS && bola.y - BOLA_R < BIN_ATAS + BIN_TINGGI &&
+            // Bukan di mulut bak yang sedang dimasuki dari atas: bola yang
+            // jatuh tepat di atas mulut tidak boleh mental dari bibirnya.
+            !(bola.x > BIN_X + 2 && bola.x < BIN_X + BIN_LEBAR - 2 && bola.y < BIN_ATAS)
+          ) {
+            // Pantul sisi bak.
+            if (sebelumX + BOLA_R <= BIN_X) { bola.x = BIN_X - BOLA_R; bola.vx = -bola.vx * 0.35 }
+            else if (sebelumX - BOLA_R >= BIN_X + BIN_LEBAR) { bola.x = BIN_X + BIN_LEBAR + BOLA_R; bola.vx = -bola.vx * 0.35 }
+            else { bola.y = BIN_ATAS - BOLA_R; bola.vy = -Math.abs(bola.vy) * 0.3 }
+          } else if (bola.y + BOLA_R >= LANTAI_Y) {
+            bola.y = LANTAI_Y - BOLA_R
+            if (Math.abs(bola.vy) < 60) selesaikanLemparan('meleset')
+            else { bola.vy = -bola.vy * 0.45; bola.vx *= 0.7 }
+          } else if (bola.x < BOLA_R || bola.x > W - BOLA_R || bola.y < BOLA_R) {
+            if (bola.x < BOLA_R) { bola.x = BOLA_R; bola.vx = -bola.vx * 0.4 }
+            if (bola.x > W - BOLA_R) { bola.x = W - BOLA_R; bola.vx = -bola.vx * 0.4 }
+            if (bola.y < BOLA_R) { bola.y = BOLA_R; bola.vy = Math.abs(bola.vy) * 0.4 }
+          }
         }
         if (status === 'terbang' && waktuTerbang > 6) selesaikanLemparan('meleset')
       }
@@ -746,7 +768,19 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       <div className="game-controls">
         <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
         <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
-        <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={sound.toggleMuted} aria-pressed={sound.muted}>{sound.muted ? 'Suara mati' : 'Suara nyala'}</button>
+<button
+          type="button"
+          className="aia-icon-btn"
+          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+          aria-pressed={save.muted}
+          onClick={() => {
+            const next = !save.muted
+            dispatch({ type: 'SET_MUTED', muted: next })
+            setSuaraMuted(next)
+          }}
+        >
+          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
       </div>
 
       {fase === 'soal' ? (
