@@ -2355,10 +2355,14 @@ button.bento-card { cursor: pointer; }
   }
 }
 
-/* Lengan kiri melambai (3 Des 2026) — cermin lengan kanan dengan fase
-   berlawanan sejak awal: kanan -8deg ↔ 24deg, kiri -24deg ↔ 8deg,
-   sehingga keduanya melambai bergantian. transform-origin 82px 262px
-   adalah cermin 318px pada viewBox 400 (400-318=82), di bahu kiri. */
+/* Lengan kiri melambai (3 Des 2026) — gerak cermin + fase berlawanan dengan
+   lengan kanan: θ_kiri(t) = −θ_kanan(t). Kanan 0% = −8deg → kiri 0% = 8deg
+   (maksimum kiri tepat saat kanan minimum); kanan 50% = 24deg → kiri 50% =
+   −24deg (minimum kiri tepat saat kanan maksimum). transform-origin
+   82px 262px adalah cermin 318px pada viewBox 400 (400-318=82), di bahu
+   kiri. Perbaikan 3 Des: keyframes kiri sebelumnya (−24deg ↔ 8deg)
+   membuat selisih sudut kanan-kiri selalu tepat 16deg (sinkron, bukan
+   bergantian) karena negasi + geser setengah periode saling meniadakan. */
 .mgm2-wave-l {
   transform-origin: 82px 262px;
   transform-box: view-box;
@@ -2368,10 +2372,10 @@ button.bento-card { cursor: pointer; }
 @keyframes mgm2-wave-l {
   0%,
   100% {
-    transform: rotate(-24deg);
+    transform: rotate(8deg);
   }
   50% {
-    transform: rotate(8deg);
+    transform: rotate(-24deg);
   }
 }
 
