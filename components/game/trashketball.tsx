@@ -758,6 +758,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
   const jawabanBenar = pilihan !== null && BINS[pilihan]?.id === rondeAktif.bin
 
   return (
+    <div className="ark-bingkai">
     <section className="game-stage">
       <div className="game-hud tb-hud">
         <span>Ronde <b>{idx + 1}/{JUMLAH_RONDE}</b></span>
@@ -766,8 +767,8 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         <span>Masuk <b>{masuk}</b></span>
       </div>
       <div className="game-controls">
-        <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
-        <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+        <button type="button" className="game-play ark-tombol-kontrol" style={{ minHeight: 44 }} onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
+        <button type="button" className="game-ghost ark-tombol-kontrol" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
 <button
           type="button"
           className="aia-icon-btn"
@@ -868,5 +869,17 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         </>
       )}
     </section>
+      {/* Gelombang 3 (bingkai tengah): rail Jeda/Keluar di samping kotak
+          permainan — tombol yang sama persis (handler/state sama) seperti
+          di .game-controls; di desktop tombol .game-controls
+          disembunyikan (CSS .ark-tombol-kontrol) dan rail yang tampil;
+          di HP rail disembunyikan dan tombol .game-controls yang tampil.
+          Saat jeda, komponen ini diganti dialog Jeda (return terpisah)
+          yang punya tombol Lanjutkan/Keluar sendiri. */}
+      <aside className="ark-rail" aria-label="Kontrol permainan">
+        <button type="button" className="game-play" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
+        <button type="button" className="game-ghost" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+      </aside>
+    </div>
   )
 }

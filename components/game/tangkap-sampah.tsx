@@ -393,6 +393,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   }
 
   return (
+    <div className="ark-bingkai">
     <section className="game-stage tg-stage">
       <div className="game-hud tg-hud">
         <span className="skor">Skor <b>{hud.score}</b></span>
@@ -404,9 +405,9 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
       </p>
       <div className="game-controls">
         {paused
-          ? <button type="button" className="tg-mini tg-mini-utama" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
-          : <button type="button" className="tg-mini tg-mini-utama" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
-        <button type="button" className="tg-mini" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+          ? <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
+          : <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
+        <button type="button" className="tg-mini ark-tombol-kontrol" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
 <button
           type="button"
           className="aia-icon-btn"
@@ -426,5 +427,18 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
         {paused && <div className="game-paused-overlay" role="status"><strong>Jeda</strong><span>Ketuk Lanjutkan untuk bermain lagi.</span></div>}
       </div>
     </section>
+      {/* Gelombang 3 (bingkai tengah): rail Jeda/Keluar di samping kotak
+          permainan — tombol yang sama persis (handler/state sama) seperti
+          di .game-controls; di desktop tombol .game-controls
+          disembunyikan (CSS .ark-tombol-kontrol) dan rail yang tampil;
+          di HP rail disembunyikan dan tombol .game-controls yang tampil.
+          Overlay Jeda tetap di dalam .game-canvas-wrap, menempel kanvas. */}
+      <aside className="ark-rail" aria-label="Kontrol permainan">
+        {paused
+          ? <button type="button" className="tg-mini tg-mini-utama" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
+          : <button type="button" className="tg-mini tg-mini-utama" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
+        <button type="button" className="tg-mini" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+      </aside>
+    </div>
   )
 }

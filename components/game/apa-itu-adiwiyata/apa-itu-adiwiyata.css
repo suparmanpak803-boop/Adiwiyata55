@@ -919,8 +919,13 @@
     display: none;
   }
 
+  /* Gelombang 3: layar arkade juga — rail arkade sudah memegang Keluar
+     di layar itu (judul/selesai arkade punya tombol Kembali sendiri). */
   .aia-shell[data-layar='bab'] .aia-keluar-atas,
-  .aia-shell[data-layar='tugas'] .aia-keluar-atas {
+  .aia-shell[data-layar='tugas'] .aia-keluar-atas,
+  .aia-shell[data-layar='tangkap'] .aia-keluar-atas,
+  .aia-shell[data-layar='kuis'] .aia-keluar-atas,
+  .aia-shell[data-layar='trashketball'] .aia-keluar-atas {
     display: none;
   }
 

@@ -296,3 +296,63 @@
     font-size: 14px;
   }
 }
+
+/* ==========================================================================
+   Gelombang 3 — rail arkade di samping kotak permainan (3 Des 2026).
+   Pola yang sama seperti rail misi gelombang 2: di desktop (>=1024px)
+   tombol Jeda/Keluar didobel ke rail sempit di samping stage (kotak
+   permainan 640px + rail 76px, tengah); tombol aslinya di .game-controls
+   disembunyikan di desktop (rail yang memegangnya) dan tetap tampil di
+   HP; rail disembunyikan di HP. Handler/state sama persis — tidak ada
+   logika baru. Pembungkus .ark-bingkai tidak punya gaya di bawah
+   1024px (div blok biasa), jadi tampilan HP identik seperti semula.
+   Overlay jeda (.game-paused-overlay, absolute di .game-canvas-wrap)
+   tidak tersentuh: tetap menempel kanvas. Tombol bisu tetap di
+   .game-controls di semua lebar.
+   ========================================================================== */
+.ark-rail { display: none; }
+
+@media (min-width: 1024px) {
+  .aia-shell .ark-bingkai {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) 76px;
+    justify-content: center;
+    column-gap: 16px;
+    align-items: start;
+  }
+
+  .aia-shell .ark-bingkai > .game-stage {
+    width: 100%;
+    margin: 22px 0 0;
+  }
+
+  .aia-shell .ark-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    position: sticky;
+    top: 16px;
+    margin-top: 22px;
+  }
+
+  /* Tombol rail: ikon di atas label, selebar rail (76px). Ukuran
+     mengikuti gaya tiap arkade (tg-mini / game-play / game-ghost). */
+  .aia-shell .ark-rail .tg-mini,
+  .aia-shell .ark-rail .game-play,
+  .aia-shell .ark-rail .game-ghost {
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 4px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Tombol Jeda/Keluar asli di .game-controls disembunyikan di desktop. */
+  .aia-shell .ark-tombol-kontrol {
+    display: none;
+  }
+}
