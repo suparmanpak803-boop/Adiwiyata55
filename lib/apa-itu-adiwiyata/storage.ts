@@ -3,6 +3,7 @@
 // Semua akses localStorage dibungkus try/catch: aman bila window tidak ada
 // (render server), storage penuh, atau data rusak.
 
+import { BINS, WASTE_ITEMS } from '@/lib/waste-items'
 import { CHAPTER_ORDER } from './chapters'
 import { freshDunia, type DuniaHidup } from './dunia-hidup'
 import { TUGAS_ORDER } from './types'
@@ -345,7 +346,9 @@ export function loadSave(): CampaignSave {
         ? Math.floor(kulkasTersimpan)
         : null
     // Pengaman sampah dibawa: save lama tanpa field ini -> {}; bentuk rusak
-    // atau jumlah bukan angka positif dibuang, sisanya dipertahankan.
+    // atau jumlah bukan angka positif dibuang. Kunci lama per JENIS bak
+    // ('organik', ...) dimigrasikan ke contoh item bak itu, supaya tas
+    // menyimpan item spesifik, bukan kategori.
     const dibawaTersimpan = (parsed as Partial<CampaignSave>).sampahDibawa
     if (
       typeof dibawaTersimpan !== 'object' ||
@@ -356,7 +359,15 @@ export function loadSave(): CampaignSave {
     } else {
       const bersih: Record<string, number> = {}
       for (const [k, v] of Object.entries(dibawaTersimpan)) {
-        if (typeof v === 'number' && Number.isFinite(v) && v > 0) bersih[k] = Math.floor(v)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) continue
+        const jumlah = Math.floor(v)
+        const bakLama = BINS.find((b) => b.id === k)
+        if (bakLama) {
+          bersih[bakLama.contoh] = (bersih[bakLama.contoh] ?? 0) + jumlah
+        } else if (WASTE_ITEMS.some((w) => w.icon === k)) {
+          bersih[k] = (bersih[k] ?? 0) + jumlah
+        }
+        // Kunci lain (tidak dikenal) dibuang.
       }
       merged.sampahDibawa = bersih
     }

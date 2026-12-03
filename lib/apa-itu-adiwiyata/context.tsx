@@ -54,6 +54,7 @@ import { HADIAH_HARIAN, hadiahBerikutnya } from './content/hadiah-harian'
 import { BATAS_KOIN_ARKADE_HARIAN } from './arkade'
 import { hitungSetoran } from './content/bank-sampah'
 import { HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG } from './content/bak'
+import { WASTE_ITEMS } from '@/lib/waste-items'
 import type { CampaignSave, Carryover, ChapterId, JenisKelamin, PakPlastikStatus, PetaAktif, Report, StageProgress, TongSampah, TugasKaderId } from './types'
 
 /** Jeda minum dari kulkas: 30 menit waktu nyata antar tegukan. Dipakai
@@ -137,14 +138,16 @@ export type CampaignAction =
    * hanya jeda supaya kulkas tidak bisa di-spam untuk memenuhi bar. */
   | { type: 'MINUM_KULKAS'; sekarang: number }
   /** Pungut 1 sampah liar: sampahLiar -1 (dihitung seperti sebelumnya)
-   * dan sampah masuk inventaris `sampahDibawa` — TANPA koin langsung.
-   * Hadiah baru didapat saat dipilah di Tempat Sampah Terpilah. */
-  | { type: 'PUNGUT_SAMPAH'; jenis: TongSampah }
-  /** Pilah 1 jenis sampah yang dibawa ke bak (atomik): bak benar dan jumlah
-   * > 0 -> jenis itu hilang dari inventaris, +5 Koin Hijau + Rp200 per
-   * sampah; bak salah atau jumlah 0 -> tidak mengubah apa pun (tanpa
-   * hukuman, pemain bisa coba lagi). */
-  | { type: 'PILAH_SAMPAH'; jenis: TongSampah; bak: TongSampah }
+   * dan sampah masuk inventaris `sampahDibawa` sebagai ITEM spesifik
+   * (slug ikon, mis. 'kulit-pisang') — TANPA koin langsung. Hadiah baru
+   * didapat saat dipilah di Tempat Sampah Terpilah. */
+  | { type: 'PUNGUT_SAMPAH'; item: string }
+  /** Pilah 1 sampah yang dibawa ke bak (atomik): item ada di inventaris dan
+   * bak sama dengan bak item itu (dari WASTE_ITEMS) -> jumlah item itu
+   * berkurang 1, +5 Koin Hijau + Rp200; bak salah, item tidak dikenal,
+   * atau jumlah 0 -> tidak mengubah apa pun (tanpa hukuman, pemain bisa
+   * coba lagi). */
+  | { type: 'PILAH_SAMPAH'; item: string; bak: TongSampah }
   /** Setor semua sampah yang dibawa ke Bank Sampah (atomik): hitung total
    * dari inventaris -> +Rp500 + 5 Koin Hijau per sampah -> kosongkan
    * inventaris seluruhnya; inventaris kosong -> tidak mengubah apa pun. */
@@ -592,8 +595,11 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
     case 'PUNGUT_SAMPAH': {
       const duniaLama = save.dunia ?? freshDunia()
       if (duniaLama.sampahLiar <= 0) return save
+      // Item tidak dikenal (bukan dari WASTE_ITEMS) tidak disimpan — tas
+      // hanya berisi item yang bisa dipilah.
+      if (!WASTE_ITEMS.some((w) => w.icon === action.item)) return save
       const dibawa = { ...(save.sampahDibawa ?? {}) }
-      dibawa[action.jenis] = (dibawa[action.jenis] ?? 0) + 1
+      dibawa[action.item] = (dibawa[action.item] ?? 0) + 1
       return touch(save, {
         dunia: { ...duniaLama, sampahLiar: duniaLama.sampahLiar - 1 },
         sampahDibawa: dibawa,
@@ -601,13 +607,17 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
     }
     case 'PILAH_SAMPAH': {
       const dibawa = { ...(save.sampahDibawa ?? {}) }
-      const jumlah = dibawa[action.jenis] ?? 0
-      if (jumlah <= 0 || action.bak !== action.jenis) return save
-      delete dibawa[action.jenis]
+      const jumlah = dibawa[action.item] ?? 0
+      // Bak item ini (satu-satunya sumber kebenaran: WASTE_ITEMS).
+      const bakBenar = WASTE_ITEMS.find((w) => w.icon === action.item)?.bin
+      if (jumlah <= 0 || !bakBenar || action.bak !== bakBenar) return save
+      // Pilah 1 item per ketukan (bukan seluruh tumpukan sekaligus).
+      if (jumlah <= 1) delete dibawa[action.item]
+      else dibawa[action.item] = jumlah - 1
       return touch(save, {
         sampahDibawa: dibawa,
-        coins: save.coins + HADIAH_PILAH_KOIN * jumlah,
-        uang: (save.uang ?? 0) + HADIAH_PILAH_UANG * jumlah,
+        coins: save.coins + HADIAH_PILAH_KOIN,
+        uang: (save.uang ?? 0) + HADIAH_PILAH_UANG,
       })
     }
     case 'SETOR_BANK_SAMPAH': {

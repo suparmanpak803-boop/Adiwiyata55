@@ -72,8 +72,10 @@ export interface SampahJatuh {
   y: number
   /** Nama yang tampil saat dipungut. */
   nama: string
-  /** Jenis baknya (sistem 5 bak SMAN 55). */
-  jenis: TongSampah
+  /** Ikon item (slug file di public/game/sampah/, tanpa .png) — identitas
+   * sampah yang dipungut. Baknya TIDAK ditulis di sini: didapat dari
+   * WASTE_ITEMS lewat ikon, supaya klasifikasi tidak bocor ke pemain. */
+  icon: string
 }
 
 /** Portal antar peta. Interaksi EKSPLISIT (tombol/E/ketuk), bukan
@@ -272,9 +274,9 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 480, y: 280, nama: 'Daun kering', jenis: 'organik' },
-      { x: 220, y: 140, nama: 'Botol plastik', jenis: 'anorganik' },
-      { x: 520, y: 140, nama: 'Koran bekas', jenis: 'kertas' },
+      { x: 480, y: 280, nama: 'Daun kering', icon: 'daun-kering' },
+      { x: 220, y: 140, nama: 'Botol plastik', icon: 'botol-plastik' },
+      { x: 520, y: 140, nama: 'Koran bekas', icon: 'koran' },
     ]),
     portal: [
       { id: 'ke-kantin', label: 'Ke Kantin', x: 12, y: 200, w: 48, h: 64, tujuan: 'kantin', masukX: 80, masukY: 232 },
@@ -326,8 +328,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 450, y: 340, nama: 'Sisa buah', jenis: 'organik' },
-      { x: 150, y: 350, nama: 'Kardus', jenis: 'kertas' },
+      { x: 450, y: 340, nama: 'Sisa apel', icon: 'sisa-apel' },
+      { x: 150, y: 350, nama: 'Kardus', icon: 'kardus' },
     ]),
     portal: [portalKembali(80, 232)],
     titikInteraksi: [],
@@ -396,8 +398,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 360, y: 320, nama: 'Ranting kecil', jenis: 'organik' },
-      { x: 620, y: 380, nama: 'Kaleng bekas', jenis: 'anorganik' },
+      { x: 360, y: 320, nama: 'Ranting kering', icon: 'ranting' },
+      { x: 620, y: 380, nama: 'Kaleng penyok', icon: 'kaleng-penyok' },
     ]),
     portal: [portalKembali(152, 70)],
     titikInteraksi: [
@@ -437,8 +439,8 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 300, y: 420, nama: 'Baterai bekas', jenis: 'b3' },
-      { x: 520, y: 380, nama: 'Styrofoam', jenis: 'residu' },
+      { x: 300, y: 420, nama: 'Baterai bekas', icon: 'baterai' },
+      { x: 520, y: 380, nama: 'Styrofoam', icon: 'styrofoam' },
     ]),
     portal: [portalKembali(640, 232)],
     titikInteraksi: [{ id: 'kotak-maggot', x: 480, y: 160 }],
@@ -524,9 +526,9 @@ export const PETA: Record<PetaId, PetaDunia> = {
       },
     ]),
     sampah: sampahTanpaIdx([
-      { x: 300, y: 200, nama: 'Puntung rokok', jenis: 'residu' },
-      { x: 600, y: 420, nama: 'Botol kaca', jenis: 'anorganik' },
-      { x: 120, y: 420, nama: 'Lampu bekas', jenis: 'b3' },
+      { x: 300, y: 200, nama: 'Puntung rokok', icon: 'puntung-rokok' },
+      { x: 600, y: 420, nama: 'Botol sampo', icon: 'botol-sampo' },
+      { x: 120, y: 420, nama: 'Lampu neon', icon: 'lampu-neon' },
     ]),
     portal: [portalKembali(572, 70)],
     titikInteraksi: [{ id: 'panel-surya', x: 366, y: 96 }],

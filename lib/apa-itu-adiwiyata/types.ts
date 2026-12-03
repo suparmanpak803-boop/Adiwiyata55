@@ -172,9 +172,11 @@ export interface CampaignSave {
    * minum (jeda 30 menit waktu nyata). Save lama tanpa field ini -> null
    * (boleh minum sekali). */
   kulkasTerakhir: number | null
-  /** Sampah liar yang dipungut di dunia dan dibawa (jumlah per jenis bak).
+  /** Sampah liar yang dipungut di dunia dan dibawa (jumlah per ITEM:
+   * kunci = slug ikon item di public/game/sampah/, mis. 'kulit-pisang').
    * Dipilah di Tempat Sampah Terpilah dekat Gerbang: bak benar = +5 Koin
-   * Hijau + Rp200 per sampah. Save lama tanpa field ini -> {}. */
+   * Hijau + Rp200 per sampah. Save lama (kunci per jenis bak) dimigrasikan
+   * ke contoh item bak itu saat dimuat; tanpa field ini -> {}. */
   sampahDibawa: Record<string, number>
   completedAt: string | null
   updatedAt: string

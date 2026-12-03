@@ -13,6 +13,7 @@ import { Award, Banknote, Coins, DoorOpen, Flag, Laugh, MessageCircle, Smile, St
 import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { BAK, HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG, NAMA_BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
+import { WASTE_ITEMS } from '@/lib/waste-items'
 import { HADIAH_BANK_KOIN, HADIAH_BANK_UANG, hitungSetoran } from '@/lib/apa-itu-adiwiyata/content/bank-sampah'
 import { jumlahTugasSelesai, LOKASI_PEMBERI, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
 import { selectChapterUnlocked, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
@@ -1271,7 +1272,8 @@ export function Jelajah({
   /** Dialog pilah di Tempat Sampah Terpilah (bukan dialog NPC). */
   const [dialogPilah, setDialogPilah] = useState(false)
   /** Jenis sampah yang dipilih di dialog pilah (null = belum pilih). */
-  const [jenisDipilih, setJenisDipilih] = useState<TongSampah | null>(null)
+  /** Item yang dipilih di dialog pilah (slug ikon, mis. 'kulit-pisang'). */
+  const [itemDipilih, setItemDipilih] = useState<string | null>(null)
   /** Umpan balik Magi 1 kalimat setelah pilah benar/salah (null = belum ada). */
   const [pesanPilah, setPesanPilah] = useState<{ jenis: 'benar' | 'salah'; teks: string } | null>(null)
   /** true bila pemain berdiri dekat Tempat Sampah Terpilah. */
@@ -1422,7 +1424,7 @@ export function Jelajah({
   const bukaPilah = () => {
     klik()
     pilahRef.current = true
-    setJenisDipilih(null)
+    setItemDipilih(null)
     setPesanPilah(null)
     setDialogPilah(true)
   }
@@ -1430,7 +1432,7 @@ export function Jelajah({
   const tutupPilah = () => {
     pilahRef.current = false
     setDialogPilah(false)
-    setJenisDipilih(null)
+    setItemDipilih(null)
     setPesanPilah(null)
   }
 
@@ -1489,18 +1491,20 @@ export function Jelajah({
     )
   }
 
-  /** Pilah jenis yang dipilih ke bak: benar -> hadiah (reducer atomik
-   * PILAH_SAMPAH), salah -> Magi 1 kalimat, tanpa hukuman, bisa coba lagi. */
+  /** Pilah item yang dipilih ke bak: benar -> hadiah 1 item (reducer atomik
+   * PILAH_SAMPAH), salah -> Magi 1 kalimat (memberi tahu bak yang benar),
+   * tanpa hukuman, bisa coba lagi. */
   const pilahKeBak = (bak: TongSampah) => {
-    const jenis = jenisDipilih
-    if (!jenis) return
-    const jumlah = saveRef.current.sampahDibawa?.[jenis] ?? 0
-    if (jumlah <= 0) {
-      setJenisDipilih(null)
+    const slug = itemDipilih
+    if (!slug) return
+    const item = WASTE_ITEMS.find((w) => w.icon === slug)
+    const jumlah = saveRef.current.sampahDibawa?.[slug] ?? 0
+    if (!item || jumlah <= 0) {
+      setItemDipilih(null)
       return
     }
-    if (bak === jenis) {
-      dispatch({ type: 'PILAH_SAMPAH', jenis, bak })
+    if (bak === item.bin) {
+      dispatch({ type: 'PILAH_SAMPAH', item: slug, bak })
       benar()
       koin()
       // Tier sedang: daun + cincin hijau + angka hadiah di posisi pemain.
@@ -1510,19 +1514,19 @@ export function Jelajah({
         playerRef.current.x,
         playerRef.current.y - 20,
         [
-          `+${jumlah * HADIAH_PILAH_KOIN} Koin Hijau`,
-          `+Rp${(jumlah * HADIAH_PILAH_UANG).toLocaleString('id-ID')}`,
+          `+${HADIAH_PILAH_KOIN} Koin Hijau`,
+          `+Rp${HADIAH_PILAH_UANG.toLocaleString('id-ID')}`,
         ],
         { reduced: reducedRef.current },
       )
       setPesanPilah({
         jenis: 'benar',
-        teks: `Benar! ${jumlah} sampah ${NAMA_BAK[jenis]} jadi +${jumlah * HADIAH_PILAH_KOIN} Koin Hijau dan +Rp${(jumlah * HADIAH_PILAH_UANG).toLocaleString('id-ID')}.`,
+        teks: `Benar! ${item.name} masuk bak ${NAMA_BAK[item.bin]}: +${HADIAH_PILAH_KOIN} Koin Hijau dan +Rp${HADIAH_PILAH_UANG.toLocaleString('id-ID')}.`,
       })
-      setJenisDipilih(null)
+      setItemDipilih(null)
     } else {
       salah()
-      setPesanPilah({ jenis: 'salah', teks: `Itu masuk bak ${NAMA_BAK[jenis]}, coba lagi ya!` })
+      setPesanPilah({ jenis: 'salah', teks: `${item.name} masuk bak ${NAMA_BAK[item.bin]}, coba lagi ya!` })
     }
   }
 
@@ -1931,7 +1935,7 @@ export function Jelajah({
             // Tier kecil: 3-4 partikel di titik sampah (tanpa angka —
             // nama sampah sudah tampil lewat pop yang sudah ada).
             feedback(partikelRef.current, 'kecil', s.x, s.y, [], { reduced: reducedRef.current })
-            dispatch({ type: 'PUNGUT_SAMPAH', jenis: s.jenis })
+            dispatch({ type: 'PUNGUT_SAMPAH', item: s.icon })
             klik()
           }
         }
@@ -2647,7 +2651,7 @@ export function Jelajah({
       // sampah sudah tampil lewat pop yang sudah ada).
       feedback(partikelRef.current, 'kecil', s.x, s.y, [], { reduced: reducedRef.current })
       klik()
-      dispatch({ type: 'PUNGUT_SAMPAH', jenis: s.jenis })
+      dispatch({ type: 'PUNGUT_SAMPAH', item: s.icon })
       return
     }
 
@@ -2697,6 +2701,13 @@ export function Jelajah({
   const totalDibawa = Object.values(save.sampahDibawa ?? {}).reduce((a, b) => a + b, 0)
   /** Ringkasan setor Bank Sampah dari inventaris saat ini. */
   const ringkasanBank = hitungSetoran(save.sampahDibawa ?? {})
+  /** Sampah yang dibawa sebagai ITEM (gambar + nama), urut mengikuti
+   * WASTE_ITEMS (mengelompok per bak) — dipakai dialog pilah. Item yang
+   * tidak dikenal dilewati di sini (tetap bisa disetor di Bank Sampah). */
+  const itemDibawa = Object.entries(save.sampahDibawa ?? {})
+    .map(([icon, jumlah]) => ({ item: WASTE_ITEMS.find((w) => w.icon === icon), jumlah }))
+    .filter((e): e is { item: (typeof WASTE_ITEMS)[number]; jumlah: number } => !!e.item && e.jumlah > 0)
+    .sort((a, b) => WASTE_ITEMS.indexOf(a.item) - WASTE_ITEMS.indexOf(b.item))
 
   return (
     <div className="aia-stack">
@@ -3057,24 +3068,36 @@ export function Jelajah({
                     role="group"
                     aria-label="Sampah yang dibawa"
                   >
-                    {BAK.filter((b) => (save.sampahDibawa?.[b.id] ?? 0) > 0).map((b) => (
+                    {itemDibawa.map(({ item, jumlah }) => (
                       <button
-                        key={b.id}
+                        key={item.icon}
                         type="button"
                         className="aia-btn"
-                        aria-pressed={jenisDipilih === b.id}
+                        aria-pressed={itemDipilih === item.icon}
+                        aria-label={`${item.name}, ${jumlah} buah`}
                         style={
-                          jenisDipilih === b.id
+                          itemDipilih === item.icon
                             ? { outline: '3px solid var(--green)', outlineOffset: 2 }
                             : undefined
                         }
                         onClick={() => {
                           klik()
-                          setJenisDipilih(b.id)
+                          setItemDipilih(item.icon)
                           setPesanPilah(null)
                         }}
                       >
-                        {b.nama} ×{save.sampahDibawa?.[b.id] ?? 0}
+                        <img
+                          src={`/game/sampah/${item.icon}.png`}
+                          alt=""
+                          width={46}
+                          height={46}
+                          loading="lazy"
+                          style={{ display: 'block', margin: '0 auto 2px' }}
+                          onError={(e) => {
+                            ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                          }}
+                        />
+                        {item.name} ×{jumlah}
                       </button>
                     ))}
                   </div>
@@ -3085,7 +3108,7 @@ export function Jelajah({
                       <button
                         key={b.id}
                         type="button"
-                        disabled={!jenisDipilih}
+                        disabled={!itemDipilih}
                         aria-label={`Bak ${b.nama}`}
                         onClick={() => pilahKeBak(b.id)}
                         style={{
@@ -3100,8 +3123,8 @@ export function Jelajah({
                           color: b.teks,
                           fontSize: 13,
                           fontWeight: 700,
-                          cursor: jenisDipilih ? 'pointer' : 'default',
-                          opacity: jenisDipilih ? 1 : 0.55,
+                          cursor: itemDipilih ? 'pointer' : 'default',
+                          opacity: itemDipilih ? 1 : 0.55,
                         }}
                       >
                         {b.nama}
