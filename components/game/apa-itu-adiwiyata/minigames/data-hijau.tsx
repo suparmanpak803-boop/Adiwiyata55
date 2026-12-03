@@ -11,11 +11,31 @@
 // Prop modeSatuKetukan menampilkan versi tombol lama (aksesibilitas).
 
 import { useMemo, useRef, useState } from 'react'
-import { BarChart3, Check, X } from 'lucide-react'
+import { BarChart3, Check, Volume2, VolumeX, X } from 'lucide-react'
 import { KONTEN_TUGAS } from '@/lib/apa-itu-adiwiyata/content/tugas'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
-import { benar, koin, salah } from '../suara'
+import { benar, koin, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 import {
   EfekBenar,
   GambarGrafik,
@@ -250,10 +270,13 @@ function VersiGestur({
     <div className="aia-stack">
       {bagian !== 'selesai' && (
         <div className="aia-card mg2-kartu">
-          <span className="aia-kicker mg2-kicker">
-            Data Hijau · {judul} ·{' '}
-            {bagian === 'grafik' ? 'Gambar grafik' : `Kuis · ${soal.length} soal`}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+            <span className="aia-kicker mg2-kicker">
+              Data Hijau · {judul} ·{' '}
+              {bagian === 'grafik' ? 'Gambar grafik' : `Kuis · ${soal.length} soal`}
+            </span>
+            <TombolBisukan />
+          </div>
           <p className="aia-muted" style={{ margin: '8px 0 0' }}>
             {instruksi}
           </p>
@@ -499,7 +522,10 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
       {fase === 'main' && bagian === 'grafik' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">Data Hijau · {tahap.judul} · Gambar grafik</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">Data Hijau · {tahap.judul} · Gambar grafik</span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
@@ -524,9 +550,12 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
       {fase === 'main' && bagian === 'kuis' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">
-              Data Hijau · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">
+                Data Hijau · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
+              </span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>

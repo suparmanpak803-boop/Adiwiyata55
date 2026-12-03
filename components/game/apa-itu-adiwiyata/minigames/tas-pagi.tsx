@@ -17,12 +17,34 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { TEBAK_DULU } from '@/lib/apa-itu-adiwiyata/content/fakta'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
-import { benar, getar, koin, lepas, salah } from '../suara'
+import { benar, getar, koin, lepas, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 import type { MiniGameSlotProps } from '../misi-shell'
 import { DragDrop, EfekBenar, EfekSalah, TanganPenunjuk, TangkapJatuh, ThrowAim } from '../interaksi'
 import type { ObjekJatuh } from '../interaksi'
@@ -493,6 +515,12 @@ export function TasPagi({
 
   return (
     <div className="aia-stack">
+      <div className="aia-progress-row">
+        <span className="aia-kicker mg1-kicker" style={{ marginBottom: 0 }}>
+          Tas Pagi
+        </span>
+        <TombolBisukan />
+      </div>
       <style>{`
         @keyframes aia-tp-goyang { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
         @keyframes aia-tp-muncul { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }

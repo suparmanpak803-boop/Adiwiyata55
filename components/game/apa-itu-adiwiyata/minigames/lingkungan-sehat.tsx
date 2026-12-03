@@ -12,7 +12,7 @@
 // sudah ada di file ini) sebagai alternatif aksesibilitas.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, CloudRain, Coins, Droplets, Heart, RotateCcw, Sprout, X } from 'lucide-react'
+import { AlertTriangle, Check, CloudRain, Coins, Droplets, Heart, RotateCcw, Sprout, Volume2, VolumeX, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { SpesifikasiInteraksi } from '@/lib/apa-itu-adiwiyata/content/interaksi'
@@ -21,7 +21,27 @@ import type { TahapTugas } from '@/lib/apa-itu-adiwiyata/content/tugas'
 import type { TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { CariPerbedaan, EfekBenar, EfekSalah, TanganPenunjuk } from '../interaksi'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
-import { benar, getar, koin, nyawa, playPop, salah } from '../suara'
+import { benar, getar, koin, nyawa, playPop, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 export interface TugasMiniGameSlotProps {
   tugasId: TugasKaderId
@@ -322,9 +342,12 @@ function InspeksiGestur({
     <div className="aia-stack" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} />
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">
-          Lingkungan Sehat · {tahap.judul} · {temuanSelesai.size}/{temuan.length} masalah selesai
-        </span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">
+            Lingkungan Sehat · {tahap.judul} · {temuanSelesai.size}/{temuan.length} masalah selesai
+          </span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -514,9 +537,12 @@ function InspeksiSehat({
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">
-              Lingkungan Sehat · {tahap.judul} · Temuan {idx + 1} dari {temuan.length}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">
+                Lingkungan Sehat · {tahap.judul} · Temuan {idx + 1} dari {temuan.length}
+              </span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>

@@ -11,11 +11,31 @@
 // Prop modeSatuKetukan menampilkan versi tombol lama (aksesibilitas).
 
 import { useMemo, useRef, useState } from 'react'
-import { Check, ClipboardCheck, X } from 'lucide-react'
+import { Check, ClipboardCheck, Volume2, VolumeX, X } from 'lucide-react'
 import { KONTEN_TUGAS } from '@/lib/apa-itu-adiwiyata/content/tugas'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
-import { benar, koin, salah } from '../suara'
+import { benar, koin, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 import {
   EfekBenar,
   PetunjukMagi,
@@ -169,9 +189,12 @@ function VersiGestur({
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">
-              Kantin Hijau · {judul} · {temuan.length} pesanan
-            </span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">
+                Kantin Hijau · {judul} · {temuan.length} pesanan
+              </span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {instruksi}
             </p>
@@ -336,6 +359,7 @@ function VersiTombol({ stageIndex, onStageComplete }: TugasMiniGameSlotProps) {
                 Skor: {skor} · Benar {benarCount}/{tahap.temuan.length}
               </span>
             </div>
+              <TombolBisukan />
           </div>
 
           <AdeganKantinHijau />

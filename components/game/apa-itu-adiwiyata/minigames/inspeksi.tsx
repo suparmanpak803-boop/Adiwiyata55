@@ -8,13 +8,33 @@
 // Tiap tahap memanggil onStageComplete(score) TEPAT SATU KALI.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Clock, Heart, Lightbulb, RotateCcw, X } from 'lucide-react'
+import { Check, Clock, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { SOAL_INSPEKSI } from '@/lib/apa-itu-adiwiyata/content/pertanyaan'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { MiniGameSlotProps } from '../misi-shell'
 import { KuisKilat, PetunjukMagi, TanganPenunjuk } from '../interaksi'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
-import { benar, getar, koin, nyawa, salah, tik } from '../suara'
+import { benar, getar, koin, nyawa, salah, tik, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 /** Petunjuk di data diawali 'Magi: "..."' — komponen PetunjukMagi sudah
  *  memberi label Magi sendiri, jadi awalan dan tanda kutipnya dibuang. */
@@ -278,6 +298,7 @@ function InspeksiTombol({ stageIndex, onStageComplete, terjeda = false }: MiniGa
                 {waktu <= 5 && waktu > 0 ? ' · Cepat!' : ''}
               </span>
             </div>
+              <TombolBisukan />
           </div>
 
           <AdeganInspeksi />
@@ -472,9 +493,12 @@ function InspeksiGestur({
   return (
     <div className="aia-stack">
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">
-          Inspeksi Tim Adiwiyata · {soal.length} soal, 10 detik per soal
-        </span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">
+            Inspeksi Tim Adiwiyata · {soal.length} soal, 10 detik per soal
+          </span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Jawab sebelum waktu habis! Jawaban benar beruntun memberi bonus — jawaban salah menampilkan
           jawaban benar dan penjelasannya.

@@ -11,7 +11,7 @@
 // sudah ada di file ini) sebagai alternatif aksesibilitas.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, GraduationCap, Sparkles, X } from 'lucide-react'
+import { Check, GraduationCap, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { SpesifikasiInteraksi } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import { KONTEN_TUGAS } from '@/lib/apa-itu-adiwiyata/content/tugas'
@@ -19,7 +19,27 @@ import type { TahapTugas } from '@/lib/apa-itu-adiwiyata/content/tugas'
 import type { TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { EfekBenar, KartuMemori, TanganPenunjuk } from '../interaksi'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
-import { benar, koin, salah } from '../suara'
+import { benar, koin, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 /** Props mini-game Misi Kader (bentuk sama seperti MiniGameSlotProps, dengan tugasId). */
 export interface TugasMiniGameProps {
@@ -210,9 +230,12 @@ function EduLingkunganGestur({
       `}</style>
       <EfekBenar tampil={efekBenar} />
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">
-          Edu-Lingkungan · Pasangan {cocok} dari {soal.length}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">
+            Edu-Lingkungan · Pasangan {cocok} dari {soal.length}
+          </span>
+          <TombolBisukan />
+        </div>
         <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
           <GraduationCap aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {tahap.judul}
         </h3>
@@ -312,9 +335,12 @@ function EduLingkunganTombol({ tugasId, stageIndex, onStageComplete }: TugasMini
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">
-              Edu-Lingkungan · Soal {qIndex + 1} dari {soal.length}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">
+                Edu-Lingkungan · Soal {qIndex + 1} dari {soal.length}
+              </span>
+              <TombolBisukan />
+            </div>
             <h3 className="aia-section-title mg2-judul" style={{ marginTop: 4 }}>
               <GraduationCap aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {tahap.judul}
             </h3>

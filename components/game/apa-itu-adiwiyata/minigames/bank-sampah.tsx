@@ -14,7 +14,7 @@
 // sudah ada di file ini) sebagai alternatif aksesibilitas.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Coins, Heart, Package, Receipt, Recycle, RotateCcw, X } from 'lucide-react'
+import { Check, Coins, Heart, Package, Receipt, Recycle, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import type { SpesifikasiInteraksi } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import { KONTEN_TUGAS } from '@/lib/apa-itu-adiwiyata/content/tugas'
@@ -24,7 +24,27 @@ import { warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
 import type { TongSampah } from '@/lib/apa-itu-adiwiyata/types'
 import { EfekBenar, EfekSalah, KuisKilat, SortirCepat, TanganPenunjuk } from '../interaksi'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
-import { benar, getar, koin, nyawa, playPop, salah } from '../suara'
+import { benar, getar, koin, nyawa, playPop, salah, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 export interface TugasMiniGameSlotProps {
   tugasId: TugasKaderId
@@ -262,7 +282,10 @@ function PilahGestur({
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -439,7 +462,10 @@ function CatatGestur({
     <div className="aia-stack" style={{ position: 'relative' }}>
       <EfekBenar tampil={efekBenar} />
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -619,7 +645,10 @@ function KuisGestur({
   return (
     <div className="aia-stack" style={{ position: 'relative' }}>
       <div className="aia-card mg2-kartu">
-        <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tahap.instruksi}
         </p>
@@ -741,7 +770,10 @@ function PilahAnorganik({
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
@@ -995,7 +1027,10 @@ function CatatTimbangan({
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">Bank Sampah · {tahap.judul}</span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>
@@ -1302,9 +1337,12 @@ function KuisTabungan({
       {fase === 'main' && (
         <>
           <div className="aia-card mg2-kartu">
-            <span className="aia-kicker mg2-kicker">
-              Bank Sampah · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span className="aia-kicker mg2-kicker">
+                Bank Sampah · {tahap.judul} · Soal {qIndex + 1} dari {soal.length}
+              </span>
+              <TombolBisukan />
+            </div>
             <p className="aia-muted" style={{ margin: '8px 0 0' }}>
               {tahap.instruksi}
             </p>

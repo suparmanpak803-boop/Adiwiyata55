@@ -1,10 +1,30 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Bug, Check, CloudRain, SkipForward, Trash2, Wind } from 'lucide-react'
+import { Bug, Check, CloudRain, SkipForward, Trash2, Volume2, VolumeX, Wind } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ChapterId } from '@/lib/apa-itu-adiwiyata/types'
-import { badai, getar, hujan, klik, lalat } from '../suara'
+import { badai, getar, hujan, klik, lalat, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 type JenisKejadian = 'hujan' | 'badai' | 'lalat'
 
@@ -204,6 +224,7 @@ export function KejadianAcak({ chapterId, onDone }: { chapterId: ChapterId; onDo
             {ditangkap}/{JUMLAH_TARGET}
           </span>
         </div>
+          <TombolBisukan />
 
         <AdeganKejadianAcak />
         <div className="mg2-arena">

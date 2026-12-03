@@ -5,6 +5,7 @@ import { ArrowLeft, Heart, LogOut, MoveHorizontal, Pause, Play, Target, Timer, V
 import { BINS, WASTE_ITEMS, type Bin } from '@/lib/waste-items'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinTangkapSampah, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
+import { setSuaraMuted } from './apa-itu-adiwiyata/suara'
 
 const W = 360, H = 480, BASKET_W = 84, BASKET_Y = H - 34
 const DURASI_DETIK = 60
@@ -51,10 +52,10 @@ function BakMini({ color }: { color: string }) {
 // tangkapan benar, bunyi rendah untuk salah, dan jingle saat mulai/selesai.
 // AudioContext dibuat malas (lazy) saat interaksi pertama pengguna, jadi
 // tidak ada suara sebelum pengguna menekan tombol.
-function useGameSound() {
+function useGameSound(mutedGlobal: boolean) {
   const ctxRef = useRef<AudioContext | null>(null)
-  const mutedRef = useRef(false)
-  const [muted, setMuted] = useState(false)
+  const mutedRef = useRef(mutedGlobal)
+  mutedRef.current = mutedGlobal
 
   const beep = useCallback((freq: number, dur = 0.12, type: OscillatorType = 'sine', delay = 0, volume = 0.15) => {
     if (mutedRef.current) return
@@ -85,13 +86,7 @@ function useGameSound() {
   const playFail = useCallback(() => { beep(180, 0.22, 'sawtooth', 0, 0.1) }, [beep])
   const playStart = useCallback(() => { beep(523, 0.1); beep(659, 0.1, 'sine', 0.09); beep(784, 0.16, 'sine', 0.18) }, [beep])
   const playEnd = useCallback(() => { beep(392, 0.14); beep(330, 0.14, 'sine', 0.12); beep(262, 0.24, 'sine', 0.24) }, [beep])
-  const toggleMuted = useCallback(() => {
-    const next = !mutedRef.current
-    mutedRef.current = next
-    setMuted(next)
-  }, [])
-
-  return { muted, toggleMuted, playCatch, playFail, playStart, playEnd }
+  return { playCatch, playFail, playStart, playEnd }
 }
 
 /**
@@ -100,7 +95,7 @@ function useGameSound() {
  * runner lewat onFinished, dan skor terbaik tersimpan di save kampanye.
  */
 export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFinished: (score: number) => void }) {
-  const { save } = useCampaign()
+  const { save, dispatch } = useCampaign()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hud, setHud] = useState({ score: 0, lives: 3, bin: BINS[0].label, left: DURASI_DETIK })
   const [stage, setStage] = useState<'judul' | 'main' | 'selesai'>('judul')
@@ -119,7 +114,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   onFinishedRef.current = onFinished
   const saveRef = useRef(save)
   saveRef.current = save
-  const sound = useGameSound()
+  const sound = useGameSound(save.muted)
   // Bak aktif untuk pil target di area main (dicari dari label HUD).
   const binAktif = BINS.find((b) => b.label === hud.bin) ?? BINS[0]
 
@@ -412,7 +407,19 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
           ? <button type="button" className="tg-mini tg-mini-utama" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
           : <button type="button" className="tg-mini tg-mini-utama" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
         <button type="button" className="tg-mini" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
-        <button type="button" className="tg-mini" onClick={sound.toggleMuted} aria-pressed={sound.muted}>{sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} {sound.muted ? 'Suara mati' : 'Suara nyala'}</button>
+<button
+          type="button"
+          className="aia-icon-btn"
+          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+          aria-pressed={save.muted}
+          onClick={() => {
+            const next = !save.muted
+            dispatch({ type: 'SET_MUTED', muted: next })
+            setSuaraMuted(next)
+          }}
+        >
+          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
       </div>
       <div className="game-canvas-wrap">
         <canvas ref={canvas} width={W} height={H} className="game-canvas tg-canvas" aria-label="Area permainan Tangkap Sampah" />

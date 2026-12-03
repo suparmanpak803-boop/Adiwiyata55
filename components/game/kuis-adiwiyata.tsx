@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Coins, Info, ListChecks, LogOut, Pause, Play, Timer, X } from 'lucide-react'
+import { Check, Coins, Info, ListChecks, LogOut, Pause, Play, Timer, Volume2, VolumeX, X } from 'lucide-react'
 import { SOAL_INSPEKSI } from '@/lib/apa-itu-adiwiyata/content/pertanyaan'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { BATAS_KOIN_ARKADE_HARIAN, koinArkadeDiberikan, koinKuis, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
+import { setSuaraMuted } from './apa-itu-adiwiyata/suara'
 
 const WAKTU_PER_SOAL = 20
 
@@ -32,7 +33,7 @@ function acakSoal(): Prepared[] {
  * onFinished, dan rekor terbaik tersimpan di save kampanye.
  */
 export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFinished: (score: number) => void }) {
-  const { save } = useCampaign()
+  const { save, dispatch } = useCampaign()
   const [stage, setStage] = useState<'judul' | 'main' | 'selesai'>('judul')
   const [questions, setQuestions] = useState<Prepared[]>([])
   const [index, setIndex] = useState(0)
@@ -183,6 +184,19 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
       <div className="game-controls">
         <button type="button" className="game-play" style={{ minHeight: 44 }} onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
         <button type="button" className="game-ghost" style={{ minHeight: 44 }} onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+<button
+          type="button"
+          className="aia-icon-btn"
+          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+          aria-pressed={save.muted}
+          onClick={() => {
+            const next = !save.muted
+            dispatch({ type: 'SET_MUTED', muted: next })
+            setSuaraMuted(next)
+          }}
+        >
+          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
       </div>
       <div className="kz-soal-card">
         <div className="kz-progres" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={questions.length} aria-label={`Soal ${index + 1} dari ${questions.length}`}>

@@ -12,6 +12,8 @@ import {
   Recycle,
   RotateCcw,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -20,8 +22,27 @@ import { BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
 import { INTERAKSI_MISI } from '@/lib/apa-itu-adiwiyata/content/interaksi'
 import { hitungDampak } from '@/lib/apa-itu-adiwiyata/siklus'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 import type { Carryover, TongSampah } from '@/lib/apa-itu-adiwiyata/types'
-import { benar, getar, koin, lepas, lempar, nyawa, plop, salah } from '../suara'
+import { benar, getar, koin, lepas, lempar, nyawa, plop, salah, setSuaraMuted } from '../suara'
 import type { MiniGameSlotProps } from '../misi-shell'
 import { EfekBenar, EfekSalah, SortirCepat, TanganPenunjuk, ThrowAim } from '../interaksi'
 import type { ItemSortir, TargetSortir } from '../interaksi'
@@ -482,6 +503,12 @@ export function PilahSampah({
 
   return (
     <div className="aia-stack">
+      <div className="aia-progress-row">
+        <span className="aia-kicker mg1-kicker" style={{ marginBottom: 0 }}>
+          Pilah Sampah
+        </span>
+        <TombolBisukan />
+      </div>
       <style>{`
         @keyframes aia-ps-lempar { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 50% { transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 - 90px)) scale(1.05); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.85); opacity: .95; } }
         @keyframes aia-ps-goyang { from { transform: translateX(-12px); } to { transform: translateX(12px); } }

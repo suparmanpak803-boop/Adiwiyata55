@@ -24,6 +24,8 @@ import {
   Monitor,
   RotateCcw,
   Shovel,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import type { MiniGameSlotProps } from '../misi-shell'
@@ -38,7 +40,27 @@ import {
 import { clamp } from '../interaksi/util'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
 import type { PotonganPipa } from '../interaksi'
-import { benar, getar, klik, koin, salah, siram } from '../suara'
+import { benar, getar, klik, koin, salah, siram, setSuaraMuted } from '../suara'
+import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+
+function TombolBisukan() {
+  const { save, dispatch } = useCampaign()
+  return (
+    <button
+      type="button"
+      className="aia-icon-btn"
+      aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+      aria-pressed={save.muted}
+      onClick={() => {
+        const next = !save.muted
+        dispatch({ type: 'SET_MUTED', muted: next })
+        setSuaraMuted(next)
+      }}
+    >
+      {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+    </button>
+  )
+}
 
 /** Petunjuk di data diawali 'Magi: "..."' — komponen PetunjukMagi sudah
  *  memberi label Magi sendiri, jadi awalan dan tanda kutipnya dibuang. */
@@ -215,6 +237,7 @@ function Biopori({
             <span style={{ width: `${banjir}%`, background: 'var(--aia-sky)' }} />
           </div>
           <span>Genangan {banjir}%</span>
+          <TombolBisukan />
         </div>
         <p className="aia-muted" style={{ marginBottom: 0 }}>
           {tuntas
@@ -513,6 +536,7 @@ function TampungHujan({
             {tertangkap}/{target} tetes
           </span>
         </div>
+          <TombolBisukan />
         <p className="aia-muted" style={{ margin: '8px 0 0', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <span>
             <Clock aria-hidden="true" style={{ verticalAlign: '-3px' }} /> {waktu} dtk
@@ -830,7 +854,10 @@ function CariBoros({
   return (
     <div className="aia-stack">
       <div className="aia-card mg1-stage">
-        <span className="aia-kicker mg1-kicker">Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan</span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg1-kicker">Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan</span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Lampu, AC, keran, komputer, kipas — ada yang menyala dan menetes sia-sia. Temukan semuanya!
           Mengetuk perangkat yang hemat mengurangi skor 10 poin — perhatikan dulu sebelum mengetuk.
@@ -950,6 +977,7 @@ function BioporiGestur({
             <span style={{ width: `${banjir}%`, background: 'var(--aia-sky)' }} />
           </div>
           <span>Genangan {banjir}%</span>
+          <TombolBisukan />
         </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           {tuntas
@@ -1073,7 +1101,10 @@ function TampungHujanGestur({
   return (
     <div className="aia-stack">
       <div className="aia-card mg1-stage">
-        <span className="aia-kicker mg1-kicker">Tampung hujan · susun pipa ke tong penampung</span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg1-kicker">Tampung hujan · susun pipa ke tong penampung</span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Hujan turun dari awan! Ketuk potongan pipa untuk memutarnya sampai air mengalir dari sumber
           ke tong penampung.
@@ -1192,9 +1223,12 @@ function CariBorosGestur({
   return (
     <div className="aia-stack">
       <div className="aia-card mg1-stage">
-        <span className="aia-kicker mg1-kicker">
-          Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan
-        </span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <span className="aia-kicker mg1-kicker">
+            Cari boros · {ditemukan.size}/{JUMLAH_BOROS} ditemukan
+          </span>
+          <TombolBisukan />
+        </div>
         <p className="aia-muted" style={{ margin: '8px 0 0' }}>
           Lampu, AC, keran, komputer, kipas — ada yang menyala dan menetes sia-sia. Cari dan ketuk
           perangkat yang boros!
