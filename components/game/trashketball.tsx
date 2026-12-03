@@ -611,6 +611,38 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       else gambarProyektil(bola.x, bola.y)
     }
 
+    // Pantul dari satu TITIK bibir bak (sudut kiri/kanan mulut): bola yang
+    // lingkarannya menyentuh titik itu dibelokkan menjauhi titik tersebut
+    // (pantul terhadap garis normal titik->pusat bola, redaman 0,35 seperti
+    // pantul dinding), bukan diteleport ke atas bak. Mengembalikan true bila
+    // bola menyentuh titik itu. Anti-seimbang: bola yang mendarat tepat di
+    // ujung bibir (vx hampir 0) bisa "duduk" di titik itu — tiap sub-langkah
+    // gravitasi dihapus pantulan sehingga bola bergetar di tempat; dorong
+    // kecil mengikuti arah condong bola supaya langsung menggelinding jatuh
+    // ke satu sisi, kecuali bila arah itu tertutup tepi kanvas (bibir kanan
+    // hanya 3px dari jepit tepi kanvas, jadi dorongan ke kanan langsung
+    // dipantulkan tepi kanvas kembali ke bibir dan bola terjebak pinball di
+    // celah itu; dalam hal itu dorong ke kiri, kembali ke atas mulut bak).
+    // Hanya saat |vx| kecil; lemparan kencang yang menyerempet bibir tidak
+    // disentuh.
+    const pantulTitik = (b: { x: number; y: number; vx: number; vy: number }, lx: number, ly: number) => {
+      const dx = b.x - lx, dy = b.y - ly
+      const d2 = dx * dx + dy * dy
+      if (d2 >= BOLA_R * BOLA_R || d2 < 1e-6) return false
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d
+      b.x = lx + nx * BOLA_R
+      b.y = ly + ny * BOLA_R
+      const vn = b.vx * nx + b.vy * ny
+      if (vn < 0) { b.vx -= 1.35 * vn * nx; b.vy -= 1.35 * vn * ny }
+      if (Math.abs(b.vx) < 50) {
+        const terjepitKanan = b.x >= W - BOLA_R - 1
+        const terjepitKiri = b.x <= BOLA_R + 1
+        const keKiri = dx < 0 ? !terjepitKiri : terjepitKanan
+        b.vx += keKiri ? -50 : 50
+      }
+      return true
+    }
+
     const frame = (now: number) => {
       const dt = Math.min(0.033, (now - lastFrame) / 1000)
       lastFrame = now
@@ -642,31 +674,72 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
           if (jejak.length > 12) jejak.shift()
           // Mulut bak: pusat bola MENYEBERANG garis mulut dari atas sambil
           // jatuh -> gol. Menyeberang tidak bisa dilompati, berapa pun
-          // kecepatan bola dan selambat apa pun frame-nya.
+          // kecepatan bola dan selambat apa pun frame-nya. Rentang mulut
+          // kini lebar penuh (dulu BIN_X+2 .. BIN_X+BIN_LEBAR-2): strip
+          // bibir 2px itu membuat bola yang pusatnya tepat di bibir malah
+          // memantul dari atas bak.
           if (
             bola.vy > 0 &&
             sebelumY < BIN_ATAS && bola.y >= BIN_ATAS &&
-            bola.x > BIN_X + 2 && bola.x < BIN_X + BIN_LEBAR - 2
+            bola.x > BIN_X && bola.x < BIN_X + BIN_LEBAR
           ) {
             bola.x = BIN_X + BIN_LEBAR / 2
             bola.y = BIN_ATAS + 30
             selesaikanLemparan('masuk')
-          } else if (
-            bola.x + BOLA_R > BIN_X && bola.x - BOLA_R < BIN_X + BIN_LEBAR &&
-            bola.y + BOLA_R > BIN_ATAS && bola.y - BOLA_R < BIN_ATAS + BIN_TINGGI &&
-            // Bukan di mulut bak yang sedang dimasuki dari atas: bola yang
-            // jatuh tepat di atas mulut tidak boleh mental dari bibirnya.
-            !(bola.x > BIN_X + 2 && bola.x < BIN_X + BIN_LEBAR - 2 && bola.y < BIN_ATAS)
-          ) {
-            // Pantul sisi bak.
-            if (sebelumX + BOLA_R <= BIN_X) { bola.x = BIN_X - BOLA_R; bola.vx = -bola.vx * 0.35 }
-            else if (sebelumX - BOLA_R >= BIN_X + BIN_LEBAR) { bola.x = BIN_X + BIN_LEBAR + BOLA_R; bola.vx = -bola.vx * 0.35 }
-            else { bola.y = BIN_ATAS - BOLA_R; bola.vy = -Math.abs(bola.vy) * 0.3 }
-          } else if (bola.y + BOLA_R >= LANTAI_Y) {
+          }
+          // Bak sebagai wadah BERBUKA ATAS: garis mulut (y=BIN_ATAS) TIDAK
+          // PERNAH memantulkan — cabang lama yang menteleport bola ke atas
+          // bak lalu memantulkannya ke atas sudah dihapus. Yang padat hanya
+          // bibir (dua titik sudut), dinding kiri/kanan di bawah garis
+          // mulut, dan dasar bak. Cek-cek di bawah berurutan (bukan rantai
+          // else-if) supaya lantai tetap dicek walau bola sedang bersentuhan
+          // dengan bak tapi tidak memantul.
+          if (status === 'terbang') {
+            // Bibir: hanya bila pusat bola DI LUAR rentang mulut. Bola yang
+            // pusatnya di dalam rentang mulut diatur cek mulut di atas,
+            // bukan bibir — kalau tidak, bola yang seharusnya masuk malah
+            // dibelokkan duluan saat masih 2px di atas garis mulut.
+            if (bola.x <= BIN_X || bola.x >= BIN_X + BIN_LEBAR) {
+              pantulTitik(bola, BIN_X, BIN_ATAS)
+              pantulTitik(bola, BIN_X + BIN_LEBAR, BIN_ATAS)
+            }
+            // Dinding kiri: tumbukan lingkaran-ruas garis; penjaga
+            // terowongan (sebelumX) memastikan bola yang pusatnya
+            // menyeberang garis dinding dalam satu sub-langkah — misalnya
+            // menyelinap lewat sudut bibir — tetap dipantulkan keluar,
+            // bukan lolos ke dalam bak tanpa lewat mulut.
+            if (Math.abs(bola.x - BIN_X) < BOLA_R && bola.y > BIN_ATAS && bola.y < BIN_ATAS + BIN_TINGGI && sebelumX <= BIN_X) {
+              if (bola.vx > 0) { bola.x = BIN_X - BOLA_R; bola.vx = -bola.vx * 0.35 }
+            }
+            // Dinding kanan (sama, cermin). Jepit: dinding kanan (x=348)
+            // hanya 12px dari tepi kanvas (360) sementara bola berdiameter
+            // 18px — bola tidak muat di celah itu. Dorong-keluar normal
+            // (x=357) justru di luar kanvas, lalu kanvas melemparnya
+            // kembali sehingga bola bergetar di tempat. Bila posisi
+            // dorong-keluar yang dijepit tepi kanvas masih menabrak dinding,
+            // tahan bola di tepi kanvas dan matikan kecepatan mendatarnya:
+            // bola meluncur lurus ke bawah di sisi bak lalu mendarat.
+            if (Math.abs(bola.x - (BIN_X + BIN_LEBAR)) < BOLA_R && bola.y > BIN_ATAS && bola.y < BIN_ATAS + BIN_TINGGI && sebelumX >= BIN_X + BIN_LEBAR) {
+              if (bola.vx < 0) {
+                const targetX = Math.min(BIN_X + BIN_LEBAR + BOLA_R, W - BOLA_R)
+                bola.x = targetX
+                if (targetX - BOLA_R < BIN_X + BIN_LEBAR) bola.vx = 0
+                else bola.vx = -bola.vx * 0.35
+              }
+            }
+            // Dasar bak (jaring pengaman; bola normalnya tidak pernah sampai
+            // ke sini tanpa lewat mulut, karena mulut sudah mengakhiri
+            // lemparan).
+            if (bola.y + BOLA_R > BIN_ATAS + BIN_TINGGI && bola.y < BIN_ATAS + BIN_TINGGI && bola.x > BIN_X && bola.x < BIN_X + BIN_LEBAR) {
+              if (bola.vy > 0) { bola.y = BIN_ATAS + BIN_TINGGI - BOLA_R; bola.vy = -bola.vy * 0.35 }
+            }
+          }
+          if (status === 'terbang' && bola.y + BOLA_R >= LANTAI_Y) {
             bola.y = LANTAI_Y - BOLA_R
             if (Math.abs(bola.vy) < 60) selesaikanLemparan('meleset')
             else { bola.vy = -bola.vy * 0.45; bola.vx *= 0.7 }
-          } else if (bola.x < BOLA_R || bola.x > W - BOLA_R || bola.y < BOLA_R) {
+          }
+          if (status === 'terbang' && (bola.x < BOLA_R || bola.x > W - BOLA_R || bola.y < BOLA_R)) {
             if (bola.x < BOLA_R) { bola.x = BOLA_R; bola.vx = -bola.vx * 0.4 }
             if (bola.x > W - BOLA_R) { bola.x = W - BOLA_R; bola.vx = -bola.vx * 0.4 }
             if (bola.y < BOLA_R) { bola.y = BOLA_R; bola.vy = Math.abs(bola.vy) * 0.4 }
