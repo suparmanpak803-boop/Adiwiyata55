@@ -24,12 +24,43 @@ const SARAN = [
   'Baterai bekas dibuang ke mana?',
 ]
 
+// Penanda per perangkat: sekali pengguna bertanya, chip saran tidak pernah
+// tampil lagi di perangkat itu (3 Des 2026, permintaan user: chip mengganggu,
+// cukup muncul 1x). Nilai '1'; dihapus manual = chip muncul lagi sekali.
+const KUNCI_SARAN_DIPAKAI = 'magi-saran-dipakai'
+
+function bacaSaranDipakai(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(KUNCI_SARAN_DIPAKAI) === '1'
+  } catch {
+    return false
+  }
+}
+
+function tandaiSaranDipakai() {
+  try {
+    window.localStorage.setItem(KUNCI_SARAN_DIPAKAI, '1')
+  } catch {
+    // localStorage tidak tersedia (mode privat dsb): chip tetap hilang
+    // selama sesi ini lewat state, hanya tidak bertahan antar kunjungan.
+  }
+}
+
 export function MagiChatPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [pesan, setPesan] = useState<Pesan[]>([SAPAAN])
   const [input, setInput] = useState('')
   const [memuat, setMemuat] = useState(false)
+  // Inisialisasi malas + guard window: panel hanya dipasang saat open (di
+  // klien), jadi tidak ada mismatch hydration; server tidak pernah merender
+  // panel ini karena open awal selalu false.
+  const [saranDipakai, setSaranDipakai] = useState<boolean>(bacaSaranDipakai)
   const daftarRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Chip hanya tampil bila pengguna belum pernah bertanya: penanda per
+  // perangkat belum disetel DAN daftar pesan masih hanya berisi sapaan.
+  const tampilkanSaran = !saranDipakai && pesan.length <= 1
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -49,6 +80,10 @@ export function MagiChatPanel({ open, onClose }: { open: boolean; onClose: () =>
   async function kirim(teksMentah: string) {
     const teks = teksMentah.trim()
     if (!teks || memuat) return
+    // Pertanyaan pertama (lewat chip atau ketikan): chip langsung hilang
+    // dan tidak pernah muncul lagi di perangkat ini.
+    tandaiSaranDipakai()
+    setSaranDipakai(true)
     setInput('')
     setPesan((sebelum) => [...sebelum, { peran: 'kamu', teks }])
     setMemuat(true)
@@ -102,11 +137,13 @@ export function MagiChatPanel({ open, onClose }: { open: boolean; onClose: () =>
             </p>
           )}
         </div>
-        <div className="mgc-chips" aria-label="Contoh pertanyaan">
-          {SARAN.map((saran) => (
-            <button key={saran} type="button" className="mgc-chip" disabled={memuat} onClick={() => { void kirim(saran) }}>{saran}</button>
-          ))}
-        </div>
+        {tampilkanSaran && (
+          <div className="mgc-chips" aria-label="Contoh pertanyaan">
+            {SARAN.map((saran) => (
+              <button key={saran} type="button" className="mgc-chip" disabled={memuat} onClick={() => { void kirim(saran) }}>{saran}</button>
+            ))}
+          </div>
+        )}
         <form className="mgc-form" onSubmit={(event) => { event.preventDefault(); void kirim(input) }}>
           <label className="mgc-label" htmlFor="magi-chat-input">Tanya Magi</label>
           <span className="mgc-input-row">
