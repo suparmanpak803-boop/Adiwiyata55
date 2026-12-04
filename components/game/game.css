@@ -122,6 +122,11 @@
 .tb-stage .game-play:active, .tb-stage .game-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
 .tb-hud b { font-size: 24px; }
 .tb-hud .skor b { color: var(--aia-leaf, #2f7d4f); }
+/* Skor melompat saat masuk (gaya reels): key={skor} di komponen membuat
+   <b> dipasang ulang tiap skor berubah, jadi animasi jalan tiap +poin. */
+.tb-skor-pop { display: inline-block; animation: tb-skor-pop 0.45s ease; }
+@keyframes tb-skor-pop { 0% { transform: scale(1); } 35% { transform: scale(1.4); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tb-skor-pop { animation: none; } }
 .tb-soal-item img { border: 2px solid var(--foreground); border-radius: 20px; background: #fbf6e9; }
 .tb-soal-item strong { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 20px; }
 .game-options.tb-bins { grid-template-columns: repeat(5, 1fr); }
