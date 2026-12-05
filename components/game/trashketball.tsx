@@ -105,7 +105,7 @@ function CaraMainTrashketball() {
       </div>
       <ul className="game-aturan">
         <li><Info aria-hidden="true" /><span>Jawaban benar +10 poin dan membuka satu lemparan. Garis Dekat +10, Sedang +20, Jauh +30 kalau sampahnya masuk.</span></li>
-        <li><Target aria-hidden="true" /><span>Seret sampahnya ke arah bak lalu lepas untuk menembak. Titik-titik menunjukkan arah lemparanmu.</span></li>
+        <li><Target aria-hidden="true" /><span>Seret sampahnya ke belakang lalu lepas untuk melempar. Titik-titik menunjukkan arah lemparanmu.</span></li>
         <li><Wind aria-hidden="true" /><span>Angin bertiup di tiap ronde — perhatikan arah dan kekuatannya sebelum melempar.</span></li>
       </ul>
     </>
@@ -275,17 +275,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     // Bola istirahat di tanah (dulu 396, melayang 35px di atas lantai).
     const mulaiY = LANTAI_Y - BOLA_R // 431
     const bola: { x: number; y: number; vx: number; vy: number } = { x: mulaiX, y: mulaiY, vx: 0, vy: 0 }
-    // Flick (gaya reels @pixelsinprocess): item mengikuti pointer saat
-    // diseret, lalu dilempar seperti bola basket ke ring. Kecepatan lempar
-    // dihitung dari sampel posisi pointer ~120 mdtk terakhir (bukan dari
-    // jarak seret seperti ketapel dulu): lepas pelan = batal, item kembali.
-    const FLICK_JENDELA = 120 // mdtk sampel posisi pointer
-    const FLICK_PENGALI = 0.55 // lempar = gerak pointer x 0,55
-    const FLICK_CAP = 1050 // cap kecepatan lempar (sama seperti dulu)
-    const FLICK_BATAL = 150 // di bawah ini lepas = batal, lemparan utuh
-    const FLICK_BIDIK_MIN = 120 // di bawah ini titik bidik tidak digambar
-    const seret = { aktif: false }
-    const sampel: { x: number; y: number; t: number }[] = []
+    const seret = { aktif: false, x: 0, y: 0 }
     let status: 'siap' | 'terbang' | 'masuk' | 'meleset' = 'siap'
     let raf = 0
     let lastFrame = performance.now()
@@ -300,25 +290,13 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       const rect = el.getBoundingClientRect()
       return { x: ((event.clientX - rect.left) * W) / rect.width, y: ((event.clientY - rect.top) * H) / rect.height }
     }
-    // Kecepatan flick dari sampel pointer: (posisi sekarang - posisi
-    // ~120 mdtk lalu) / waktu x 0,55. Bila seretan lebih pendek dari
-    // jendela, pakai sampel tertua yang ada; bila tidak ada gerak, 0.
-    // Simulasi headless (trash-reel-sim.mjs) membuktikan ketiga garis
-    // masih bisa masuk dengan flick wajar: pengali 0,55 cukup, Jauh tidak
-    // mustahil (33-39% flick mungkin masuk di angin 0; termurah cuma
-    // ~330 px/dtk gerak pointer).
-    const kecepatanFlick = (sekarang: { x: number; y: number }, waktuSekarang: number) => {
-      if (sampel.length === 0) return { vx: 0, vy: 0 }
-      let lama = sampel[0]
-      for (const s of sampel) {
-        if (waktuSekarang - s.t <= FLICK_JENDELA) { lama = s; break }
-        lama = s
-      }
-      const dt = Math.max(0.001, (waktuSekarang - lama.t) / 1000)
-      const vx = ((sekarang.x - lama.x) / dt) * FLICK_PENGALI
-      const vy = ((sekarang.y - lama.y) / dt) * FLICK_PENGALI
+    const kecepatanSeret = () => {
+      // Pengali 5,5 (bukan 4,5): simulasi menunjukkan garis Jauh tidak
+      // mungkin tercapai dengan 4,5 walau seretan maksimal.
+      const vx = (bola.x - seret.x) * 5.5
+      const vy = (bola.y - seret.y) * 5.5
       const besar = Math.hypot(vx, vy)
-      if (besar > FLICK_CAP) return { vx: (vx / besar) * FLICK_CAP, vy: (vy / besar) * FLICK_CAP }
+      if (besar > 1050) return { vx: (vx / besar) * 1050, vy: (vy / besar) * 1050 }
       return { vx, vy }
     }
 
@@ -337,57 +315,28 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       }
     }
 
-    // Item dijepit ke dalam kanvas saat mengikuti pointer.
-    const jepitItem = (p: { x: number; y: number }) => ({
-      x: Math.min(W - BOLA_R, Math.max(BOLA_R, p.x)),
-      y: Math.min(LANTAI_Y - BOLA_R, Math.max(40, p.y)),
-    })
-
     const down = (event: PointerEvent) => {
       if (status !== 'siap') return
       const p = keKanavas(event)
       if (Math.hypot(p.x - bola.x, p.y - bola.y) > 48) return
       seret.aktif = true
-      sampel.length = 0
-      sampel.push({ x: p.x, y: p.y, t: performance.now() })
-      const jepit = jepitItem(p)
-      bola.x = jepit.x
-      bola.y = jepit.y
+      seret.x = p.x
+      seret.y = p.y
       el.setPointerCapture(event.pointerId)
     }
     const move = (event: PointerEvent) => {
       if (!seret.aktif) return
       const p = keKanavas(event)
-      const jepit = jepitItem(p)
-      bola.x = jepit.x
-      bola.y = jepit.y
-      const sekarang = performance.now()
-      sampel.push({ x: bola.x, y: bola.y, t: sekarang })
-      while (sampel.length > 0 && sekarang - sampel[0].t > 200) sampel.shift()
-    }
-    // Lepas pelan (bukan flick): item kembali ke posisi istirahat, status
-    // tetap 'siap', lemparan TIDAK terpakai.
-    const batalkanSeret = () => {
-      seret.aktif = false
-      bola.x = mulaiX
-      bola.y = mulaiY
-      bola.vx = 0
-      bola.vy = 0
+      seret.x = p.x
+      seret.y = p.y
     }
     const up = (event: PointerEvent) => {
       if (!seret.aktif) return
       seret.aktif = false
       if (status !== 'siap') return
       const p = keKanavas(event)
-      const jepit = jepitItem(p)
-      bola.x = jepit.x
-      bola.y = jepit.y
-      // Kecepatan dari posisi item (sudah dijepit kanvas), BUKAN posisi
-      // mentah pointer: sampel menyimpan posisi item, jadi pembandingnya
-      // harus posisi item juga — kalau tidak, pointer yang sempat keluar
-      // kanvas (mis. di bawah lantai) mengarang kecepatan palsu.
-      const v = kecepatanFlick(jepit, performance.now())
-      if (Math.hypot(v.vx, v.vy) < FLICK_BATAL) { batalkanSeret(); return }
+      if (Math.hypot(p.x - bola.x, p.y - bola.y) < 12) return
+      const v = kecepatanSeret()
       bola.vx = v.vx
       bola.vy = v.vy
       status = 'terbang'
@@ -395,16 +344,9 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       setLempar('terbang')
       waktuTerbang = 0
     }
-    // Pointer dibatalkan (mis. browser mengambil alih gestur): jangan
-    // sampai item tertinggal di tengah kanvas — kembalikan ke istirahat.
-    const cancel = () => {
-      if (!seret.aktif) return
-      batalkanSeret()
-    }
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
-    el.addEventListener('pointercancel', cancel)
 
     const gambarBak = (waktu: number) => {
       ctx.fillStyle = binAktif.color
@@ -438,51 +380,6 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       ctx.roundRect(-BIN_LEBAR / 2 - 4, -5, BIN_LEBAR + 8, 10, 5)
       ctx.fill()
       ctx.restore()
-      // Rim oren (gaya reels) tepat di garis mulut + jaring tipis yang
-      // menggantung sedikit di dalam mulut bak. Badan bak tetap warna bak.
-      const sejakHasilJaring = (waktu - waktuHasil) / 1000
-      // Jaring beriak saat masuk: goyangan horizontal meluruh ~1 dtk.
-      const riak = status === 'masuk' && sejakHasilJaring < 1
-        ? 3 * Math.exp(-sejakHasilJaring / 0.35) * Math.sin(sejakHasilJaring * 14)
-        : 0
-      const tengahMulutX = BIN_X + BIN_LEBAR / 2
-      // Jaring: helai-helai tipis dari rim ke bawah (~18px ke dalam bak).
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)'
-      ctx.lineWidth = 1
-      const jaringAtas = BIN_ATAS + 1
-      const jaringBawah = BIN_ATAS + 18
-      for (const [xA, xB] of [
-        [BIN_X + 6, tengahMulutX - 8],
-        [BIN_X + 18, tengahMulutX - 2],
-        [tengahMulutX, tengahMulutX + 2],
-        [BIN_X + BIN_LEBAR - 18, tengahMulutX + 4],
-        [BIN_X + BIN_LEBAR - 6, tengahMulutX + 8],
-      ] as const) {
-        ctx.beginPath()
-        ctx.moveTo(xA, jaringAtas)
-        ctx.lineTo(xB + riak, jaringBawah)
-        ctx.stroke()
-      }
-      // Silang jaring: dua garis diagonal yang mengikat helai-helai itu.
-      ctx.beginPath()
-      ctx.moveTo(BIN_X + 8, jaringAtas + 8)
-      ctx.lineTo(BIN_X + BIN_LEBAR - 8, jaringBawah - 2)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(BIN_X + BIN_LEBAR - 8, jaringAtas + 8)
-      ctx.lineTo(BIN_X + 8, jaringBawah - 2)
-      ctx.stroke()
-      // Rim: cincin elips oren di garis mulut, di atas bibir.
-      ctx.strokeStyle = '#E8730C'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.ellipse(tengahMulutX, BIN_ATAS, BIN_LEBAR / 2 + 4, 5, 0, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.strokeStyle = '#B85A08'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.ellipse(tengahMulutX, BIN_ATAS, BIN_LEBAR / 2 + 4, 5, 0, 0, Math.PI * 2)
-      ctx.stroke()
       ctx.font = '700 11px sans-serif'
       const labelW = ctx.measureText(binAktif.label).width + 14
       ctx.fillStyle = '#ffffff'
@@ -509,9 +406,9 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       const sejakHasil = (waktu - waktuHasil) / 1000
       const napas = Math.sin(t * 2.2) * 1.5 // naik-turun halus badan/kepala
       const kedip = (t % 3) < 0.12 // mata jadi garis 0,12 dtk tiap ~3 dtk
-      // Kekuatan tarikan (0–1) dari jauh item diseret dari titik istirahat.
-      const jarakSeret = seret.aktif ? Math.hypot(bola.x - mulaiX, bola.y - mulaiY) : 0
-      const tarikan = Math.min(1, jarakSeret / 80)
+      // Kekuatan tarikan (0–1) dari jarak seret terhadap bola.
+      const jarakSeret = seret.aktif ? Math.hypot(bola.x - seret.x, bola.y - seret.y) : 0
+      const tarikan = Math.min(1, jarakSeret / 60)
       // Follow-through setelah lepas: meluruh ~0,45 dtk.
       const susulan = sejakLepas < 0.45 ? 1 - sejakLepas / 0.45 : 0
       // Lompat senang saat masuk: busur parabola ~0,8 dtk, puncak ~30px.
@@ -569,8 +466,8 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
           ? { x: mulaiX - 13, y: 412 + turun }
           : { x: mulaiX - 13, y: 398 + turun + ayun }
       ctx.beginPath(); ctx.moveTo(bahuKiri.x, bahuKiri.y); ctx.lineTo(tanganKiri.x, tanganKiri.y); ctx.stroke()
-      // Lengan kanan: menjangkau item yang sedang diseret, mengayun ke
-      // depan saat follow-through, terangkat saat lompat.
+      // Lengan kanan: menjangkau bola di tanah, menarik ke belakang saat
+      // seret, mengayun ke depan saat follow-through, terangkat saat lompat.
       const bahuKanan = { x: mulaiX + 10, y: 384 + turun }
       let tanganKanan: { x: number; y: number }
       if (melompat) {
@@ -578,8 +475,8 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       } else if (lesu) {
         tanganKanan = { x: mulaiX + 13, y: 412 + turun }
       } else if (seret.aktif) {
-        const dx = bola.x - bahuKanan.x
-        const dy = bola.y - bahuKanan.y
+        const dx = seret.x - bahuKanan.x
+        const dy = seret.y - bahuKanan.y
         const pj = Math.hypot(dx, dy) || 1
         const jangkau = Math.min(36, pj)
         tanganKanan = { x: bahuKanan.x + (dx / pj) * jangkau, y: bahuKanan.y + (dy / pj) * jangkau }
@@ -728,28 +625,28 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       gambarBak(waktu)
       gambarPelempar(waktu)
       if (seret.aktif && status === 'siap') {
-        // Garis bidik: prediksi lintasan dari kecepatan flick SAAT INI
-        // (dari sampel pointer); titik-titik hanya bila perkiraan
-        // kecepatan >= 120 px/dtk — kalau item diam, jangan gambar
-        // gumpalan titik di tempat.
-        const v = kecepatanFlick({ x: bola.x, y: bola.y }, waktu)
-        if (Math.hypot(v.vx, v.vy) >= FLICK_BIDIK_MIN) {
-          let px = bola.x, py = bola.y, pvx = v.vx, pvy = v.vy
-          ctx.fillStyle = 'rgba(38,48,31,0.55)'
-          for (let i = 0; i < 26; i += 1) {
-            pvx += angin / 30
-            pvy += G / 30
-            // Tarikan magnet yang sama seperti di fisika lemparan, supaya
-            // titik-titik tetap jujur menunjukkan ke mana bola akan pergi.
-            if (pvy > 0 && py > BIN_ATAS - 60 && py < BIN_ATAS) {
-              const selisih = BIN_X + BIN_LEBAR / 2 - px
-              if (Math.abs(selisih) < 70) pvx += Math.sign(selisih) * 150 / 30
-            }
-            px += pvx / 30
-            py += pvy / 30
-            if (py > LANTAI_Y || px < 0 || px > W) break
-            if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill() }
+        // Garis bidik + prediksi lintasan (titik-titik, sudah termasuk angin).
+        ctx.strokeStyle = '#26301f'
+        ctx.lineWidth = 1.5
+        ctx.setLineDash([3, 4])
+        ctx.beginPath(); ctx.moveTo(bola.x, bola.y); ctx.lineTo(seret.x, seret.y); ctx.stroke()
+        ctx.setLineDash([])
+        const v = kecepatanSeret()
+        let px = bola.x, py = bola.y, pvx = v.vx, pvy = v.vy
+        ctx.fillStyle = 'rgba(38,48,31,0.55)'
+        for (let i = 0; i < 26; i += 1) {
+          pvx += angin / 30
+          pvy += G / 30
+          // Tarikan magnet yang sama seperti di fisika lemparan, supaya
+          // titik-titik tetap jujur menunjukkan ke mana bola akan pergi.
+          if (pvy > 0 && py > BIN_ATAS - 60 && py < BIN_ATAS) {
+            const selisih = BIN_X + BIN_LEBAR / 2 - px
+            if (Math.abs(selisih) < 70) pvx += Math.sign(selisih) * 150 / 30
           }
+          px += pvx / 30
+          py += pvy / 30
+          if (py > LANTAI_Y || px < 0 || px > W) break
+          if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill() }
         }
       }
       // Jejak gerak memudar di belakang proyektil yang terbang.
@@ -765,20 +662,6 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       // badan bak (bak digambar sebelum proyektil).
       if (status === 'masuk') gambarProyektil(BIN_X + BIN_LEBAR / 2, BIN_ATAS - 2)
       else gambarProyektil(bola.x, bola.y)
-      // Teks mengambang "+X poin" (gaya reels): naik + memudar ~1 dtk
-      // setelah masuk, di atas ring.
-      if (status === 'masuk') {
-        const sejakHasil = (waktu - waktuHasil) / 1000
-        if (sejakHasil < 1) {
-          ctx.save()
-          ctx.globalAlpha = Math.max(0, 1 - sejakHasil)
-          ctx.font = '700 16px sans-serif'
-          ctx.textAlign = 'center'
-          ctx.fillStyle = '#26301f'
-          ctx.fillText(`+${JARAK[jarak].poin} poin`, BIN_X + BIN_LEBAR / 2, BIN_ATAS - 18 - sejakHasil * 24)
-          ctx.restore()
-        }
-      }
     }
 
     // Pantul dari satu TITIK bibir bak (sudut kiri/kanan mulut): bola yang
@@ -926,7 +809,6 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
-      el.removeEventListener('pointercancel', cancel)
     }
   }, [stage, fase, idx, jarak, rondeAktif, binAktif, angin, sound.playMasuk, sound.playSalah])
 
@@ -997,7 +879,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
     <section className="game-stage">
       <div className="game-hud tb-hud">
         <span>Ronde <b>{idx + 1}/{JUMLAH_RONDE}</b></span>
-        <span className="skor">Skor <b key={skor} className="tb-skor-pop">{skor}</b></span>
+        <span className="skor">Skor <b>{skor}</b></span>
         <span>Benar <b>{benar}</b></span>
         <span>Masuk <b>{masuk}</b></span>
       </div>
@@ -1063,7 +945,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         </>
       ) : (
         <>
-          <p className="game-hint">Lempar <b>{rondeAktif.name}</b> ke bak <b>{binAktif.label}</b>. Pilih garis, seret sampahnya ke arah bak, lalu lepas untuk menembak.</p>
+          <p className="game-hint">Lempar <b>{rondeAktif.name}</b> ke bak <b>{binAktif.label}</b>. Pilih garis, seret sampahnya ke belakang, lalu lepas.</p>
           <p className="tb-angin"><Wind aria-hidden="true" /> Angin: {angin === 0 ? 'tidak ada' : `ke ${angin > 0 ? 'kanan' : 'kiri'}, ${Math.abs(angin) >= 50 ? 'kencang' : Math.abs(angin) >= 25 ? 'sedang' : 'lemah'}`}</p>
           <div className="game-options tb-jarak-row" role="group" aria-label="Pilih garis lempar">
             {(Object.keys(JARAK) as Jarak[]).map((kunci) => (
@@ -1099,7 +981,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
             </div>
           )}
           {lempar === 'siap' && (
-            <p className="game-hint">Seret sampahnya ke arah bak, lalu lepas untuk menembak.</p>
+            <p className="game-hint">Seret sampahnya, lalu lepas untuk melempar.</p>
           )}
         </>
       )}
