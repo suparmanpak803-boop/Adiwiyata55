@@ -298,25 +298,108 @@
 }
 
 /* ==========================================================================
-   Layar main dua kotak — panel kanan arkade (3 Des 2026, ganti rail
-   gelombang 3). Di desktop (>=1024px) stage (kotak permainan 640px)
-   berdampingan dengan panel kanan 224px berisi ubin gambar + judul +
-   4 tombol (Jeda, Tanya, Suara, Keluar); tombol aslinya di
-   .game-controls disembunyikan di desktop (panel yang memegangnya,
-   termasuk tombol bisu yang kini ikut berkelas ark-tombol-kontrol) dan
-   tetap tampil di HP; panel disembunyikan di HP. Handler/state sama
-   persis — tidak ada logika baru. Pembungkus .ark-bingkai tidak punya
-   gaya di bawah 1024px (div blok biasa), jadi tampilan HP identik
-   seperti semula. Overlay jeda (.game-paused-overlay, absolute di
-   .game-canvas-wrap) tidak tersentuh: tetap menempel kanvas.
+   Layar main dua kotak — panel kiri arkade (3 Des 2026, ganti rail
+   gelombang 3; 7 Des 2026 pindah ke kiri + strip HP). Di desktop
+   (>=1024px) panel kiri 224px berdampingan dengan stage (kotak
+   permainan 640px), berisi ubin gambar + judul + 4 tombol (Jeda,
+   Tanya, Suara, Keluar); tombol aslinya di .game-controls
+   disembunyikan di semua lebar (panel yang memegangnya, termasuk
+   tombol bisu yang kini ikut berkelas ark-tombol-kontrol) — wadah
+   .game-controls yang kosong ikut disembunyikan. Di HP (<1024px)
+   panel jadi strip horizontal di ATAS stage: ubin ikon kecil di kiri,
+   judul + 4 tombol (2 kolom x 2 baris) di kanannya. Handler/state
+   sama persis — tidak ada logika baru. Pembungkus .ark-bingkai tidak
+   punya gaya di bawah 1024px (div blok biasa), jadi strip tampil di
+   atas stage secara alami (panel anak pertama di DOM). Overlay jeda
+   (.game-paused-overlay, absolute di .game-canvas-wrap) tidak
+   tersentuh: tetap menempel kanvas.
    Panel 224px (bukan 240px) supaya lebarnya sama dengan panel misi
    (.ms-panel): 720 + 16 + 224 = 960 = isi shell, jadi kolom utama misi
    tetap 720px; arkade sendiri muat di 240px (640 + 16 + 240 = 896),
    tapi dua panel yang lebarnya beda akan terlihat saat pindah layar.
    ========================================================================== */
-.ark-panel { display: none; }
+/* Strip HP (dasar): grid 2 kolom — ubin 64px di kiri, judul + tombol
+   di kanan. Tombol 2x2 supaya label tetap terbaca dan mudah diketuk
+   (min-height 44px) di lebar 390px. */
+.ark-panel {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--aia-card, var(--card));
+}
 
-/* Overlay bantuan panel kanan: dialog fixed menutupi layar (di atas
+.ark-panel-gambar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--sage);
+  color: var(--green);
+}
+
+.ark-panel-gambar svg {
+  width: 36px;
+  height: 36px;
+}
+
+.ark-panel-judul {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  color: var(--foreground);
+  font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.ark-panel-tombol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Tombol strip: baris ikon + label, selebar kolom tombolnya. */
+.ark-panel .tg-mini,
+.ark-panel .game-play,
+.ark-panel .game-ghost {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.ark-panel .ark-panel-tanya {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Tombol Jeda/Keluar/bisu asli di .game-controls diganti panel di semua
+   lebar (dulu hanya di desktop); wadahnya ikut disembunyikan supaya
+   tidak menyisakan jarak kosong di dalam stage. */
+.ark-tombol-kontrol {
+  display: none;
+}
+
+.aia-shell .ark-bingkai .game-controls {
+  display: none;
+}
+
+/* Overlay bantuan panel kiri: dialog fixed menutupi layar (di atas
    overlay Jeda), kartu berisi daftar cara main yang sama seperti layar
    judul + tombol Lanjutkan. */
 .ark-bantuan {
@@ -339,7 +422,7 @@
 @media (min-width: 1024px) {
   .aia-shell .ark-bingkai {
     display: grid;
-    grid-template-columns: minmax(0, 640px) 224px;
+    grid-template-columns: 224px minmax(0, 640px);
     justify-content: center;
     column-gap: 16px;
     align-items: start;
@@ -350,8 +433,10 @@
     margin: 22px 0 0;
   }
 
-  /* Panel kanan arkade: kartu seperti .game-stage, ubin gambar hijau
-     sage dengan ikon besar, judul Fredoka, 4 tombol selebar panel. */
+  /* Panel kiri arkade: kartu seperti .game-stage, ubin gambar hijau
+     sage dengan ikon besar, judul Fredoka, 4 tombol selebar panel.
+     Strip HP di atas ditimpa jadi kolom vertikal; lebar ubin kembali
+     mengikuti panel (bukan 64px). */
   .aia-shell .ark-panel {
     display: flex;
     flex-direction: column;
@@ -368,6 +453,8 @@
   .aia-shell .ark-panel-gambar {
     display: grid;
     place-items: center;
+    width: auto;
+    height: auto;
     aspect-ratio: 16 / 10;
     border-radius: 14px;
     background: var(--sage);
@@ -389,6 +476,7 @@
 
   .aia-shell .ark-panel-tombol {
     display: grid;
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 
@@ -413,8 +501,4 @@
     line-height: 1;
   }
 
-  /* Tombol Jeda/Keluar/bisu asli di .game-controls disembunyikan di desktop. */
-  .aia-shell .ark-tombol-kontrol {
-    display: none;
-  }
 }

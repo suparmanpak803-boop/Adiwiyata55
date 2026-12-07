@@ -927,23 +927,25 @@
     margin-inline: auto;
   }
 
-  /* Layar main dua kotak: MisiShell jadi grid 2 kolom — kolom utama
-     (kartu header berisi sampul + judul + progres, di bawahnya slot
-     permainan + kartu Magi/Pos Hijau) maks. 720px + panel kanan 224px
-     berisi ubin gambar misi + judul + 4 tombol (Jeda, Tanya, Suara,
-     Keluar). Grid 2 kolom hanya saat panel ada (:has); tanpa panel
-     (sebelum mulai / saat intro/event) kolom utama tetap 720px di tengah
-     lewat aturan .ms-kolom-utama di bawah. Panel sticky supaya tetap
-     terjangkau saat menggulir misi yang panjang. Lebar isi shell 960px
-     (1024 − padding 2×32), jadi 720 + 16 + 224 = 960 pas: kolom utama
-     TIDAK mengecil (panel 240px akan membuat jumlah 976px dan kolom
-     utama susut jadi 704px di semua lebar desktop — shell dibatasi
-     1024px, jadi bukan hanya di pita 1024–1039px). Tombol Jeda/Keluar di
-     baris progres disembunyikan di desktop (panel yang memegangnya) dan
-     tetap tampil di HP. Bar atas runner: tombol Keluar disembunyikan di
-     layar bab/tugas desktop — panel sudah memegang Keluar di layar itu. */
+  /* Layar main dua kotak: MisiShell jadi grid 2 kolom — panel kiri
+     224px berisi ubin gambar misi + judul + 4 tombol (Jeda, Tanya,
+     Suara, Keluar) + kolom utama (kartu header berisi sampul + judul +
+     progres, di bawahnya slot permainan + kartu Magi/Pos Hijau) maks.
+     720px. Panel anak pertama di DOM supaya urutan tab keyboard sama
+     dengan urutan visual. Grid 2 kolom hanya saat panel ada (:has);
+     tanpa panel (sebelum mulai / saat intro/event) kolom utama tetap
+     720px di tengah lewat aturan .ms-kolom-utama di bawah. Panel sticky
+     supaya tetap terjangkau saat menggulir misi yang panjang. Lebar isi
+     shell 960px (1024 − padding 2×32), jadi 224 + 16 + 720 = 960 pas:
+     kolom utama TIDAK mengecil (panel 240px akan membuat jumlah 976px
+     dan kolom utama susut jadi 704px di semua lebar desktop — shell
+     dibatasi 1024px, jadi bukan hanya di pita 1024–1039px). Tombol
+     Jeda/Keluar di baris progres disembunyikan di semua lebar (panel
+     yang memegangnya); di HP panel jadi strip horizontal di atas kolom
+     utama. Bar atas runner: tombol Keluar disembunyikan di layar
+     bab/tugas desktop — panel sudah memegang Keluar di layar itu. */
   .aia-shell .ms-bingkai:has(.ms-panel) {
-    grid-template-columns: minmax(0, 720px) 224px;
+    grid-template-columns: 224px minmax(0, 720px);
     justify-content: center;
     column-gap: 16px;
     align-items: start;
@@ -955,9 +957,11 @@
     margin-inline: auto;
   }
 
-  /* Panel kanan misi: kartu stiker seperti .ms-kartu (bingkai tebal +
+  /* Panel kiri misi: kartu stiker seperti .ms-kartu (bingkai tebal +
      bayangan keras), ubin gambar hijau sage dengan ikon misi besar,
-     judul Fredoka, 4 tombol selebar panel. */
+     judul Fredoka, 4 tombol selebar panel. Strip HP di atas ditimpa
+     jadi kolom vertikal; lebar ubin kembali mengikuti panel (bukan
+     64px). */
   .aia-shell .ms-panel {
     display: flex;
     flex-direction: column;
@@ -974,6 +978,8 @@
   .aia-shell .ms-panel-gambar {
     display: grid;
     place-items: center;
+    width: auto;
+    height: auto;
     aspect-ratio: 16 / 10;
     border-radius: 16px;
     background: var(--sage);
@@ -1004,6 +1010,7 @@
 
   .aia-shell .ms-panel-tombol {
     display: grid;
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 
@@ -1017,10 +1024,6 @@
     font-size: 18px;
     font-weight: 800;
     line-height: 1;
-  }
-
-  .aia-shell .ms-tombol-progres {
-    display: none;
   }
 
   /* Gelombang 3: layar arkade juga — rail arkade sudah memegang Keluar
@@ -1297,9 +1300,12 @@
 
 /* --- Kartu: bingkai tebal + bayangan keras --- */
 /* Layar main dua kotak: kolom utama misi menampung semua kartu +
-   slot (jarak antar-anak sama seperti .aia-stack: grid, celah 12px),
-   panel kanan disembunyikan di dasar — hanya tampil di desktop
-   (aturan @media di bawah). Di HP susunan tetap seperti semula. */
+   slot (jarak antar-anak sama seperti .aia-stack: grid, celah 12px).
+   Panel di dasar (HP) jadi strip horizontal di atas kolom utama:
+   ubin 64px di kiri, judul + sub + tombol (2 kolom x 2 baris) di
+   kanannya; di desktop (@media di bawah) jadi kolom vertikal di kiri.
+   Tombol baris progres (.ms-tombol-progres) diganti strip ini di
+   semua lebar, jadi selalu disembunyikan. */
 .ms-kolom-utama {
   display: grid;
   gap: 12px;
@@ -1307,6 +1313,75 @@
 }
 
 .ms-panel {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: start;
+  padding: 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--foreground);
+}
+
+.ms-panel-gambar {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--sage);
+  color: var(--green);
+}
+
+.ms-panel-gambar svg {
+  width: 36px;
+  height: 36px;
+}
+
+.ms-panel-judul {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  color: var(--foreground);
+  font-family: var(--aia-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.ms-panel-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ms-panel-tombol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.ms-panel-btn {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+}
+
+.ms-panel-btn .ms-panel-tanya {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ms-tombol-progres {
   display: none;
 }
 

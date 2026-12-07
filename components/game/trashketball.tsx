@@ -92,7 +92,7 @@ function useGameSound(mutedGlobal: boolean) {
  */
 /**
  * Daftar cara main — dipakai APA ADANYA di layar judul dan di overlay
- * bantuan panel kanan, supaya isinya selalu sama (satu sumber, bukan
+ * bantuan panel kiri, supaya isinya selalu sama (satu sumber, bukan
  * dua salinan teks).
  */
 function CaraMainTrashketball() {
@@ -128,7 +128,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
   const [benar, setBenar] = useState(0)
   const [masuk, setMasuk] = useState(0)
   const [jeda, setJeda] = useState(false)
-  // Overlay bantuan panel kanan: hitung mundur dibekukan selama overlay
+  // Overlay bantuan panel kiri: hitung mundur dibekukan selama overlay
   // terbuka (penjaga `bantuan` di kedua effect timer di bawah); tombol
   // Lanjutkan hanya menutup overlay, game tidak pernah dijeda di sini.
   const [bantuan, setBantuan] = useState(false)
@@ -876,6 +876,51 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
 
   return (
     <div className="ark-bingkai">
+      {/* Layar main dua kotak: panel kiri berisi ubin gambar + judul +
+          4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state sama persis
+          seperti di .game-controls; tombol .game-controls disembunyikan
+          di semua lebar (CSS .ark-tombol-kontrol, termasuk tombol bisu) dan
+          panel yang tampil. Panel dirender SEBELUM stage supaya urutan tab
+          keyboard sama dengan urutan visual; di HP panel jadi strip
+          horizontal di atas stage. Saat jeda, komponen ini diganti dialog
+          Jeda (return terpisah) yang punya tombol Lanjutkan/Keluar sendiri. */}
+      <aside className="ark-panel" aria-label="Panel permainan">
+        <div className="ark-panel-gambar" aria-hidden="true">
+          <Target />
+        </div>
+        <h2 className="ark-panel-judul">Trashketball</h2>
+        <div className="ark-panel-tombol">
+          <button type="button" className="game-play ark-panel-btn" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={() => setBantuan(true)} aria-label="Cara bermain">
+            <span aria-hidden="true" className="ark-panel-tanya">?</span> Tanya
+          </button>
+          <button
+            type="button"
+            className="game-ghost ark-panel-btn"
+            aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+            aria-pressed={save.muted}
+            onClick={() => {
+              const next = !save.muted
+              dispatch({ type: 'SET_MUTED', muted: next })
+              setSuaraMuted(next)
+            }}
+          >
+            {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+          </button>
+          <button type="button" className="game-ghost ark-panel-btn" onClick={onExit} aria-label="Keluar dari permainan"><LogOut aria-hidden="true" /> Keluar</button>
+        </div>
+      </aside>
+      {bantuan && (
+        <div className="ark-bantuan" role="dialog" aria-modal="true" aria-label="Cara bermain">
+          <section className="game-stage ark-bantuan-kartu" aria-labelledby="trashketball-bantuan-judul">
+            <h2 id="trashketball-bantuan-judul" className="game-judul">Cara bermain</h2>
+            <CaraMainTrashketball />
+            <div className="game-actions">
+              <button type="button" className="game-play" onClick={() => setBantuan(false)}>Lanjutkan</button>
+            </div>
+          </section>
+        </div>
+      )}
     <section className="game-stage">
       <div className="game-hud tb-hud">
         <span>Ronde <b>{idx + 1}/{JUMLAH_RONDE}</b></span>
@@ -986,50 +1031,6 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
         </>
       )}
     </section>
-      {/* Layar main dua kotak: panel kanan berisi ubin gambar + judul +
-          4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state sama persis
-          seperti di .game-controls; di desktop tombol .game-controls
-          disembunyikan (CSS .ark-tombol-kontrol, termasuk tombol bisu) dan
-          panel yang tampil; di HP panel disembunyikan dan tombol
-          .game-controls yang tampil. Saat jeda, komponen ini diganti dialog
-          Jeda (return terpisah) yang punya tombol Lanjutkan/Keluar sendiri. */}
-      <aside className="ark-panel" aria-label="Panel permainan">
-        <div className="ark-panel-gambar" aria-hidden="true">
-          <Target />
-        </div>
-        <h2 className="ark-panel-judul">Trashketball</h2>
-        <div className="ark-panel-tombol">
-          <button type="button" className="game-play ark-panel-btn" onClick={() => setJeda(true)}><Pause aria-hidden="true" /> Jeda</button>
-          <button type="button" className="game-ghost ark-panel-btn" onClick={() => setBantuan(true)} aria-label="Cara bermain">
-            <span aria-hidden="true" className="ark-panel-tanya">?</span> Tanya
-          </button>
-          <button
-            type="button"
-            className="game-ghost ark-panel-btn"
-            aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-            aria-pressed={save.muted}
-            onClick={() => {
-              const next = !save.muted
-              dispatch({ type: 'SET_MUTED', muted: next })
-              setSuaraMuted(next)
-            }}
-          >
-            {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
-          </button>
-          <button type="button" className="game-ghost ark-panel-btn" onClick={onExit} aria-label="Keluar dari permainan"><LogOut aria-hidden="true" /> Keluar</button>
-        </div>
-      </aside>
-      {bantuan && (
-        <div className="ark-bantuan" role="dialog" aria-modal="true" aria-label="Cara bermain">
-          <section className="game-stage ark-bantuan-kartu" aria-labelledby="trashketball-bantuan-judul">
-            <h2 id="trashketball-bantuan-judul" className="game-judul">Cara bermain</h2>
-            <CaraMainTrashketball />
-            <div className="game-actions">
-              <button type="button" className="game-play" onClick={() => setBantuan(false)}>Lanjutkan</button>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   )
 }

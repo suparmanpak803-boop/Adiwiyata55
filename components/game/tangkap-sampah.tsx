@@ -97,7 +97,7 @@ function useGameSound(mutedGlobal: boolean) {
 
 /**
  * Daftar cara main — dipakai APA ADANYA di layar judul dan di overlay
- * bantuan panel kanan, supaya isinya selalu sama (satu sumber, bukan
+ * bantuan panel kiri, supaya isinya selalu sama (satu sumber, bukan
  * dua salinan teks).
  */
 function CaraMainTangkapSampah() {
@@ -126,7 +126,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   const [hud, setHud] = useState({ score: 0, lives: 3, bin: BINS[0].label, left: DURASI_DETIK })
   const [stage, setStage] = useState<'judul' | 'main' | 'selesai'>('judul')
   const [paused, setPaused] = useState(false)
-  // Overlay bantuan panel kanan: game dijeda selama overlay terbuka
+  // Overlay bantuan panel kiri: game dijeda selama overlay terbuka
   // (jeda()/lanjut() yang sama); bantuanSaatJeda mengingat apakah game
   // memang sudah dijeda sebelum bantuan dibuka, supaya menutup bantuan
   // tidak malah melanjutkan game yang tadinya dijeda.
@@ -439,46 +439,15 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
 
   return (
     <div className="ark-bingkai">
-    <section className="game-stage tg-stage">
-      <div className="game-hud tg-hud">
-        <span className="skor">Skor <b>{hud.score}</b></span>
-        <span className="nyawa">Nyawa <b>{hud.lives}</b></span>
-        <span>Waktu <b>{hud.left} dtk</b></span>
-      </div>
-      <p className="tg-target" style={{ borderColor: binAktif.color, background: `color-mix(in srgb, ${binAktif.color} 16%, #ffffff)` }}>
-        <BakMini color={binAktif.color} /> Tangkap: {binAktif.label}
-      </p>
-      <div className="game-controls">
-        {paused
-          ? <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
-          : <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
-        <button type="button" className="tg-mini ark-tombol-kontrol" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
-<button
-          type="button"
-          className="aia-icon-btn ark-tombol-kontrol"
-          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-          aria-pressed={save.muted}
-          onClick={() => {
-            const next = !save.muted
-            dispatch({ type: 'SET_MUTED', muted: next })
-            setSuaraMuted(next)
-          }}
-        >
-          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-        </button>
-      </div>
-      <div className="game-canvas-wrap">
-        <canvas ref={canvas} width={W} height={H} className="game-canvas tg-canvas" aria-label="Area permainan Tangkap Sampah" />
-        {paused && <div className="game-paused-overlay" role="status"><strong>Jeda</strong><span>Ketuk Lanjutkan untuk bermain lagi.</span></div>}
-      </div>
-    </section>
-      {/* Layar main dua kotak: panel kanan berisi ubin gambar (bak sampah
+      {/* Layar main dua kotak: panel kiri berisi ubin gambar (bak sampah
           yang sedang jadi target) + judul + 4 tombol (Jeda, Tanya, Suara,
-          Keluar) — handler/state sama persis seperti di .game-controls;
-          di desktop tombol .game-controls disembunyikan (CSS
+          Keluar) — handler/state sama persis seperti di .game-controls.
+          Panel dirender SEBELUM stage supaya urutan tab keyboard sama
+          dengan urutan visual (kiri ke kanan di desktop, atas ke bawah
+          di HP). Tombol .game-controls disembunyikan di semua lebar (CSS
           .ark-tombol-kontrol, termasuk tombol bisu) dan panel yang tampil;
-          di HP panel disembunyikan dan tombol .game-controls yang tampil.
-          Overlay Jeda tetap di dalam .game-canvas-wrap, menempel kanvas. */}
+          di HP panel jadi strip horizontal di atas stage. Overlay Jeda
+          tetap di dalam .game-canvas-wrap, menempel kanvas. */}
       <aside className="ark-panel" aria-label="Panel permainan">
         <div className="ark-panel-gambar" aria-hidden="true">
           <BakMini color={binAktif.color} />
@@ -536,6 +505,39 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
           </section>
         </div>
       )}
+    <section className="game-stage tg-stage">
+      <div className="game-hud tg-hud">
+        <span className="skor">Skor <b>{hud.score}</b></span>
+        <span className="nyawa">Nyawa <b>{hud.lives}</b></span>
+        <span>Waktu <b>{hud.left} dtk</b></span>
+      </div>
+      <p className="tg-target" style={{ borderColor: binAktif.color, background: `color-mix(in srgb, ${binAktif.color} 16%, #ffffff)` }}>
+        <BakMini color={binAktif.color} /> Tangkap: {binAktif.label}
+      </p>
+      <div className="game-controls">
+        {paused
+          ? <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={lanjut}><Play aria-hidden="true" /> Lanjutkan</button>
+          : <button type="button" className="tg-mini tg-mini-utama ark-tombol-kontrol" onClick={jeda}><Pause aria-hidden="true" /> Jeda</button>}
+        <button type="button" className="tg-mini ark-tombol-kontrol" onClick={onExit}><LogOut aria-hidden="true" /> Keluar</button>
+<button
+          type="button"
+          className="aia-icon-btn ark-tombol-kontrol"
+          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+          aria-pressed={save.muted}
+          onClick={() => {
+            const next = !save.muted
+            dispatch({ type: 'SET_MUTED', muted: next })
+            setSuaraMuted(next)
+          }}
+        >
+          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
+      </div>
+      <div className="game-canvas-wrap">
+        <canvas ref={canvas} width={W} height={H} className="game-canvas tg-canvas" aria-label="Area permainan Tangkap Sampah" />
+        {paused && <div className="game-paused-overlay" role="status"><strong>Jeda</strong><span>Ketuk Lanjutkan untuk bermain lagi.</span></div>}
+      </div>
+    </section>
     </div>
   )
 }

@@ -168,7 +168,7 @@ export function MisiShell({
   const chapterId = kind === 'bab' ? (id as ChapterId) : null
   const tugasId = kind === 'tugas' ? (id as TugasKaderId) : null
   const meta = kind === 'bab' ? CHAPTERS[id as ChapterId] : TUGAS[id as TugasKaderId]
-  // Ikon ubin gambar panel kanan: bab memakai ikon babnya dari meta
+  // Ikon ubin gambar panel kiri: bab memakai ikon babnya dari meta
   // (sama seperti CHAPTER_ICONS); Misi Tambahan tidak punya ikon di meta
   // (TUGAS[].icon kosong), jadi memakai Flag seperti daftar Misi Tambahan
   // di misi.tsx (.aia-bab-icon).
@@ -412,6 +412,67 @@ export function MisiShell({
 
   return (
     <div className="aia-stack ms-bingkai">
+      {/* Layar main dua kotak: panel kiri berisi ubin gambar misi +
+          judul + 4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state
+          sama persis seperti tombol di baris progres / .game-controls.
+          Panel dirender SEBELUM kolom utama supaya urutan tab keyboard
+          sama dengan urutan visual (kiri ke kanan di desktop, atas ke
+          bawah di HP). Tombol baris progres disembunyikan di semua
+          lebar (CSS .ms-tombol-progres) dan panel yang tampil; di HP
+          panel jadi strip horizontal di atas kolom utama. Kondisi
+          tampilnya sama seperti rel lama: permainan sedang berjalan,
+          bukan intro/event. Suara memakai pola arkade yang sama
+          (save.muted + SET_MUTED + setSuaraMuted); "?" hanya tampil
+          bila onOpenPanduan diisi, seperti tombol "?" baris progres. */}
+      {sudahMulai && tampilkanGame && !showEvent && !introAktif && (
+        <aside className="ms-panel" aria-label="Panel misi">
+          <div className="ms-panel-gambar" aria-hidden="true">
+            <IkonMisi />
+          </div>
+          <h2 className="ms-panel-judul">{meta.judul}</h2>
+          <p className="ms-panel-sub">Misi · ±{meta.menit} menit</p>
+          <div className="ms-panel-tombol">
+            <button
+              type="button"
+              className="aia-btn ms-btn ms-panel-btn"
+              onClick={() => {
+                klik()
+                setTerjeda(true)
+              }}
+              aria-label="Jeda permainan"
+              title="Jeda (P)"
+            >
+              <Pause aria-hidden="true" /> Jeda
+            </button>
+            {onOpenPanduan && (
+              <button
+                type="button"
+                className="aia-btn ms-btn ms-panel-btn"
+                onClick={onOpenPanduan}
+                aria-label="Cara bermain"
+              >
+                <span aria-hidden="true" className="ms-panel-tanya">?</span> Tanya
+              </button>
+            )}
+            <button
+              type="button"
+              className="aia-btn ms-btn ms-panel-btn"
+              aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+              aria-pressed={save.muted}
+              onClick={() => {
+                const next = !save.muted
+                dispatch({ type: 'SET_MUTED', muted: next })
+                setSuaraMuted(next)
+              }}
+            >
+              {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
+            </button>
+            <button type="button" className="aia-btn ms-btn ms-panel-btn" onClick={onExit} aria-label="Keluar dari misi">
+              <LogOut aria-hidden="true" /> Keluar
+            </button>
+          </div>
+        </aside>
+      )}
       <div className="ms-kolom-utama">
       <section className="aia-card ms-kartu" aria-labelledby="aia-misi-title">
         <div className="ms-hero">
@@ -866,65 +927,6 @@ export function MisiShell({
       </div>
       </div>
 
-      {/* Layar main dua kotak: panel kanan berisi ubin gambar misi +
-          judul + 4 tombol (Jeda, Tanya, Suara, Keluar) — handler/state
-          sama persis seperti tombol di baris progres / .game-controls;
-          di desktop tombol baris progres disembunyikan (CSS
-          .ms-tombol-progres) dan panel yang tampil; di HP panel
-          disembunyikan dan tombol baris progres yang tampil. Kondisi
-          tampilnya sama seperti rel lama: permainan sedang berjalan,
-          bukan intro/event. Suara memakai pola arkade yang sama
-          (save.muted + SET_MUTED + setSuaraMuted); "?" hanya tampil
-          bila onOpenPanduan diisi, seperti tombol "?" baris progres. */}
-      {sudahMulai && tampilkanGame && !showEvent && !introAktif && (
-        <aside className="ms-panel" aria-label="Panel misi">
-          <div className="ms-panel-gambar" aria-hidden="true">
-            <IkonMisi />
-          </div>
-          <h2 className="ms-panel-judul">{meta.judul}</h2>
-          <p className="ms-panel-sub">Misi · ±{meta.menit} menit</p>
-          <div className="ms-panel-tombol">
-            <button
-              type="button"
-              className="aia-btn ms-btn ms-panel-btn"
-              onClick={() => {
-                klik()
-                setTerjeda(true)
-              }}
-              aria-label="Jeda permainan"
-              title="Jeda (P)"
-            >
-              <Pause aria-hidden="true" /> Jeda
-            </button>
-            {onOpenPanduan && (
-              <button
-                type="button"
-                className="aia-btn ms-btn ms-panel-btn"
-                onClick={onOpenPanduan}
-                aria-label="Cara bermain"
-              >
-                <span aria-hidden="true" className="ms-panel-tanya">?</span> Tanya
-              </button>
-            )}
-            <button
-              type="button"
-              className="aia-btn ms-btn ms-panel-btn"
-              aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-              aria-pressed={save.muted}
-              onClick={() => {
-                const next = !save.muted
-                dispatch({ type: 'SET_MUTED', muted: next })
-                setSuaraMuted(next)
-              }}
-            >
-              {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />} Suara
-            </button>
-            <button type="button" className="aia-btn ms-btn ms-panel-btn" onClick={onExit} aria-label="Keluar dari misi">
-              <LogOut aria-hidden="true" /> Keluar
-            </button>
-          </div>
-        </aside>
-      )}
 
       {terjeda && (
         <div
