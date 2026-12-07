@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useState, type ReactNode } from 'react'
 import { AlertTriangle, Save, Settings2, ShieldCheck } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
 import { hapusHariLibur, tambahHariLibur } from '@/app/actions/hari-libur'
@@ -27,7 +27,7 @@ const gameLabels: Record<string, string> = {
 }
 const gameKeys = Object.keys(gameLabels)
 
-export function AdminGameSettings({ initialData }: { initialData: AdminData }) {
+export function AdminGameSettings({ initialData, children }: { initialData: AdminData; children?: ReactNode }) {
   const setting = initialData.settings ?? {}
   const [mode, setMode] = useState(String(setting.mode ?? 'mingguan'))
   const [hari, setHari] = useState(Number(setting.hari ?? 1))
@@ -108,7 +108,7 @@ export function AdminGameSettings({ initialData }: { initialData: AdminData }) {
   return (
     <main className="admin-game-page">
       <a className="leaderboard-back" href="/">← Kembali ke portal</a>
-      <header className="admin-game-header"><span className="leaderboard-mark"><Settings2 aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Pengaturan game & leaderboard</h1><p>Kelola periode, pengaturan permainan, dan kriteria leaderboard sampah.</p><a className="leaderboard-back" href="/admin/game/konten">Kelola konten permainan →</a><a className="leaderboard-back" href="/admin/diagnostik">Diagnostik sistem →</a></div></header>
+      <header className="admin-game-header"><span className="leaderboard-mark"><Settings2 aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Pengaturan game & leaderboard</h1><p>Kelola periode, pengaturan permainan, dan kriteria leaderboard sampah.</p><a className="leaderboard-back" href="#konten">Kelola konten permainan →</a><a className="leaderboard-back" href="/admin/diagnostik">Diagnostik sistem →</a></div></header>
       <form className="admin-game-form" onSubmit={save}>
         <section className="admin-setting-card"><div className="admin-setting-heading"><div><span className="eyebrow">01 / PERIODE</span><h2>Jadwal reset leaderboard</h2></div></div>
           <div className="admin-form-grid"><label>Frekuensi reset<select value={mode} onChange={(event) => setMode(event.target.value)}><option value="harian">Harian</option><option value="mingguan">Mingguan</option><option value="bulanan">Bulanan</option><option value="semester">Akhir semester</option><option value="khusus">Kustom</option><option value="manual">Manual saja</option><option value="never">Nonaktif</option></select></label>
@@ -136,6 +136,7 @@ export function AdminGameSettings({ initialData }: { initialData: AdminData }) {
       </form>
       <section className="admin-setting-card admin-reset-card"><div><span className="eyebrow">TINDAKAN MANUAL</span><h2>Mulai periode baru sekarang</h2><p>Leaderboard aktif akan diarsipkan untuk pengguna, kelas, dan game. Data pada periode baru dimulai dari nol.</p></div><div className="admin-reset-controls"><label>Ketik RESET untuk mengonfirmasi<input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" /></label><button type="button" onClick={() => void resetNow()} disabled={busy || confirmation !== 'RESET'}>Reset leaderboard</button></div></section>
       <div className="admin-class-info"><h2>Jumlah siswa per kelas</h2><p>Leaderboard per-siswa memerlukan jumlah siswa yang dikelola pada data kelas.</p><ul data-lenis-prevent>{initialData.classes.map((item) => <li key={String(item.name)}>{String(item.name)} <span>{item.student_count ? `${item.student_count} siswa` : 'Belum diatur'}</span></li>)}</ul></div>
+      {children}
     </main>
   )
 }

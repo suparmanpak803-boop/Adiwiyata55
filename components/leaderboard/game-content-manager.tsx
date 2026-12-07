@@ -236,9 +236,8 @@ export function GameContentManager() {
   }
 
   return (
-    <main className="admin-game-page admin-content-page">
-      <a className="leaderboard-back" href="/admin/game">← Kembali ke pengaturan game</a>
-      <header className="admin-game-header"><span className="leaderboard-mark" aria-hidden="true">G</span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Konten permainan</h1><p>Atur soal, item sampah, misi mingguan, dan video edukasi.</p></div></header>
+    <section id="konten" className="admin-content-page" aria-label="Konten permainan">
+      <header className="admin-game-header"><span className="leaderboard-mark" aria-hidden="true">G</span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h2>Konten permainan</h2><p>Atur soal, item sampah, misi mingguan, dan video edukasi.</p></div></header>
       <nav className="leaderboard-tabs" aria-label="Jenis konten">{tabs.map((tab) => <button type="button" key={tab.id} className={kind === tab.id ? 'active' : ''} aria-current={kind === tab.id ? 'page' : undefined} onClick={() => { setKind(tab.id); setEditing(null); setForm(initialValue(tab.id)); setNotice(''); setCsvRows(null); setPage(1) }}>{tab.label}</button>)}</nav>
       <section className="leaderboard-content" aria-label={`Kelola ${tabs.find((tab) => tab.id === kind)?.label}`}>
         <div className="leaderboard-tools">
@@ -269,6 +268,6 @@ export function GameContentManager() {
         </form>
         {kind === 'kuis' && editing && <aside className="admin-setting-card admin-question-preview"><span className="eyebrow">PRATINJAU SOAL</span><h2>{String(editing.pertanyaan)}</h2><ol type="a">{['opsi_a', 'opsi_b', 'opsi_c', 'opsi_d'].map((key) => <li key={key}>{String(editing[key] ?? '')}{editing.jawaban === key.slice(-1) && <strong> · Jawaban benar</strong>}</li>)}</ol><p>{String(editing.penjelasan ?? '')}</p></aside>}
       </section>
-    </main>
+    </section>
   )
 }

@@ -206,7 +206,7 @@ export function SystemDiagnostics() {
   return (
     <main className="admin-game-page">
       <a className="leaderboard-back" href="/">← Kembali ke portal</a>
-      <header className="admin-game-header"><span className="leaderboard-mark"><Activity aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Diagnostik sistem</h1><p>Periksa koneksi dan ukuran database, tabel yang diperlukan, cadangan terakhir, dan periode leaderboard aktif.</p><a className="leaderboard-back" href="/admin/game/konten">Kelola konten permainan →</a></div></header>
+      <header className="admin-game-header"><span className="leaderboard-mark"><Activity aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Diagnostik sistem</h1><p>Periksa koneksi dan ukuran database, tabel yang diperlukan, cadangan terakhir, dan periode leaderboard aktif.</p><a className="leaderboard-back" href="/admin/game#konten">Kelola konten permainan →</a></div></header>
       {isLoading && <div className="leaderboard-state">Memeriksa sistem…</div>}
       {error && <div className="leaderboard-state is-error" role="alert">{error.message}<button type="button" onClick={() => void mutate()}>Coba lagi</button></div>}
       {data && <>

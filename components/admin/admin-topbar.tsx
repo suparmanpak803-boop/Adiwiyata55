@@ -13,7 +13,6 @@ import {
   Landmark,
   Leaf,
   Menu,
-  ScrollText,
   Settings,
   Users,
   X,
@@ -24,7 +23,6 @@ import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 const ADMIN_LINKS = [
   { href: '/admin/dokumen', label: 'Dokumen & arsip', Icon: FileText },
   { href: '/admin/game', label: 'Game', Icon: Gamepad2 },
-  { href: '/admin/game/konten', label: 'Konten game', Icon: ScrollText },
   { href: '/admin/laporan', label: 'Laporan', Icon: ClipboardList },
   { href: '/admin/petugas', label: 'Akses Pengguna', Icon: Users },
   { href: '/admin/slider', label: 'Slider beranda', Icon: ImagePlus },
