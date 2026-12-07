@@ -22,7 +22,7 @@ import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 // Tautan menu admin — semua halaman di bawah /admin/*.
 const ADMIN_LINKS = [
   { href: '/admin/dokumen', label: 'Dokumen & arsip', Icon: FileText },
-  { href: '/admin/game', label: 'Game', Icon: Gamepad2 },
+  { href: '/admin/game', label: 'Pengaturan Game', Icon: Gamepad2 },
   { href: '/admin/laporan', label: 'Laporan', Icon: ClipboardList },
   { href: '/admin/petugas', label: 'Akses Pengguna', Icon: Users },
   { href: '/admin/slider', label: 'Slider beranda', Icon: ImagePlus },
