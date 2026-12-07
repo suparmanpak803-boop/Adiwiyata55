@@ -3,7 +3,8 @@
 import { FormEvent, useState, type ReactNode } from 'react'
 import { AlertTriangle, Save, Settings2, ShieldCheck } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
-import { hapusHariLibur, tambahHariLibur } from '@/app/actions/hari-libur'
+import { hapusHariLibur, pratinjauPdfLibur, simpanLiburMassal, tambahHariLibur } from '@/app/actions/hari-libur'
+import { MAKS_ENTRI_BULK, namaHariAkhirPekan, parseDaftarLibur, type BarisTidakValid, type EntriLibur } from '@/lib/parse-tanggal-libur'
 import './leaderboard.css'
 
 type AdminData = {
@@ -59,6 +60,94 @@ export function AdminGameSettings({ initialData, children }: { initialData: Admi
   const [newKeterangan, setNewKeterangan] = useState('')
   const [liburBusy, setLiburBusy] = useState(false)
   const [liburMessage, setLiburMessage] = useState('')
+  const [bulkTeks, setBulkTeks] = useState('')
+  const [bulkNamaFile, setBulkNamaFile] = useState('')
+  const [bulkPratinjau, setBulkPratinjau] = useState<{ entri: EntriLibur[]; tidakValid: BarisTidakValid[]; sumber: 'pdf' | 'tempel' } | null>(null)
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkMessage, setBulkMessage] = useState('')
+
+  // Pratinjau daftar tempel (diurai di klien, belum menyimpan apa pun).
+  function pratinjauTempel() {
+    setBulkMessage('')
+    const hasil = parseDaftarLibur(bulkTeks)
+    if (hasil.entri.length === 0 && hasil.tidakValid.length === 0) {
+      setBulkMessage('Tempel daftar tanggal terlebih dahulu.')
+      return
+    }
+    if (hasil.entri.length > MAKS_ENTRI_BULK) {
+      setBulkMessage(`Maksimal ${MAKS_ENTRI_BULK} tanggal per unggahan.`)
+      return
+    }
+    setBulkPratinjau({ ...hasil, sumber: 'tempel' })
+  }
+
+  // Pratinjau PDF (teks diekstrak di server, belum menyimpan apa pun).
+  async function pratinjauPdf(file: File) {
+    setBulkBusy(true)
+    setBulkMessage('')
+    if (file.size > 5 * 1024 * 1024) {
+      setBulkMessage('Ukuran file maksimal 5 MB.')
+      setBulkBusy(false)
+      return
+    }
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+      setBulkMessage('File harus berformat PDF.')
+      setBulkBusy(false)
+      return
+    }
+    const data = new FormData()
+    data.append('file', file)
+    try {
+      const hasil = await pratinjauPdfLibur(data)
+      if (hasil.ok) {
+        setBulkPratinjau({ entri: hasil.entri, tidakValid: hasil.tidakValid, sumber: 'pdf' })
+        setBulkNamaFile(file.name)
+      } else {
+        setBulkPratinjau(null)
+        setBulkMessage(hasil.error)
+      }
+    } catch {
+      // Panggilan action gagal di transport: jangan biarkan tombol terkunci.
+      setBulkPratinjau(null)
+      setBulkMessage('PDF belum bisa dibaca. Periksa koneksi, lalu coba lagi.')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  // Simpan HANYA entri pratinjau yang belum ada di daftar. Server
+  // memeriksa ulang duplikat dan melaporkan hasil sebenarnya.
+  async function simpanBulk() {
+    if (!bulkPratinjau) return
+    const baru = bulkPratinjau.entri.filter((item) => !libur.some((sudah) => sudah.tanggal === item.tanggal))
+    if (baru.length === 0) {
+      setBulkMessage('Semua tanggal di pratinjau sudah ada di daftar.')
+      return
+    }
+    setBulkBusy(true)
+    setBulkMessage('')
+    try {
+      const hasil = await simpanLiburMassal(baru)
+      if (hasil.ok) {
+        setLibur((current) => [...current, ...baru.filter((item) => hasil.disimpan.includes(item.tanggal))].sort((a, b) => a.tanggal.localeCompare(b.tanggal)))
+        setBulkPratinjau(null)
+        setBulkTeks('')
+        setBulkNamaFile('')
+        setBulkMessage(`Berhasil menyimpan ${hasil.baru} hari libur baru.${hasil.duplikat > 0 ? ` ${hasil.duplikat} duplikat dilewati.` : ''}`)
+      } else {
+        setBulkMessage(hasil.error)
+      }
+    } catch {
+      setBulkMessage('Hari libur belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  function batalkanPratinjau() {
+    setBulkPratinjau(null)
+    setBulkMessage('')
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage('')
@@ -86,24 +175,40 @@ export function AdminGameSettings({ initialData, children }: { initialData: Admi
   async function tambahLibur() {
     if (!newTanggal) return
     setLiburBusy(true); setLiburMessage('')
-    const result = await tambahHariLibur(newTanggal, newKeterangan)
-    if (result.ok) {
-      setLibur((current) => [...current.filter((item) => item.tanggal !== newTanggal), { tanggal: newTanggal, keterangan: newKeterangan.trim() }].sort((a, b) => a.tanggal.localeCompare(b.tanggal)))
-      setNewTanggal(''); setNewKeterangan('')
-      setLiburMessage('Hari libur ditambahkan.')
-    } else setLiburMessage(result.error)
-    setLiburBusy(false)
+    try {
+      const result = await tambahHariLibur(newTanggal, newKeterangan)
+      if (result.ok) {
+        setLibur((current) => [...current.filter((item) => item.tanggal !== newTanggal), { tanggal: newTanggal, keterangan: newKeterangan.trim() }].sort((a, b) => a.tanggal.localeCompare(b.tanggal)))
+        setNewTanggal(''); setNewKeterangan('')
+        setLiburMessage('Hari libur ditambahkan.')
+      } else setLiburMessage(result.error)
+    } catch {
+      // Panggilan action gagal di transport (mis. server tidak terjangkau):
+      // jangan biarkan tombol terkunci dalam keadaan sibuk.
+      setLiburMessage('Hari libur belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
+    } finally {
+      setLiburBusy(false)
+    }
   }
 
   async function hapusLibur(tanggal: string) {
     setLiburBusy(true); setLiburMessage('')
-    const result = await hapusHariLibur(tanggal)
-    if (result.ok) {
-      setLibur((current) => current.filter((item) => item.tanggal !== tanggal))
-      setLiburMessage('Hari libur dihapus.')
-    } else setLiburMessage(result.error)
-    setLiburBusy(false)
+    try {
+      const result = await hapusHariLibur(tanggal)
+      if (result.ok) {
+        setLibur((current) => current.filter((item) => item.tanggal !== tanggal))
+        setLiburMessage('Hari libur dihapus.')
+      } else setLiburMessage(result.error)
+    } catch {
+      setLiburMessage('Hari libur belum berhasil dihapus. Periksa koneksi, lalu coba lagi.')
+    } finally {
+      setLiburBusy(false)
+    }
   }
+
+  // Hitungan pratinjau terhadap daftar yang sudah tersimpan.
+  const pratinjauBaru = bulkPratinjau ? bulkPratinjau.entri.filter((item) => !libur.some((sudah) => sudah.tanggal === item.tanggal)).length : 0
+  const pratinjauDuplikat = bulkPratinjau ? bulkPratinjau.entri.length - pratinjauBaru : 0
 
   return (
     <main className="admin-game-page">
@@ -127,10 +232,29 @@ export function AdminGameSettings({ initialData, children }: { initialData: Admi
         </section>
         <section className="admin-setting-card"><div className="admin-setting-heading"><div><span className="eyebrow">03 / DATA SAMPAH</span><h2>Persyaratan leaderboard sampah</h2></div></div><div className="admin-form-grid"><label>Metrik awal<select value={wasteMetric} onChange={(event) => setWasteMetric(event.target.value)}><option value="total">Total kg</option><option value="per_siswa">Kg per siswa</option></select></label><label>Minimal hari input untuk masuk peringkat<input type="number" min={1} max={31} value={minimumDays} onChange={(event) => setMinimumDays(Number(event.target.value))} /></label></div><div className="admin-check-list"><label><input type="checkbox" checked={showMost} onChange={(event) => setShowMost(event.target.checked)} /> Tampilkan urutan terbanyak</label><label><input type="checkbox" checked={showLeast} onChange={(event) => setShowLeast(event.target.checked)} /> Tampilkan urutan tersedikit</label></div><p className="admin-setting-note"><ShieldCheck aria-hidden="true" /> Peringkat sampah menggunakan data laporan tersimpan, terpisah dari reset leaderboard game.</p></section>
         <section className="admin-setting-card"><div className="admin-setting-heading"><div><span className="eyebrow">04 / HARI LIBUR</span><h2>Hari libur sekolah</h2></div></div>
-          <p className="admin-setting-note">Tanggal merah dan libur sekolah mengurangi hitungan hari sekolah efektif untuk rata-rata pengumpulan sampah per hari sekolah. Daftar mulai kosong; bila kosong, hitungan memakai Senin–Jumat saja.</p>
+          <p className="admin-setting-note">Tanggal merah dan libur sekolah mengurangi hitungan hari sekolah efektif untuk rata-rata pengumpulan sampah per hari sekolah. Sabtu dan Minggu selalu dihitung libur. Daftar mulai kosong; bila kosong, hitungan memakai Senin–Jumat saja.</p>
           <div className="admin-form-grid"><label>Tanggal libur<input type="date" value={newTanggal} onChange={(event) => setNewTanggal(event.target.value)} /></label><label>Keterangan<input value={newKeterangan} onChange={(event) => setNewKeterangan(event.target.value)} maxLength={100} placeholder="Mis. Hari Raya Idulfitri" /></label><button type="button" className="admin-save-button" onClick={() => void tambahLibur()} disabled={liburBusy || !newTanggal}>Tambah hari libur</button></div>
           {libur.length === 0 ? <p className="admin-setting-note">Belum ada hari libur yang tercatat.</p> : <ul className="libur-list">{libur.map((item) => <li key={item.tanggal}><span><strong>{formatTanggalLibur(item.tanggal)}</strong>{item.keterangan ? `: ${item.keterangan}` : ''}</span><button type="button" onClick={() => void hapusLibur(item.tanggal)} disabled={liburBusy}>Hapus</button></li>)}</ul>}
           <p role="status">{liburMessage}</p>
+          <div className="libur-bulk">
+            <h3>Unggah massal</h3>
+            <p className="admin-setting-note">Unggah PDF berisi daftar libur, atau tempel daftarnya langsung. Satu entri per baris, contoh: 24 Desember 2026 Libur Natal atau 24/12/2026. Tanggal diperiksa dulu di pratinjau — tidak ada yang tersimpan sebelum kamu menekan Simpan.</p>
+            <label>Unggah PDF (maks 5 MB)<input type="file" accept=".pdf,application/pdf" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void pratinjauPdf(file) }} disabled={bulkBusy} /></label>
+            {bulkNamaFile ? <p className="admin-setting-note">PDF dipilih: {bulkNamaFile}</p> : null}
+            <label>Tempel daftar<textarea value={bulkTeks} onChange={(event) => setBulkTeks(event.target.value)} rows={5} placeholder={'24 Desember 2026 Libur Natal\n25/12/2026 Hari Raya Natal\n2027-01-01 Tahun Baru'} /></label>
+            <div className="libur-bulk-actions"><button type="button" className="admin-save-button" onClick={pratinjauTempel} disabled={bulkBusy || !bulkTeks.trim()}>Pratinjau daftar tempel</button></div>
+            {bulkPratinjau ? <div className="libur-preview">
+              <p className="admin-setting-note">Pratinjau {bulkPratinjau.sumber === 'pdf' ? 'PDF' : 'daftar tempel'}: {bulkPratinjau.entri.length} tanggal ditemukan — {pratinjauBaru} baru, {pratinjauDuplikat} sudah ada di daftar (akan dilewati).{bulkPratinjau.tidakValid.length > 0 ? ` ${bulkPratinjau.tidakValid.length} baris tidak terbaca.` : ''}</p>
+              {bulkPratinjau.entri.length > 0 ? <ul className="libur-preview-list">{bulkPratinjau.entri.map((item) => {
+                const sudahAda = libur.some((sudah) => sudah.tanggal === item.tanggal)
+                const akhirPekan = namaHariAkhirPekan(item.tanggal)
+                return <li key={item.tanggal}><span><strong>{formatTanggalLibur(item.tanggal)}</strong>{item.keterangan ? `: ${item.keterangan}` : ''}</span><span className="libur-badges">{akhirPekan ? <span className="libur-badge libur-badge-akhir-pekan">{akhirPekan}</span> : null}{sudahAda ? <span className="libur-badge libur-badge-duplikat">Sudah ada</span> : null}</span></li>
+              })}</ul> : null}
+              {bulkPratinjau.tidakValid.length > 0 ? <ul className="libur-tidak-valid">{bulkPratinjau.tidakValid.map((item, index) => <li key={`${item.baris}-${index}`}>{item.baris} — {item.alasan}</li>)}</ul> : null}
+              <div className="libur-bulk-actions"><button type="button" className="admin-save-button" onClick={() => void simpanBulk()} disabled={bulkBusy || pratinjauBaru === 0}>Simpan {pratinjauBaru} hari libur baru</button><button type="button" className="libur-bulk-ghost" onClick={batalkanPratinjau} disabled={bulkBusy}>Batalkan pratinjau</button></div>
+            </div> : null}
+            <p role="status">{bulkMessage}</p>
+          </div>
         </section>
         <div className="admin-save-row"><p role="status">{message}</p><button className="admin-save-button" type="submit" disabled={busy}><Save aria-hidden="true" /> {busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
       </form>

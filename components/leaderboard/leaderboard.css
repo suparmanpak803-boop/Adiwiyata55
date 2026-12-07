@@ -113,6 +113,35 @@
 .libur-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--muted); font-size: 15px; }
 .libur-list li button { min-height: 44px; flex: none; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; font: inherit; cursor: pointer; }
 .libur-list li button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* Unggah massal hari libur (seksi 04, 7 Des 2026): pratinjau + simpan.
+   Lencana memakai warna tetap (bukan variabel tema) supaya kontrasnya
+   sama di terang + gelap. Rasio kontras terukur (Playwright, komponen
+   asli ter-build, 1280 + 390): catatan 8,77 terang / 5,43 gelap; baris
+   pratinjau 11,38 / 7,41; lencana akhir pekan 12,48; lencana duplikat
+   8,88; baris tidak terbaca 6,15 / 5,11; tombol Batalkan 13,90 / 7,88;
+   teks textarea 12,48 — semua >= 4,5:1. Tanpa animasi baru. */
+.libur-bulk { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.libur-bulk h3 { margin: 0 0 4px; font-family: var(--font-display), Georgia, serif; font-size: 18px; font-weight: 400; }
+.libur-bulk > label { display: grid; gap: 6px; margin-top: 14px; }
+.libur-bulk textarea { width: 100%; min-height: 120px; padding: 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--background); color: var(--foreground); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
+.libur-bulk input[type='file'] { min-height: 44px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--background); color: var(--foreground); font: inherit; font-size: 15px; }
+.libur-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.libur-bulk-ghost { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.libur-bulk-ghost:disabled { cursor: not-allowed; opacity: .55; }
+.libur-preview { margin-top: 16px; }
+.libur-preview-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.libur-preview-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--muted); font-size: 15px; }
+.libur-badges { display: inline-flex; flex: none; flex-wrap: wrap; gap: 6px; }
+.libur-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.libur-badge-akhir-pekan { background: #0A3323; color: #F7F4D5; }
+.libur-badge-duplikat { background: #F7F4D5; color: #5C3D00; }
+.libur-tidak-valid { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; color: #9E4738; font-size: 14px; line-height: 1.5; }
+:root[data-theme='dark'] .libur-tidak-valid { color: #F2B8AC; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .libur-tidak-valid { color: #F2B8AC; }
+}
+@media (max-width: 560px) { .libur-preview-list li { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 760px) { .admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .game-settings-grid { grid-template-columns: 1fr; } .admin-reset-card { align-items: stretch; flex-direction: column; } .admin-reset-controls { flex-wrap: wrap; } }
 .diagnostics-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .diagnostics-summary > div { display: grid; align-content: start; gap: 7px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); font-size: 12px; }
@@ -192,6 +221,7 @@
 .admin-game-page input:focus-visible, .game-setting-row input:focus-visible,
 .game-setting-row select:focus-visible, .privacy-setting input:focus-visible,
 .admin-check-list input:focus-visible, .admin-content-toggle input:focus-visible,
+.libur-bulk textarea:focus-visible, .libur-bulk-ghost:focus-visible,
 .leaderboard-table a:focus-visible, .leaderboard-table button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 
 /* Gelombang C (2 Des 2026) — skala tipografi: teks 11px halaman leaderboard
