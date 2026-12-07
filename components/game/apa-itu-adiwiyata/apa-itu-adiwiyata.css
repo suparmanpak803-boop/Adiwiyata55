@@ -2728,6 +2728,32 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   box-shadow: 0 6px 0 var(--jz-bayang);
 }
 
+/* --- Dialog di dalam peta: jangan pernah terpotong di atas. ---
+   Pembungkus dialog (inline: bottom 8, tanpa top) dibuat setinggi wadah
+   peta (top: 8) dan kartu dibatasi setinggi pembungkusnya dengan gulir
+   internal — isi panjang (Pilihan Cerita: header + baris dialog +
+   situasi + 3 opsi + catatan + tombol) tetap terjangkau di laptop
+   ber-viewport pendek maupun di HP. pointer-events: none pada
+   pembungkus supaya klik di area peta yang kosong tetap sampai ke
+   kanvas seperti sebelumnya; kartu sendiri tetap menerima klik.
+   Berlaku juga untuk dialog Rumah (pola pembungkus yang sama). --- */
+.jz-kanvas-wrap > div[role='dialog'],
+.rm-kanvas-wrap > div[role='dialog'] {
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.jz-kanvas-wrap > div[role='dialog'] > .aia-card.jz-kartu-dialog,
+.rm-kanvas-wrap > div[role='dialog'] > .aia-card {
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
 /* --- Paragraf petunjuk panjang di bawah kanvas: kartu berbingkai. --- */
 .aia-muted.jz-petunjuk-bawah {
   padding: 14px 16px;
