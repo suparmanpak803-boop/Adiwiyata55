@@ -12,14 +12,12 @@ import {
   ImagePlus,
   Landmark,
   Leaf,
-  LogOut,
   Menu,
   ScrollText,
   Settings,
   Users,
   X,
 } from 'lucide-react'
-import { authClient } from '@/lib/auth/client'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 
 // Tautan menu admin — semua halaman di bawah /admin/*.
@@ -37,32 +35,11 @@ const ADMIN_LINKS = [
 
 // Bilah atas bersama untuk semua halaman /admin/*: tombol Menu (membuka
 // drawer navigasi admin, memakai kelas .topbar/.nav-drawer yang sama dengan
-// portal) dan tombol Keluar. Dipakai di app/admin/layout.tsx.
+// portal). Dipakai di app/admin/layout.tsx. Tidak ada tombol Keluar di sini:
+// keluar hanya lewat menu profil di beranda portal.
 export function AdminTopbar() {
   const pathname = usePathname() ?? ''
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [signingOut, setSigningOut] = useState(false)
-
-  // Sama seperti handleSignOut di portal.tsx (L-08): cabut sesi di server
-  // hingga 3 kali, lalu fallback POST /api/logout, lalu ke /sign-in.
-  async function handleSignOut() {
-    if (signingOut) return
-    setSigningOut(true)
-    try {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const result = (await authClient.signOut()) as { error?: unknown } | undefined
-          if (!result || !result.error) break
-        } catch {
-          // Coba lagi.
-        }
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      }
-    } finally {
-      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined)
-      window.location.replace('/sign-in')
-    }
-  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,10 +74,6 @@ export function AdminTopbar() {
           </div>
           <div className="topbar-actions">
             <span className="school-label">ADMIN</span>
-            <button type="button" className="text-button" aria-label="Keluar dari akun" title="Keluar" disabled={signingOut} onClick={() => { void handleSignOut() }}>
-              <LogOut aria-hidden="true" />
-              {signingOut ? 'Keluar…' : 'Keluar'}
-            </button>
           </div>
         </div>
       </header>
@@ -132,10 +105,6 @@ export function AdminTopbar() {
                   <ArrowRight className="drawer-arrow" aria-hidden="true" />
                 </a>
               ))}
-              <button type="button" className="drawer-link" disabled={signingOut} onClick={() => { void handleSignOut() }}>
-                <LogOut aria-hidden="true" />
-                <span>{signingOut ? 'Keluar…' : 'Keluar'}</span>
-              </button>
             </nav>
             <div className="drawer-footer">
               <a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru">
