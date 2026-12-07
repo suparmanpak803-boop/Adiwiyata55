@@ -201,7 +201,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
         </div>
         <form className="user-admin-bulk-form" onSubmit={submitBulk}>
           <label className="user-admin-field user-admin-bulk-emails"><span>Daftar email</span>
-            <textarea value={bulkEmails} disabled={bulkPending} rows={6} placeholder={'contoh@sekolah.id\ncontoh2@sekolah.id|petugas|30hari\nsuparmanpak803@gmail.com|admin|20hari'} onChange={(event) => setBulkEmails(event.target.value)} aria-describedby="user-admin-bulk-hint" />
+            <textarea value={bulkEmails} disabled={bulkPending} rows={6} placeholder={'contoh@sekolah.id|petugas|30hari'} onChange={(event) => setBulkEmails(event.target.value)} aria-describedby="user-admin-bulk-hint" />
             <small id="user-admin-bulk-hint">Format tiap baris: email, atau email|peran|durasi. Peran: admin atau petugas (kosong = petugas). Durasi: 20hari, angka saja (20 = 20 hari), tanggal 2026-12-27, atau kosong = memakai tanggal global di samping (kosong = tidak dibatasi). Maksimal 100 email. Hanya akun yang sudah pernah masuk yang bisa diproses — akun yang belum pernah login akan dilaporkan supaya diminta login dulu sekali. Akun admin tidak pernah diturunkan lewat kiriman massal, dan masa berlaku Admin hanya tercatat — Admin tidak otomatis kedaluwarsa.</small>
           </label>
           <div className="user-admin-bulk-row">
