@@ -9,9 +9,9 @@
 // Musik latar: dunia dan layar sistem memakai mode 'menu', bab memakai
 // musik babnya, tamat memakai 'tamat'.
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
+import { Keyboard, LogOut, Maximize, Minimize, Volume2, VolumeX, X } from 'lucide-react'
 import { CampaignProvider, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { PETA, type PetaId } from '@/lib/apa-itu-adiwiyata/content/peta'
 import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
@@ -21,14 +21,14 @@ import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import type { ChapterId, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { GerbangNama } from './gerbang-nama'
-import { PenandaSinkron } from './hud-dunia'
+import { HudPeta, PenandaSinkron } from './hud-dunia'
 import { LayarAwal } from './layar-awal'
 import { CaraBermain } from './cara-bermain'
 import { LaporanPagi } from './laporan-pagi'
 import { Misi } from './misi'
 import { Jelajah } from './jelajah'
 import { Rumah } from './rumah'
-import { BottomNav, type AiaTab } from './bottom-nav'
+import { BottomNav, NavKanan, type AiaTab } from './bottom-nav'
 import { MisiShell } from './misi-shell'
 import { Tamat } from './tamat'
 import { TangkapSampah } from '../tangkap-sampah'
@@ -47,6 +47,17 @@ import './apa-itu-adiwiyata.css'
 import '../game.css'
 
 const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
+
+/** Judul panel slide-in kanan di layar peta (mode full-layar). */
+const LABEL_PANEL: Record<Exclude<AiaTab, 'peta'>, string> = {
+  misi: 'Misi',
+  ensiklopedia: 'Ensiklopedia',
+  peringkat: 'Peringkat',
+  profil: 'Profil',
+}
+
+/** Pill petunjuk keyboard memudar sendiri setelah 8 detik. */
+const PILL_TAMPIL_MS = 8000
 
 type Screen = 'awal' | 'peta' | 'misi' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko'
 
@@ -68,6 +79,15 @@ function Shell() {
   const [laporan, setLaporan] = useState<PeristiwaDunia[] | null>(null)
   const [tanyaKeluar, setTanyaKeluar] = useState(false)
   const [panduanTerbuka, setPanduanTerbuka] = useState(false)
+  /** Panel slide-in kanan di layar peta (mode full-layar): tab yang
+   * sedang dibuka di atas peta; null = tidak ada panel (Jelajah). */
+  const [panelKanan, setPanelKanan] = useState<Exclude<AiaTab, 'peta'> | null>(null)
+  /** State fullscreen (Fullscreen API) — ikon tombol mengikuti ini. */
+  const [layarPenuh, setLayarPenuh] = useState(false)
+  /** Pill petunjuk keyboard di tengah bawah peta (mode full-layar). */
+  const [pillTerlihat, setPillTerlihat] = useState(false)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const pillTimerRef = useRef<number | null>(null)
   /** Bila true, layar toko dibuka dari Booth Eco-Shop dan langsung
    * menggulir ke seksi Eco-Shop. */
   const [tokoFokusEco, setTokoFokusEco] = useState(false)
@@ -123,7 +143,8 @@ function Shell() {
   }, [dialogRunnerTerbuka])
 
   // B-6: Esc menutup overlay teratas di runner — konfirmasi Keluar dulu,
-  // lalu panduan Cara Bermain. Diabaikan saat mengetik di input.
+  // lalu panduan Cara Bermain, lalu panel kanan di layar peta. Diabaikan
+  // saat mengetik di input.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -134,11 +155,53 @@ function Shell() {
         setTanyaKeluar(false)
         return
       }
-      if (panduanTerbuka) setPanduanTerbuka(false)
+      if (panduanTerbuka) {
+        setPanduanTerbuka(false)
+        return
+      }
+      if (panelKanan) {
+        setPanelKanan(null)
+        return
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tanyaKeluar, panduanTerbuka])
+  }, [tanyaKeluar, panduanTerbuka, panelKanan])
+
+  // Fullscreen: ikon tombol mengikuti state browser (fullscreenchange),
+  // termasuk bila pemain keluar lewat tombol Esc browser.
+  useEffect(() => {
+    const onPerubahan = () => setLayarPenuh(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onPerubahan)
+    return () => document.removeEventListener('fullscreenchange', onPerubahan)
+  }, [])
+
+  // Mode full-layar: tidak ada scroll halaman selama di layar peta —
+  // peta 100dvh + panel kanan scroll internal.
+  useEffect(() => {
+    if (screen !== 'peta') return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [screen])
+
+  // Pill petunjuk keyboard: tampil saat masuk peta, memudar sendiri
+  // setelah ~8 detik. Dipanggil ulang oleh hover chip / tombol (?) supaya
+  // muncul lagi + timer mulai dari awal.
+  const tampilkanPill = useCallback(() => {
+    setPillTerlihat(true)
+    if (pillTimerRef.current) window.clearTimeout(pillTimerRef.current)
+    pillTimerRef.current = window.setTimeout(() => setPillTerlihat(false), PILL_TAMPIL_MS)
+  }, [])
+  useEffect(() => {
+    if (screen !== 'peta') return
+    tampilkanPill()
+    return () => {
+      if (pillTimerRef.current) window.clearTimeout(pillTimerRef.current)
+    }
+  }, [screen, tampilkanPill])
 
   // Shortcut global M: bisukan/nyalakan semua suara (disimpan di save,
   // sama seperti tombol bisu di HUD dunia dan Profil). Tidak bentrok:
@@ -178,6 +241,60 @@ function Shell() {
     // muncul lagi saat kembali ke Jelajah (seperti pesanMisi di atas).
     setLaporan(null)
     setScreen(tab)
+  }
+
+  // Mode full-layar (layar peta): nav kanan tidak pindah layar — Jelajah
+  // menutup panel, tab lain membuka panel slide-in di atas peta. Klik
+  // tab yang sama dengan panel yang sedang terbuka = tutup panel. Klik
+  // tab lain saat panel terbuka = ganti isi panel.
+  const klikNavPeta = (tab: AiaTab) => {
+    klik()
+    if (tab === 'peta') {
+      setPanelKanan(null)
+      return
+    }
+    setPanelKanan((terbuka) => (terbuka === tab ? null : tab))
+  }
+
+  // Jalan pintas "Ke Kantin" dari peringatan Lapar/Haus rendah di HUD
+  // peta: bila sudah di peta Kantin, langsung buka Toko Kantin; bila di
+  // peta lain, pindah ke peta Kantin (titik masuk portal gerbang).
+  // Bukan hukuman. (Dulu di Jelajah/Rumah, pindah ke runner bersama HUD.)
+  const keKantinDariHud = () => {
+    klik()
+    if (save.petaAktif === 'kantin') {
+      setTokoFokusEco(false)
+      setScreen('toko')
+      return
+    }
+    setTitikMasuk({ ...PETA.kantin.spawn })
+    dispatch({ type: 'SET_PETA_AKTIF', peta: 'kantin' })
+  }
+
+  // Bisukan/nyalakan semua suara (sama seperti tombol bisu di HUD dunia
+  // dan Profil, dan seperti shortcut M).
+  const toggleBisukan = () => {
+    const next = !save.muted
+    dispatch({ type: 'SET_MUTED', muted: next })
+    setSuaraMuted(next)
+    if (!next) klik()
+  }
+
+  // Toggle fullscreen pada shell game (fallback: documentElement).
+  // Penolakan (mis. tanpa gestur pengguna) ditangkap supaya tidak crash.
+  const toggleLayarPenuh = () => {
+    klik()
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {})
+      return
+    }
+    const target = shellRef.current ?? document.documentElement
+    try {
+      const hasil = target.requestFullscreen() as unknown as Promise<void> | undefined
+      if (hasil && typeof hasil.catch === 'function') hasil.catch(() => {})
+    } catch {
+      // Fullscreen API tidak tersedia / ditolak — game tetap jalan.
+    }
   }
 
   const mainBab = (chapterId: ChapterId) => {
@@ -284,6 +401,8 @@ function Shell() {
 
   const bukaPanduan = () => {
     klik()
+    // Tombol (?) juga memunculkan lagi pill petunjuk keyboard.
+    tampilkanPill()
     setPanduanTerbuka(true)
   }
 
@@ -355,28 +474,153 @@ function Shell() {
   }
 
   return (
-    <div className="aia-shell" data-layar={screen}>
-      {/* Bar atas: tombol Keluar terlihat di semua layar — KECUALI di
-          layar misi (bab/tugas) desktop, yang tombol Keluar-nya
-          disembunyikan CSS (.aia-keluar-atas) karena rail MisiShell sudah
-          memegang Keluar di layar itu; di HP tetap tampil. Di atas HUD
-          dunia dan tombol bisu, jadi tidak bentrok. Keluar kembali ke
-          portal (`/`), tempat game ini dibuka. */}
-      <div className="aia-bar-atas" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <PenandaSinkron />
-        <button
-          type="button"
-          className="aia-btn aia-btn-ghost aia-keluar-atas"
-          style={{ minHeight: 44 }}
-          onClick={() => {
-            klik()
-            setTanyaKeluar(true)
-          }}
-          aria-label="Keluar dari game"
-        >
-          <LogOut aria-hidden="true" /> Keluar
-        </button>
-      </div>
+    <div className="aia-shell" data-layar={screen} ref={shellRef}>
+      {/* Mode full-layar (layar peta): bar atas jadi overlay — HUD status
+          kiri atas, tombol Keluar kanan atas, nav vertikal kanan, pill
+          keyboard tengah bawah, panel slide-in kanan. Layar lain tetap
+          memakai bar atas biasa di bawah ini. */}
+      {screen === 'peta' ? (
+        <>
+          <div className="aia-hud-peta">
+            <HudPeta
+              lokasi={save.petaAktif === 'rumah' ? 'Rumah' : PETA[save.petaAktif].nama}
+              onKeKantin={keKantinDariHud}
+            />
+            <div className="aia-hud-peta-aksi">
+              <button
+                type="button"
+                className="aia-icon-btn"
+                onClick={bukaPanduan}
+                aria-label="Cara bermain"
+                style={{ fontWeight: 800, fontSize: 18, lineHeight: 1 }}
+              >
+                <span aria-hidden="true">?</span>
+              </button>
+              <button
+                type="button"
+                className="aia-icon-btn"
+                onClick={toggleBisukan}
+                aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
+                aria-pressed={save.muted}
+              >
+                {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                className="aia-icon-btn"
+                onClick={toggleLayarPenuh}
+                aria-label={layarPenuh ? 'Keluar dari layar penuh' : 'Layar penuh'}
+                aria-pressed={layarPenuh}
+              >
+                {layarPenuh ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              </button>
+            </div>
+            <PenandaSinkron />
+            {/* C-17 + BUG 2 (Des 2026): banner misi dirender DI DALAM wadah
+                HUD — di layar kecil/pendek CSS menempatkannya absolut
+                tepat di bawah kartu HUD (top: 100% + 12px), jadi tidak
+                pernah menumpuk kartu apa pun tingginya. Di desktop ia
+                tetap fixed tengah-atas lewat CSS. Tetap di luar
+                percabangan Rumah/Jelajah supaya kabar "Misi selesai…"
+                terlihat saat pemain sedang di Rumah. */}
+            {((laporan && laporan.length > 0) || pesanMisi) && (
+              <div className="aia-peta-banner">
+                {laporan && laporan.length > 0 && (
+                  <LaporanPagi peristiwa={laporan} onTutup={() => setLaporan(null)} />
+                )}
+                {pesanMisi && (
+                  <div
+                    className="aia-card"
+                    role="status"
+                    style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
+                  >
+                    <p style={{ margin: 0, minWidth: 0, flex: '1 1 220px' }}>{pesanMisi}</p>
+                    <button type="button" className="aia-btn aia-btn-ghost" onClick={() => setPesanMisi(null)}>
+                      Tutup
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="aia-btn aia-btn-ghost aia-keluar-atas aia-keluar-peta"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              klik()
+              setTanyaKeluar(true)
+            }}
+            aria-label="Keluar dari game"
+          >
+            <LogOut aria-hidden="true" /> Keluar
+          </button>
+          <NavKanan tabAktif={panelKanan ?? 'peta'} onPilih={klikNavPeta} />
+          <p className={`aia-pill-keyboard${pillTerlihat ? '' : ' pudar'}`} role="note">
+            WASD / panah gerak · E bicara · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
+          </p>
+          <button
+            type="button"
+            className="aia-chip-keyboard"
+            onMouseEnter={tampilkanPill}
+            onClick={tampilkanPill}
+            aria-label="Tampilkan petunjuk keyboard"
+            title="Petunjuk keyboard"
+          >
+            <Keyboard aria-hidden="true" />
+          </button>
+          {panelKanan && (
+            <aside className="aia-panel-kanan" role="dialog" aria-modal="false" aria-label={LABEL_PANEL[panelKanan]}>
+              <div className="aia-panel-kanan-kepala">
+                <h2 className="aia-panel-kanan-judul">{LABEL_PANEL[panelKanan]}</h2>
+                <button
+                  type="button"
+                  className="aia-icon-btn"
+                  onClick={() => setPanelKanan(null)}
+                  aria-label="Tutup panel"
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </div>
+              <div className="aia-panel-kanan-isi">
+                {panelKanan === 'misi' && <Misi />}
+                {panelKanan === 'ensiklopedia' && <Ensiklopedia />}
+                {panelKanan === 'peringkat' && <Leaderboard />}
+                {panelKanan === 'profil' && (
+                  <Profil
+                    onOpenPanduan={bukaPanduan}
+                    onOpenToko={() => {
+                      setTokoFokusEco(false)
+                      setScreen('toko')
+                    }}
+                  />
+                )}
+              </div>
+            </aside>
+          )}
+        </>
+      ) : (
+        // Bar atas layar lain: tombol Keluar terlihat di semua layar —
+        // KECUALI di layar misi (bab/tugas) desktop, yang tombol
+        // Keluar-nya disembunyikan CSS (.aia-keluar-atas) karena rail
+        // MisiShell sudah memegang Keluar di layar itu; di HP tetap
+        // tampil. Keluar kembali ke portal (`/`), tempat game ini dibuka.
+        <div className="aia-bar-atas" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <PenandaSinkron />
+          <button
+            type="button"
+            className="aia-btn aia-btn-ghost aia-keluar-atas"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              klik()
+              setTanyaKeluar(true)
+            }}
+            aria-label="Keluar dari game"
+          >
+            <LogOut aria-hidden="true" /> Keluar
+          </button>
+        </div>
+      )}
       {tanyaKeluar && (
         <div
           role="dialog"
@@ -427,35 +671,8 @@ function Shell() {
       {screen === 'awal' && (
         <LayarAwal onLanjutkan={masukDunia} onMulaiBaru={mulaiBaru} onBukaPanduan={bukaPanduan} />
       )}
-      {screen === 'peta' && laporan && laporan.length > 0 && (
-        <LaporanPagi peristiwa={laporan} onTutup={() => setLaporan(null)} />
-      )}
-      {/* C-17: banner pesan misi dirender di luar percabangan Rumah /
-          Jelajah, supaya kabar "Misi selesai…" tetap terlihat saat
-          pemain sedang di Rumah. */}
-      {screen === 'peta' && pesanMisi && (
-        <div
-          className="aia-card"
-          role="status"
-          style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
-        >
-          <p style={{ margin: 0, minWidth: 0, flex: '1 1 220px' }}>{pesanMisi}</p>
-          <button type="button" className="aia-btn aia-btn-ghost" onClick={() => setPesanMisi(null)}>
-            Tutup
-          </button>
-        </div>
-      )}
       {screen === 'peta' && save.petaAktif === 'rumah' && (
-        <Rumah
-          onBerangkat={berangkatKeSekolah}
-          onOpenPanduan={bukaPanduan}
-          onKeKantin={() => {
-            // Jalan pintas dari peringatan Lapar/Haus rendah di Rumah:
-            // langsung ke peta Kantin (titik masuk portal gerbang).
-            setTitikMasuk({ ...PETA.kantin.spawn })
-            dispatch({ type: 'SET_PETA_AKTIF', peta: 'kantin' })
-          }}
-        />
+        <Rumah onBerangkat={berangkatKeSekolah} onOpenPanduan={bukaPanduan} />
       )}
       {screen === 'peta' && save.petaAktif !== 'rumah' && (
         <Jelajah
@@ -467,7 +684,12 @@ function Shell() {
           onPlayTangkap={mainTangkap}
           onPlayKuis={mainKuis}
           onPlayTrashketball={mainTrashketball}
-          onOpenMisi={() => gantiTab('misi')}
+          onOpenMisi={() => {
+            // Mode full-layar: "Lihat semua misi" membuka panel Misi di
+            // atas peta, bukan pindah layar.
+            klik()
+            setPanelKanan('misi')
+          }}
           onOpenPanduan={bukaPanduan}
           onOpenToko={() => {
             setTokoFokusEco(false)
@@ -527,7 +749,10 @@ function Shell() {
       {screen === 'trashketball' && (
         <Trashketball onExit={() => setScreen('peta')} onFinished={selesaiTrashketball} />
       )}
-      {screen !== 'bab' &&
+      {/* Mode full-layar: di layar peta BottomNav bawah diganti nav kanan
+          vertikal (NavKanan di atas). Di layar lain tetap seperti semula. */}
+      {screen !== 'peta' &&
+        screen !== 'bab' &&
         screen !== 'tugas' &&
         screen !== 'tamat' &&
         screen !== 'tangkap' &&

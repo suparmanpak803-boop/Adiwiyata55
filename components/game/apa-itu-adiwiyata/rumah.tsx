@@ -12,24 +12,19 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
-  Award,
   BedDouble,
-  Coins,
   DoorOpen,
   MessageCircle,
   Refrigerator,
   UtensilsCrossed,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react'
 import { hariIniLokal } from '@/lib/apa-itu-adiwiyata/content/hadiah-harian'
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { KULKAS_JEDA_MS, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
-import { buatKamera, offsetPusat, perbaruiKamera } from '@/lib/apa-itu-adiwiyata/kamera'
-import { AngkaAnimasi, HudStatus } from './hud-dunia'
-import { duckMusik, klik, koin, langkah, pindah, setSuaraMuted, unduckMusik } from './suara'
+import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
+import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_INTERAKSI = 56
@@ -329,14 +324,11 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
 export function Rumah({
   onBerangkat,
   onOpenPanduan,
-  onKeKantin,
 }: {
   /** Berangkat ke sekolah (pindah peta, lewat pintu). */
   onBerangkat: () => void
   /** Buka panduan Cara Bermain (overlay dari runner). */
   onOpenPanduan: () => void
-  /** Jalan pintas ke Kantin dari peringatan Lapar/Haus rendah. */
-  onKeKantin: () => void
 }) {
   const { save, dispatch } = useCampaign()
   const [toast, setToast] = useState<string | null>(null)
@@ -518,13 +510,6 @@ export function Rumah({
   tutupDialogRef.current = tutupDialog
   lanjutDialogRef.current = lanjutDialog
 
-  const toggleBisukan = () => {
-    const next = !save.muted
-    dispatch({ type: 'SET_MUTED', muted: next })
-    setSuaraMuted(next)
-    if (!next) klik()
-  }
-
   // Ducking musik (A2): selagi dialog Ibu / meja terbuka, musik turun
   // −12 dB; kembali normal saat ditutup.
   const dialogTerbuka = dialog !== null
@@ -680,9 +665,12 @@ export function Rumah({
 
       // Kamera halus: kejar pemain dengan smoothing eksponensial,
       // deadzone ±24px, dan look-ahead searah gerak (lihat kamera.ts).
+      // Mode full-layar: kamera memakai pandang efektif (unit dunia =
+      // pandang CSS / skala cover).
       const gerak = bergerak ? { x: vx, y: vy } : { x: 0, y: 0 }
       const view = viewRef.current
-      perbaruiKamera(camRef.current, p.x, p.y, view.w, view.h, RUMAH.lebar, RUMAH.tinggi, dt, gerak.x, gerak.y)
+      const skalaCam = skalaTutup(view.w, view.h, RUMAH.lebar, RUMAH.tinggi)
+      perbaruiKamera(camRef.current, p.x, p.y, view.w / skalaCam, view.h / skalaCam, RUMAH.lebar, RUMAH.tinggi, dt, gerak.x, gerak.y)
 
       // Click-to-move macet (mis. target di balik furnitur): batalkan supaya
       // tokoh tidak mendorong dinding selamanya.
@@ -722,8 +710,15 @@ export function Rumah({
       const view = viewRef.current
       if (!canvas || !ctx || view.w <= 0 || view.h <= 0) return
       const dpr = dprRef.current
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, view.w, view.h)
+      // Mode full-layar: skala "cover" (kamera.ts) supaya rumah menutup
+      // seluruh viewport tanpa stretch — proporsi gambar tetap. Pandang
+      // efektif (vw/vh, unit dunia) dipakai kamera + offset; koordinat
+      // dunia tidak berubah.
+      const skala = skalaTutup(view.w, view.h, RUMAH.lebar, RUMAH.tinggi)
+      const vw = view.w / skala
+      const vh = view.h / skala
+      ctx.setTransform(dpr * skala, 0, 0, dpr * skala, 0, 0)
+      ctx.clearRect(0, 0, vw, vh)
       const p = playerRef.current
       // Kamera halus (diperbarui tiap frame di update).
       const camX = camRef.current.x
@@ -731,8 +726,8 @@ export function Rumah({
       // K-1 (sama seperti Jelajah): kamera dijepit ke 0 bila pandang lebih
       // besar dari rumah; rumah dipusatkan lewat offset, dan latar digambar
       // di koordinat dunia (0,0) dalam translate yang sama dengan pemain.
-      const offX = offsetPusat(view.w, RUMAH.lebar)
-      const offY = offsetPusat(view.h, RUMAH.tinggi)
+      const offX = offsetPusat(vw, RUMAH.lebar)
+      const offY = offsetPusat(vh, RUMAH.tinggi)
       ctx.save()
       ctx.translate(offX - camX, offY - camY)
       const statis = staticRef.current
@@ -765,6 +760,9 @@ export function Rumah({
       ctx.restore()
 
       // Joystick virtual hanya untuk perangkat sentuh (pointer: coarse).
+      // Digambar tanpa zoom dunia: kembalikan transform ke dpr saja
+      // supaya koordinatnya tetap piksel CSS layar.
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       if (coarseRef.current) {
         const joy = joyRef.current
         const cx = 84
@@ -922,9 +920,12 @@ export function Rumah({
         const pos = posisiPointer(e)
         const camX = camRef.current.x
         const camY = camRef.current.y
-        // Ketukan layar -> koordinat dunia: kurangi offset pemusatan (K-1).
-        const wx = pos.x - offsetPusat(viewRef.current.w, RUMAH.lebar) + camX
-        const wy = pos.y - offsetPusat(viewRef.current.h, RUMAH.tinggi) + camY
+        // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel
+        // CSS -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah
+        // kamera.
+        const skala = skalaTutup(viewRef.current.w, viewRef.current.h, RUMAH.lebar, RUMAH.tinggi)
+        const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, RUMAH.lebar) + camX
+        const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, RUMAH.tinggi) + camY
         const diAtasInteraktif = OBJEK.some((o) => Math.hypot(o.x - wx, o.y - wy) < 40)
         canvas.style.cursor = diAtasInteraktif ? 'pointer' : 'default'
       }
@@ -946,9 +947,11 @@ export function Rumah({
     const p = playerRef.current
     const camX = camRef.current.x
     const camY = camRef.current.y
-    // Ketukan layar -> koordinat dunia: kurangi offset pemusatan (K-1).
-    const wx = pos.x - offsetPusat(viewRef.current.w, RUMAH.lebar) + camX
-    const wy = pos.y - offsetPusat(viewRef.current.h, RUMAH.tinggi) + camY
+    // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel CSS
+    // -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah kamera.
+    const skala = skalaTutup(viewRef.current.w, viewRef.current.h, RUMAH.lebar, RUMAH.tinggi)
+    const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, RUMAH.lebar) + camX
+    const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, RUMAH.tinggi) + camY
     const objek = OBJEK.find((o) => Math.hypot(o.x - wx, o.y - wy) < 40)
     if (objek) {
       if (Math.hypot(objek.x - p.x, objek.y - p.y) <= 70) {
@@ -987,48 +990,10 @@ export function Rumah({
 
   return (
     <div className="aia-stack">
-      <div className="aia-hud">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Award aria-hidden="true" /> Skor Adiwiyata: <AngkaAnimasi nilai={save.skorAdiwiyata ?? 0} />
-        </span>
-        <span>Rumah</span>
-        <button
-          type="button"
-          className="aia-icon-btn"
-          onClick={onOpenPanduan}
-          aria-label="Cara bermain"
-          style={{ fontWeight: 800, fontSize: 18, lineHeight: 1 }}
-        >
-          <span aria-hidden="true">?</span>
-        </button>
-        <button
-          type="button"
-          className="aia-icon-btn"
-          onClick={toggleBisukan}
-          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-          aria-pressed={save.muted}
-        >
-          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-        </button>
-      </div>
-
-      <HudStatus
-        lapar={save.lapar ?? 100}
-        haus={save.haus ?? 100}
-        uang={save.uang ?? 0}
-        koinDaun={save.koinDaun ?? 0}
-        onKeKantin={onKeKantin}
-      />
-
-      {isDesktop && (
-        <p className="aia-muted" style={{ margin: 0, fontSize: 12 }}>
-          Keyboard: WASD / panah gerak · E bicara · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
-        </p>
-      )}
-
+      {/* Mode full-layar: HUD status (Koin Hijau, Skor, lokasi, Lapar/Haus,
+          Rp, Koin Daun + tombol ?, bisu, layar penuh) kini overlay di
+          runner (index.tsx, HudPeta) — bukan lagi baris di atas peta.
+          Petunjuk keyboard juga pindah ke pill runner. */}
       <div
         ref={wrapRef}
         className="rm-kanvas-wrap"
@@ -1054,6 +1019,7 @@ export function Rumah({
 
         {toast && (
           <div
+            className="rm-toast"
             style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 4, maxWidth: 'calc(100% - 24px)' }}
             role="status"
             aria-live="polite"
@@ -1079,7 +1045,8 @@ export function Rumah({
             role="dialog"
             aria-modal="true"
             aria-label={dialog.id === 'ibu' ? 'Bicara dengan Ibu' : dialog.id === 'meja' ? 'Meja Makan' : 'Rumah'}
-            style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
+            // Mode full-layar: dialog di tengah bawah (maks. 720px).
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
             <section className="aia-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>

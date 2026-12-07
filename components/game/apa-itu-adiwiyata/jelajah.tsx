@@ -9,7 +9,7 @@
 // mengikuti kontrak di lib/apa-itu-adiwiyata/content/peta.ts dan content/npc.ts.
 
 import { useEffect, useRef, useState } from 'react'
-import { Award, Banknote, Coins, DoorOpen, Flag, Laugh, MessageCircle, Smile, Store, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { Banknote, DoorOpen, Flag, Laugh, MessageCircle, Smile, Store, Trash2, X } from 'lucide-react'
 import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { BAK, HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG, NAMA_BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
@@ -21,7 +21,7 @@ import { kunciCerita, PILIHAN_CERITA } from '@/lib/apa-itu-adiwiyata/content/cer
 import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/content/npc'
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
-import { buatKamera, offsetPusat, perbaruiKamera, resetKamera } from '@/lib/apa-itu-adiwiyata/kamera'
+import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import {
   buatAwan,
   buatPartikel,
@@ -34,7 +34,6 @@ import {
   resetPartikel,
   spawnDaun,
 } from '@/lib/apa-itu-adiwiyata/partikel'
-import { AngkaAnimasi, HudStatus } from './hud-dunia'
 import { type NpcDunia } from '@/lib/apa-itu-adiwiyata/dunia'
 import { PETA, cariTitik, itemSampahHarian, type PetaDunia, type PetaId, type PortalPeta } from '@/lib/apa-itu-adiwiyata/content/peta'
 import { tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
@@ -50,7 +49,7 @@ import {
 import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import type { ChapterId, TongSampah, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { PilihanCerita } from './pilihan-cerita'
-import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, setSuaraMuted, siram, unduckMusik } from './suara'
+import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_BICARA = 56
@@ -1456,18 +1455,6 @@ export function Jelajah({
     onOpenEcoShop()
   }
 
-  /** Jalan pintas "Ke Kantin" dari peringatan Lapar/Haus rendah: bila
-   * sudah di peta Kantin, langsung buka Toko Kantin; bila di peta lain,
-   * pindah ke peta Kantin (titik masuk portal gerbang). Bukan hukuman. */
-  const keKantin = () => {
-    klik()
-    if (petaId === 'kantin') {
-      onOpenToko()
-    } else {
-      onPindahPeta('kantin', { ...PETA.kantin.spawn })
-    }
-  }
-
   /** Setor semua sampah yang dibawa: satu aksi reducer atomik
    * SETOR_BANK_SAMPAH (hitung total -> tambah uang + koin -> kosongkan
    * inventaris); inventaris kosong -> tidak terjadi apa-apa. */
@@ -1574,13 +1561,6 @@ export function Jelajah({
   }
   const pindahPortalRef = useRef(pindahPortal)
   pindahPortalRef.current = pindahPortal
-
-  const toggleBisukan = () => {
-    const next = !save.muted
-    dispatch({ type: 'SET_MUTED', muted: next })
-    setSuaraMuted(next)
-    if (!next) klik()
-  }
 
   // Ducking musik (A2): selagi dialog apa pun terbuka di dunia (NPC,
   // pilah, Bank Sampah), musik turun −12 dB; kembali normal saat semua
@@ -1851,9 +1831,13 @@ export function Jelajah({
 
       // Kamera halus: kejar pemain dengan smoothing eksponensial,
       // deadzone ±24px, dan look-ahead searah gerak (lihat kamera.ts).
+      // Mode full-layar: kamera memakai pandang EFEKTIF (unit dunia =
+      // pandang CSS / skala cover), supaya kamera menggeser tepat saat
+      // peta di-zoom menutup layar.
       const gerak = bergerak ? { x: vx, y: vy } : { x: 0, y: 0 }
       const view = viewRef.current
-      perbaruiKamera(camRef.current, p.x, p.y, view.w, view.h, peta.lebar, peta.tinggi, dt, gerak.x, gerak.y)
+      const skalaCam = skalaTutup(view.w, view.h, peta.lebar, peta.tinggi)
+      perbaruiKamera(camRef.current, p.x, p.y, view.w / skalaCam, view.h / skalaCam, peta.lebar, peta.tinggi, dt, gerak.x, gerak.y)
 
       // Partikel (F1): majukan tiap frame; atmosfer (V3) hanya di peta
       // luar dan dimatikan saat prefers-reduced-motion.
@@ -1865,12 +1849,14 @@ export function Jelajah({
           daunTimerRef.current = 0
           // Daun jatuh dari atas jendela pandang yang terlihat (koordinat
           // dunia): bila peta lebih kecil dari pandang, jendela itu mulai
-          // dari -offsetPusat, bukan dari kamera.
+          // dari -offsetPusat, bukan dari kamera. Lebar jendela memakai
+          // pandang efektif (CSS / skala cover).
+          const skalaDaun = skalaTutup(view.w, view.h, peta.lebar, peta.tinggi)
           spawnDaun(
             partikelRef.current,
-            camRef.current.x - offsetPusat(view.w, peta.lebar),
-            camRef.current.y - offsetPusat(view.h, peta.tinggi),
-            view.w,
+            camRef.current.x - offsetPusat(view.w / skalaDaun, peta.lebar),
+            camRef.current.y - offsetPusat(view.h / skalaDaun, peta.tinggi),
+            view.w / skalaDaun,
           )
         }
       }
@@ -2022,8 +2008,15 @@ export function Jelajah({
       const view = viewRef.current
       if (!canvas || !ctx || view.w <= 0 || view.h <= 0) return
       const dpr = dprRef.current
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, view.w, view.h)
+      // Mode full-layar: skala "cover" (kamera.ts) supaya peta menutup
+      // seluruh viewport tanpa stretch — proporsi gambar tetap. Pandang
+      // efektif (vw/vh, unit dunia) yang dipakai kamera, offset, awan,
+      // partikel, dan tint; koordinat dunia tidak berubah.
+      const skala = skalaTutup(view.w, view.h, petaRef.current.lebar, petaRef.current.tinggi)
+      const vw = view.w / skala
+      const vh = view.h / skala
+      ctx.setTransform(dpr * skala, 0, 0, dpr * skala, 0, 0)
+      ctx.clearRect(0, 0, vw, vh)
       const p = playerRef.current
       const peta = petaRef.current
       // Kamera halus (diperbarui tiap frame di update); frame pertama
@@ -2034,9 +2027,9 @@ export function Jelajah({
       // (kamera.ts) dan peta dipusatkan lewat offset ini — bukan lewat
       // kamera negatif. Latar digambar di koordinat dunia (0,0) di dalam
       // translate yang sama dengan aktor, jadi keduanya selalu sejajar.
-      // Jendela dunia yang terlihat: [camX-offX, camX-offX+view.w].
-      const offX = offsetPusat(view.w, peta.lebar)
-      const offY = offsetPusat(view.h, peta.tinggi)
+      // Jendela dunia yang terlihat: [camX-offX, camX-offX+vw].
+      const offX = offsetPusat(vw, peta.lebar)
+      const offY = offsetPusat(vh, peta.tinggi)
       const jendelaX = camX - offX
       const jendelaY = camY - offY
       ctx.save()
@@ -2048,7 +2041,7 @@ export function Jelajah({
       // Atmosfer (V3): awan bergerak pelan di atas tanah, di bawah aktor.
       // Hanya di peta luar; di dalam (Kantin) langit tidak ada.
       if (peta.luarRuang) {
-        gambarAwan(ctx, awanRef.current, jendelaX, jendelaY, view.w, view.h)
+        gambarAwan(ctx, awanRef.current, jendelaX, jendelaY, vw, vh)
       }
       // Zona bab yang masih terkunci tampil pudar.
       const saveSekarang = saveRef.current
@@ -2166,7 +2159,7 @@ export function Jelajah({
       // Tint waktu nyata: satu fillRect transparan setelah dunia digambar,
       // sebelum aktor digambar. Statis, jadi aman untuk reduced motion.
       ctx.fillStyle = warnaTintWaktu()
-      ctx.fillRect(jendelaX, jendelaY, view.w, view.h)
+      ctx.fillRect(jendelaX, jendelaY, vw, vh)
       // NPC + pemain diurutkan sumbu Y supaya yang di depan menutupi yang di belakang.
       const dekatId = nearbyRef.current
       const reduced = reducedRef.current
@@ -2200,8 +2193,13 @@ export function Jelajah({
       for (const a of aktor) a.gambar()
       // Partikel + angka melayang (F1): koordinat dunia, di atas aktor,
       // mengikuti kamera (sudah di dalam translate ke koordinat dunia).
-      gambarPartikel(ctx, partikelRef.current, jendelaX, jendelaY, view.w, view.h)
+      gambarPartikel(ctx, partikelRef.current, jendelaX, jendelaY, vw, vh)
       ctx.restore()
+
+      // Ruang layar (langit pagi + joystick) digambar tanpa zoom dunia:
+      // kembalikan transform ke dpr saja supaya koordinatnya tetap
+      // piksel CSS layar, bukan unit dunia yang di-zoom.
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       // Langit pagi + sinar matahari (V3): overlay ruang layar yang SANGAT
       // tipis (alpha maks 0,10), hanya di peta luar.
@@ -2410,10 +2408,12 @@ export function Jelajah({
         const pos = posisiPointer(e)
         const camX = camRef.current.x
         const camY = camRef.current.y
-        // Ketukan layar -> koordinat dunia: kurangi offset pemusatan
-        // (K-1) lalu tambah kamera.
-        const wx = pos.x - offsetPusat(viewRef.current.w, peta.lebar) + camX
-        const wy = pos.y - offsetPusat(viewRef.current.h, peta.tinggi) + camY
+        // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel
+        // CSS -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah
+        // kamera. Offset memakai pandang efektif (CSS / skala).
+        const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi)
+        const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, peta.lebar) + camX
+        const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, peta.tinggi) + camY
         const dunia = saveRef.current.dunia
         const pilah = cariTitik(peta, 'pilah')
         const bank = cariTitik(peta, 'bank-sampah')
@@ -2455,9 +2455,11 @@ export function Jelajah({
     const p = playerRef.current
     const camX = camRef.current.x
     const camY = camRef.current.y
-    // Ketukan layar -> koordinat dunia: kurangi offset pemusatan (K-1).
-    const wx = pos.x - offsetPusat(viewRef.current.w, peta.lebar) + camX
-    const wy = pos.y - offsetPusat(viewRef.current.h, peta.tinggi) + camY
+    // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel CSS
+    // -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah kamera.
+    const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi)
+    const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, peta.lebar) + camX
+    const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, peta.tinggi) + camY
     const npc = npcsRef.current.find((n) => Math.hypot(n.x - wx, n.y - wy) < 46)
     if (npc) {
       if (Math.hypot(npc.x - p.x, npc.y - p.y) <= JARAK_BICARA) bukaDialog(npc)
@@ -2716,47 +2718,10 @@ export function Jelajah({
 
   return (
     <div className="aia-stack">
-      <div className="aia-hud jz-hud">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Award aria-hidden="true" /> Skor Adiwiyata: <AngkaAnimasi nilai={save.skorAdiwiyata ?? 0} />
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Trash2 aria-hidden="true" /> {totalDibawa} sampah dibawa
-        </span>
-        <span>
-          Sampah liar: {save.dunia.sampahLiar}
-        </span>
-        <button
-          type="button"
-          className="aia-icon-btn"
-          onClick={onOpenPanduan}
-          aria-label="Cara bermain"
-          style={{ fontWeight: 800, fontSize: 18, lineHeight: 1 }}
-        >
-          <span aria-hidden="true">?</span>
-        </button>
-        <button
-          type="button"
-          className="aia-icon-btn"
-          onClick={toggleBisukan}
-          aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-          aria-pressed={save.muted}
-        >
-          {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-        </button>
-      </div>
-
-      <HudStatus
-        lapar={save.lapar ?? 100}
-        haus={save.haus ?? 100}
-        uang={save.uang ?? 0}
-        koinDaun={save.koinDaun ?? 0}
-        onKeKantin={keKantin}
-      />
-
+      {/* Mode full-layar: HUD status (Koin Hijau, Skor, lokasi, Lapar/Haus,
+          Rp, Koin Daun + tombol ?, bisu, layar penuh) kini overlay di
+          runner (index.tsx, HudPeta) — bukan lagi baris di atas peta.
+          Petunjuk keyboard juga pindah ke pill runner. */}
       {misiAktif && pemberiAktif ? (
         <div className="aia-hud jz-hud jz-hud-misi">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '1 1 220px' }}>
@@ -2779,12 +2744,6 @@ export function Jelajah({
       ) : (
         <p className="aia-muted jz-misi-selesai" style={{ margin: 0 }}>
           Semua misi selesai! Kamu Pahlawan Adiwiyata!
-        </p>
-      )}
-
-      {isDesktop && (
-        <p className="aia-muted jz-petunjuk" style={{ margin: 0, fontSize: 12 }}>
-          Keyboard: WASD / panah gerak · E bicara, pilah, atau setor · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
         </p>
       )}
 
@@ -2828,6 +2787,7 @@ export function Jelajah({
 
         {toast && (
           <div
+            className="jz-toast"
             // C-6: toast diturunkan ke top 56 supaya tidak menumpuk chip
             // nama peta (top 12, kiri) di layar sempit.
             style={{ position: 'absolute', top: 56, left: '50%', transform: 'translateX(-50%)', zIndex: 4, maxWidth: 'calc(100% - 24px)' }}
@@ -2897,7 +2857,7 @@ export function Jelajah({
         {dekatPortal && !dialogNpc && !dialogPilah && !dialogBank && (
           <button
             type="button"
-            className="aia-btn aia-btn-primary jz-btn"
+            className="aia-btn aia-btn-primary jz-btn jz-btn-portal"
             style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 4 }}
             onClick={() => pindahPortal(dekatPortal)}
             aria-label={dekatPortal.tujuan === 'rumah' ? 'Pulang ke rumah' : `Pindah ke ${dekatPortal.label}`}
@@ -2911,7 +2871,9 @@ export function Jelajah({
             role="dialog"
             aria-modal="true"
             aria-label={`Bicara dengan ${dialogNpc.nama}`}
-            style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
+            // Mode full-layar: dialog di tengah bawah (maks. 720px),
+            // bukan selebar peta — overlay di atas peta, tidak menggesernya.
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
             <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -3044,7 +3006,8 @@ export function Jelajah({
             role="dialog"
             aria-modal="true"
             aria-label="Tempat Sampah Terpilah"
-            style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
+            // Mode full-layar: dialog di tengah bawah (maks. 720px).
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
             <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -3165,7 +3128,8 @@ export function Jelajah({
             role="dialog"
             aria-modal="true"
             aria-label="Bank Sampah"
-            style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5 }}
+            // Mode full-layar: dialog di tengah bawah (maks. 720px).
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
             <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>

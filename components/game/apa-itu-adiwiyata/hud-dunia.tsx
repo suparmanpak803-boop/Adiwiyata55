@@ -16,7 +16,7 @@
 //   tetap terlihat di kedua mode.
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Banknote, Check, CloudDownload, CloudOff, HardDrive, Leaf, LoaderCircle, UtensilsCrossed } from 'lucide-react'
+import { AlertTriangle, Award, Banknote, Check, CloudDownload, CloudOff, Coins, HardDrive, Leaf, LoaderCircle, MapPin, UtensilsCrossed } from 'lucide-react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
 
@@ -108,8 +108,9 @@ export function PenandaSinkron() {
   )
 }
 
-/** Satu bar kebutuhan (Lapar / Haus) dengan peringatan bila rendah. */
-function BarKebutuhan({
+/** Satu bar kebutuhan (Lapar / Haus) dengan peringatan bila rendah.
+ * Dipakai HudStatus (baris) dan HudPeta (kartu overlay mode full-layar). */
+export function BarKebutuhan({
   label,
   nilai,
   warna,
@@ -148,6 +149,86 @@ function BarKebutuhan({
 }
 
 /**
+ * Peringatan lembut bila Lapar/Haus rendah, dengan tombol jalan pintas
+ * ke Kantin. Dipakai HudStatus (baris) dan HudPeta (kartu overlay mode
+ * full-layar) supaya perilakunya sama. Bukan hukuman: tidak ada progres
+ * atau koin yang hilang.
+ */
+export function PeringatanKebutuhan({
+  lapar,
+  haus,
+  onKeKantin,
+}: {
+  lapar: number
+  haus: number
+  /** Jalan pintas ke Kantin (peta Kantin, atau langsung Toko bila sudah di sana). */
+  onKeKantin: () => void
+}) {
+  const laparRendah = lapar <= AMBANG_RENDAH
+  const hausRendah = haus <= AMBANG_RENDAH
+  if (!laparRendah && !hausRendah) return null
+  const teksPeringatan =
+    laparRendah && hausRendah
+      ? 'Lapar dan haus mulai rendah — mampir ke Kantin, yuk.'
+      : laparRendah
+        ? 'Lapar mulai rendah — mampir ke Kantin, yuk.'
+        : 'Haus mulai rendah — mampir ke Kantin, yuk.'
+  return (
+    <div className="aia-hud aia-hud-peringatan" role="status">
+      <AlertTriangle aria-hidden="true" />
+      <span style={{ flex: '1 1 200px', minWidth: 0 }}>{teksPeringatan}</span>
+      <button type="button" className="aia-btn aia-btn-primary" onClick={onKeKantin}>
+        <UtensilsCrossed aria-hidden="true" /> Ke Kantin
+      </button>
+    </div>
+  )
+}
+
+/**
+ * Kartu status overlay mode full-layar (kiri atas, di atas peta):
+ * Koin Hijau, Skor Adiwiyata, lokasi peta aktif, bar Lapar (merah) /
+ * Haus (biru), Rp, Koin Daun — tersusun vertikal, ditambah peringatan
+ * Lapar/Haus rendah bila ada. Kartu semi-transparan (lihat CSS
+ * .aia-hud-peta-kartu): teks memakai var(--foreground) supaya kontras
+ * ≥4,5:1 di mode terang dan gelap.
+ */
+export function HudPeta({
+  lokasi,
+  onKeKantin,
+}: {
+  /** Nama peta aktif saat ini (Rumah / Gerbang / Kantin / Kebun / Pos Maggot / Taman). */
+  lokasi: string
+  /** Jalan pintas ke Kantin (peta Kantin, atau langsung Toko bila sudah di sana). */
+  onKeKantin: () => void
+}) {
+  const { save } = useCampaign()
+  const lapar = save.lapar ?? 100
+  const haus = save.haus ?? 100
+  return (
+    <div className="aia-hud-peta-kartu" aria-label="Status pemain">
+      <span className="aia-hud-peta-baris">
+        <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
+      </span>
+      <span className="aia-hud-peta-baris">
+        <Award aria-hidden="true" /> Skor Adiwiyata: <AngkaAnimasi nilai={save.skorAdiwiyata ?? 0} />
+      </span>
+      <span className="aia-hud-peta-baris">
+        <MapPin aria-hidden="true" /> {lokasi}
+      </span>
+      <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
+      <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+      <span className="aia-hud-peta-baris">
+        <Banknote aria-hidden="true" /> Rp <AngkaAnimasi nilai={save.uang ?? 0} />
+      </span>
+      <span className="aia-hud-peta-baris">
+        <Leaf aria-hidden="true" /> <AngkaAnimasi nilai={save.koinDaun ?? 0} /> Koin Daun
+      </span>
+      <PeringatanKebutuhan lapar={lapar} haus={haus} onKeKantin={onKeKantin} />
+    </div>
+  )
+}
+
+/**
  * Baris HUD kedua (Lapar/Haus/Rp/Koin Daun) + peringatan lembut bila
  * Lapar/Haus rendah, dengan tombol jalan pintas ke Kantin.
  */
@@ -165,14 +246,6 @@ export function HudStatus({
   /** Jalan pintas ke Kantin (peta Kantin, atau langsung Toko bila sudah di sana). */
   onKeKantin: () => void
 }) {
-  const laparRendah = lapar <= AMBANG_RENDAH
-  const hausRendah = haus <= AMBANG_RENDAH
-  const teksPeringatan =
-    laparRendah && hausRendah
-      ? 'Lapar dan haus mulai rendah — mampir ke Kantin, yuk.'
-      : laparRendah
-        ? 'Lapar mulai rendah — mampir ke Kantin, yuk.'
-        : 'Haus mulai rendah — mampir ke Kantin, yuk.'
   return (
     <>
       <div className="aia-hud">
@@ -187,15 +260,7 @@ export function HudStatus({
         </span>
       </div>
 
-      {(laparRendah || hausRendah) && (
-        <div className="aia-hud aia-hud-peringatan" role="status">
-          <AlertTriangle aria-hidden="true" />
-          <span style={{ flex: '1 1 200px', minWidth: 0 }}>{teksPeringatan}</span>
-          <button type="button" className="aia-btn aia-btn-primary" onClick={onKeKantin}>
-            <UtensilsCrossed aria-hidden="true" /> Ke Kantin
-          </button>
-        </div>
-      )}
+      <PeringatanKebutuhan lapar={lapar} haus={haus} onKeKantin={onKeKantin} />
     </>
   )
 }

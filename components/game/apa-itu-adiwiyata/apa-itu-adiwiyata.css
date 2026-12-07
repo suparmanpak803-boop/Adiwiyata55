@@ -3302,3 +3302,531 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     transition: none;
   }
 }
+
+/* ==========================================================================
+   MODE FULL LAYAR PETA (Des 2026) — layar peta (Rumah + Jelajah) memenuhi
+   seluruh viewport; semua UI lain jadi overlay (HUD) di atas peta. Hanya
+   berlaku saat .aia-shell membawa data-layar="peta" (diatur runner).
+   Layar lain (Layar Awal, MisiShell 2-kotak, arkade, Toko, Tamat) tidak
+   berubah. Ditempel di AKHIR file supaya menang atas aturan landscape
+   (!important) dan blok desktop >=1024px. Logika game tidak disentuh —
+   hanya layout/CSS/struktur UI; warna, font, dan ikon tetap.
+   Urutan z-index di layar peta: kanvas 0 < dialog NPC 5 < pill keyboard
+   30 / banner misi 30 < tombol Panduan 35 < HUD + nav kanan 40 <
+   Keluar 41 < banner atas-tengah 45 < panel kanan 50 < panduan (60) <
+   konfirmasi Keluar (80). Sejak perbaikan Des 2026, panel TIDAK lagi
+   menumpuk nav/Keluar dan banner TIDAK lagi menumpuk HUD — lewat
+   geometri (panel berhenti di kiri nav + di bawah Keluar; banner
+   dijepit kiri/kanan / pindah ke bawah HUD), bukan z-index. Banner
+   dirender di dalam wadah HUD (index.tsx) supaya posisi absolutnya
+   mengikuti tinggi kartu HUD.
+   ========================================================================== */
+
+/* --- Shell: 100vw x 100dvh, tanpa padding/margin/latar kartu. --- */
+.aia-shell[data-layar='peta'] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* --- Kanvas peta mengisi penuh shell. Menimpa tinggi inline TSX,
+   aturan landscape (!important), dan max-width 960px desktop. --- */
+.aia-shell[data-layar='peta'] .jz-kanvas-wrap,
+.aia-shell[data-layar='peta'] .rm-kanvas-wrap {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --- HUD kiri atas: kartu status + baris tombol + penanda sinkron. ---
+   Wadah pointer-events none supaya klik di area kosong tetap berjalan;
+   hanya kartu + tombol yang menerima klik. */
+.aia-hud-peta {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  pointer-events: none;
+}
+
+.aia-hud-peta .aia-hud-peta-kartu,
+.aia-hud-peta .aia-hud-peta-aksi {
+  pointer-events: auto;
+}
+
+/* Kartu status: vertikal, semi-transparan (~0,82) + blur, radius 12px,
+   padding 10-12px. Teks var(--foreground) di atas kartu nyaris solid:
+   kontras ≥4,5:1 di mode terang maupun gelap. */
+.aia-hud-peta-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.aia-hud-peta-baris {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.aia-hud-peta-baris svg,
+.aia-hud-peta-kartu .aia-hud svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Bar Lapar/Haus di kartu: lebar tetap 64px (48px di HP kecil). */
+.aia-hud-peta-kartu .aia-hud-bar {
+  width: 64px;
+}
+
+/* Peringatan Lapar/Haus rendah di dalam kartu: membungkus, tombol
+   "Ke Kantin" turun ke baris sendiri bila sempit. */
+.aia-hud-peta-kartu .aia-hud-peringatan {
+  flex-wrap: wrap;
+}
+
+/* Baris tombol di bawah kartu: (?) bantuan, bisu, layar penuh. */
+.aia-hud-peta-aksi {
+  display: flex;
+  gap: 8px;
+}
+
+.aia-hud-peta-aksi .aia-icon-btn {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* --- Tombol Keluar: kanan atas, di atas nav kanan. --- */
+.aia-shell[data-layar='peta'] .aia-keluar-peta {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 41;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* --- Menu kanan: bar ikon vertikal, rata tengah vertikal. --- */
+.aia-nav-kanan {
+  position: fixed;
+  right: calc(8px + env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.aia-nav-kanan-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.aia-nav-kanan-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.aia-nav-kanan-btn.active {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 16%, var(--card));
+  color: var(--green);
+}
+
+/* Layar pendek: tombol nav mengecil supaya tidak menumpuk Keluar.
+   BUG 3 (Des 2026): nav tidak lagi rata tengah vertikal — jangkar di
+   bawah tombol Keluar (68px) dan label disembunyikan (ikon saja,
+   seperti HP) supaya kelima tombol 48px muat tanpa tumpang. */
+@media (max-height: 560px) {
+  .aia-nav-kanan {
+    top: calc(68px + env(safe-area-inset-top));
+    transform: none;
+    gap: 4px;
+  }
+
+  .aia-nav-kanan-btn {
+    min-height: 48px;
+  }
+
+  .aia-nav-kanan-btn span {
+    display: none;
+  }
+}
+
+/* HP: nav kanan ikon saja, tanpa label (label tetap di aria-label). */
+@media (pointer: coarse), (max-width: 480px) {
+  .aia-nav-kanan-btn {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .aia-nav-kanan-btn span {
+    display: none;
+  }
+}
+
+/* --- Pill petunjuk keyboard: tengah bawah, semi-transparan gelap
+   (teks krem #f7f4d5 di atas #0a3323 = 12,48:1, sama seperti chip
+   sinkron). pointer-events none — tidak pernah menghalangi klik
+   berjalan. Memudar lewat kelas .pudar (diatur timer 8 detik di runner).
+   Chip kecil di posisi yang sama memunculkannya lagi (hover/ketuk). */
+.aia-pill-keyboard {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 51, 35, 0.82);
+  color: #f7f4d5;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.aia-pill-keyboard.pudar {
+  opacity: 0;
+}
+
+.aia-chip-keyboard {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 29;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.aia-chip-keyboard svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Hanya perangkat keyboard: HP (pointer coarse) tidak menampilkan
+   pill/chip petunjuk keyboard. */
+@media (pointer: coarse) {
+  .aia-pill-keyboard,
+  .aia-chip-keyboard {
+    display: none;
+  }
+}
+
+/* --- Panel slide-in kanan: sheet 420px di atas peta (peta tetap
+   terlihat di kiri), scroll internal, tanpa backdrop penuh.
+   BUG 1 (Des 2026): panel TIDAK lagi menutup nav kanan + Keluar —
+   tepi kanan berhenti di kiri nav dan tepi atas di bawah tombol
+   Keluar (12 + 44 + 12 = 68px). Nav kanan LEBARNYA ~75px, bukan
+   56px: tombol 56px + padding 8px kiri/kanan + border, di right:
+   8px — jadi tepi kiri nav = vw - 83px; panel memakai right: 92px
+   supaya ada celah ~9px. Nav + Keluar tetap terlihat dan bisa
+   diklik saat panel terbuka; isi panel tetap terbaca penuh. --- */
+.aia-panel-kanan {
+  position: fixed;
+  top: calc(68px + env(safe-area-inset-top));
+  right: calc(92px + env(safe-area-inset-right));
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 120px));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 12px 0 0 0;
+  background: var(--card);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
+  animation: aia-panel-masuk 0.25s ease-out;
+}
+
+@keyframes aia-panel-masuk {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Layar pendek: nav hanya 56px lebar (label hilang, lihat blok
+   max-height: 560px di atas), jadi panel memakai right: 72px
+   (56 + 8 kanan + 8 celah) — bukan 92px aturan dasar (nav berlabel
+   ~75px). Blok ini HARUS setelah aturan dasar .aia-panel-kanan:
+   aturan sama kuatnya, yang terakhir menang. */
+@media (max-height: 560px) {
+  .aia-panel-kanan {
+    right: calc(72px + env(safe-area-inset-right));
+  }
+}
+
+.aia-panel-kanan-kepala {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* safe-area sudah dihitung di top panel (68px), jadi padding atas
+     kembali 12px polos. */
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.aia-panel-kanan-judul {
+  margin: 0;
+  font-family: var(--aia-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.aia-panel-kanan-isi {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+/* Isi panel: grid lebar (bab 3 kolom, koleksi 3 kolom, hadiah 7 kolom)
+   dirapikan supaya muat di sheet 420px. */
+.aia-panel-kanan-isi .aia-bab-grid {
+  grid-template-columns: 1fr;
+}
+
+.aia-panel-kanan-isi .aia-koleksi-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.aia-panel-kanan-isi .aia-hadiah-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-panel-kanan {
+    animation: none;
+  }
+
+  .aia-pill-keyboard {
+    transition: none;
+  }
+}
+
+/* HP: nav 48px — zona nav 64px, panel lebih sempit supaya nav tetap
+   terlihat dan bisa diklik saat panel terbuka. */
+@media (pointer: coarse), (max-width: 480px) {
+  .aia-panel-kanan {
+    right: calc(64px + env(safe-area-inset-right));
+    width: min(420px, calc(100vw - 112px));
+  }
+}
+
+/* --- Banner atas-tengah: Laporan Pagi + pesan misi, overlay di atas
+   peta (bukan mendorong layout). Kartu bisa di-scroll bila tinggi.
+   BUG 2 (Des 2026): banner TIDAK lagi menutup kartu HUD — tepi kiri
+   dijepit 260px (HUD 224,6px + jarak) dan lebar dijepit supaya tepi
+   kanan tidak mencapai nav (76px): left = max(50%, 260 + setengah
+   lebar), width = min(560, 100vw - 336). Di layar kecil/pendek
+   (di bawah) banner pindah ke bawah kartu HUD. --- */
+.aia-peta-banner {
+  position: fixed;
+  left: max(50%, calc(260px + min(280px, (100vw - 336px) / 2)));
+  transform: translateX(-50%);
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100vw - 336px));
+  pointer-events: none;
+}
+
+/* Layar kecil (≤480px) atau pendek (≤560px): banner pindah ke bawah
+   kartu HUD — diposisikan absolut terhadap wadah HUD (bukan fixed),
+   jadi top-nya mengikuti tinggi kartu HUD apa pun isinya (termasuk
+   peringatan Lapar/Haus). Kanan berhenti sebelum zona nav. */
+@media (max-width: 480px), (max-height: 560px) {
+  .aia-peta-banner {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 12px);
+    transform: none;
+    width: min(560px, calc(100vw - 88px));
+  }
+}
+
+.aia-peta-banner > * {
+  pointer-events: auto;
+}
+
+.aia-peta-banner .aia-card {
+  max-height: min(72dvh, 560px);
+  overflow-y: auto;
+}
+
+/* --- Banner misi aktif (Jelajah) + kabar semua misi selesai: pill
+   bawah-tengah, di atas pill keyboard (desktop) / di bawah layar (HP).
+   Latar dibuat semi-transparan supaya terbaca di atas peta. --- */
+.aia-shell[data-layar='peta'] .jz-hud-misi,
+.aia-shell[data-layar='peta'] .jz-misi-selesai {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  z-index: 30;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 24px));
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: opacity 0.6s ease;
+}
+
+@media (pointer: coarse) {
+  .aia-shell[data-layar='peta'] .jz-hud-misi,
+  .aia-shell[data-layar='peta'] .jz-misi-selesai {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+/* --- Saat dialog modal terbuka (NPC, pilah, Bank, panduan, konfirmasi
+   Keluar), pill keyboard + banner misi disembunyikan supaya tidak
+   menumpuk dialog; muncul lagi saat dialog ditutup. pointer-events none
+   supaya area peta di bawahnya tetap bisa diklik. --- */
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .aia-pill-keyboard,
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .aia-chip-keyboard,
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .jz-hud-misi,
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .jz-misi-selesai {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --- Elemen di dalam kanvas yang diposisikan ulang di mode full-layar. --- */
+
+/* Chip nama peta disembunyikan — lokasinya sudah ada di kartu HUD. */
+.aia-shell[data-layar='peta'] .jz-chip-nama {
+  display: none;
+}
+
+/* Toast zona: turun ke bawah tumpukan banner atas-tengah. */
+.aia-shell[data-layar='peta'] .jz-toast,
+.aia-shell[data-layar='peta'] .rm-toast {
+  top: 132px !important;
+}
+
+/* Tombol portal (kiri bawah, di dalam kanvas) naik di atas tombol
+   Panduan supaya keduanya tidak menumpuk. */
+.aia-shell[data-layar='peta'] .jz-btn-portal {
+  bottom: 76px !important;
+}
+
+/* Petunjuk pemula Magi (pemain baru, Gerbang): pindah ke bawah tengah
+   (di atas banner misi), supaya tidak menumpuk kartu HUD kiri atas. */
+.aia-shell[data-layar='peta'] .aia-panduan-pemula.jz-panduan {
+  top: auto;
+  left: 50%;
+  right: auto;
+  bottom: calc(120px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(480px, calc(100vw - 24px));
+  white-space: normal;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .aia-shell[data-layar='peta'] .aia-panduan-pemula.jz-panduan {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Tombol "Panduan" di bawah peta jadi overlay kiri bawah (tombol DOM
+   tetap bisa diketuk; joystick sentuh tetap bisa dipakai di sekitarnya). */
+.aia-shell[data-layar='peta'] .pd-baris {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 35;
+}
+
+/* --- HUD dikecilkan di HP kecil (font + padding + bar). --- */
+@media (max-width: 480px) {
+  .aia-hud-peta {
+    gap: 6px;
+  }
+
+  .aia-hud-peta-kartu {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .aia-hud-peta-kartu .aia-hud-bar {
+    width: 48px;
+  }
+}

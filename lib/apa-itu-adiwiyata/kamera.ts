@@ -33,6 +33,20 @@ export function offsetPusat(pandang: number, dunia: number): number {
   return pandang > dunia ? (pandang - dunia) / 2 : 0
 }
 
+/**
+ * Skala "cover" mode full-layar: peta menutup seluruh pandang tanpa
+ * mengubah proporsi (tidak pernah stretch). 1 = pas 1:1; >1 = zoom masuk
+ * (pandang lebih besar dari peta, mis. laptop 1440px vs peta 720 unit);
+ * <1 = zoom keluar. Pandang efektif dalam unit dunia = pandang CSS /
+ * skala; kamera, offsetPusat, dan konversi ketukan memakai pandang
+ * efektif itu (lihat jelajah.tsx / rumah.tsx). Koordinat dunia, gerak,
+ * dan interaksi tidak berubah — hanya transformasi pandang.
+ */
+export function skalaTutup(pandangW: number, pandangH: number, duniaW: number, duniaH: number): number {
+  if (pandangW <= 0 || pandangH <= 0 || duniaW <= 0 || duniaH <= 0) return 1
+  return Math.max(pandangW / duniaW, pandangH / duniaH)
+}
+
 /** Keadaan kamera yang dipegang satu ref per peta. */
 export interface KameraHalus {
   x: number
