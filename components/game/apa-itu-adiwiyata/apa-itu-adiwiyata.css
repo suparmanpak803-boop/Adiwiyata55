@@ -2007,6 +2007,50 @@
     transform: none;
   }
 }
+
+/* --- Data Hijau: dua kolom di laptop (Des 2026) ---
+   Tahap 'grafik': tabel contoh di kiri, kartu input batang di kanan —
+   sebelumnya menumpuk vertikal sehingga tombol batang terpotong di
+   bawah layar laptop. HP tetap menumpuk seperti semula.
+   Kolom kiri 5fr/11 (sekitar 320px di kolom utama 720px) supaya tabel
+   3 kolom muat tanpa gulir mendatar di font/padding yang ada (butuh
+   sekitar 277px); kolom kanan menampung 6 batang tahap 0 — kolom
+   batang dipersempit (56px jadi 42px, celah 12px jadi 6px) supaya
+   diagram tidak ikut bergulir mendatar (butuh 282px dari 292px lebar
+   isi yang tersedia), tinggi tombol tetap 44px. */
+@media (min-width: 768px) {
+  .aia-shell .mg2-dh-dua {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .aia-shell .mg2-dh-kolom {
+    min-width: 0;
+  }
+
+  .aia-shell .mg2-dh-kolom > .aia-card {
+    height: 100%;
+  }
+
+  .aia-shell .mg2-dh-dua .ix-grafik {
+    gap: 6px;
+  }
+
+  .aia-shell .mg2-dh-dua .ix-grafik-kolom {
+    flex-basis: 42px;
+    min-width: 42px;
+  }
+
+  /* Label batang ("10-A · Anorganik (kg)") lebih lebar dari kolomnya
+     yang 42px — tanpa ini kata "Anorganik" meluber dan memaksa diagram
+     bergulir mendatar; kata boleh patah supaya label tetap terbaca
+     penuh di dalam kolomnya. */
+  .aia-shell .mg2-dh-dua .ix-grafik-label {
+    overflow-wrap: anywhere;
+  }
+}
 /* ============================================================
    .ix-* — bahasa desain baru primitif interaksi
    (components/game/apa-itu-adiwiyata/interaksi/)

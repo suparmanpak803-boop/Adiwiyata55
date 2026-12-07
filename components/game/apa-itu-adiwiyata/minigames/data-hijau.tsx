@@ -298,7 +298,6 @@ function VersiGestur({
       {bagian === 'grafik' && (
         <>
           <AdeganDataHijau />
-          <TabelReferensi tabel={tabel} />
 
           {tutorial && (
             <div style={{ textAlign: 'center' }}>
@@ -306,17 +305,24 @@ function VersiGestur({
             </div>
           )}
 
-          <div className="aia-card mg2-kartu">
-            <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
-              {penjelasanSkala(stageIndex)}
-            </p>
-            <GambarGrafik
-              key={stageIndex}
-              batang={batang}
-              modeSatuKetukan={modeSatuKetukan}
-              terjeda={terjeda}
-              onSelesai={grafikSelesai}
-            />
+          <div className="mg2-dh-dua">
+            <div className="mg2-dh-kolom">
+              <TabelReferensi tabel={tabel} />
+            </div>
+            <div className="mg2-dh-kolom">
+              <div className="aia-card mg2-kartu">
+                <p style={{ margin: '0 0 12px', fontSize: 16, lineHeight: 1.5, fontWeight: 700 }}>
+                  {penjelasanSkala(stageIndex)}
+                </p>
+                <GambarGrafik
+                  key={stageIndex}
+                  batang={batang}
+                  modeSatuKetukan={modeSatuKetukan}
+                  terjeda={terjeda}
+                  onSelesai={grafikSelesai}
+                />
+              </div>
+            </div>
           </div>
 
           {!tampilPetunjuk ? (
