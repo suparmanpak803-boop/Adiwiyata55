@@ -528,24 +528,45 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:
 .bento-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .bento-card { position: relative; display: flex; min-height: 248px; overflow: hidden; flex-direction: column; align-items: flex-start; padding: 22px; border: 2px solid var(--foreground); border-radius: 20px; text-align: left; }
 button.bento-card { cursor: pointer; }
+/* Kartu bento "Gerakan yang bisa kita mulai" — pewarnaan (7 Des 2026).
+   Ketiga kartu WAJIB berbeda jelas di kedua mode, dan TIDAK BOLEH ada
+   color-mix() di aturan bento: laptop user (Chrome lama, tanpa dukungan
+   color-mix) membuang deklarasi itu sehingga angka hiasan "24" tampil
+   terang penuh menumpuk judul dan kartu monitor kehilangan latarnya
+   (foto user 7 Des 11:05). Semua warna di bawah memakai hex/var polos
+   supaya tampil sama di Chrome lama maupun baru.
+   Terang: sage #DCE3C9 / putih #FFFFFF (var(--card)) / krem #ECEACB.
+   Gelap: sage muda #C3D1A8 + teks gelap / hijau kartu #335141 /
+   midnight #105666 — ketiganya beda jauh satu sama lain. */
 .bento-class { background: var(--sage); color: var(--foreground); }
-.bento-monitor { background: color-mix(in srgb, var(--sage) 65%, var(--card)); color: var(--foreground); }
+.bento-monitor { background: var(--card); color: var(--foreground); }
 .bento-note { background: var(--muted); color: var(--foreground); }
-:root[data-theme='dark'] .bento-class { background: var(--card); color: var(--foreground); }
+:root[data-theme='dark'] .bento-class { background: #C3D1A8; color: #0A3323; }
 :root[data-theme='dark'] .bento-monitor { background: var(--card); color: var(--foreground); }
 :root[data-theme='dark'] .bento-note { background: var(--muted); color: var(--foreground); }
-.bento-icon { display: grid; width: 36px; height: 36px; margin-bottom: 21px; place-items: center; border: 1px solid color-mix(in srgb, var(--foreground) 19%, transparent); border-radius: 50%; }
+.bento-icon { display: grid; width: 36px; height: 36px; margin-bottom: 21px; place-items: center; border: 1px solid var(--line); border-radius: 50%; }
 .bento-icon svg { width: 16px; height: 16px; }
-.bento-card .eyebrow { color: var(--edu-muted); font-size: 12px; }
+/* Eyebrow memakai warna teks kartu (inherit): var(--edu-muted) hanya
+   didefinisikan di .education-site, jadi di portal nilainya jatuh ke
+   inherit juga — ditulis eksplisit supaya tidak bergantung pada var
+   yang tidak ada. */
+.bento-card .eyebrow { color: inherit; font-size: 12px; }
 .bento-card > strong { position: relative; z-index: 1; margin-top: 9px; font-family: var(--font-game-display), 'Fredoka', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.7px; line-height: 1.15; }
 .bento-link { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 20px; font-size: 12px; font-weight: 700; }
 .bento-link svg { width: 13px; height: 13px; }
-.bento-decoration { position: absolute; right: 13px; bottom: -51px; color: color-mix(in srgb, var(--foreground) 5%, transparent); font-family: var(--font-display), Georgia, serif; font-size: 190px; line-height: 1; }
+/* Angka hiasan jumlah kelas: kecil (96px, dulu 190px) dan redup lewat
+   opacity (bukan color-mix) supaya tidak pernah menumpuk teks — di
+   semua ukuran kartu, angka mulai di kanan-bawah area kosong, jauh dari
+   judul (kiri) dan tautan (kiri-bawah). pointer-events: none supaya
+   tidak menghalangi klik tombol kartu. Judul/tautan punya z-index 1
+   sehingga tetap di atas angka bila kotak bersentuhan. */
+.bento-decoration { position: absolute; right: 12px; bottom: -28px; color: var(--foreground); font-family: var(--font-display), Georgia, serif; font-size: 96px; line-height: 1; opacity: .1; pointer-events: none; }
 /* .monitor-bars dihapus (R-31): batang dekoratif dengan tinggi tetap di CSS,
    bukan data nyata. Aturan .monitor-bars, .monitor-bars i, dan
    .monitor-bars i:nth-child(...) dihapus. */
 .bento-note p { max-width: 225px; margin: 13px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
-.bento-leaf { position: absolute; right: 15px; bottom: 13px; width: 57px; height: 57px; color: color-mix(in srgb, var(--green) 44%, transparent); transform: rotate(-26deg); }
+/* Daun hias: redup lewat opacity (bukan color-mix) — dekoratif murni. */
+.bento-leaf { position: absolute; right: 15px; bottom: 13px; width: 57px; height: 57px; color: var(--green); opacity: .44; transform: rotate(-26deg); }
 
 .directory-page { width: min(1160px, calc(100% - 64px)); min-height: calc(100vh - 180px); margin: 0 auto; padding: 65px 0 90px; }
 .directory-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
