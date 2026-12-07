@@ -28,7 +28,7 @@ const ADMIN_LINKS = [
   { href: '/admin/game', label: 'Game', Icon: Gamepad2 },
   { href: '/admin/game/konten', label: 'Konten game', Icon: ScrollText },
   { href: '/admin/laporan', label: 'Laporan', Icon: ClipboardList },
-  { href: '/admin/petugas', label: 'Petugas', Icon: Users },
+  { href: '/admin/petugas', label: 'Akses Pengguna', Icon: Users },
   { href: '/admin/slider', label: 'Slider beranda', Icon: ImagePlus },
   { href: '/admin/struktur', label: 'Struktur Adiwiyata', Icon: Landmark },
   { href: '/admin/diagnostik', label: 'Diagnostik', Icon: BarChart3 },
