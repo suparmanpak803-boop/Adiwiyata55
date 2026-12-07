@@ -149,6 +149,11 @@ html { --font-display: Georgia, 'Times New Roman', serif; --font-sans: system-ui
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--background); }
 body { margin: 0; background: var(--surface); color: var(--text-primary); font-family: var(--font-sans), system-ui, sans-serif; }
+/* Penjaga overflow horizontal (7 Des 2026, slider full-bleed): slider memakai
+   100vw, dan di Chrome Windows 100vw mencakup lebar scrollbar klasik — tanpa
+   ini muncul scrollbar horizontal. `clip` (bukan `hidden`) supaya
+   `position: sticky` pada .topbar tetap berfungsi. */
+html, body { overflow-x: clip; }
 button, input { font: inherit; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
@@ -1546,8 +1551,24 @@ button.bento-card { cursor: pointer; }
   .document-admin-actions { flex-direction: column; }
 }
 
-.hero-art:has(.home-slider) { display: block; min-height: 0; width: 100%; transform: none; }
+/* Slider beranda portal full-bleed (7 Des 2026): HANYA slider yang mentok ke
+   tepi kiri-kanan viewport; teks hero, tombol, dan seksi lain tetap di dalam
+   wadah 1240px. Teknik breakout standar: 100vw + margin kiri negatif
+   setengah selisih terhadap titik tengah parent. Di Chrome Windows (scrollbar
+   klasik 15px) slider menjorok ~7px ke kiri — terpotong oleh penjaga
+   overflow-x di atas, tidak terlihat; di layar overlay-scrollbar pas 0. */
+.hero-art:has(.home-slider) { display: block; min-height: 0; width: 100vw; max-width: none; margin: 0 0 0 calc(50% - 50vw); transform: none; }
 .hero-art .home-slider { width: 100%; margin: 0; }
+
+/* Tinggi frame di layar lebar: 16/9 dari 1366px = ~768px (satu layar penuh).
+   Dibatasi 720px — nyaris sama dengan tinggi slider sekarang (1240px × 9/16
+   ≈ 697px) — supaya slider tidak makin mendominasi halaman; gambar tetap
+   object-fit: cover (terpotong sedikit atas-bawah), judul/kartu/bilah bawah
+   tetap pada tempatnya karena posisinya relatif terhadap frame. */
+@media (min-width: 701px) {
+  .home-slider-frame,
+  .home-slider-empty { max-height: 720px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .home-slider[data-transition] .home-slider-frame { animation: none; }
