@@ -11,7 +11,7 @@ import { getPortalUser } from '@/lib/auth/access'
 import { pool } from '@/lib/db'
 import { allowRequest } from '@/lib/rate-limit'
 import { readJsonBody } from '@/lib/request-body'
-import { isGameSaveValid, SAVE_VERSION, SIMPANAN_TIDAK_VALID } from '@/lib/game-save-validation'
+import { cekKenaikanKoin, isGameSaveValid, SAVE_VERSION, SIMPANAN_TIDAK_VALID } from '@/lib/game-save-validation'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -199,15 +199,47 @@ export async function POST(request: Request) {
     // ke cadangan; perilaku akhirnya benar, hanya ada percobaan ulang
     // yang sia-sia di jendela balapan yang jarang terjadi. Susulan yang
     // disarankan: tangani 409 eksplisit di sync.ts (~7 baris).
-    const lama = await client.query<{ disimpan_pada: Date | string }>(
-      `SELECT disimpan_pada FROM public.game_saves WHERE user_id = $1`,
+    const lama = await client.query<{ save: unknown; disimpan_pada: Date | string }>(
+      `SELECT "save", disimpan_pada FROM public.game_saves WHERE user_id = $1`,
       [user.id],
     )
-    const disimpanPadaLama = lama.rows[0]?.disimpan_pada
+    const barisLama = lama.rows[0]
+    const disimpanPadaLama = barisLama?.disimpan_pada
     if (disimpanPadaLama !== undefined && simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)) {
       await client.query('ROLLBACK')
       return NextResponse.json(
         { error: 'server-lebih-baru', disimpanPada: tanggalISO(disimpanPadaLama) },
+        { status: 409, headers: NO_STORE },
+      )
+    }
+    // K-3 (audit 7 Des 2026): tolak lonjakan Koin Hijau yang tidak
+    // mungkin didapat dari main — batas kenaikan harian dihitung dari
+    // ekonomi game (cekKenaikanKoin di lib/game-save-validation.ts),
+    // diskalakan hari sejak simpanan terakhir. Kiriman ditolak 409
+    // TANPA menimpa simpanan server (transaksi di-ROLLBACK), dan
+    // lonjakan dicatat ke log_aktivitas lewat pool terpisah supaya
+    // tidak ikut ter-rollback (pola `skor_mencurigakan` di
+    // /api/game/score). Koin yang berkurang (belanja) selalu lolos.
+    const cekKoin = cekKenaikanKoin(save, barisLama?.save ?? null, disimpanPadaLama)
+    if (!cekKoin.ok) {
+      await pool
+        .query(
+          `INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'koin_mencurigakan', $2::jsonb)`,
+          [
+            user.id,
+            JSON.stringify({
+              koinLama: cekKoin.koinLama,
+              koinBaru: cekKoin.koinBaru,
+              kenaikan: cekKoin.kenaikan,
+              batas: cekKoin.batas,
+              hari: cekKoin.hari,
+            }),
+          ],
+        )
+        .catch(() => undefined)
+      await client.query('ROLLBACK')
+      return NextResponse.json(
+        { error: 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di perangkat ini tetap aman; main seperti biasa, lalu coba simpan lagi.' },
         { status: 409, headers: NO_STORE },
       )
     }

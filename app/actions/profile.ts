@@ -73,6 +73,14 @@ export async function saveKelasProfil(
 // Melempar Error bila query gagal; tidak pernah mengarang angka.
 export async function getStatistikProfil(userId: string): Promise<{ setoran: number; hariTumbler: number }> {
   if (!userId) throw new Error('Statistik profil membutuhkan pengguna yang sudah masuk.')
+  // K-4 (audit 7 Des 2026): statistik profil hanya boleh dibaca
+  // pemiliknya. Satu-satunya pemanggil adalah halaman portal dengan id
+  // dari sesi (app/page.tsx), jadi tidak ada pemakaian admin/petugas
+  // yang sah untuk melihat statistik orang lain — tidak ada
+  // pengecualian peran.
+  const user = await getPortalUser()
+  if (!user) throw new Error('Kamu belum masuk. Masuk dulu, lalu muat ulang halaman.')
+  if (user.id !== userId) throw new Error('Statistik profil hanya bisa dilihat pemiliknya.')
   try {
     const result = await pool.query<{ setoran: number; hari_tumbler: number }>(
       `SELECT COUNT(*)::int AS setoran,

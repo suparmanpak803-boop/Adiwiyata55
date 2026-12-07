@@ -231,3 +231,146 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   if (Number.isNaN(updatedMs) || updatedMs > nowMs + 5 * 60 * 1000) return false
   return true
 }
+
+// ---------------------------------------------------------------------------
+// Batas kenaikan Koin Hijau (K-3, audit keamanan 7 Des 2026).
+//
+// Koin kampanye bisa dipalsukan satu POST karena server hanya memeriksa
+// rentang 0..10.000.000. Perbaikan ini membandingkan kiriman dengan
+// simpanan server sebelumnya: hanya KENAIKAN yang diperiksa (koin boleh
+// berkurang karena belanja di Eco-Shop), dan batasnya dihitung dari
+// ekonomi game yang sebenarnya — bukan angka tebakan:
+//
+// Sumber koin harian (berulang, batas per hari kalender):
+// - Arkade (Tangkap + Kuis + Trashketball): maks 150/hari gabungan
+//   (BATAS_KOIN_ARKADE_HARIAN, dijepit ulang di reducer ARKADE_KOIN).
+// - Hadiah Harian: maks 150/hari (hari ke-7 siklus, HADIAH_HARIAN).
+// - Perawatan dunia: siram 5 x 3 petak (1x/petak/hari) + beri makan
+//   Magi 5 (1x/hari) + panen kasgot 20 (1x/hari) + panen tanaman 20 x
+//   3 petak (tumbuh berhari-hari, jarang siap bersamaan) + bersihkan
+//   sampah liar 5/item.
+// - Pilah / Bank Sampah: 5 koin/item; sampah liar muncul +1/hari dan
+//   dibatasi 12 sekaligus (MAKS_SAMPAH_LIAR), jadi maks 60/hari.
+//   Total harian terburuk: 150 + 150 + 15 + 5 + 20 + 60 + 60 = 460.
+//   BATAS_KOIN_HARIAN = 500 memberi margin 40 di atas itu.
+//
+// Sumber koin sekali-jalan (tidak berulang, dihitung dari simpanan
+// itu sendiri lewat plafonKoinSekali):
+// - Tahap misi: skor 0..100 per tahap (semua minigame menjepit skor ke
+//   100), 42 tahap (6 bab x 3 + 8 tugas x 3); replay hanya membayar
+//   SELISIH skor terbaik, jadi seumur hidup maks 42 x 100 = 4.200.
+//   Pengali streak x2 dan bonus Tas Kain +5/tahap menaikkan plafon
+//   menjadi 42 x (100 x 2 + 5) = 8.610.
+// - Epilog cerita bercabang: 15/30 koin per bab, sekali per bab,
+//   maks 6 x 30 = 180.
+//
+// Aturan: kenaikan <= (plafon sekali-jalan baru - plafon lama) +
+// BATAS_KOIN_HARIAN x hari-sejak-simpanan-terakhir (dijepit 1..30
+// hari, sama dengan batas majukan dunia 30 hari). Pemain yang kembali
+// setelah berhari-hari boleh naik sebanyak hari yang berlalu —
+// hadiah harian/arkade/perawatan memang dibatasi per hari main.
+// Simpanan pertama tidak punya pembanding: jendelanya 30 hari
+// (pemain bisa main offline sebulan sebelum sinkron pertama), jadi
+// plafonnya 8.790 + 500 x 30 = 23.790. Itu longgar tapi tetap menutup
+// serangan +10.000.000; penyelewengan di bawah plafon tetap bisa
+// ditindak admin lewat diblokir_leaderboard.
+/** Koin Hijau terbanyak yang bisa didapat dari sumber harian dalam sehari. */
+export const BATAS_KOIN_HARIAN = 500
+/** Skor tertinggi satu tahap (semua minigame menjepit skor ke 100). */
+export const SKOR_TAHAP_MAKS = 100
+/** Bonus epilog tertinggi per bab (30 bila pilihan "baik", 15 bila lain). */
+export const BONUS_EPILOG_MAKS = 30
+/** Jendela hari untuk simpanan pertama (main offline sebelum sinkron). */
+export const JANELA_SIMAPAN_PERTAMA_HARI = 30
+/** Batas atas penskalaan hari sejak simpanan terakhir. */
+export const JANELA_HARI_MAKS = 30
+
+function skorTahapTerbaik(bestScores: unknown, kunci: string): number {
+  if (!isRecord(bestScores)) return 0
+  const nilai = bestScores[kunci]
+  if (typeof nilai !== 'number' || !Number.isFinite(nilai)) return 0
+  return Math.min(Math.max(0, Math.floor(nilai)), SKOR_TAHAP_MAKS)
+}
+
+/**
+ * Plafon koin sekali-jalan sebuah simpanan: jumlah Koin Hijau terbanyak
+ * yang mungkin didapat dari progres tahap + epilog yang tercatat di
+ * simpanan itu. Kunci tahap yang tidak dikenal diabaikan (penyerang
+ * tidak bisa menaikkan plafon dengan menambah kunci palsu di
+ * bestScores); skor per tahap dijepit ke 100. Pengali streak x2 dan
+ * bonus Tas Kain +5 dipakai tanpa syarat — ini batas ATAS, bukan
+ * hitungan persis.
+ */
+export function plafonKoinSekali(save: unknown): number {
+  if (!isRecord(save)) return 0
+  let plafon = 0
+  const terbaik = save.bestScores
+  for (const bab of CHAPTER_IDS) {
+    for (let tahap = 0; tahap < 3; tahap++) {
+      const skor = skorTahapTerbaik(terbaik, `${bab}:${tahap}`)
+      plafon += skor * 2 + (skor > 0 ? 5 : 0)
+    }
+  }
+  for (const tugas of TUGAS_IDS) {
+    for (let tahap = 0; tahap < 3; tahap++) {
+      const skor = skorTahapTerbaik(terbaik, `tugas:${tugas}:${tahap}`)
+      plafon += skor * 2 + (skor > 0 ? 5 : 0)
+    }
+  }
+  const chapters = isRecord(save.chapters) ? save.chapters : {}
+  for (const bab of CHAPTER_IDS) {
+    if (isRecord(chapters[bab]) && chapters[bab].done === true) plafon += BONUS_EPILOG_MAKS
+  }
+  return plafon
+}
+
+function koinSaldo(save: unknown): number {
+  if (!isRecord(save)) return 0
+  const koin = save.coins
+  return typeof koin === 'number' && Number.isFinite(koin) ? Math.floor(koin) : 0
+}
+
+/** Hari penuh sejak `disimpanPada` sampai `now`, dijepit 1..30. */
+function hariSejakSimpanan(disimpanPada: Date | string | null | undefined, now: Date): number {
+  if (disimpanPada === null || disimpanPada === undefined) return 1
+  const t = new Date(disimpanPada).getTime()
+  if (Number.isNaN(t)) return 1
+  const hari = Math.floor((now.getTime() - t) / 86_400_000)
+  return Math.min(JANELA_HARI_MAKS, Math.max(1, hari))
+}
+
+export type HasilCekKoin = {
+  ok: boolean
+  kenaikan: number
+  batas: number
+  hari: number
+  koinLama: number
+  koinBaru: number
+}
+
+/**
+ * Apakah kenaikan Koin Hijau dari simpanan lama ke simpanan baru masih
+ * dalam batas wajar? Koin yang berkurang (belanja) selalu lolos.
+ * `saveLama = null` berarti simpanan pertama (belum ada baris server):
+ * jendela 30 hari dipakai sebagai ganti hari sejak simpanan terakhir.
+ * Murni (tidak menyentuh DB) supaya bisa diuji unit.
+ */
+export function cekKenaikanKoin(
+  saveBaru: unknown,
+  saveLama: unknown | null,
+  disimpanPadaLama: Date | string | null | undefined,
+  now = new Date(),
+): HasilCekKoin {
+  const koinBaru = koinSaldo(saveBaru)
+  const plafonBaru = plafonKoinSekali(saveBaru)
+  if (saveLama === null || saveLama === undefined) {
+    const hari = JANELA_SIMAPAN_PERTAMA_HARI
+    const batas = plafonBaru + BATAS_KOIN_HARIAN * hari
+    return { ok: koinBaru <= batas, kenaikan: koinBaru, batas, hari, koinLama: 0, koinBaru }
+  }
+  const koinLama = koinSaldo(saveLama)
+  const kenaikan = koinBaru - koinLama
+  const hari = hariSejakSimpanan(disimpanPadaLama, now)
+  const batas = Math.max(0, plafonBaru - plafonKoinSekali(saveLama)) + BATAS_KOIN_HARIAN * hari
+  return { ok: kenaikan <= batas, kenaikan, batas, hari, koinLama, koinBaru }
+}

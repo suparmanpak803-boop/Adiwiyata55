@@ -28,6 +28,44 @@ export async function allowRequest(key: string, limit: number, windowSeconds: nu
   }
 }
 
+// K-2: baca hitungan bucket TANPA menambah, dan tambah hitungan secara
+// terpisah. Dipisah dari allowRequest karena batas per akun hanya boleh
+// menghitung percobaan GAGAL: allowRequest menambah di setiap panggilan,
+// termasuk login yang berhasil — itu akan mengunci akun setelah 10 login
+// sukses. Keduanya memakai baris (kunci, jendela) yang sama di tabel
+// public.rate_limits, jadi jendela dan hitungannya konsisten.
+// getBucketCount mengembalikan null bila DB tidak bisa diakses, supaya
+// pemanggil bisa memilih fail-closed (jangan biarkan tebakan jalan
+// tanpa batas saat proteksi tidak bisa dibaca).
+export async function getBucketCount(key: string, windowSeconds: number): Promise<number | null> {
+  try {
+    const result = await pool.query<{ jumlah: number }>(
+      `SELECT jumlah FROM public.rate_limits
+        WHERE kunci = $1
+          AND jendela = to_timestamp((EXTRACT(EPOCH FROM now())::bigint / $2) * $2)`,
+      [key, windowSeconds],
+    )
+    return result.rows[0]?.jumlah ?? 0
+  } catch (error) {
+    console.error('[rate-limit]', error)
+    return null
+  }
+}
+
+export async function incrementBucket(key: string, windowSeconds: number): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO public.rate_limits (kunci, jendela, jumlah)
+         VALUES ($1, to_timestamp((EXTRACT(EPOCH FROM now())::bigint / $2) * $2), 1)
+       ON CONFLICT (kunci, jendela)
+         DO UPDATE SET jumlah = public.rate_limits.jumlah + 1`,
+      [key, windowSeconds],
+    )
+  } catch (error) {
+    console.error('[rate-limit]', error)
+  }
+}
+
 // IP klien tepercaya untuk kunci rate limit: Vercel menambahkan IP asli
 // di AKHIR X-Forwarded-For. Entri pertama dikontrol pengirim, jadi
 // jangan pernah dipakai sebagai kunci (M-06).

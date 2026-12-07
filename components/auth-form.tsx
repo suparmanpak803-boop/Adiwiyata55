@@ -32,6 +32,16 @@ function getAuthErrorMessage(error: unknown, mode: AuthFormProps['mode']) {
     if (details.status === 403 || details.code === 'INVALID_ORIGIN') {
       return 'Domain situs belum diizinkan oleh Neon Auth. Muat ulang halaman atau hubungi admin.'
     }
+
+    // K-1: proxy auth menolak token Turnstile yang kosong/tidak valid
+    // (403 + code ini); K-2: bucket per email penuh (429).
+    if (details.code === 'TURNSTILE_VERIFICATION_FAILED') {
+      return 'Verifikasi keamanan gagal. Silakan coba lagi.'
+    }
+
+    if (details.status === 429 || details.code === 'TOO_MANY_ATTEMPTS') {
+      return 'Terlalu banyak percobaan masuk. Coba lagi sebentar.'
+    }
   }
 
   return 'Layanan autentikasi sedang tidak tersedia. Silakan coba kembali.'
@@ -50,9 +60,14 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   // M-04: jeda kirim ulang OTP agar tombol tidak bisa ditekan berulang
   // (spam OTP ke inbox korban / kuras kuota email).
   const [resendCooldown, setResendCooldown] = useState(0)
-  // Cloudflare Turnstile: token sekali pakai dari widget; diverifikasi
-  // server sebelum sign-in/sign-up. Bila widget gagal dimuat, alur
-  // tetap jalan (fail-open) — proteksi penuh aktif saat token ada.
+  // Cloudflare Turnstile: token sekali pakai dari widget; dikirim
+  // mentah lewat header `x-turnstile-token` dan diverifikasi server
+  // di proxy auth (K-1). Token TIDAK diverifikasi dulu lewat
+  // /api/auth/turnstile — token hanya bisa divalidasi sekali ke
+  // Cloudflare, jadi verifikasi ganda akan gagal. Bila widget gagal
+  // dimuat / token tak kunjung ada, kirim tanpa token dan biarkan
+  // server memutuskan (fail-open bila secret belum diisi, tolak bila
+  // secret sudah diisi).
   const turnstileRef = useRef<TurnstileWidgetHandle>(null)
   const turnstileTokenRef = useRef<string | null>(null)
   const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus>('loading')
@@ -61,33 +76,26 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     turnstileTokenRef.current = token
   }
 
-  async function verifyTurnstile(): Promise<boolean> {
-    if (turnstileStatus === 'error') return true
+  async function getTurnstileToken(): Promise<string | null> {
+    if (turnstileStatus === 'error') return null
     let token = turnstileTokenRef.current
     if (!token) {
       // Widget Managed menerbitkan token otomatis setelah render;
-      // tunggu sebentar sebelum menyerah (fail-open bila tak kunjung ada).
+      // tunggu sebentar sebelum menyerah (tanpa token).
       const deadline = Date.now() + 5000
       while (!turnstileTokenRef.current && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 200))
       }
       token = turnstileTokenRef.current
-      if (!token) return true
     }
-    try {
-      const res = await fetch('/api/auth/turnstile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      })
-      const data = (await res.json()) as { ok?: boolean }
-      if (res.ok && data.ok) return true
-    } catch {
-      return true
-    }
-    setError('Verifikasi keamanan gagal. Silakan coba lagi.')
-    turnstileRef.current?.reset()
-    return false
+    return token
+  }
+
+  // Header Turnstile untuk fetchOptions authClient (argumen kedua —
+  // proxy better-auth meneruskannya sebagai header request, dan TIDAK
+  // memasukkannya ke body yang dikirim ke Neon Auth).
+  function turnstileFetchOptions(token: string | null) {
+    return token ? { headers: { 'x-turnstile-token': token } } : undefined
   }
 
   useEffect(() => {
@@ -151,8 +159,11 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     setError('')
 
     try {
-      if (!(await verifyTurnstile())) return
-      const result = await authClient.signIn.social({ provider: 'google', callbackURL: '/' })
+      const turnstileToken = await getTurnstileToken()
+      const result = await authClient.signIn.social(
+        { provider: 'google', callbackURL: '/' },
+        turnstileFetchOptions(turnstileToken),
+      )
       if (result.error) setError(getAuthErrorMessage(result.error, mode))
     } catch (authError) {
       setError(getAuthErrorMessage(authError, mode))
@@ -174,10 +185,11 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     setError('')
 
     try {
-      if (!(await verifyTurnstile())) return
+      const turnstileToken = await getTurnstileToken()
+      const fetchOptions = turnstileFetchOptions(turnstileToken)
       const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password })
-        : await authClient.signIn.email({ email, password })
+        ? await authClient.signUp.email({ name, email, password }, fetchOptions)
+        : await authClient.signIn.email({ email, password }, fetchOptions)
 
       if (result.error) {
         // Token Turnstile sekali pakai: segarkan untuk percobaan berikut.

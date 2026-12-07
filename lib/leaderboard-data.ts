@@ -243,7 +243,9 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     base.rows = result.rows.map((row) => ({
       papan: row.papan,
       peringkat: row.peringkat,
-      user_id: row.user_id,
+      // UUID tidak keluar ke klien (K-4/N-11, audit 7 Des 2026): baris
+      // sendiri cukup ditandai `milik_saya` untuk sorotan di klien.
+      milik_saya: row.user_id === user.id,
       kode_kelas: row.kode_kelas,
       skor: Number(row.skor ?? 0),
       created_at: row.created_at,
@@ -402,7 +404,9 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     }
     base.rows = peringkat.rows.map((row) => ({
       peringkat: row.peringkat,
-      user_id: row.userId,
+      // UUID tidak keluar ke klien (K-4/N-11, audit 7 Des 2026): baris
+      // sendiri cukup ditandai `milik_saya` untuk sorotan di klien.
+      milik_saya: row.userId === user.id,
       nama_tampil: row.namaTampil,
       kode_kelas: row.kodeKelas,
       skor: row.koin,
@@ -463,6 +467,7 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     rows = [...byClass.entries()]
       .map(([code, value]) => ({
         peringkat: 0,
+        milik_saya: false,
         kode_kelas: code,
         nama_tampil: code,
         nama: code,
@@ -489,6 +494,11 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     }
     const own = rows.find((row) => row.user_id === user.id)
     base.currentRank = own ? Number(own.peringkat ?? 0) || null : null
+    // UUID tidak keluar ke klien (K-4/N-11, audit 7 Des 2026): lepas
+    // `user_id` dari baris dan ganti dengan penanda `milik_saya`.
+    // Lencana + peringkat sendiri di atas sudah dihitung dari id
+    // internal, jadi tidak berubah.
+    rows = rows.map(({ user_id, ...sisa }) => ({ ...sisa, milik_saya: user_id === user.id }))
   }
   base.rows = rows
   return base

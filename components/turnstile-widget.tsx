@@ -36,8 +36,9 @@ type TurnstileWidgetProps = {
 
 // Widget Cloudflare Turnstile (mode Managed): tidak menampilkan puzzle
 // bagi kebanyakan pengunjung; token diterbitkan otomatis setelah render.
-// Bila skrip gagal dimuat, komponen menghilang dan form tetap bisa
-// dipakai (fail-open) — proteksi server tetap berjalan bila token ada.
+// Bila skrip gagal dimuat, komponen menghilang dan form mengirim tanpa
+// token — proxy auth yang memutuskan (fail-open bila secret belum
+// diisi, tolak bila secret sudah diisi; K-1).
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
   function TurnstileWidget({ onToken, onStatus }, ref) {
     const containerRef = useRef<HTMLDivElement>(null)
