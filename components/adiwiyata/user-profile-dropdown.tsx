@@ -423,12 +423,7 @@ export default function UserProfileDropdown({
       : user.jenisPengguna === 'staff_tu'
         ? 'Staff TU'
         : ROLE_LABEL[user.role]
-  const classBadge = user.className
-    ? isGuru || user.nomorAbsen === null
-      ? user.className
-      : `${user.className} \u2022 ${formatAbsen(user.nomorAbsen)}`
-    : 'Belum ada kelas'
-  const classBadgeShort = user.className ?? 'Pilih kelas'
+  const firstName = displayName.trim().split(/\s+/)[0] || displayName
   const isDark = dark === true
 
   const panel = open ? (
@@ -751,9 +746,7 @@ export default function UserProfileDropdown({
         <span className="upd-trigger-photo">
           <AvatarView photo={photo} name={displayName} size={36} />
         </span>
-        <span className="upd-trigger-name">{displayName}</span>
-        <span className="upd-trigger-badge upd-trigger-badge-long">{classBadge}</span>
-        <span className="upd-trigger-badge upd-trigger-badge-short">{classBadgeShort}</span>
+        <span className="upd-trigger-name">{firstName}</span>
         <ChevronDown
           size={16}
           aria-hidden="true"

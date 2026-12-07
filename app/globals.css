@@ -1986,8 +1986,6 @@ button.bento-card { cursor: pointer; }
 .upd-trigger-photo img, .upd-trigger-photo svg { display: block; width: 100%; height: 100%; object-fit: cover; }
 .upd-trigger-photo .upd-avatar-initials { width: 100% !important; height: 100% !important; }
 .upd-trigger-name { max-width: 140px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.upd-trigger-badge { padding: 4px 8px; border-radius: 6px; background: var(--sage); color: var(--foreground); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.upd-trigger-badge-short { display: none; }
 .upd-chevron { flex: none; color: var(--ink-soft); transition: transform .2s ease; }
 .upd-chevron-open { transform: rotate(180deg); }
 
@@ -2079,9 +2077,6 @@ button.bento-card { cursor: pointer; }
 @media (max-width: 767px) {
   .upd-trigger { gap: 6px; padding: 4px 8px 4px 4px; }
   .upd-trigger-photo { width: 32px; height: 32px; }
-  .upd-trigger-name { display: none; }
-  .upd-trigger-badge-long { display: none; }
-  .upd-trigger-badge-short { display: inline-flex; }
   .upd-stats { gap: 4px; }
   .upd-stat { padding: 4px 4px; }
   .upd-stat-value { font-size: 15px; }
