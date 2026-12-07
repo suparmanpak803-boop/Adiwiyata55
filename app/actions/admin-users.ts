@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { asc, eq } from 'drizzle-orm'
 import { db, pool } from '@/lib/db'
 import { adiwiyataUserRoles, neonAuthUsers } from '@/lib/db/schema'
-import { BULK_PETUGAS_MAX_EMAILS, classifyBulkTarget, emptyBulkSummary, parseBulkEmails, type BulkSummary } from '@/lib/bulk-petugas'
+import { BULK_PETUGAS_MAX_EMAILS, classifyBulkTarget, emptyBulkSummary, parseBulkPetugasRows, resolveBulkDurasi, type BulkPetugasBaris, type BulkSummary } from '@/lib/bulk-petugas'
 import { getFallbackClassMaster, getClassMasterData } from '@/lib/class-master'
 import { normalizeClassCode } from '@/lib/class-codes'
 import { requirePortalRole, type JenisPengguna } from '@/lib/auth/access'
@@ -156,11 +156,34 @@ function validateBulkPetugasExpiry(expiresOn: string | null): string | null {
   return expiresOn
 }
 
-// Tambah petugas massal: tempel daftar email, satu per baris. Peran yang
-// diberikan selalu petugas; jenis pengguna TIDAK disentuh (upsert di bawah
-// hanya menulis role/className/expiresOn, jadi jenis lama tetap).
-// Akun admin — diri sendiri maupun admin lain — dilewati, tidak pernah
-// diturunkan menjadi petugas. Email yang belum pernah login tidak ada di
+// Selesaikan masa berlaku satu baris: durasi per baris menang atas
+// tanggal global; tanggal per baris yang sudah lewat hanya menggagalkan
+// baris itu (bukan seluruh kiriman).
+function resolveBarisExpiry(
+  row: BulkPetugasBaris,
+  expiresGlobal: string | null,
+  todayJakarta: string,
+): { expiresOn: string | null } | { error: string } {
+  const resolved = resolveBulkDurasi(row.durasi, todayJakarta)
+  const expiresOn = resolved ?? expiresGlobal
+  if (row.durasi.jenis === 'tanggal' && expiresOn !== null && expiresOn < todayJakarta) {
+    return { error: 'tanggal berakhir sudah lewat' }
+  }
+  return { expiresOn }
+}
+
+// Tambah petugas massal: tempel daftar email, satu per baris, format
+// `email|peran|durasi` (peran: admin/petugas, kosong = petugas; durasi:
+// `20hari`, angka hari, tanggal YYYY-MM-DD, atau kosong = tanggal
+// global). Email polos tetap berarti petugas. Peran yang diberikan
+// mengikuti tiap baris; baris admin tidak memakai kelas tugas
+// (className null) dan masa berlakunya tetap TERCATAT, tapi tidak
+// membuat admin kedaluwarsa otomatis — lib/auth/access.ts hanya
+// memberlakukan masa berlaku untuk petugas. Akun admin — diri sendiri
+// maupun admin lain — tidak pernah diturunkan lewat bulk; akun yang
+// sudah Admin dan diminta admin dilewati. Jenis pengguna TIDAK disentuh
+// (upsert di bawah hanya menulis role/className/expiresOn, jadi jenis
+// lama tetap). Email yang belum pernah login tidak ada di
 // neon_auth.user, jadi dilaporkan "tidak ditemukan", bukan dibuatkan akun.
 export async function addBulkPetugas(input: { emailText: string; className: string; expiresOn: string | null }): Promise<BulkPetugasResult> {
   try {
@@ -171,25 +194,30 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
       throw new UserManagementError('Daftar email belum diisi.')
     }
 
-    const { valid, invalid } = parseBulkEmails(input.emailText)
-    if (valid.length === 0) {
-      throw new UserManagementError(invalid.length > 0
-        ? 'Tidak ada email valid yang bisa diproses. Periksa format email, satu per baris.'
+    const { baris, tidakValid } = parseBulkPetugasRows(input.emailText)
+    if (baris.length === 0) {
+      throw new UserManagementError(tidakValid.length > 0
+        ? 'Tidak ada email valid yang bisa diproses. Periksa format tiap baris: email, atau email|peran|durasi.'
         : 'Daftar email masih kosong. Tempel satu email per baris.')
     }
-    if (valid.length > BULK_PETUGAS_MAX_EMAILS) {
-      throw new UserManagementError(`Maksimal ${BULK_PETUGAS_MAX_EMAILS} email per kiriman. Daftar ini berisi ${valid.length} email unik.`)
+    if (baris.length > BULK_PETUGAS_MAX_EMAILS) {
+      throw new UserManagementError(`Maksimal ${BULK_PETUGAS_MAX_EMAILS} email per kiriman. Daftar ini berisi ${baris.length} email unik.`)
     }
 
-    const assignedClass = await resolveBulkPetugasClass(input.className)
-    const expiresOn = validateBulkPetugasExpiry(typeof input.expiresOn === 'string' && input.expiresOn ? input.expiresOn : null)
+    // Kelas hanya dibutuhkan bila ada baris petugas; baris admin tidak
+    // memakai kelas tugas.
+    const adaPetugas = baris.some((row) => row.peran === 'petugas')
+    const assignedClass = adaPetugas ? await resolveBulkPetugasClass(input.className) : null
+    const expiresGlobal = validateBulkPetugasExpiry(typeof input.expiresOn === 'string' && input.expiresOn ? input.expiresOn : null)
+    // "Hari ini" dihitung dalam WIB, sama seperti validasi tanggal di atas.
+    const todayJakarta = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
     const found = await pool.query<{ id: string; email: string; role: string | null }>(
       `SELECT u.id::text AS id, lower(u.email) AS email, r.role
          FROM neon_auth."user" u
          LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = u.id
         WHERE lower(u.email) = ANY($1::text[])`,
-      [valid],
+      [baris.map((row) => row.email)],
     )
     const targetByEmail = new Map(found.rows.map((row) => [row.email, row]))
 
@@ -198,10 +226,11 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
     const diperbarui: string[] = []
     const tidakDitemukan: string[] = []
     const dilewati: BulkPetugasFailure[] = []
-    const gagal: BulkPetugasFailure[] = invalid.map((email) => ({ email, alasan: 'Format email tidak valid.' }))
+    const gagal: BulkPetugasFailure[] = tidakValid.map((item) => ({ email: item.baris, alasan: item.alasan }))
     ringkasan.gagal = gagal.length
 
-    for (const email of valid) {
+    for (const row of baris) {
+      const email = row.email
       const target = targetByEmail.get(email)
       if (!target) {
         ringkasan.tidakDitemukan += 1
@@ -211,19 +240,28 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
       const decision = classifyBulkTarget(
         { id: target.id, role: target.role === 'admin' || target.role === 'officer' || target.role === 'visitor' ? target.role : null },
         actor.id,
+        row.peran,
       )
       if (decision.outcome === 'dilewati') {
         ringkasan.dilewati += 1
         dilewati.push({ email, alasan: decision.reason ?? 'Akun dilewati.' })
         continue
       }
+      const expiry = resolveBarisExpiry(row, expiresGlobal, todayJakarta)
+      if ('error' in expiry) {
+        ringkasan.gagal += 1
+        gagal.push({ email, alasan: expiry.error })
+        continue
+      }
+      const databaseRole = row.peran === 'admin' ? 'admin' as const : 'officer' as const
+      const rowClassName = row.peran === 'admin' ? null : assignedClass
       try {
         await db
           .insert(adiwiyataUserRoles)
-          .values({ userId: target.id, role: 'officer', className: assignedClass, expiresOn, updatedAt: new Date() })
+          .values({ userId: target.id, role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn, updatedAt: new Date() })
           .onConflictDoUpdate({
             target: adiwiyataUserRoles.userId,
-            set: { role: 'officer', className: assignedClass, expiresOn, updatedAt: new Date() },
+            set: { role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn, updatedAt: new Date() },
           })
         if (decision.outcome === 'diperbarui') {
           ringkasan.diperbarui += 1

@@ -4,7 +4,7 @@ import { useState, useTransition, type FormEvent, type KeyboardEvent } from 'rea
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Check, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { addBulkPetugas, searchAdminUsers, setJenisPengguna, updateAdminUserRole, type BulkPetugasResult } from '@/app/actions/admin-users'
-import { parseBulkEmails } from '@/lib/bulk-petugas'
+import { parseBulkPetugasRows, resolveBulkDurasi } from '@/lib/bulk-petugas'
 import type { ManagedAccount, ManagedPortalRole } from '@/lib/admin-user-management'
 import type { JenisPengguna } from '@/lib/auth/access'
 
@@ -43,7 +43,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
   const [bulkExpires, setBulkExpires] = useState('')
   const [bulkResult, setBulkResult] = useState<Extract<BulkPetugasResult, { success: true }> | null>(null)
   const [bulkPending, startBulk] = useTransition()
-  const bulkParsed = parseBulkEmails(bulkEmails)
+  const bulkParsed = parseBulkPetugasRows(bulkEmails)
   const bulkToday = new Date().toISOString().slice(0, 10)
 
   function getDraft(account: ManagedAccount): AccountDraft {
@@ -89,12 +89,22 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
         setBulkResult(result)
         // Perbarui daftar di bawah supaya peran baru langsung terlihat
         // tanpa harus mencari ulang; akun yang tidak tampil di daftar
-        // tetap tersimpan di server.
+        // tetap tersimpan di server. Peran tiap baris mengikuti yang
+        // diminta (admin atau petugas); masa berlaku mengikuti durasi
+        // per baris, atau tanggal global bila barisnya tidak punya durasi.
         const changed = new Set([...result.ditambahkan, ...result.diperbarui])
         if (changed.size > 0) {
-          setAccounts((current) => current.map((item) => changed.has(item.email.toLowerCase())
-            ? { ...item, role: 'petugas' as const, className: bulkClass, expiresOn: bulkExpires || null }
-            : item))
+          const todayJakarta = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+          const rowByEmail = new Map(bulkParsed.baris.map((row) => [row.email, row]))
+          setAccounts((current) => current.map((item) => {
+            const row = rowByEmail.get(item.email.toLowerCase())
+            if (!row || !changed.has(item.email.toLowerCase())) return item
+            const expiresRow = resolveBulkDurasi(row.durasi, todayJakarta)
+            if (row.peran === 'admin') {
+              return { ...item, role: 'admin' as const, className: null, expiresOn: (expiresRow ?? bulkExpires) || null }
+            }
+            return { ...item, role: 'petugas' as const, className: bulkClass, expiresOn: (expiresRow ?? bulkExpires) || null }
+          }))
         }
         setBulkEmails('')
         router.refresh()
@@ -187,12 +197,12 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
       <section className="user-admin-bulk" aria-label="Tambah petugas massal">
         <div className="user-admin-bulk-heading">
           <span className="user-admin-overview-mark"><UserPlus aria-hidden="true" /></span>
-          <div><h2>Tambah petugas massal</h2><p>Tempel daftar email, satu per baris. Semua akun yang ditemukan diberi peran Petugas dengan kelas yang sama. Jenis pengguna tiap akun tidak diubah.</p></div>
+          <div><h2>Tambah petugas massal</h2><p>Tempel daftar email, satu per baris. Tulis email saja untuk Petugas, atau email|peran|durasi untuk mengatur peran dan masa berlaku tiap baris. Baris Admin tidak memakai kelas tugas. Jenis pengguna tiap akun tidak diubah.</p></div>
         </div>
         <form className="user-admin-bulk-form" onSubmit={submitBulk}>
           <label className="user-admin-field user-admin-bulk-emails"><span>Daftar email</span>
-            <textarea value={bulkEmails} disabled={bulkPending} rows={6} placeholder={'contoh@sekolah.id\ncontoh2@sekolah.id'} onChange={(event) => setBulkEmails(event.target.value)} aria-describedby="user-admin-bulk-hint" />
-            <small id="user-admin-bulk-hint">Satu email per baris, maksimal 100 email. Hanya akun yang sudah pernah masuk yang bisa ditambahkan — akun yang belum pernah login akan dilaporkan supaya diminta login dulu sekali. Akun admin tidak diubah.</small>
+            <textarea value={bulkEmails} disabled={bulkPending} rows={6} placeholder={'contoh@sekolah.id\ncontoh2@sekolah.id|petugas|30hari\nsuparmanpak803@gmail.com|admin|20hari'} onChange={(event) => setBulkEmails(event.target.value)} aria-describedby="user-admin-bulk-hint" />
+            <small id="user-admin-bulk-hint">Format tiap baris: email, atau email|peran|durasi. Peran: admin atau petugas (kosong = petugas). Durasi: 20hari, angka saja (20 = 20 hari), tanggal 2026-12-27, atau kosong = memakai tanggal global di samping (kosong = tidak dibatasi). Maksimal 100 email. Hanya akun yang sudah pernah masuk yang bisa diproses — akun yang belum pernah login akan dilaporkan supaya diminta login dulu sekali. Akun admin tidak pernah diturunkan lewat kiriman massal, dan masa berlaku Admin hanya tercatat — Admin tidak otomatis kedaluwarsa.</small>
           </label>
           <div className="user-admin-bulk-row">
             <label className="user-admin-field"><span>Kelas tugas</span><select value={bulkClass} required disabled={bulkPending} onChange={(event) => setBulkClass(event.target.value)}>
@@ -200,10 +210,10 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
             </select></label>
             <label className="user-admin-field"><span>Peran berlaku sampai</span><input type="date" value={bulkExpires} min={bulkToday} disabled={bulkPending} onChange={(event) => setBulkExpires(event.target.value)} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
             <div className="user-admin-save-wrap">
-              <button className="primary-button" type="submit" disabled={bulkPending || bulkParsed.valid.length === 0 || !bulkClass}>
-                {bulkPending ? 'Memproses…' : <><UserPlus aria-hidden="true" /> Proses {bulkParsed.valid.length > 0 ? `${bulkParsed.valid.length} email` : 'daftar email'}</>}
+              <button className="primary-button" type="submit" disabled={bulkPending || bulkParsed.baris.length === 0 || !bulkClass}>
+                {bulkPending ? 'Memproses…' : <><UserPlus aria-hidden="true" /> Proses {bulkParsed.baris.length > 0 ? `${bulkParsed.baris.length} email` : 'daftar email'}</>}
               </button>
-              {bulkParsed.invalid.length > 0 && <small>{bulkParsed.invalid.length} baris berformat tidak valid dan akan dilewati.</small>}
+              {bulkParsed.tidakValid.length > 0 && <small>{bulkParsed.tidakValid.length} baris berformat tidak valid dan akan dilewati.</small>}
             </div>
           </div>
         </form>
