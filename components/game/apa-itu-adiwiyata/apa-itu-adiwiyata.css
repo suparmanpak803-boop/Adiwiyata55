@@ -94,6 +94,51 @@
   outline-offset: 2px;
 }
 
+/* --- Hero sampul berdampingan (Des 2026): Layar Awal + kartu misi ---
+   Mobile: menumpuk seperti semula (gambar di atas, teks di bawah).
+   Laptop (>= 768px): gambar di kiri, teks di kanan. */
+.la-hero-kanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Gambar sampul kartu misi: properti tata letak dipindah dari inline
+   style supaya bisa diatur per lebar layar. */
+.aia-shell .ms-hero-gambar {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 768px) {
+  .la-hero,
+  .ms-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Di mode grid, jarak ditangani gap — bukan margin bawah gambar. */
+  .la-hero .la-hero-kanvas {
+    margin-bottom: 0;
+  }
+
+  .aia-shell .ms-hero-gambar {
+    margin-bottom: 0;
+  }
+
+  /* Judul Layar Awal di kolom teks yang lebih sempit: lebih kecil dari
+     ukuran hero penuh supaya tidak memakan dua baris berlebihan. */
+  .aia-shell .aia-layar-awal .la-hero-teks .la-judul {
+    font-size: clamp(32px, 4vw, 44px);
+  }
+}
+
 /* Font isi game (Nunito): tombol dan input tidak mewarisi font dari
    induk secara bawaan, jadi keluarga font dinyatakan eksplisit di sini. */
 .aia-shell button,

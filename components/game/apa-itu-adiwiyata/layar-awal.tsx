@@ -186,15 +186,19 @@ export function LayarAwal({
 
   return (
     <section className="aia-card aia-layar-awal la-kartu" aria-labelledby="aia-awal-title">
-      <HeroAwal />
-      <span className="aia-kicker la-kicker">Kampanye · Adiwiyata 55</span>
-      <h2 id="aia-awal-title" className="aia-judul-hero la-judul">
-        Apa itu <em>Adiwiyata?</em>
-      </h2>
-      <p className="aia-muted">
-        Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,
-        dan selesaikan 6 misi bersama Magi si larva maggot. Tidak ada yang benar-benar sampah.
-      </p>
+      <div className="la-hero">
+        <HeroAwal />
+        <div className="la-hero-teks">
+          <span className="aia-kicker la-kicker">Kampanye · Adiwiyata 55</span>
+          <h2 id="aia-awal-title" className="aia-judul-hero la-judul">
+            Apa itu <em>Adiwiyata?</em>
+          </h2>
+          <p className="aia-muted">
+            Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,
+            dan selesaikan 6 misi bersama Magi si larva maggot. Tidak ada yang benar-benar sampah.
+          </p>
+        </div>
+      </div>
       {progres ? (
         <section className="aia-card aia-spotlight la-spotlight" aria-label="Lanjutkan petualanganmu" style={{ marginTop: 12 }}>
           <span className="aia-kicker la-kicker">Lanjutkan petualanganmu</span>

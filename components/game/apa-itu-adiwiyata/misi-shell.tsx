@@ -414,25 +414,22 @@ export function MisiShell({
     <div className="aia-stack ms-bingkai">
       <div className="ms-kolom-utama">
       <section className="aia-card ms-kartu" aria-labelledby="aia-misi-title">
-        <img
-          src={`/images/game/misi/${id}.jpg`}
-          alt={`Gambar misi ${meta.judul}`}
-          style={{
-            width: '100%',
-            aspectRatio: '16 / 9',
-            objectFit: 'cover',
-            borderRadius: 12,
-            display: 'block',
-            marginBottom: 12,
-          }}
-        />
-        <span className="aia-kicker ms-kicker">Misi · ±{meta.menit} menit</span>
-        <h2 id="aia-misi-title" className="aia-section-title ms-judul">
-          {meta.judul}
-        </h2>
-        <p className="aia-muted" style={{ marginBottom: 12 }}>
-          {meta.deskripsi}
-        </p>
+        <div className="ms-hero">
+          <img
+            src={`/images/game/misi/${id}.jpg`}
+            alt={`Gambar misi ${meta.judul}`}
+            className="ms-hero-gambar"
+          />
+          <div className="ms-hero-teks">
+            <span className="aia-kicker ms-kicker">Misi · ±{meta.menit} menit</span>
+            <h2 id="aia-misi-title" className="aia-section-title ms-judul">
+              {meta.judul}
+            </h2>
+            <p className="aia-muted" style={{ marginBottom: 12 }}>
+              {meta.deskripsi}
+            </p>
+          </div>
+        </div>
         <div
           className="aia-progress-row"
           role="progressbar"
