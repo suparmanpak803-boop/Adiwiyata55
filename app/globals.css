@@ -1332,7 +1332,19 @@ button.bento-card { cursor: pointer; }
 
 .slider-admin-page { width: min(100% - 48px, 1020px); min-height: 100vh; margin: 0 auto; padding: 28px 0 60px; color: var(--foreground); }
 .slider-admin-header { position: relative; margin-bottom: 23px; padding: 8px 0 23px; border-bottom: 1px solid var(--line); }
-.slider-admin-back { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 13px; text-decoration: none; }
+/* Tombol "Kembali ke portal" tampil seperti tombol utama game .game-play
+   (7 Des 2026, mengikuti .leaderboard-back): pil hijau, teks putih tebal,
+   bayangan keras gaya game (0 4px 0 var(--foreground)); saat ditekan turun
+   3px + bayangan jadi 0 1px 0. Mode gelap: #9fd2ae + teks #102219. */
+.slider-admin-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 9px 16px; border: 1px solid var(--green); border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 0 var(--foreground); }
+.slider-admin-back:hover { text-decoration: none; filter: brightness(1.12); }
+.slider-admin-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+.slider-admin-back:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+:root[data-theme='dark'] .slider-admin-back { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .slider-admin-back { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+}
+@media (prefers-reduced-motion: reduce) { .slider-admin-back:active { transform: none; box-shadow: 0 4px 0 var(--foreground); } }
 .slider-admin-back svg { width: 15px; height: 15px; }
 .slider-admin-title-row { display: flex; align-items: center; gap: 12px; margin-top: 23px; }
 .slider-admin-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px 13px 13px 4px; background: var(--primary); color: var(--primary-foreground); }
@@ -1544,8 +1556,20 @@ button.bento-card { cursor: pointer; }
 
 .kader-report-shell { min-height: 100vh; background: var(--background); color: var(--foreground); }
 .kader-report-topbar { width: min(1120px, calc(100% - 48px)); min-height: 72px; margin: auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
-.kader-report-back { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 13px; font-weight: 600; text-decoration: none; }
-.kader-report-back:hover { color: var(--green); }
+/* Tombol "Kembali ke Adiwiyata 55" tampil seperti tombol utama game
+   .game-play (7 Des 2026, mengikuti .leaderboard-back): pil hijau, teks
+   putih tebal, bayangan keras gaya game (0 4px 0 var(--foreground));
+   saat ditekan turun 3px + bayangan jadi 0 1px 0. Mode gelap: #9fd2ae +
+   teks #102219. :focus-visible sudah ada di baris bawah (kelompok
+   .kader-report-*). */
+.kader-report-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 9px 16px; border: 1px solid var(--green); border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 0 var(--foreground); }
+.kader-report-back:hover { text-decoration: none; filter: brightness(1.12); }
+.kader-report-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+:root[data-theme='dark'] .kader-report-back { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .kader-report-back { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+}
+@media (prefers-reduced-motion: reduce) { .kader-report-back:active { transform: none; box-shadow: 0 4px 0 var(--foreground); } }
 .kader-report-back svg { width: 16px; height: 16px; }
 .kader-report-theme { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--foreground); cursor: pointer; }
 .kader-report-theme svg { width: 16px; height: 16px; }
@@ -1650,7 +1674,22 @@ button.bento-card { cursor: pointer; }
 
 .information-admin-page { width: min(100% - 48px, 1040px); min-height: 100vh; margin: 0 auto; padding: 30px 0 58px; color: var(--foreground); }
 .information-admin-heading { margin: 0 0 22px; padding: 20px 0 24px; border-bottom: 1px solid var(--line); }
-.information-back-link, .information-public-link { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 13px; text-decoration: none; }
+/* Tombol "Kembali ke portal" tampil seperti tombol utama game .game-play
+   (7 Des 2026, mengikuti .leaderboard-back): pil hijau, teks putih tebal,
+   bayangan keras gaya game (0 4px 0 var(--foreground)); saat ditekan turun
+   3px + bayangan jadi 0 1px 0. Mode gelap: #9fd2ae + teks #102219.
+   .information-public-link ("Lihat halaman publik") sengaja tetap tautan
+   teks polos — bukan tombol kembali. */
+.information-back-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 9px 16px; border: 1px solid var(--green); border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 0 var(--foreground); }
+.information-back-link:hover { text-decoration: none; filter: brightness(1.12); }
+.information-back-link:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--foreground); }
+.information-back-link:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+:root[data-theme='dark'] .information-back-link { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .information-back-link { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+}
+@media (prefers-reduced-motion: reduce) { .information-back-link:active { transform: none; box-shadow: 0 4px 0 var(--foreground); } }
+.information-public-link { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 13px; text-decoration: none; }
 .information-back-link svg, .information-public-link svg { width: 15px; height: 15px; }
 .information-admin-mark { width: 44px; height: 44px; margin: 25px 0 14px; display: grid; place-items: center; border-radius: 15px 15px 15px 5px; background: var(--primary); color: var(--primary-foreground); }
 .information-admin-mark svg { width: 22px; height: 22px; }
