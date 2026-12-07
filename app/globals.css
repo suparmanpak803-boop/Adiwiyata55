@@ -2143,6 +2143,51 @@ button.bento-card { cursor: pointer; }
   pointer-events: none;
 }
 
+/* Magi di mode terang (7 Des 2026, laporan user + foto layar): badan krem
+   (#FFFDF7 → #FFE0B5, garis tepi #EFCB9F) nyaris menyatu dengan latar
+   beige #F7F4D5 — hanya mata, daun, dan label "Magi" yang terlihat.
+   Dua penegas tepi, HANYA di mode terang (mode gelap sudah kontras,
+   jangan dirusak):
+   (a) bayangan lembut mengikuti siluet Magi, mengangkat tepi dari latar;
+   (b) garis tepi badan/kaki/lengan dipertegas dari #EFCB9F ke #C98A2E
+   (warna Kertas, sudah dipakai situs).
+   Warna badan/daun/mata, semua mood, gestur, menu, label, gelembung,
+   dan animasi TIDAK berubah.
+   Cakupan mode terang — tema situs tidak punya satu penanda saja:
+   portal menyetel :root[data-theme], sedangkan /edukasi menyetel
+   .education-site[data-theme] sendiri (Magi hidup di root layout, di
+   luar <main> edukasi, jadi selektor turunan edukasi tidak menjangkau).
+   Aturan dasar: terang bila :root bukan 'dark'. Dua pengecualian yang
+   mengembalikan ke semula: (1) tema belum disetel + OS gelap
+   (prefers-color-scheme), (2) /edukasi digelapkan lewat tombol temanya
+   sendiri (:has, karena Magi saudara <main>, bukan keturunannya). */
+:root:not([data-theme='dark']) .mgm2-magi svg {
+  filter: drop-shadow(0 4px 8px rgba(10, 51, 35, 0.38));
+}
+:root:not([data-theme='dark']) .mgm2-magi [stroke='#EFCB9F' i] {
+  stroke: #c98a2e;
+}
+/* Badan adalah bentuk besar yang harus terbaca siluetnya: garis tepinya
+   dibuat sedikit lebih tebal (4 → 6 satuan viewBox, ≈1,4px di 96px).
+   Kaki/lengan kecil tidak ikut ditebalkan. */
+:root:not([data-theme='dark']) .mgm2-magi use[href='#mgm2-bp'] {
+  stroke-width: 6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .mgm2-magi svg {
+    filter: none;
+  }
+  :root:not([data-theme]) .mgm2-magi [stroke='#EFCB9F' i] {
+    stroke: #efcb9f;
+  }
+}
+body:has(.education-site[data-theme='dark']) .mgm2-magi svg {
+  filter: none;
+}
+body:has(.education-site[data-theme='dark']) .mgm2-magi [stroke='#EFCB9F' i] {
+  stroke: #efcb9f;
+}
+
 .mgm2-nama {
   position: absolute;
   left: 50%;
