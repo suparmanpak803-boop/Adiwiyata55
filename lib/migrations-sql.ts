@@ -61,6 +61,9 @@ ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS jenis_pengguna 
 -- Foto profil (Fase 1 B2, 8 Des 2026): null = belum ada, 'preset:<id>' =
 -- avatar preset, 'foto-profil/<uuid>/<hex>.jpg' = kunci objek di bucket B2.
 ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS foto_profil text;
+-- Nama tampilan (8 Des 2026): null = pakai nama akun; bila diisi, nama ini
+-- tampil di semua perangkat (menggantikan simpanan lokal per-perangkat).
+ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS nama_tampilan text;
 
 -- Kolom paper (Kertas) dan residual (Residu) sudah menjadi kolom numerik terpisah.
 CREATE TABLE IF NOT EXISTS public.adiwiyata_deposits (

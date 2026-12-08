@@ -26,6 +26,9 @@ export type PortalUser = {
   // objek B2 'foto-profil/...'. Klien memakai ini sebagai sumber kebenaran;
   // localStorage hanya cache/fallback untuk foto lama sebelum fitur ini.
   fotoProfil: string | null
+  // Nama tampilan dari server (kolom nama_tampilan): null = pakai nama
+  // akun. Bila diisi, nama ini tampil di semua perangkat.
+  namaTampilan: string | null
 }
 
 function toJenisPengguna(dbValue: string | null | undefined): JenisPengguna {
@@ -105,6 +108,21 @@ export async function getPortalUser(): Promise<PortalUser | null> {
   } catch {
     fotoProfil = null
   }
+  // Nama tampilan dibaca lewat query kelima dengan pola yang sama:
+  // kolomnya baru ada di DB setelah migrasi (atau setelah simpan
+  // pertama yang membuatnya sendiri), jadi kegagalan di sini tidak
+  // boleh menggagalkan pembacaan di atas.
+  let namaTampilan: string | null = null
+  try {
+    const nama = await pool.query<{ nama_tampilan: string | null }>(
+      `SELECT nama_tampilan FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
+      [authUser.id],
+    )
+    const value = nama.rows[0]?.nama_tampilan
+    namaTampilan = typeof value === 'string' && value.trim() !== '' ? value : null
+  } catch {
+    namaTampilan = null
+  }
   return {
     id: authUser.id,
     name: (authUser as { name?: string | null }).name ?? '',
@@ -114,6 +132,7 @@ export async function getPortalUser(): Promise<PortalUser | null> {
     nomorAbsen,
     jenisPengguna,
     fotoProfil,
+    namaTampilan,
   }
 }
 

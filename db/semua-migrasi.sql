@@ -54,6 +54,9 @@ UPDATE public.adiwiyata_user_roles SET nomor_absen = NULL WHERE nomor_absen > 36
 ALTER TABLE public.adiwiyata_user_roles DROP CONSTRAINT IF EXISTS adiwiyata_user_roles_nomor_absen_check;
 ALTER TABLE public.adiwiyata_user_roles ADD CONSTRAINT adiwiyata_user_roles_nomor_absen_check CHECK (nomor_absen IS NULL OR nomor_absen BETWEEN 1 AND 36);
 ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS jenis_pengguna text NOT NULL DEFAULT 'siswa' CHECK (jenis_pengguna IN ('siswa', 'guru', 'staff_tu'));
+-- Nama tampilan (8 Des 2026): null = pakai nama akun; bila diisi, nama ini
+-- tampil di semua perangkat (menggantikan simpanan lokal per-perangkat).
+ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS nama_tampilan text;
 
 -- Kolom paper (Kertas) dan residual (Residu) sudah menjadi kolom numerik terpisah.
 CREATE TABLE IF NOT EXISTS public.adiwiyata_deposits (

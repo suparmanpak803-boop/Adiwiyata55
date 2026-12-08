@@ -258,8 +258,6 @@ function SyaratPetugasView() {
 
 export type ProfileStats = { setoran: number; hariTumbler: number }
 
-const DISPLAY_NAME_KEY = 'adiwiyata-nama-tampilan-v1'
-
 export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVideoData, sliderData, profileStats, adiwiyataContent }: { user: PortalUser; depositData: Awaited<ReturnType<typeof getDepositPageData>>; sheetsConfig: { url: string; configured: boolean } | null; educationVideoData: EducationVideoAdminData | null; sliderData: SliderPageData; profileStats?: ProfileStats | null; adiwiyataContent: AdiwiyataSiteContent | null }) {
   const router = useRouter()
   const [view, setView] = useState<View>('beranda')
@@ -278,8 +276,10 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   // Salinan pengguna lokal: diperbarui saat kelas disimpan dari
   // dropdown, supaya badge trigger berubah tanpa muat ulang.
   const [profileUser, setProfileUser] = useState(user)
-  // Nama tampilan: awal dari nama akun, lalu ditimpa simpanan lokal.
-  const [displayName, setDisplayName] = useState(user.name)
+  // Nama tampilan: awal dari nama tampilan akun (kolom nama_tampilan),
+  // bila belum diatur memakai nama akun. Server adalah sumber kebenaran —
+  // tidak ada lagi simpanan lokal per-perangkat yang bisa menimpanya.
+  const [displayName, setDisplayName] = useState(user.namaTampilan ?? user.name)
   // Filter kelas awal dashboard monitoring, diisi dari riwayat kelas
   // di dropdown. Null berarti tampilkan semua kelas.
   const [monitoringClassFilter, setMonitoringClassFilter] = useState<string | null>(null)
@@ -307,12 +307,6 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
 
   function handleDisplayNameChange(next: string) {
     setDisplayName(next)
-    try {
-      if (next.trim()) localStorage.setItem(DISPLAY_NAME_KEY, next)
-      else localStorage.removeItem(DISPLAY_NAME_KEY)
-    } catch {
-      // Simpanan lokal tidak tersedia: nama tetap berlaku di sesi ini.
-    }
   }
 
   // Riwayat kelas di dropdown: buka dashboard monitoring yang sudah
@@ -331,15 +325,6 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
 
   useEffect(() => {
     setDark(window.matchMedia('(prefers-color-scheme: dark)').matches)
-  }, [])
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(DISPLAY_NAME_KEY)
-      if (saved) setDisplayName(saved)
-    } catch {
-      // Simpanan lokal tidak tersedia: pakai nama akun.
-    }
   }, [])
 
   useEffect(() => {

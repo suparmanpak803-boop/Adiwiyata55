@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { getPortalUser } from '@/lib/auth/access'
 import { getB2Config, b2DeleteObject } from '@/lib/b2'
 import { isB2FotoKey, simpanFotoProfil } from '@/lib/foto-profil'
+import { NAMA_TAMPILAN_MAX, simpanNamaTampilan } from '@/lib/nama-tampilan'
 import { getClassMasterData, getFallbackClassMaster } from '@/lib/class-master'
 import { normalizeClassCode } from '@/lib/class-codes'
 import { pool } from '@/lib/db'
@@ -98,6 +99,35 @@ export async function saveKelasProfil(
   }
   revalidatePath('/')
   return { ok: true, className: kelas, nomorAbsen: nomorAbsenSimpan }
+}
+
+export type SimpanNamaTampilanResult =
+  | { ok: true; namaTampilan: string }
+  | { ok: false; error: string }
+
+// Menyimpan nama tampilan pengguna yang sudah masuk, supaya nama tampil
+// di semua perangkat (bukan hanya localStorage perangkat ini).
+// Hanya pemilik akun yang bisa mengubah namanya sendiri: user.id selalu
+// dari sesi server (getPortalUser), tidak pernah dari parameter klien.
+export async function saveNamaTampilan(nama: string): Promise<SimpanNamaTampilanResult> {
+  const next = typeof nama === 'string' ? nama.trim() : ''
+  if (next === '') {
+    return { ok: false, error: 'Nama tampilan tidak boleh kosong.' }
+  }
+  if (next.length > NAMA_TAMPILAN_MAX) {
+    return { ok: false, error: `Nama tampilan maksimal ${NAMA_TAMPILAN_MAX} karakter.` }
+  }
+  const user = await getPortalUser()
+  if (!user) return { ok: false, error: 'Kamu belum masuk. Masuk dulu, lalu simpan lagi.' }
+  // Batas laju perubahan profil (10/jam per pengguna).
+  if (!(await allowRequest(`profil-nama:${user.id}`, 10, 3600))) {
+    return { ok: false, error: 'Terlalu banyak perubahan nama. Coba lagi satu jam lagi.' }
+  }
+  if (!(await simpanNamaTampilan(user.id, next))) {
+    return { ok: false, error: 'Nama tampilan belum berhasil disimpan. Periksa koneksi, lalu coba lagi.' }
+  }
+  revalidatePath('/')
+  return { ok: true, namaTampilan: next }
 }
 
 // Statistik profil dari data setoran asli pengguna: jumlah setoran yang

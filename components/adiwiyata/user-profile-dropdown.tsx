@@ -18,8 +18,9 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { saveKelasProfil, savePresetFotoProfil } from '@/app/actions/profile'
+import { saveKelasProfil, saveNamaTampilan, savePresetFotoProfil } from '@/app/actions/profile'
 import { loadSave } from '@/lib/apa-itu-adiwiyata/storage'
+import { ambilSimpananServer, bandingkanSimpanan } from '@/lib/apa-itu-adiwiyata/sync'
 import type { JenisPengguna } from '@/lib/auth/access'
 
 export type UserProfileDropdownProps = {
@@ -245,7 +246,25 @@ export default function UserProfileDropdown({
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState(displayName)
   const [nameError, setNameError] = useState<string | null>(null)
+  const [savingName, setSavingName] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+
+  // Koin Hijau ikut akun: bandingkan simpanan lokal dengan simpanan
+  // server (GET /api/game/save, hanya untuk pemilik akun). Server lebih
+  // baru atau sama → pakai koin server; lokal lebih baru → pakai koin
+  // lokal. Offline / belum login / belum ada simpanan server / server
+  // tidak tersedia → jatuh ke simpanan lokal seperti sebelumnya.
+  // Hanya angka koin yang dipakai di sini — bukan pengambilan simpanan
+  // penuh (Fase 3).
+  const muatKoin = useCallback(async () => {
+    const lokal = loadSave()
+    const ambil = await ambilSimpananServer()
+    if (ambil.hasil === 'ada') {
+      setCoins(bandingkanSimpanan(lokal, ambil.disimpanPada) === -1 ? lokal.coins : ambil.save.coins)
+      return
+    }
+    setCoins(lokal.coins)
+  }, [])
 
   // Sumber kebenaran foto adalah server (kolom foto_profil): preset atau
   // kunci B2. Foto server dicek dulu benar-benar bisa dimuat; bila gagal,
@@ -264,6 +283,7 @@ export default function UserProfileDropdown({
       setPhoto(readStoredPhoto())
     }
     setCoins(loadSave().coins)
+    void muatKoin()
     // Hanya saat mount: foto server dibaca sekali dari prop halaman.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -306,7 +326,7 @@ export default function UserProfileDropdown({
 
   useEffect(() => {
     if (!open) return
-    setCoins(loadSave().coins)
+    void muatKoin()
     updatePanelPos()
     const onResize = () => updatePanelPos()
     const onKey = (e: KeyboardEvent) => {
@@ -323,7 +343,7 @@ export default function UserProfileDropdown({
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [open, updatePanelPos, closePanel])
+  }, [open, updatePanelPos, closePanel, muatKoin])
 
   const handlePhotoFile = (file: File | undefined) => {
     if (!file) return
@@ -466,16 +486,35 @@ export default function UserProfileDropdown({
     }
   }
 
-  const handleSaveName = () => {
+  const handleSaveName = async () => {
     const next = nameDraft.trim()
     if (next === '') {
       setNameError('Nama tampilan tidak boleh kosong.')
       return
     }
+    if (next.length > 60) {
+      setNameError('Nama tampilan maksimal 60 karakter.')
+      return
+    }
     setNameError(null)
-    onDisplayNameChange(next)
-    setEditingName(false)
-    showToast('Nama tampilan diperbarui')
+    setSavingName(true)
+    try {
+      // Simpan di server supaya nama ikut akun ke semua perangkat.
+      // Bila gagal, form tetap terbuka dan galat ditampilkan — nama
+      // lama tidak berubah.
+      const result = await saveNamaTampilan(next)
+      if (!result.ok) {
+        setNameError(`${result.error} Coba lagi.`)
+        return
+      }
+      onDisplayNameChange(result.namaTampilan)
+      setEditingName(false)
+      showToast('Nama tampilan diperbarui')
+    } catch {
+      setNameError('Nama tampilan belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
+    } finally {
+      setSavingName(false)
+    }
   }
 
   // Jenis pengguna mengalahkan pemetaan peran di badge: akun admin yang
@@ -610,7 +649,7 @@ export default function UserProfileDropdown({
             <Coins size={16} aria-hidden="true" className="upd-stat-icon" />
             <span className="upd-stat-value">{String(coins)}</span>
             <span className="upd-stat-label">Skor Mini-Game</span>
-            <span className="upd-stat-sub">Koin Hijau (perangkat ini)</span>
+            <span className="upd-stat-sub">Koin Hijau (akun ini)</span>
           </div>
         </div>
 
@@ -755,8 +794,13 @@ export default function UserProfileDropdown({
                 </p>
               )}
               <div className="upd-name-actions">
-                <button type="button" className="upd-save-btn" onClick={handleSaveName}>
-                  Simpan
+                <button
+                  type="button"
+                  className="upd-save-btn"
+                  onClick={handleSaveName}
+                  disabled={savingName}
+                >
+                  {savingName ? 'Menyimpan...' : 'Simpan'}
                 </button>
                 <button
                   type="button"
@@ -770,7 +814,7 @@ export default function UserProfileDropdown({
                   Batal
                 </button>
               </div>
-              <p className="upd-note">Nama ini hanya tampil di perangkat ini.</p>
+              <p className="upd-note">Nama ini tampil di semua perangkat.</p>
             </div>
           )}
           <a
