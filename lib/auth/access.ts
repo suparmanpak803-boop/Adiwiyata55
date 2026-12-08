@@ -29,6 +29,9 @@ export type PortalUser = {
   // Nama tampilan dari server (kolom nama_tampilan): null = pakai nama
   // akun. Bila diisi, nama ini tampil di semua perangkat.
   namaTampilan: string | null
+  // Tema dari server (kolom tema): null = ikut preferensi perangkat;
+  // 'gelap'/'terang' = pilihan akun, tampil di semua perangkat.
+  tema: 'gelap' | 'terang' | null
 }
 
 function toJenisPengguna(dbValue: string | null | undefined): JenisPengguna {
@@ -123,6 +126,22 @@ export async function getPortalUser(): Promise<PortalUser | null> {
   } catch {
     namaTampilan = null
   }
+  // Tema dibaca lewat query keenam dengan pola yang sama: kolomnya
+  // baru ada di DB setelah migrasi (atau setelah simpan pertama yang
+  // membuatnya sendiri), jadi kegagalan di sini tidak boleh
+  // menggagalkan pembacaan di atas. Nilai selain 'gelap'/'terang'
+  // dibaca sebagai null (ikut preferensi perangkat).
+  let tema: 'gelap' | 'terang' | null = null
+  try {
+    const temaQuery = await pool.query<{ tema: string | null }>(
+      `SELECT tema FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
+      [authUser.id],
+    )
+    const value = temaQuery.rows[0]?.tema
+    tema = value === 'gelap' || value === 'terang' ? value : null
+  } catch {
+    tema = null
+  }
   return {
     id: authUser.id,
     name: (authUser as { name?: string | null }).name ?? '',
@@ -133,6 +152,7 @@ export async function getPortalUser(): Promise<PortalUser | null> {
     jenisPengguna,
     fotoProfil,
     namaTampilan,
+    tema,
   }
 }
 

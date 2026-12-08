@@ -40,6 +40,7 @@ import { SheetsSettingsPanel } from '@/components/adiwiyata/sheets-settings-pane
 import { ClassDirectory } from '@/components/adiwiyata/class-directory'
 import { EducationVideoSettingsPanel } from '@/components/adiwiyata/education-video-settings-panel'
 import type { getDepositPageData } from '@/app/actions/deposits'
+import { saveTema } from '@/app/actions/profile'
 import { authClient } from '@/lib/auth/client'
 import type { PortalUser } from '@/lib/auth/access'
 import { HomeSlider } from '@/components/adiwiyata/home-slider'
@@ -262,7 +263,9 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const router = useRouter()
   const [view, setView] = useState<View>('beranda')
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [dark, setDark] = useState<boolean | null>(null)
+  // Tema: awal dari pilihan akun (kolom tema) bila sudah diatur;
+  // bila belum, null dan efek mount di bawah memakai preferensi perangkat.
+  const [dark, setDark] = useState<boolean | null>(user.tema === 'gelap' ? true : user.tema === 'terang' ? false : null)
   const [guideOpen, setGuideOpen] = useState(false)
   /** Fakta hari ini ("1 hari 1 fakta"): dihitung di klien setelah mount
    * supaya tidak ada selisih tanggal server (UTC) vs perangkat (WIB). */
@@ -323,8 +326,21 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
     router.refresh()
   }
 
+  // Pilihan tema ikut akun: dibalik dari tombol, langsung berlaku
+  // lokal, lalu disimpan ke akun tanpa memblokir UI (bila simpan
+  // gagal, tema tetap berlaku selama sesi ini).
+  function handleToggleDark() {
+    const next = !(dark ?? false)
+    setDark(next)
+    void saveTema(next ? 'gelap' : 'terang')
+  }
+
   useEffect(() => {
+    // Hanya bila akun belum punya pilihan tema: ikuti preferensi
+    // perangkat. Nilai akun ('gelap'/'terang') tidak boleh ditimpa.
+    if (user.tema === 'gelap' || user.tema === 'terang') return
     setDark(window.matchMedia('(prefers-color-scheme: dark)').matches)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -379,7 +395,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
           <button className="icon-button menu-trigger" aria-label="Buka menu navigasi" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu /></button>
           <div className="brand-lockup"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><button type="button" className="brand-text" onClick={() => selectView('beranda')} aria-label="Adiwiyata 55 SMAN 55 Jakarta, kembali ke beranda"><span><strong>Adiwiyata <span>55</span></strong><small>SMAN 55 JAKARTA</small></span></button></div>
           <nav className="desktop-nav" aria-label="Navigasi utama"><a className="nav-link" href="/adiwiyata">INFORMASI ADIWIYATA</a><a className="nav-link" href="/adiwiyata/tentang">TENTANG KAMI</a>{visibleNavigation(user.role).map((item) => <button className={view === item.id ? 'nav-link active' : 'nav-link'} key={item.id} onClick={() => selectView(item.id)}>{item.label}</button>)}</nav>
-          <div className="topbar-actions"><UserProfileDropdown user={profileUser} displayName={displayName} onDisplayNameChange={handleDisplayNameChange} classes={depositData.classes} dark={dark ?? false} onToggleDark={() => setDark((value) => !value)} onSignOut={() => { void handleSignOut() }} onOpenClassHistory={handleOpenClassHistory} profileStats={profileStats ?? null} onClassSaved={handleClassSaved} /></div>
+          <div className="topbar-actions"><UserProfileDropdown user={profileUser} displayName={displayName} onDisplayNameChange={handleDisplayNameChange} classes={depositData.classes} dark={dark ?? false} onToggleDark={handleToggleDark} onSignOut={() => { void handleSignOut() }} onOpenClassHistory={handleOpenClassHistory} profileStats={profileStats ?? null} onClassSaved={handleClassSaved} /></div>
         </div>
       </header>
 

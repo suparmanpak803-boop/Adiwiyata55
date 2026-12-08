@@ -64,6 +64,8 @@ ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS foto_profil tex
 -- Nama tampilan (8 Des 2026): null = pakai nama akun; bila diisi, nama ini
 -- tampil di semua perangkat (menggantikan simpanan lokal per-perangkat).
 ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS nama_tampilan text;
+-- Tema (8 Des 2026): null = ikut preferensi perangkat; 'gelap'/'terang' = pilihan akun.
+ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS tema text;
 
 -- Kolom paper (Kertas) dan residual (Residu) sudah menjadi kolom numerik terpisah.
 CREATE TABLE IF NOT EXISTS public.adiwiyata_deposits (

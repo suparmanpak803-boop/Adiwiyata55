@@ -1,16 +1,17 @@
-// Sinkronisasi simpanan game "Apa itu Adiwiyata" ke server (Fase 2).
+// Sinkronisasi simpanan game "Apa itu Adiwiyata" ke server (Fase 2-3).
 // Dipakai CampaignProvider (context.tsx): kirim saat momen penting,
-// migrasi simpanan lokal lama sekali saat game dibuka, antrean offline,
+// pengambilan simpanan awal saat game dibuka (Fase 3), antrean offline,
 // dan penanda status yang dibaca HUD.
 //
 // PENJAGA BENTROK DUA LAPIS: klien GET dulu dan membandingkan
 // `disimpan_pada` server dengan `updatedAt` lokal sebelum POST; bila
 // server lebih baru, JANGAN kirim apa pun, simpan simpanan lokal sebagai
 // cadangan dan tandai status 'server-lebih-baru' (pengambilan penuhnya
-// Fase 3). Sejak susulan Fase 1 (commit 6f9573bd) server JUGA menolak
-// kiriman yang lebih tua dengan 409 `{ error: 'server-lebih-baru' }` —
-// penjaga klien tetap dipertahankan supaya tidak ada kiriman sia-sia,
-// dan 409 ditangani eksplisit di bawah (tanpa antrean/coba ulang).
+// Fase 3 lewat putuskanSimpananAwal). Sejak susulan Fase 1 (commit
+// 6f9573bd) server JUGA menolak kiriman yang lebih tua dengan 409
+// `{ error: 'server-lebih-baru' }` — penjaga klien tetap dipertahankan
+// supaya tidak ada kiriman sia-sia, dan 409 ditangani eksplisit di bawah
+// (tanpa antrean/coba ulang).
 // Tanpa penjaga ini, main di HP kedua bisa menimpa simpanan server yang
 // lebih baru secara diam-diam.
 //
@@ -24,7 +25,7 @@
 // Modul ini tidak memakai hook React supaya logikanya bisa diuji dari
 // Node: semua akses window/navigator/localStorage dibungkus penjaga.
 
-import { hasProgress, isSaveValid } from './storage'
+import { hasProgress, isSaveValid, loadSave, saveSave } from './storage'
 import type { CampaignSave } from './types'
 
 export type StatusSinkron = 'tersimpan' | 'mengirim' | 'menunggu' | 'server-lebih-baru' | 'lokal-saja'
@@ -69,15 +70,14 @@ export type HasilKirim =
   | { hasil: 'tidak-tersedia' }
   | { hasil: 'gagal' }
 
-export type HasilMigrasi =
-  | { hasil: 'diunggah'; disimpanPada: string | null }
-  | { hasil: 'sudah-sama' }
-  | { hasil: 'server-lebih-baru' }
-  | { hasil: 'tidak-ada-yang-dimigrasi' }
-  | { hasil: 'belum-login' }
-  | { hasil: 'offline' }
-  | { hasil: 'tidak-tersedia' }
-  | { hasil: 'sudah-dimigrasi' }
+/**
+ * Keputusan pengambilan simpanan awal (Fase 3): simpanan server dipakai,
+ * atau simpanan lokal dipakai (dengan `unggahSekali` bila lokal harus naik
+ * ke server sekali — server kosong atau lokal jelas lebih baru).
+ */
+export type KeputusanSimpananAwal =
+  | { pakai: 'server'; save: CampaignSave }
+  | { pakai: 'lokal'; unggahSekali: boolean; serverDiketahui: HasilAmbil }
 
 // ---------- penanda status (pub/sub kecil, dibaca HUD lewat context) ----------
 
@@ -179,7 +179,6 @@ export function bacaCadanganLokal(): CampaignSave | null {
 
 /** Reset penanda sekali-per-sesi (hanya untuk uji lokal). */
 export function __resetSyncUntukTes(): void {
-  migrasiSudahJalan = false
   timerUlang = null
   status = 'menunggu'
   pendengar.clear()
@@ -213,24 +212,34 @@ export function bandingkanSimpanan(lokal: CampaignSave, disimpanPadaServer: stri
   return 0
 }
 
-// ---------- ambil dari server (dipakai migrasi sekarang, Fase 3 nanti) ----------
+// ---------- ambil dari server (dipakai pengambilan awal Fase 3) ----------
 
 /**
- * GET /api/game/save — untuk migrasi Fase 2 dan pengambilan penuh Fase 3.
- * 401 = belum login (jangan kirim apa pun); 503 = saklar darurat mati /
- * tabel belum ada / database tidak bisa dihubungi; gagal jaringan = offline.
- * Simpanan server yang bentuknya rusak tidak dipakai (dianggap tidak tersedia).
+ * GET /api/game/save — untuk pengambilan simpanan awal Fase 3 (dan
+ * penjaga bentrok sebelum kirim). 401 = belum login (jangan kirim apa
+ * pun); 503 = saklar darurat mati / tabel belum ada / database tidak
+ * bisa dihubungi; gagal jaringan = offline. Simpanan server yang
+ * bentuknya rusak tidak dipakai (dianggap tidak tersedia).
+ * `timeoutMs` (opsional): bila GET tidak selesai dalam waktu itu,
+ * dianggap offline — game tetap mulai dengan simpanan lokal. Tanpa
+ * timeout, perilaku pemanggil lama tidak berubah.
  */
-export async function ambilSimpananServer(): Promise<HasilAmbil> {
+export async function ambilSimpananServer(opsi?: { timeoutMs?: number }): Promise<HasilAmbil> {
+  const controller =
+    typeof AbortController !== 'undefined' && opsi?.timeoutMs ? new AbortController() : null
+  const timer = controller && opsi?.timeoutMs ? setTimeout(() => controller.abort(), opsi.timeoutMs) : null
   let res: Response
   try {
     res = await fetch('/api/game/save', {
       method: 'GET',
       credentials: 'same-origin',
       headers: { 'cache-control': 'no-store' },
+      ...(controller ? { signal: controller.signal } : {}),
     })
   } catch {
     return { hasil: 'offline' }
+  } finally {
+    if (timer !== null) clearTimeout(timer)
   }
   if (res.status === 401) return { hasil: 'belum-login' }
   if (res.status === 503 || res.status >= 500) return { hasil: 'tidak-tersedia' }
@@ -290,8 +299,8 @@ function jadwalkanUlang(): void {
  *   tetap menyimpan progres lama dan Fase 3 bisa mengembalikannya.
  * - `segera`: dipakai saat tab disembunyikan/ditutup — POST memakai
  *   keepalive supaya sempat terkirim.
- * - `serverDiketahui`: hasil GET yang sudah didapat pemanggil (migrasi),
- *   supaya tidak GET dua kali.
+ * - `serverDiketahui`: hasil GET yang sudah didapat pemanggil (pengambilan
+ *   awal), supaya tidak GET dua kali.
  * Gagal jaringan / 429 / 5xx sesaat -> masuk antrean + coba lagi dengan
  * jeda. 400/413 (simpanan tidak valid) dan 503 (saklar mati) -> TIDAK
  * masuk antrean.
@@ -435,72 +444,75 @@ export async function cobaKirimAntrean(
   return kirimSimpanan(save)
 }
 
-// ---------- migrasi simpanan lokal lama (sekali per sesi) ----------
-
-let migrasiSudahJalan = false
+// ---------- pengambilan simpanan awal (Fase 3) ----------
 
 /**
- * Migrasi sekali saat game dibuka setelah login (Fase 2):
- * - HP kosong (tanpa progres): tidak ada yang diunggah. Bila server bisa
- *   dihubungi dan pemain sudah login, status jadi 'tersimpan' (sinkronisasi
- *   aktif, belum ada yang perlu disimpan).
- * - Server belum punya simpanan + HP punya progres: unggah sekali.
- * - Server sudah punya + lokal lebih baru: unggah.
- * - Server sudah punya + lokal sama isinya: tidak ada yang diunggah.
- * - Server lebih baru (atau sama-dalam-toleransi tapi isinya beda):
- *   JANGAN timpa — simpan lokal sebagai cadangan, tandai 'server-lebih-baru'.
- *   Pengambilan penuhnya Fase 3.
- * - Belum login / offline / server tidak tersedia: tidak ada yang hilang,
- *   game jalan lokal seperti biasa (offline masuk antrean).
+ * Terapkan simpanan server sebagai simpanan yang dipakai: tulis ke
+ * localStorage, muat ulang lewat jalur muat biasa (supaya field baru /
+ * rusak ditangani pengaman loadSave), tulis penanda, bersihkan antrean
+ * (isinya snapshot simpanan lokal yang lebih tua dari simpanan server
+ * yang diterapkan), dan tandai 'tersimpan'. Kembalikan save yang sudah
+ * dinormalisasi.
  */
-export async function migrasiSimpananLokal(save: CampaignSave): Promise<HasilMigrasi> {
-  if (migrasiSudahJalan) return { hasil: 'sudah-dimigrasi' }
-  migrasiSudahJalan = true
+export function terapkanSimpananServer(save: CampaignSave, disimpanPada: string | null): CampaignSave {
+  saveSave(save)
+  const normal = loadSave()
+  tulisMarker({ updatedAt: normal.updatedAt, disimpanPada })
+  tulisAntrean(null)
+  ubahStatus('tersimpan')
+  return normal
+}
 
-  const ambil = await ambilSimpananServer()
+/**
+ * Keputusan simpanan awal saat game dibuka (Fase 3) — cermin tabel
+ * keputusan migrasi Fase 2, ditambah penerapan simpanan server:
+ * - Belum login / server tidak tersedia: lokal, tidak ada yang diunggah.
+ * - Offline (termasuk timeout): lokal; bila berprogres, masuk antrean.
+ * - Server kosong: lokal; bila berprogres, unggah sekali.
+ * - Server ada + isi sama: lokal (sudah sama), tulis penanda.
+ * - Server ada + lokal tanpa progres: pakai server (cadangan lama yang
+ *   mungkin bermakna TIDAK ditimpa dengan save segar tanpa progres).
+ * - Server ada + lokal jelas lebih baru: lokal, unggah sekali.
+ * - Selain itu (server lebih baru, atau sama-dalam-toleransi tapi isi
+ *   beda — bila ragu, server yang menang): cadangan lokal dulu, lalu
+ *   pakai server.
+ * Simpanan lokal TIDAK PERNAH ditimpa data server yang lebih tua, dan
+ * progres lokal TIDAK PERNAH dihapus bila server kosong.
+ */
+export async function putuskanSimpananAwal(lokal: CampaignSave): Promise<KeputusanSimpananAwal> {
+  const ambil = await ambilSimpananServer({ timeoutMs: 4000 })
   if (ambil.hasil === 'belum-login') {
     ubahStatus('lokal-saja')
-    return { hasil: 'belum-login' }
+    return { pakai: 'lokal', unggahSekali: false, serverDiketahui: ambil }
   }
   if (ambil.hasil === 'offline') {
-    if (hasProgress(save)) masukAntrean(save)
+    if (hasProgress(lokal)) masukAntrean(lokal)
     ubahStatus('menunggu')
-    return { hasil: 'offline' }
+    return { pakai: 'lokal', unggahSekali: false, serverDiketahui: ambil }
   }
   if (ambil.hasil === 'tidak-tersedia') {
     ubahStatus('lokal-saja')
-    return { hasil: 'tidak-tersedia' }
-  }
-  if (!hasProgress(save)) {
-    // Permainan baru: tidak ada yang diunggah. Bila server sudah punya
-    // simpanan, Fase 3 yang akan mengambilnya — Fase 2 tidak menimpa
-    // apa pun di sini.
-    ubahStatus('tersimpan')
-    return { hasil: 'tidak-ada-yang-dimigrasi' }
+    return { pakai: 'lokal', unggahSekali: false, serverDiketahui: ambil }
   }
   if (ambil.hasil === 'tidak-ada') {
-    const kirim = await kirimSimpanan(save, { serverDiketahui: ambil })
-    if (kirim.hasil === 'tersimpan') return { hasil: 'diunggah', disimpanPada: kirim.disimpanPada }
-    if (kirim.hasil === 'offline' || kirim.hasil === 'gagal') return { hasil: 'offline' }
-    if (kirim.hasil === 'belum-login') return { hasil: 'belum-login' }
-    if (kirim.hasil === 'server-lebih-baru') return { hasil: 'server-lebih-baru' }
-    return { hasil: 'tidak-tersedia' }
+    if (!hasProgress(lokal)) {
+      ubahStatus('tersimpan')
+      return { pakai: 'lokal', unggahSekali: false, serverDiketahui: ambil }
+    }
+    return { pakai: 'lokal', unggahSekali: true, serverDiketahui: ambil }
   }
   // Server sudah punya simpanan.
-  if (simpananSama(save, ambil.save)) {
-    tulisMarker({ updatedAt: save.updatedAt, disimpanPada: ambil.disimpanPada })
+  if (simpananSama(lokal, ambil.save)) {
+    tulisMarker({ updatedAt: lokal.updatedAt, disimpanPada: ambil.disimpanPada })
     ubahStatus('tersimpan')
-    return { hasil: 'sudah-sama' }
+    return { pakai: 'lokal', unggahSekali: false, serverDiketahui: ambil }
   }
-  if (bandingkanSimpanan(save, ambil.disimpanPada) === -1) {
-    const kirim = await kirimSimpanan(save, { serverDiketahui: ambil })
-    if (kirim.hasil === 'tersimpan') return { hasil: 'diunggah', disimpanPada: kirim.disimpanPada }
-    if (kirim.hasil === 'offline' || kirim.hasil === 'gagal') return { hasil: 'offline' }
-    if (kirim.hasil === 'belum-login') return { hasil: 'belum-login' }
-    if (kirim.hasil === 'server-lebih-baru') return { hasil: 'server-lebih-baru' }
-    return { hasil: 'tidak-tersedia' }
+  if (!hasProgress(lokal)) {
+    return { pakai: 'server', save: terapkanSimpananServer(ambil.save, ambil.disimpanPada) }
   }
-  simpanCadanganLokal(save)
-  ubahStatus('server-lebih-baru')
-  return { hasil: 'server-lebih-baru' }
+  if (bandingkanSimpanan(lokal, ambil.disimpanPada) === -1) {
+    return { pakai: 'lokal', unggahSekali: true, serverDiketahui: ambil }
+  }
+  simpanCadanganLokal(lokal)
+  return { pakai: 'server', save: terapkanSimpananServer(ambil.save, ambil.disimpanPada) }
 }

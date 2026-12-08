@@ -26,7 +26,7 @@ import {
   cobaKirimAntrean,
   kirimSimpanan,
   langgananStatusSinkron,
-  migrasiSimpananLokal,
+  putuskanSimpananAwal,
   setPemasokSimpanan,
   type StatusSinkron,
 } from './sync'
@@ -655,7 +655,7 @@ interface CampaignContextValue {
   dispatch: React.Dispatch<CampaignAction>
   /** True setelah save dari localStorage selesai dimuat (mount pertama). */
   hydrated: boolean
-  /** Status sinkronisasi simpanan ke server (Fase 2) — dibaca HUD. */
+  /** Status sinkronisasi simpanan ke server (Fase 2-3) — dibaca HUD. */
   statusSinkron: StatusSinkron
 }
 
@@ -693,7 +693,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   const saveRef = useRef(save)
   saveRef.current = save
 
-  // --- Sinkronisasi server (Fase 2) ---
+  // --- Sinkronisasi server (Fase 2-3) ---
   // Status dibaca HUD; dispatch dibungkus supaya aksi tonggak (misi
   // selesai, hadiah diklaim, barang dibeli, ...) menjadwalkan satu kiriman
   // — autosave lokal (saveSave) tetap jalan seperti sekarang, kirim server
@@ -726,18 +726,31 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }, 2_000)
   }, [save, hydrated])
 
-  // Migrasi simpanan lokal lama (Fase 2): sekali saat game dibuka setelah
-  // login — GET server dulu, unggah bila lokal lebih baru / server kosong,
-  // jangan timpa bila server lebih baru. Berjalan setelah hidrasi supaya
-  // yang dibandingkan adalah save yang baru dimuat.
+  // Fase 3 — SATU efek mount: muat simpanan lokal, putuskan simpanan
+  // awal (server vs lokal), terapkan hasilnya, lalu kirim antrean bila
+  // ada (dengan save hasil keputusan, bukan saveRef.current yang masih
+  // basi sebelum render ulang). Check-in harian di bawah otomatis
+  // berjalan pada save hasil keputusan.
   useEffect(() => {
-    if (!hydrated) return
-    void migrasiSimpananLokal(saveRef.current).then(() => {
-      // Antrean dari sesi sebelumnya (mis. offline lalu tutup game)
-      // dikirim ulang dengan simpanan terkini.
-      if (antreanTertunda()) void cobaKirimAntrean(saveRef.current)
+    let batal = false
+    const lokal = loadSave()
+    void putuskanSimpananAwal(lokal).then((keputusan) => {
+      if (batal) return
+      if (keputusan.pakai === 'server') {
+        dispatch({ type: 'LOAD', save: keputusan.save })
+        if (antreanTertunda()) void cobaKirimAntrean(keputusan.save)
+      } else {
+        dispatch({ type: 'LOAD', save: lokal })
+        if (keputusan.unggahSekali) void kirimSimpanan(lokal, { serverDiketahui: keputusan.serverDiketahui })
+        if (antreanTertunda()) void cobaKirimAntrean(lokal)
+      }
+      setHydrated(true)
     })
-  }, [hydrated])
+    return () => {
+      batal = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Percobaan ulang terjadwal memakai simpanan terkini dari provider ini.
   useEffect(() => {
@@ -752,12 +765,6 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       void kirimSimpanan(saveRef.current)
     }, 60_000)
     return () => clearInterval(interval)
-  }, [])
-
-  // Muat save tersimpan setelah mount (hindari selisih render server/klien).
-  useEffect(() => {
-    dispatch({ type: 'LOAD', save: loadSave() })
-    setHydrated(true)
   }, [])
 
   // Check-in harian sekali per buka: hitung streak berurutan (berjalan
@@ -788,7 +795,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   }, [save.volumeMusik, save.volumeEfek, save.muted])
 
   // Autosave tiap 30 detik + saat tab ditutup/disembunyikan.
-  // Kirim server (Fase 2) ikut di momen yang sama: visibilitychange
+  // Kirim server (Fase 2-3) ikut di momen yang sama: visibilitychange
   // hidden + pagehide (POST keepalive — sempat terkirim saat tab
   // ditutup), dan kirim ulang antrean begitu online lagi.
   useEffect(() => {
@@ -808,7 +815,15 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       kirimSegera()
     }
     const onOnline = () => {
-      void cobaKirimAntrean(saveRef.current)
+      void cobaKirimAntrean(saveRef.current).then(() => {
+        // Bila kirim antrean ternyata menemukan server lebih baru,
+        // putuskan lagi simpanan awal — bila server yang menang,
+        // terapkan simpanan server itu (Fase 3).
+        if (bacaStatusSinkron() !== 'server-lebih-baru') return
+        void putuskanSimpananAwal(saveRef.current).then((keputusan) => {
+          if (keputusan.pakai === 'server') dispatch({ type: 'LOAD', save: keputusan.save })
+        })
+      })
     }
     window.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('beforeunload', persist)

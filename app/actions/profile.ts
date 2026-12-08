@@ -5,6 +5,7 @@ import { getPortalUser } from '@/lib/auth/access'
 import { getB2Config, b2DeleteObject } from '@/lib/b2'
 import { isB2FotoKey, simpanFotoProfil } from '@/lib/foto-profil'
 import { NAMA_TAMPILAN_MAX, simpanNamaTampilan } from '@/lib/nama-tampilan'
+import { simpanTema, type TemaAkun } from '@/lib/tema'
 import { getClassMasterData, getFallbackClassMaster } from '@/lib/class-master'
 import { normalizeClassCode } from '@/lib/class-codes'
 import { pool } from '@/lib/db'
@@ -128,6 +129,31 @@ export async function saveNamaTampilan(nama: string): Promise<SimpanNamaTampilan
   }
   revalidatePath('/')
   return { ok: true, namaTampilan: next }
+}
+
+export type SimpanTemaResult =
+  | { ok: true; tema: TemaAkun }
+  | { ok: false; error: string }
+
+// Menyimpan tema gelap/terang pengguna yang sudah masuk, supaya tema
+// tampil sama di semua perangkat (bukan hanya preferensi perangkat ini).
+// Hanya pemilik akun yang bisa mengubah temanya sendiri: user.id selalu
+// dari sesi server (getPortalUser), tidak pernah dari parameter klien.
+export async function saveTema(tema: string): Promise<SimpanTemaResult> {
+  if (tema !== 'gelap' && tema !== 'terang') {
+    return { ok: false, error: 'Tema tidak dikenal. Pilih gelap atau terang.' }
+  }
+  const user = await getPortalUser()
+  if (!user) return { ok: false, error: 'Kamu belum masuk. Masuk dulu, lalu simpan lagi.' }
+  // Batas laju perubahan profil (10/jam per pengguna).
+  if (!(await allowRequest(`profil-tema:${user.id}`, 10, 3600))) {
+    return { ok: false, error: 'Terlalu banyak perubahan tema. Coba lagi satu jam lagi.' }
+  }
+  if (!(await simpanTema(user.id, tema))) {
+    return { ok: false, error: 'Tema belum berhasil disimpan. Periksa koneksi, lalu coba lagi.' }
+  }
+  revalidatePath('/')
+  return { ok: true, tema }
 }
 
 // Statistik profil dari data setoran asli pengguna: jumlah setoran yang
