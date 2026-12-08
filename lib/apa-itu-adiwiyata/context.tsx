@@ -1,9 +1,12 @@
 'use client'
 
 // State global kampanye "Apa itu Adiwiyata": Context + useReducer.
-// Progres dimuat dari localStorage setelah mount (supaya tidak bentrok
-// dengan render server), lalu disimpan kembali setiap state berubah,
-// tiap 30 detik, dan saat tab ditutup / disembunyikan.
+// Progres dimuat dari SERVER setelah mount (simpanan ikut akun; tidak ada
+// lagi simpanan lokal), lalu state bermain hidup di memori dan dikirim ke
+// server saat momen penting, tiap 60 detik bila berubah, dan saat tab
+// disembunyikan/ditutup (keepalive). Bila server tidak bisa dihubungi
+// saat dibuka, game menampilkan gate butuh internet — TIDAK mulai dengan
+// simpanan lokal.
 
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { syncSettings } from '@/components/game/apa-itu-adiwiyata/suara'
@@ -19,14 +22,12 @@ import {
   type DuniaHidup,
   type PetakId,
 } from './dunia-hidup'
-import { freshSave, loadSave, saveSave } from './storage'
+import { freshSave } from './storage'
 import {
-  antreanTertunda,
   bacaStatusSinkron,
-  cobaKirimAntrean,
   kirimSimpanan,
   langgananStatusSinkron,
-  putuskanSimpananAwal,
+  muatSimpananAwal,
   setPemasokSimpanan,
   type StatusSinkron,
 } from './sync'
@@ -653,10 +654,15 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
 interface CampaignContextValue {
   save: CampaignSave
   dispatch: React.Dispatch<CampaignAction>
-  /** True setelah save dari localStorage selesai dimuat (mount pertama). */
+  /** True setelah simpanan server selesai dimuat (mount pertama). */
   hydrated: boolean
-  /** Status sinkronisasi simpanan ke server (Fase 2-3) — dibaca HUD. */
+  /** Status sinkronisasi simpanan ke server (server-saja) — dibaca HUD. */
   statusSinkron: StatusSinkron
+  /** Gate buka game: non-null bila game belum boleh mulai (butuh
+   * internet / server belum bisa dihubungi / belum login). */
+  gate: { alasan: 'offline' | 'tidak-tersedia' | 'belum-login' } | null
+  /** Coba lagi memuat simpanan server (tombol "Coba lagi" di gate). */
+  muatUlang: () => void
 }
 
 /**
@@ -693,12 +699,13 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   const saveRef = useRef(save)
   saveRef.current = save
 
-  // --- Sinkronisasi server (Fase 2-3) ---
+  // --- Sinkronisasi server (server-saja) ---
   // Status dibaca HUD; dispatch dibungkus supaya aksi tonggak (misi
-  // selesai, hadiah diklaim, barang dibeli, ...) menjadwalkan satu kiriman
-  // — autosave lokal (saveSave) tetap jalan seperti sekarang, kirim server
-  // hanya tambahan, bukan pengganti.
+  // selesai, hadiah diklaim, barang dibeli, ...) menjadwalkan satu
+  // kiriman ke server. Tidak ada lagi autosave lokal: state bermain
+  // hanya di memori, simpanan hanya di akun.
   const [statusSinkron, setStatusSinkron] = useState<StatusSinkron>(bacaStatusSinkron())
+  const [gate, setGate] = useState<{ alasan: 'offline' | 'tidak-tersedia' | 'belum-login' } | null>(null)
   useEffect(() => langgananStatusSinkron(setStatusSinkron), [])
   const mintaKirimRef = useRef<{ paksa: boolean } | null>(null)
   const timerKirimRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -726,31 +733,33 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }, 2_000)
   }, [save, hydrated])
 
-  // Fase 3 — SATU efek mount: muat simpanan lokal, putuskan simpanan
-  // awal (server vs lokal), terapkan hasilnya, lalu kirim antrean bila
-  // ada (dengan save hasil keputusan, bukan saveRef.current yang masih
-  // basi sebelum render ulang). Check-in harian di bawah otomatis
-  // berjalan pada save hasil keputusan.
+  // Pemuatan awal (server-saja + migrasi lokal satu kali): muat simpanan
+  // server, terapkan hasilnya, lalu tandai hydrated. Bila server tidak
+  // bisa dihubungi / offline / belum login, tampilkan gate — game BELUM
+  // boleh mulai, dan kunci lokal TIDAK dihapus (lihat sync.ts).
+  // `muatUlang` dipakai tombol "Coba lagi" di gate.
+  const dibatalkanRef = useRef(false)
   useEffect(() => {
-    let batal = false
-    const lokal = loadSave()
-    void putuskanSimpananAwal(lokal).then((keputusan) => {
-      if (batal) return
-      if (keputusan.pakai === 'server') {
-        dispatch({ type: 'LOAD', save: keputusan.save })
-        if (antreanTertunda()) void cobaKirimAntrean(keputusan.save)
-      } else {
-        dispatch({ type: 'LOAD', save: lokal })
-        if (keputusan.unggahSekali) void kirimSimpanan(lokal, { serverDiketahui: keputusan.serverDiketahui })
-        if (antreanTertunda()) void cobaKirimAntrean(lokal)
-      }
-      setHydrated(true)
-    })
+    dibatalkanRef.current = false
     return () => {
-      batal = true
+      dibatalkanRef.current = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const muatUlang = useCallback(() => {
+    setGate(null)
+    void muatSimpananAwal().then((keputusan) => {
+      if (dibatalkanRef.current) return
+      if (keputusan.hasil === 'ok') {
+        dispatch({ type: 'LOAD', save: keputusan.save })
+        setHydrated(true)
+      } else {
+        setGate({ alasan: keputusan.alasan })
+      }
+    })
+  }, [dispatch])
+  useEffect(() => {
+    muatUlang()
+  }, [muatUlang])
 
   // Percobaan ulang terjadwal memakai simpanan terkini dari provider ini.
   useEffect(() => {
@@ -783,62 +792,40 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrated, save.streak.count, save.badges])
 
-  // Simpan setiap state berubah.
-  useEffect(() => {
-    if (hydrated) saveSave(save)
-  }, [save, hydrated])
-
   // Sinkronkan pengaturan suara ke AudioManager setiap kali berubah
-  // (termasuk saat pertama dimuat dari localStorage).
+  // (termasuk saat pertama dimuat dari server).
   useEffect(() => {
     syncSettings({ musik: save.volumeMusik, efek: save.volumeEfek, muted: save.muted })
   }, [save.volumeMusik, save.volumeEfek, save.muted])
 
-  // Autosave tiap 30 detik + saat tab ditutup/disembunyikan.
-  // Kirim server (Fase 2-3) ikut di momen yang sama: visibilitychange
-  // hidden + pagehide (POST keepalive — sempat terkirim saat tab
-  // ditutup), dan kirim ulang antrean begitu online lagi.
+  // Usaha terakhir menyimpan ke server saat tab disembunyikan/ditutup
+  // (POST keepalive — sempat terkirim saat tab ditutup), dan kirim ulang
+  // simpanan memori begitu online lagi (sekali, via jalur kirim biasa —
+  // tanpa antrean lokal). Bila tab ditutup saat offline, progres yang
+  // belum tersimpan hilang (konsekuensi yang sudah disetujui user).
   useEffect(() => {
-    const persist = () => saveSave(saveRef.current)
     const kirimSegera = () => {
       void kirimSimpanan(saveRef.current, { segera: true })
     }
-    const interval = setInterval(persist, 30_000)
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        persist()
         kirimSegera()
       }
     }
-    const onPageHide = () => {
-      persist()
-      kirimSegera()
-    }
     const onOnline = () => {
-      void cobaKirimAntrean(saveRef.current).then(() => {
-        // Bila kirim antrean ternyata menemukan server lebih baru,
-        // putuskan lagi simpanan awal — bila server yang menang,
-        // terapkan simpanan server itu (Fase 3).
-        if (bacaStatusSinkron() !== 'server-lebih-baru') return
-        void putuskanSimpananAwal(saveRef.current).then((keputusan) => {
-          if (keputusan.pakai === 'server') dispatch({ type: 'LOAD', save: keputusan.save })
-        })
-      })
+      void kirimSimpanan(saveRef.current)
     }
     window.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('beforeunload', persist)
-    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('pagehide', kirimSegera)
     window.addEventListener('online', onOnline)
     return () => {
-      clearInterval(interval)
       window.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('beforeunload', persist)
-      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pagehide', kirimSegera)
       window.removeEventListener('online', onOnline)
     }
   }, [])
 
-  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron }}>{children}</CampaignContext.Provider>
+  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron, gate, muatUlang }}>{children}</CampaignContext.Provider>
 }
 
 export function useCampaign(): CampaignContextValue {

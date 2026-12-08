@@ -36,8 +36,9 @@ function tabelBelumAda(): NextResponse {
 /**
  * Saklar darurat: baris game_settings 'simpan_server'. Bila baris belum
  * ada (migrasi lama), sinkronisasi dianggap aktif; bila aktif = false,
- * sinkronisasi mati dan game kembali ke mode lokal penuh (Fase 5).
- * Mengembalikan 'belum_siap' bila database tidak bisa dihubungi.
+ * sinkronisasi mati dan game tidak bisa menyimpan sama sekali — tidak ada
+ * lagi mode lokal sebagai pengganti. Mengembalikan 'belum_siap' bila
+ * database tidak bisa dihubungi.
  */
 async function statusSaklar(): Promise<'aktif' | 'mati' | 'belum_siap'> {
   try {
@@ -68,7 +69,7 @@ async function mintaPengguna(): Promise<{ user: PortalUser } | { error: NextResp
 
 function saklarTidakAktif(saklar: 'aktif' | 'mati' | 'belum_siap'): NextResponse | null {
   if (saklar === 'mati') {
-    return NextResponse.json({ error: 'Sinkronisasi simpanan sedang dimatikan oleh admin. Progres tetap tersimpan di perangkat ini.' }, { status: 503, headers: NO_STORE })
+    return NextResponse.json({ error: 'Sinkronisasi simpanan sedang dimatikan oleh admin. Game butuh internet dan simpanan akun — progres tidak bisa disimpan selama saklar mati.' }, { status: 503, headers: NO_STORE })
   }
   if (saklar === 'belum_siap') {
     return NextResponse.json({ error: 'Sinkronisasi simpanan belum dapat dihubungi. Coba lagi sebentar.' }, { status: 503, headers: NO_STORE })
@@ -117,7 +118,8 @@ export async function GET() {
       [user.id],
     )
     const row = result.rows[0]
-    // Belum pernah menyimpan = bukan error: game memakai simpanan lokal.
+    // Belum pernah menyimpan = bukan error: game memulai permainan baru
+    // (setelah migrasi lokal satu kali, bila ada).
     if (!row) return NextResponse.json({ ada: false }, { headers: NO_STORE })
     return NextResponse.json(
       {
@@ -192,13 +194,9 @@ export async function POST(request: Request) {
     // sudah punya simpanan yang JELAS lebih baru (> 5 detik, meniru
     // `bandingkanSimpanan` di sync.ts), kiriman ditolak 409 dan transaksi
     // di-ROLLBACK — baris server tidak berubah sama sekali.
-    // Catatan klien (Fase 2, TIDAK diperbaiki di sini): sync.ts belum
-    // menangani 409 secara eksplisit — 409 jatuh ke `!res.ok` (masuk
-    // antrean + coba lagi). Percobaan ulang itu melewati penjaga GET dulu,
-    // jadi klien akhirnya menyadari server lebih baru dan menyalin lokal
-    // ke cadangan; perilaku akhirnya benar, hanya ada percobaan ulang
-    // yang sia-sia di jendela balapan yang jarang terjadi. Susulan yang
-    // disarankan: tangani 409 eksplisit di sync.ts (~7 baris).
+    // Klien menangani 409 ini eksplisit di sync.ts (badan jawaban
+    // `{ error: 'server-lebih-baru' }`): pengiriman state basi
+    // dihentikan sampai game dibuka ulang.
     const lama = await client.query<{ save: unknown; disimpan_pada: Date | string }>(
       `SELECT "save", disimpan_pada FROM public.game_saves WHERE user_id = $1`,
       [user.id],
@@ -239,7 +237,7 @@ export async function POST(request: Request) {
         .catch(() => undefined)
       await client.query('ROLLBACK')
       return NextResponse.json(
-        { error: 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di perangkat ini tetap aman; main seperti biasa, lalu coba simpan lagi.' },
+        { error: 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.' },
         { status: 409, headers: NO_STORE },
       )
     }

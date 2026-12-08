@@ -16,7 +16,7 @@
 //   tetap terlihat di kedua mode.
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Award, Banknote, Check, CloudDownload, CloudOff, Coins, HardDrive, Leaf, LoaderCircle, MapPin, UtensilsCrossed } from 'lucide-react'
+import { AlertTriangle, Award, Banknote, Check, Clock, CloudDownload, CloudOff, Coins, Leaf, LoaderCircle, MapPin, UtensilsCrossed } from 'lucide-react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
 
@@ -70,20 +70,23 @@ export function AngkaAnimasi({
 }
 
 /**
- * Penanda status sinkronisasi simpanan ke server (Fase 2) — teks kecil
- * dan jujur, tanpa pop-up. Dirender di bar atas game (index.tsx) supaya
- * terlihat di semua layar game, bukan hanya di peta dunia.
+ * Penanda status sinkronisasi simpanan ke server (server-saja) — teks
+ * kecil dan jujur, tanpa pop-up. Dirender di bar atas game (index.tsx)
+ * supaya terlihat di semua layar game, bukan hanya di peta dunia.
+ * Tidak ada lagi label bertema lokal ("Hanya tersimpan di perangkat
+ * ini") atau antrean offline.
  *
  * Kontras: chip berlatar solid hijau gelap #0A3323 dengan teks krem
  * #F7F4D5 — 12,48:1 di mode terang MAUPUN gelap (warna chip tetap di
  * kedua mode, jadi tidak tergantung latar game yang ramai di belakangnya).
  */
 const LABEL_SINKRON: Record<StatusSinkron, string> = {
+  memuat: 'Memuat simpanan…',
   tersimpan: 'Tersimpan di akunmu',
   mengirim: 'Menyimpan…',
-  menunggu: 'Belum tersimpan ke server (offline)',
+  offline: 'Butuh internet untuk menyimpan',
+  'belum-tersimpan': 'Belum tersimpan — akan dicoba lagi',
   'server-lebih-baru': 'Ada simpanan lebih baru di akunmu',
-  'lokal-saja': 'Hanya tersimpan di perangkat ini',
 }
 
 export function PenandaSinkron() {
@@ -91,14 +94,14 @@ export function PenandaSinkron() {
   const ikon =
     statusSinkron === 'tersimpan' ? (
       <Check aria-hidden="true" />
-    ) : statusSinkron === 'mengirim' ? (
+    ) : statusSinkron === 'mengirim' || statusSinkron === 'memuat' ? (
       <LoaderCircle aria-hidden="true" />
-    ) : statusSinkron === 'menunggu' ? (
+    ) : statusSinkron === 'offline' ? (
       <CloudOff aria-hidden="true" />
     ) : statusSinkron === 'server-lebih-baru' ? (
       <CloudDownload aria-hidden="true" />
     ) : (
-      <HardDrive aria-hidden="true" />
+      <Clock aria-hidden="true" />
     )
   return (
     <span role="status" className="aia-sinkron">

@@ -7,8 +7,8 @@
 // - AudioContext dibuat malas saat interaksi pertama (tidak ada autoplay
 //   sebelum pengguna menyentuh sesuatu). Semua fungsi tidak pernah throw bila
 //   audio diblokir (try/catch di semua jalur).
-// - Pengaturan volume/mute disimpan di save kampanye (localStorage
-//   'aia-save-v1'), bukan kunci kedua. Provider memanggil syncSettings()
+// - Pengaturan volume/mute disimpan di save kampanye (server, ikut
+//   akun), bukan kunci kedua. Provider memanggil syncSettings()
 //   setiap pengaturan berubah; manager hanya menyimpan cache di memori.
 // - Manager mendengarkan visibilitychange sendiri: musik dijeda (context
 //   di-suspend) saat tab tidak aktif, lanjut saat kembali.

@@ -15,7 +15,7 @@ import type { CampaignSave } from './apa-itu-adiwiyata/types'
 export const SAVE_VERSION = 1 as const
 
 /** Pesan penolakan yang ramah (sesuai rencana Fase 1). */
-export const SIMPANAN_TIDAK_VALID = 'Simpanan tidak valid, memakai simpanan di perangkat ini.'
+export const SIMPANAN_TIDAK_VALID = 'Simpanan tidak valid.'
 
 const CHAPTER_IDS = ['gerbang', 'kantin', 'maggot', 'kompos', 'air-energi', 'biodiversitas'] as const
 const TUGAS_IDS = [

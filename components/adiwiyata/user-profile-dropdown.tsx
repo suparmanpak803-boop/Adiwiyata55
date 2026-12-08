@@ -19,8 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { saveKelasProfil, saveNamaTampilan, savePresetFotoProfil } from '@/app/actions/profile'
-import { loadSave } from '@/lib/apa-itu-adiwiyata/storage'
-import { ambilSimpananServer, bandingkanSimpanan } from '@/lib/apa-itu-adiwiyata/sync'
+import { ambilSimpananServer } from '@/lib/apa-itu-adiwiyata/sync'
 import type { JenisPengguna } from '@/lib/auth/access'
 
 export type UserProfileDropdownProps = {
@@ -234,7 +233,7 @@ export default function UserProfileDropdown({
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
-  const [coins, setCoins] = useState(0)
+  const [coins, setCoins] = useState<number | null>(null)
   const [selectedClass, setSelectedClass] = useState(user.className ?? '')
   // Guru tidak memakai nomor absen: state absen dikosongkan supaya nilai
   // lama yang tersimpan tidak tampil sebagai nilai aktif.
@@ -249,21 +248,13 @@ export default function UserProfileDropdown({
   const [savingName, setSavingName] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
-  // Koin Hijau ikut akun: bandingkan simpanan lokal dengan simpanan
-  // server (GET /api/game/save, hanya untuk pemilik akun). Server lebih
-  // baru atau sama → pakai koin server; lokal lebih baru → pakai koin
-  // lokal. Offline / belum login / belum ada simpanan server / server
-  // tidak tersedia → jatuh ke simpanan lokal seperti sebelumnya.
-  // Hanya angka koin yang dipakai di sini — bukan pengambilan simpanan
-  // penuh (Fase 3).
+  // Koin Hijau hanya dari server (GET /api/game/save, hanya untuk
+  // pemilik akun). Ada simpanan server -> koin server; tidak ada /
+  // gagal / offline -> 'Belum ada data' (bukan angka lokal — tidak ada
+  // lagi simpanan lokal game).
   const muatKoin = useCallback(async () => {
-    const lokal = loadSave()
     const ambil = await ambilSimpananServer()
-    if (ambil.hasil === 'ada') {
-      setCoins(bandingkanSimpanan(lokal, ambil.disimpanPada) === -1 ? lokal.coins : ambil.save.coins)
-      return
-    }
-    setCoins(lokal.coins)
+    setCoins(ambil.hasil === 'ada' ? ambil.save.coins : null)
   }, [])
 
   // Sumber kebenaran foto adalah server (kolom foto_profil): preset atau
@@ -282,7 +273,6 @@ export default function UserProfileDropdown({
     } else {
       setPhoto(readStoredPhoto())
     }
-    setCoins(loadSave().coins)
     void muatKoin()
     // Hanya saat mount: foto server dibaca sekali dari prop halaman.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -647,7 +637,7 @@ export default function UserProfileDropdown({
           </div>
           <div className="upd-stat">
             <Coins size={16} aria-hidden="true" className="upd-stat-icon" />
-            <span className="upd-stat-value">{String(coins)}</span>
+            <span className="upd-stat-value">{coins === null ? 'Belum ada data' : String(coins)}</span>
             <span className="upd-stat-label">Skor Mini-Game</span>
             <span className="upd-stat-sub">Koin Hijau (akun ini)</span>
           </div>

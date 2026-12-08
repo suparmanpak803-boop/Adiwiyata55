@@ -70,7 +70,7 @@ export function ApaItuAdiwiyata() {
 }
 
 function Shell() {
-  const { save, dispatch, hydrated } = useCampaign()
+  const { save, dispatch, hydrated, gate, muatUlang } = useCampaign()
   const router = useRouter()
   const [screen, setScreen] = useState<Screen>('awal')
   const [activeChapter, setActiveChapter] = useState<ChapterId>('gerbang')
@@ -453,6 +453,47 @@ function Shell() {
   }
 
   if (!hydrated) {
+    // Gate buka game (server-saja): simpanan belum bisa dimuat, jadi
+    // game belum boleh mulai. Bukan layar loading biasa — pemain harus
+    // tahu kenapa dan apa yang bisa dilakukan.
+    if (gate) {
+      const isiGate =
+        gate.alasan === 'offline'
+          ? {
+              judul: 'Butuh internet untuk bermain',
+              pesan:
+                'Game ini menyimpan progres di akunmu, jadi butuh internet. Periksa koneksimu lalu coba lagi.',
+              tombol: 'Coba lagi',
+            }
+          : gate.alasan === 'belum-login'
+            ? {
+                judul: 'Kamu belum masuk',
+                pesan: 'Masuk dulu supaya progres game tersimpan di akunmu.',
+                tombol: 'Masuk',
+              }
+            : {
+                judul: 'Simpanan belum bisa dimuat',
+                pesan: 'Server simpanan belum bisa dihubungi. Coba lagi sebentar.',
+                tombol: 'Coba lagi',
+              }
+      return (
+        <div className="aia-shell">
+          <section className="aia-card" aria-label={isiGate.judul}>
+            <h2>{isiGate.judul}</h2>
+            <p className="aia-muted">{isiGate.pesan}</p>
+            {gate.alasan === 'belum-login' ? (
+              <a href="/sign-in" className="aia-btn aia-btn-primary">
+                {isiGate.tombol}
+              </a>
+            ) : (
+              <button type="button" className="aia-btn aia-btn-primary" onClick={muatUlang}>
+                {isiGate.tombol}
+              </button>
+            )}
+          </section>
+        </div>
+      )
+    }
     return (
       <div className="aia-shell">
         <section className="aia-card" aria-label="Memuat kampanye">

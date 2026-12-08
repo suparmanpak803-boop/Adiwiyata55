@@ -72,7 +72,7 @@ export type JenisKelamin = 'siswa' | 'siswi'
 
 /** Peta yang sedang dibuka: 'rumah' (titik awal permainan baru) atau salah
  * satu peta sekolah (dunia Jelajah). Save lama 'sekolah' dipetakan ke
- * 'gerbang' saat dimuat (lihat loadSave). */
+ * 'gerbang' saat dimuat (lihat normalisasiSave). */
 export type PetaAktif = 'rumah' | 'gerbang' | 'kantin' | 'kebun' | 'maggot' | 'taman'
 
 export interface CampaignSave {
@@ -127,7 +127,7 @@ export interface CampaignSave {
   pohonDitanam: number
   /** Skor Adiwiyata: pohon +5 per pohon, panel surya +20, misi utama
    * selesai pertama kali +5. Save lama tanpa field ini -> pohonDitanam*5
-   * (lihat loadSave). */
+   * (lihat normalisasiSave). */
   skorAdiwiyata: number
   /** Eco-Shop (bayar Koin Hijau): sepatu = jalan +35%, pin = aura hijau +
    * diskon kantin 25% — keduanya BUFF 10 menit sejak dibeli (lihat
@@ -159,7 +159,7 @@ export interface CampaignSave {
   hadiahSiklus: number
   /** Peta yang sedang dibuka: 'rumah' (titik awal permainan baru) atau
    * salah satu peta sekolah (dunia Jelajah). Save lama 'sekolah' dipetakan
-   * ke 'gerbang' saat dimuat (lihat loadSave). */
+   * ke 'gerbang' saat dimuat (lihat normalisasiSave). */
   petaAktif: PetaAktif
   /** Uang saku Ibu: tanggal lokal (YYYY-MM-DD) terakhir Ibu memberi uang
    * saku + sarapan (1x per hari kalender lokal). */

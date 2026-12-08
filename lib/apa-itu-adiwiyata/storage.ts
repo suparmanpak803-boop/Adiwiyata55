@@ -1,15 +1,16 @@
-// Penyimpanan progres kampanye "Apa itu Adiwiyata" di localStorage.
-// Skema berversi: kunci 'aia-save-v1' + field version di dalam save.
-// Semua akses localStorage dibungkus try/catch: aman bila window tidak ada
-// (render server), storage penuh, atau data rusak.
-
+// Bentuk + normalisasi simpanan kampanye "Apa itu Adiwiyata".
+// Modul ini MURNI: tidak menyentuh localStorage sama sekali. Satu-satunya
+// simpanan adalah server (akun); state bermain hidup di memori.
+// `normalisasiSave` menerima simpanan mentah (dari server, atau dari
+// pembacaan lokal SEKALI saat migrasi) dan mengembalikan save yang sudah
+// digabung dengan default + dinormalisasi — logika yang sama seperti
+// `loadSave` lama, tanpa baca/tulis storage.
 import { BINS, WASTE_ITEMS } from '@/lib/waste-items'
 import { CHAPTER_ORDER } from './chapters'
 import { freshDunia, type DuniaHidup } from './dunia-hidup'
 import { TUGAS_ORDER } from './types'
 import type { CampaignSave, Carryover, ChapterId, ChapterProgress, StageProgress, TugasKaderId, TugasProgress } from './types'
 
-export const SAVE_KEY = 'aia-save-v1'
 export const SAVE_VERSION = 1 as const
 
 function freshStage(status: StageProgress['status']): StageProgress {
@@ -162,7 +163,7 @@ export function isSaveValid(value: unknown): value is CampaignSave {
   if (typeof v.carryover !== 'object' || v.carryover === null) return false
   if (!Array.isArray(v.unlockedCards) || !Array.isArray(v.badges) || !Array.isArray(v.species)) return false
   // B-8: streak + tugas juga diperiksa — save korup berisi streak/tugas
-  // null sebelumnya lolos cek ini, lalu menimpa default segar di loadSave
+  // null sebelumnya lolos cek ini, lalu menimpa default segar di normalisasiSave
   // dan membuat hasProgress melempar (layar putih).
   if (!isStreakValid(v.streak)) return false
   if (!isTugasValid(v.tugas)) return false
@@ -170,7 +171,7 @@ export function isSaveValid(value: unknown): value is CampaignSave {
 }
 
 /** Bentuk `streak` yang sehat: count angka, lastDay string/null, pengali boolean.
- * Field yang TIDAK ADA (save lama) diterima — default diisi gabungan di loadSave;
+ * Field yang TIDAK ADA (save lama) diterima — default diisi gabungan di normalisasiSave;
  * yang ditolak hanya yang ada tapi bentuknya rusak (mis. null). */
 function isStreakValid(value: unknown): value is CampaignSave['streak'] {
   if (value === undefined) return true
@@ -183,7 +184,7 @@ function isStreakValid(value: unknown): value is CampaignSave['streak'] {
 }
 
 /** Bentuk `tugas` yang sehat: tiap Misi Kader punya 3 tahap valid (cermin cek chapters).
- * Field yang TIDAK ADA (save lama) diterima — default diisi gabungan di loadSave;
+ * Field yang TIDAK ADA (save lama) diterima — default diisi gabungan di normalisasiSave;
  * yang ditolak hanya yang ada tapi bentuknya rusak (mis. null). */
 function isTugasValid(value: unknown): value is CampaignSave['tugas'] {
   if (value === undefined) return true
@@ -200,13 +201,11 @@ function isTugasValid(value: unknown): value is CampaignSave['tugas'] {
   return true
 }
 
-export function loadSave(): CampaignSave {
+export function normalisasiSave(value: unknown): CampaignSave {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return freshSave()
-    const raw = window.localStorage.getItem(SAVE_KEY)
-    if (!raw) return freshSave()
-    const parsed: unknown = JSON.parse(raw)
-    if (!isSaveValid(parsed)) return freshSave()
+    if (!isSaveValid(value)) return freshSave()
+    // isSaveValid adalah type guard: di sini value sudah CampaignSave.
+    const parsed: CampaignSave = value
     // Gabung dengan default baru: save lama (tanpa field volume) tetap
     // bisa dimuat; field yang belum ada memakai nilai default.
     const merged = { ...freshSave(), ...parsed }
@@ -411,12 +410,12 @@ export function loadSave(): CampaignSave {
         : null
     return merged
   } catch {
-    // JSON rusak, storage tidak bisa dibaca, atau mode privat yang menolak akses.
+    // Data rusak atau bentuk tak terduga: mulai dari permainan segar.
     return freshSave()
   }
 }
 
-/** Cek bentuk `dunia` secara longgar; dipakai loadSave sebagai pengaman. */
+/** Cek bentuk `dunia` secara longgar; dipakai normalisasiSave sebagai pengaman. */
 function isDuniaValid(value: unknown): value is DuniaHidup {
   if (typeof value !== 'object' || value === null) return false
   const d = value as Partial<DuniaHidup>
@@ -431,14 +430,4 @@ function isDuniaValid(value: unknown): value is DuniaHidup {
   if (typeof m.lapar !== 'number' || typeof m.tahap !== 'number' || typeof m.kaliDiberiMakan !== 'number') return false
   if (typeof d.sampahLiar !== 'number' || typeof d.hariTerakhirKunjung !== 'string') return false
   return true
-}
-
-export function saveSave(save: CampaignSave): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify(save))
-  } catch {
-    // Storage penuh atau tidak bisa ditulis: progres tetap jalan di memori
-    // selama tab terbuka, tapi tidak tersimpan.
-  }
 }

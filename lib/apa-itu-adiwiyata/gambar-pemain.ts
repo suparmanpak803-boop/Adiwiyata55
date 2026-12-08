@@ -2,7 +2,7 @@
 // sekolah) dan Rumah (peta rumah), supaya gambarnya tidak ditulis dua kali.
 // Gender-aware: 'siswa' memakai celana panjang, 'siswi' memakai rok.
 // null (belum memilih) dirender sebagai siswa — sama seperti default save
-// lama yang dinormalisasi ke 'siswa' di loadSave.
+// lama yang dinormalisasi ke 'siswa' di normalisasiSave.
 
 import type { WarnaKostum } from './content/toko'
 import type { JenisKelamin } from './types'

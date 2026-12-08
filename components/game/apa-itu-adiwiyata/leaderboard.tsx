@@ -4,7 +4,7 @@
 // Data diambil dari GET /api/game/leaderboard (Koin Hijau dari
 // game_saves + nama panggilan game; hideName -> "Anonim").
 // TANPA data dummy: bila server tidak terjangkau / belum masuk,
-// yang tampil hanya skor pemain sendiri dari simpanan lokal,
+// yang tampil hanya skor pemain sendiri dari simpanan di memori,
 // dengan keterangan jujur — bukan peringkat palsu.
 import { useCallback, useEffect, useState } from 'react'
 import { Eye, EyeOff, RefreshCw, Trophy } from 'lucide-react'
@@ -26,7 +26,7 @@ type BalasanPeringkat = {
 
 export function Leaderboard() {
   const { save, dispatch } = useCampaign()
-  // Pilihan sembunyikan nama tersimpan di save kampanye (localStorage).
+  // Pilihan sembunyikan nama tersimpan di save kampanye (server).
   const sembunyikanNama = save.hideName
   const namaSaya = save.nickname.trim() || 'Kamu'
   const [status, setStatus] = useState<'memuat' | 'ok' | 'gagal'>('memuat')
