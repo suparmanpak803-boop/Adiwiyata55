@@ -11,6 +11,7 @@
 // - Sinkronisasi memakai Apps Script action 'sync_laporan' (lihat
 //   apps-script/Code.gs) — handler itu sebelumnya tidak ada.
 import { del } from '@vercel/blob'
+import { b2DeleteObject, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
 import { KATEGORI, STATUS_LABEL } from '@/lib/laporan'
 import { tanggalIsoValid } from '@/lib/hari-sekolah'
@@ -556,8 +557,12 @@ export async function deleteReport(id: string, user: PortalUser): Promise<void> 
   const photos = await pool.query<{ pathname: string }>(`SELECT pathname FROM public.laporan_foto WHERE laporan_id = $1`, [id])
   const result = await pool.query(`DELETE FROM public.laporan WHERE id = $1`, [id])
   if (!result.rowCount) throw withStatus('Laporan tidak ditemukan.', 404)
-  // Hapus blob foto (best-effort; kegagalan di sini tidak membatalkan hapus data).
+  // Hapus berkas foto (best-effort; kegagalan di sini tidak membatalkan hapus data).
+  // B2 dulu, lalu Blob secara best-effort untuk masa transisi (foto selipan
+  // yang masih tersimpan di Blob ikut terhapus supaya tidak jadi yatim).
+  const { config } = getB2Config()
   for (const photo of photos.rows) {
+    if (config) await b2DeleteObject(config, photo.pathname)
     await del(photo.pathname).catch(() => undefined)
     await pool.query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [photo.pathname]).catch(() => undefined)
   }

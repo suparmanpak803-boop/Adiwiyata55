@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { del, put } from '@vercel/blob'
 import { NextResponse } from 'next/server'
 import { getPortalUser } from '@/lib/auth/access'
+import { b2DeleteObject, b2PutObject, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
 import { matchesMagicBytes } from '@/lib/file-magic'
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from '@/lib/laporan'
@@ -26,21 +26,27 @@ export async function POST(request: Request) {
   // L-03: periksa isi berkas, bukan hanya MIME dari klien.
   if (!matchesMagicBytes(bytes, file.type)) return NextResponse.json({ error: 'Isi berkas tidak sesuai format gambar.' }, { status: 400 })
 
+  const { config, missing } = getB2Config()
+  if (!config) {
+    console.error('[api/laporan/upload] env B2 belum lengkap:', missing.join(', '))
+    return NextResponse.json({ error: 'Penyimpanan foto belum dikonfigurasi.' }, { status: 500 })
+  }
+
   const pathname = `laporan/${randomBytes(16).toString('hex')}.${EXT[file.type]}`
   try {
-    // M-03: fail-closed — bila put privat gagal, JANGAN jatuh ke publik.
-    await put(pathname, bytes, { access: 'private', contentType: file.type, addRandomSuffix: false })
+    // Bucket B2 privat; tidak ada jalur publik.
+    await b2PutObject(config, pathname, bytes, file.type)
   } catch {
     return NextResponse.json({ error: 'Foto belum dapat diunggah.' }, { status: 500 })
   }
   try {
     await pool.query(`INSERT INTO public.laporan_foto_unggahan (pathname, user_id) VALUES ($1, $2)`, [pathname, user.id])
   } catch (error) {
-    // Blob sudah terunggah tapi catatannya gagal disimpan: hapus blob
+    // Objek sudah terunggah tapi catatannya gagal disimpan: hapus objek
     // supaya tidak jadi yatim, dan jawab JSON 500 (sebelumnya throw
     // ini lolos tanpa handler sehingga klien tidak mendapat pesan).
     console.error('[api/laporan/upload] gagal mencatat unggahan:', error)
-    await del(pathname).catch(() => undefined)
+    await b2DeleteObject(config, pathname)
     return NextResponse.json({ error: 'Foto belum dapat diunggah.' }, { status: 500 })
   }
   return NextResponse.json({ pathname })
