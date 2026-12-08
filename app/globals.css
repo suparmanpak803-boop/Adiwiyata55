@@ -1615,7 +1615,9 @@ button.bento-card { cursor: pointer; }
 .kader-report-back svg { width: 16px; height: 16px; }
 .kader-report-theme { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--foreground); cursor: pointer; }
 .kader-report-theme svg { width: 16px; height: 16px; }
-.kader-report-page { width: min(1080px, calc(100% - 48px)); margin: auto; padding: 54px 0 30px; }
+/* Jarak bawah 140px: Magi melayang (96px desktop / 84px HP, pojok kanan
+   bawah) tidak menutupi kartu "Siap dilaporkan" dan footer di halaman ini. */
+.kader-report-page { width: min(1080px, calc(100% - 48px)); margin: auto; padding: 54px 0 140px; }
 .kader-report-heading { min-height: 255px; display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 12px 4px 38px; }
 .kader-report-heading-copy { max-width: 680px; }
 .kader-report-eyebrow, .kader-report-step { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 1.3px; }
@@ -1652,6 +1654,20 @@ button.bento-card { cursor: pointer; }
 .kader-report-field input[readonly] { color: var(--ink-soft); background: color-mix(in srgb, var(--sage) 28%, var(--background)); }
 .kader-report-field input::placeholder, .kader-report-field textarea::placeholder { color: var(--ink-soft); opacity: 1; }
 .kader-report-hint { color: var(--ink-soft); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.kader-report-error { color: #a13b3b; font-size: 12px; font-weight: 600; line-height: 1.5; }
+:root[data-theme='dark'] .kader-report-error { color: #e07856; }
+.kader-report-bukti { margin-top: 15px; display: flex; flex-direction: column; gap: 8px; }
+.kader-report-bukti-label { color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.kader-report-bukti-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.kader-report-bukti-input:focus-visible + .kader-report-upload-btn { outline: 3px solid var(--green); outline-offset: 3px; }
+.kader-report-upload-btn { min-height: 44px; padding: 9px 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--green); border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.kader-report-upload-btn svg { width: 15px; height: 15px; }
+:root[data-theme='dark'] .kader-report-upload-btn { border-color: #9fd2ae; background: #9fd2ae; color: #102219; }
+.kader-report-bukti-preview { display: flex; align-items: center; gap: 10px; }
+.kader-report-bukti-preview img { width: 72px; height: 72px; flex: 0 0 auto; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
+.kader-report-bukti-preview span { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); font-size: 13px; }
+.kader-report-bukti-remove { min-height: 44px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 700; cursor: pointer; }
+.kader-report-bukti-remove svg { width: 14px; height: 14px; }
 .kader-report-notes .kader-report-field + .kader-report-field { margin-top: 15px; }
 .kader-report-progress, .kader-report-task-count { color: var(--green); font-size: 12px; font-weight: 700; }
 .kader-report-checklist-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }

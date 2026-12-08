@@ -467,6 +467,13 @@ CREATE TABLE IF NOT EXISTS public.laporan_foto_unggahan (
   user_id TEXT NOT NULL,
   dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Foto bukti laporan kinerja kader (unggahan langsung dari form,
+-- disimpan di B2 prefix kader-bukti/). Terpisah dari foto laporan.
+CREATE TABLE IF NOT EXISTS public.kader_bukti_unggahan (
+  pathname TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS public.notifikasi (
   id BIGSERIAL PRIMARY KEY,
   user_id TEXT NOT NULL,

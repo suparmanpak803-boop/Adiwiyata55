@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, Check, ClipboardCheck, FileImage, Leaf, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, ClipboardCheck, FileImage, Leaf, Moon, Sun, Upload, X } from 'lucide-react'
 import { KADER_REPORT_TASKS } from '@/lib/kader-report-tasks'
 import { getKaderReportFormUrl, hasKaderReportFormConfig, KADER_REPORT_GFORM } from '@/lib/kader-report-gform'
 
@@ -14,6 +14,35 @@ type ReportValues = {
   tasks: string[]
   notes: string
   evidenceUrl: string
+}
+
+type BuktiFoto = { pathname: string; url: string; name: string }
+
+const KADER_BUKTI_MAX_BYTES = 3 * 1024 * 1024
+const KADER_BUKTI_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+// Tautan bukti diterima bila kosong (opsional), tautan Google Drive/Docs,
+// atau URL sajian foto bukti dari form ini (B2, wajib login). Tautan lain
+// ditolak supaya pembina tidak menerima tautan yang tidak bisa dibuka.
+function isValidEvidenceUrl(raw: string, origin: string, uploadedUrl: string): boolean {
+  const url = raw.trim()
+  if (url === '') return true
+  if (uploadedUrl !== '' && url === uploadedUrl) return true
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+    const host = parsed.hostname.toLowerCase()
+    if (host === 'drive.google.com' || host.endsWith('.drive.google.com')) return true
+    if (host === 'docs.google.com' || host.endsWith('.docs.google.com')) return true
+    // Tautan sajian foto bukti dari form ini (asal situs sendiri).
+    if (origin !== '' && parsed.origin === origin && parsed.pathname === '/api/kader-bukti/file') {
+      const pathname = parsed.searchParams.get('pathname') ?? ''
+      return /^kader-bukti\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(pathname)
+    }
+    return false
+  } catch {
+    return false
+  }
 }
 
 function currentLocalDateTime() {
@@ -32,12 +61,20 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
   const [dark, setDark] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState('')
+  const [buktiFoto, setBuktiFoto] = useState<BuktiFoto | null>(null)
+  const [uploadingBukti, setUploadingBukti] = useState(false)
+  const [buktiError, setBuktiError] = useState('')
+  const [siteOrigin, setSiteOrigin] = useState('')
   const selectedKader = useMemo(() => KADER_REPORT_TASKS.find((kader) => kader.name === values.category), [values.category])
   const formConfigured = hasKaderReportFormConfig()
   const googleFormUrl = getKaderReportFormUrl()
+  const hasTask = values.tasks.length > 0
+  const evidenceValid = isValidEvidenceUrl(values.evidenceUrl, siteOrigin, buktiFoto?.url ?? '')
+  const canSubmit = formConfigured && !!selectedKader && hasTask && evidenceValid
 
   useEffect(() => {
     setValues((current) => ({ ...current, reportedAt: currentLocalDateTime() }))
+    setSiteOrigin(window.location.origin)
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
     setDark(document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && prefersDark))
   }, [])
@@ -61,8 +98,53 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
     }))
   }
 
+  async function uploadBukti(file: File) {
+    if (!KADER_BUKTI_TYPES.includes(file.type)) {
+      setBuktiError('Format foto harus JPG, PNG, atau WebP.')
+      return
+    }
+    if (file.size > KADER_BUKTI_MAX_BYTES) {
+      setBuktiError('Ukuran foto maksimal 3 MB.')
+      return
+    }
+    setUploadingBukti(true)
+    setBuktiError('')
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      const res = await fetch('/api/kader-bukti/upload', { method: 'POST', body: form })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        setBuktiError((data as { error?: string } | null)?.error ?? 'Foto belum dapat diunggah.')
+        return
+      }
+      const uploaded: BuktiFoto = {
+        pathname: (data as { pathname: string }).pathname,
+        url: (data as { url: string }).url,
+        name: file.name,
+      }
+      setBuktiFoto(uploaded)
+      // Tautan sajian foto terisi otomatis ke kolom tautan bukti,
+      // sehingga kedua jalan kirim memakai URL yang sama.
+      setValues((current) => ({ ...current, evidenceUrl: uploaded.url }))
+    } catch {
+      setBuktiError('Foto belum dapat diunggah. Periksa koneksi internet, lalu coba lagi.')
+    } finally {
+      setUploadingBukti(false)
+    }
+  }
+
+  function removeBukti() {
+    if (buktiFoto) {
+      const removedUrl = buktiFoto.url
+      setBuktiFoto(null)
+      setValues((current) => (current.evidenceUrl === removedUrl ? { ...current, evidenceUrl: '' } : current))
+    }
+    setBuktiError('')
+  }
+
   const buildPrefilledUrl = () => {
-    if (!formConfigured || !googleFormUrl || !selectedKader) return ''
+    if (!formConfigured || !googleFormUrl || !selectedKader || !hasTask || !evidenceValid) return ''
     const params = new URLSearchParams({ usp: 'pp_url' })
     const entries = KADER_REPORT_GFORM.entries
     params.set(entries.date, reportDateLabel(values.reportedAt))
@@ -78,6 +160,17 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!formConfigured || !selectedKader || submitting) return
+    // Pengaman ganda: tombol dan tautan prefilled sudah nonaktif bila
+    // 0 tugas atau tautan bukti tidak valid, tapi kirim langsung lewat
+    // form tetap dijaga di sini.
+    if (values.tasks.length === 0) {
+      setFeedback('Pilih minimal 1 uraian tugas yang terlaksana sebelum mengirim laporan.')
+      return
+    }
+    if (!evidenceValid) {
+      setFeedback('Tautan bukti tidak valid. Pakai tautan Google Drive, atau unggah foto bukti langsung dari form ini.')
+      return
+    }
     setSubmitting(true)
     setFeedback('')
 
@@ -100,6 +193,7 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
       })
       setFeedback('Laporan sudah dikirim. Aplikasi tidak bisa memastikan Google Form sudah menerimanya, jadi cek kembali di Google Form bila perlu.')
       setValues({ reportedAt: currentLocalDateTime(), category: '', tasks: [], notes: '', evidenceUrl: '' })
+      setBuktiFoto(null)
     } catch {
       setFeedback('Laporan belum berhasil dikirim. Periksa koneksi internet, lalu coba lagi atau gunakan Google Form langsung.')
     } finally {
@@ -146,12 +240,28 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
             <div className="kader-report-card-head"><span className="kader-report-step">03 / CATATAN &amp; BUKTI</span><span className="kader-report-card-icon"><FileImage aria-hidden="true" /></span></div>
             <h2 id="notes-title">Kondisi lapangan</h2>
             <label className="kader-report-field"><span>Catatan / kendala <small>OPSIONAL</small></span><textarea rows={4} placeholder="Ceritakan hasil kegiatan atau kendala yang ditemui..." value={values.notes} onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))} /></label>
-            <label className="kader-report-field"><span>Tautan bukti kolase dokumentasi</span><input type="url" placeholder="https://drive.google.com/..." value={values.evidenceUrl} onChange={(event) => setValues((current) => ({ ...current, evidenceUrl: event.target.value }))} /><small className="kader-report-hint">Pastikan akses tautan dapat dibuka oleh pembina.</small></label>
+            <label className="kader-report-field"><span>Tautan bukti kolase dokumentasi</span><input type="url" placeholder="https://drive.google.com/..." value={values.evidenceUrl} onChange={(event) => setValues((current) => ({ ...current, evidenceUrl: event.target.value }))} /><small className="kader-report-hint">Pastikan akses tautan dapat dibuka oleh pembina.</small>{values.evidenceUrl.trim() !== '' && !evidenceValid && <small className="kader-report-error" role="alert">Tautan bukti harus tautan Google Drive (drive.google.com) atau foto yang diunggah dari form ini.</small>}</label>
+            <div className="kader-report-bukti">
+              <span className="kader-report-bukti-label">Atau unggah foto bukti langsung</span>
+              {buktiFoto ? (
+                <div className="kader-report-bukti-preview">
+                  <img src={buktiFoto.url} alt="Pratinjau foto bukti" />
+                  <span>{buktiFoto.name}</span>
+                  <button type="button" className="kader-report-bukti-remove" onClick={removeBukti}><X aria-hidden="true" /> Hapus</button>
+                </div>
+              ) : (
+                <>
+                  <input id="kader-bukti-file" className="kader-report-bukti-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingBukti} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadBukti(file); event.target.value = '' }} />
+                  <label className="kader-report-upload-btn" htmlFor="kader-bukti-file"><Upload aria-hidden="true" /> {uploadingBukti ? 'Mengunggah foto…' : 'Pilih foto (JPG/PNG/WebP, maks 3 MB)'}</label>
+                </>
+              )}
+              {buktiError !== '' && <small className="kader-report-error" role="alert">{buktiError}</small>}
+            </div>
           </section>
 
           <section className="kader-report-submit-card">
             <div><span className="kader-report-step">SIAP DILAPORKAN?</span><h2>Aksi kecil, dampak nyata.</h2><p>{values.tasks.length ? `${values.tasks.length} uraian tugas ditandai terlaksana.` : 'Pilih tugas yang terlaksana sebelum mengirim laporan.'}</p></div>
-            <div className="kader-report-actions"><a className={`kader-report-secondary${!prefilledUrl ? ' is-disabled' : ''}`} href={prefilledUrl || undefined} target="_blank" rel="noreferrer" aria-disabled={!prefilledUrl} onClick={(event) => { if (!prefilledUrl) event.preventDefault() }}>Buka di Google Form (terisi otomatis) <ArrowUpRight aria-hidden="true" /></a><button className="kader-report-primary" type="submit" disabled={!formConfigured || !selectedKader || submitting}>{submitting ? 'Mengirim laporan…' : 'Kirim laporan'} <ArrowUpRight aria-hidden="true" /></button></div>
+            <div className="kader-report-actions"><a className={`kader-report-secondary${!prefilledUrl ? ' is-disabled' : ''}`} href={prefilledUrl || undefined} target="_blank" rel="noreferrer" aria-disabled={!prefilledUrl} onClick={(event) => { if (!prefilledUrl) event.preventDefault() }}>Buka di Google Form (terisi otomatis) <ArrowUpRight aria-hidden="true" /></a><button className="kader-report-primary" type="submit" disabled={!canSubmit || submitting}>{submitting ? 'Mengirim laporan…' : 'Kirim laporan'} <ArrowUpRight aria-hidden="true" /></button></div>
           </section>
         </form>
         <p className="kader-report-feedback" role="status" aria-live="polite">{feedback}</p>
