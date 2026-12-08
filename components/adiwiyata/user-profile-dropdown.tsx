@@ -18,7 +18,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { saveKelasProfil } from '@/app/actions/profile'
+import { saveKelasProfil, savePresetFotoProfil } from '@/app/actions/profile'
 import { loadSave } from '@/lib/apa-itu-adiwiyata/storage'
 import type { JenisPengguna } from '@/lib/auth/access'
 
@@ -31,6 +31,9 @@ export type UserProfileDropdownProps = {
     jenisPengguna: JenisPengguna
     className: string | null
     nomorAbsen: number | null
+    // Foto profil dari server (kolom foto_profil): null, 'preset:<id>',
+    // atau kunci objek B2. Sumber kebenaran; localStorage hanya fallback.
+    fotoProfil: string | null
   }
   displayName: string
   onDisplayNameChange: (name: string) => void
@@ -184,6 +187,19 @@ function AvatarView({
       />
     )
   }
+  // Foto dari server (route /api/profil/foto yang mengambil dari B2).
+  if (photo && photo.startsWith('/api/')) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt={`Foto profil ${name}`}
+        width={size}
+        height={size}
+        className="upd-avatar-img"
+      />
+    )
+  }
   return (
     <span className="upd-avatar-initials" style={{ width: size, height: size }} aria-hidden="true">
       {initialsOf(name)}
@@ -216,6 +232,7 @@ export default function UserProfileDropdown({
   const [photo, setPhoto] = useState<string | null>(null)
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [coins, setCoins] = useState(0)
   const [selectedClass, setSelectedClass] = useState(user.className ?? '')
   // Guru tidak memakai nomor absen: state absen dikosongkan supaya nilai
@@ -230,10 +247,25 @@ export default function UserProfileDropdown({
   const [nameError, setNameError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
+  // Sumber kebenaran foto adalah server (kolom foto_profil): preset atau
+  // kunci B2. Foto server dicek dulu benar-benar bisa dimuat; bila gagal,
+  // jatuh ke cache localStorage (foto lama sebelum fitur ini).
   useEffect(() => {
     setMounted(true)
-    setPhoto(readStoredPhoto())
+    const serverFoto = user.fotoProfil
+    if (serverFoto && serverFoto.startsWith('foto-profil/')) {
+      const probe = new Image()
+      probe.onload = () => setPhoto('/api/profil/foto')
+      probe.onerror = () => setPhoto(readStoredPhoto())
+      probe.src = '/api/profil/foto'
+    } else if (serverFoto && serverFoto.startsWith('preset:')) {
+      setPhoto(serverFoto)
+    } else {
+      setPhoto(readStoredPhoto())
+    }
     setCoins(loadSave().coins)
+    // Hanya saat mount: foto server dibaca sekali dari prop halaman.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -304,9 +336,10 @@ export default function UserProfileDropdown({
       return
     }
     setPhotoError(null)
+    setUploadingPhoto(true)
     const objectUrl = URL.createObjectURL(file)
     const img = new Image()
-    img.onload = () => {
+    img.onload = async () => {
       URL.revokeObjectURL(objectUrl)
       const side = Math.min(img.naturalWidth, img.naturalHeight)
       const sx = (img.naturalWidth - side) / 2
@@ -316,28 +349,58 @@ export default function UserProfileDropdown({
       canvas.height = 256
       const ctx = canvas.getContext('2d')
       if (!ctx) {
+        setUploadingPhoto(false)
         setPhotoError('Foto tidak bisa diproses di perangkat ini. Coba foto lain.')
         return
       }
       ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256)
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-      storePhoto(dataUrl)
-      setPhoto(dataUrl)
-      setPhotoPickerOpen(false)
-      showToast('Foto profil berhasil diperbarui')
+      // Unggah ke server supaya foto ikut akun ke semua perangkat.
+      // localStorage tetap ditulis sebagai cache.
+      try {
+        const blob = await (await fetch(dataUrl)).blob()
+        const form = new FormData()
+        form.append('file', blob, 'foto-profil.jpg')
+        const res = await fetch('/api/profil/foto', { method: 'POST', body: form })
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null
+          setPhotoError(body?.error ?? 'Foto belum dapat diunggah. Coba lagi.')
+          return
+        }
+        storePhoto(dataUrl)
+        setPhoto(`/api/profil/foto?v=${Date.now()}`)
+        setPhotoPickerOpen(false)
+        showToast('Foto profil berhasil diperbarui')
+      } catch {
+        setPhotoError('Foto belum dapat diunggah. Periksa koneksi, lalu coba lagi.')
+      } finally {
+        setUploadingPhoto(false)
+      }
     }
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl)
+      setUploadingPhoto(false)
       setPhotoError('Foto tidak bisa dibaca. Coba foto lain.')
     }
     img.src = objectUrl
   }
 
-  const handlePreset = (id: PresetId) => {
+  const handlePreset = async (id: PresetId) => {
     const value = `preset:${id}`
+    setPhotoError(null)
+    // Simpan preset di server supaya ikut akun ke semua perangkat.
+    try {
+      const result = await savePresetFotoProfil(id)
+      if (!result.ok) {
+        setPhotoError(`${result.error} Coba lagi.`)
+        return
+      }
+    } catch {
+      setPhotoError('Avatar belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
+      return
+    }
     storePhoto(value)
     setPhoto(value)
-    setPhotoError(null)
     setPhotoPickerOpen(false)
     showToast('Foto profil berhasil diperbarui')
   }
@@ -500,10 +563,11 @@ export default function UserProfileDropdown({
             <button
               type="button"
               className="upd-upload-btn"
+              disabled={uploadingPhoto}
               onClick={() => fileRef.current?.click()}
             >
               <ImagePlus size={16} aria-hidden="true" />
-              Unggah foto dari perangkat
+              {uploadingPhoto ? 'Mengunggah...' : 'Unggah foto dari perangkat'}
             </button>
             <input
               ref={fileRef}
@@ -516,7 +580,7 @@ export default function UserProfileDropdown({
                 e.target.value = ''
               }}
             />
-            <p className="upd-note">Foto JPG, PNG, atau WebP, maksimal 2 MB. Foto dipotong jadi bulat.</p>
+            <p className="upd-note">Foto JPG, PNG, atau WebP, maksimal 2 MB. Foto dipotong jadi bulat dan tersimpan di akunmu, jadi tampil di semua perangkat.</p>
             {photoError && (
               <p className="upd-error" role="alert">
                 {photoError}

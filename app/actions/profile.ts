@@ -2,10 +2,42 @@
 
 import { revalidatePath } from 'next/cache'
 import { getPortalUser } from '@/lib/auth/access'
+import { getB2Config, b2DeleteObject } from '@/lib/b2'
+import { isB2FotoKey, simpanFotoProfil } from '@/lib/foto-profil'
 import { getClassMasterData, getFallbackClassMaster } from '@/lib/class-master'
 import { normalizeClassCode } from '@/lib/class-codes'
 import { pool } from '@/lib/db'
 import { allowRequest } from '@/lib/rate-limit'
+
+const PRESET_FOTO = ['daun', 'tumbler', 'bumi', 'siswa'] as const
+export type PresetFotoId = (typeof PRESET_FOTO)[number]
+
+export type SimpanPresetFotoResult = { ok: true } | { ok: false; error: string }
+
+// Menyimpan avatar preset sebagai foto profil di server, supaya pilihan
+// preset ikut akun ke semua perangkat (bukan hanya localStorage).
+// Foto B2 lama dihapus bila ada; bila penghapusan gagal, objek lama hanya
+// jadi sampah tak terpakai di bucket privat.
+export async function savePresetFotoProfil(presetId: string): Promise<SimpanPresetFotoResult> {
+  if (!(PRESET_FOTO as readonly string[]).includes(presetId)) {
+    return { ok: false, error: 'Avatar tidak dikenal. Pilih avatar dari daftar.' }
+  }
+  const user = await getPortalUser()
+  if (!user) return { ok: false, error: 'Kamu belum masuk. Masuk dulu, lalu simpan lagi.' }
+  if (!(await allowRequest(`profil-foto-preset:${user.id}`, 10, 3600))) {
+    return { ok: false, error: 'Terlalu banyak perubahan foto. Coba lagi satu jam lagi.' }
+  }
+  if (!(await simpanFotoProfil(user.id, `preset:${presetId}`))) {
+    return { ok: false, error: 'Avatar belum berhasil disimpan. Periksa koneksi, lalu coba lagi.' }
+  }
+  const oldKey = user.fotoProfil
+  if (isB2FotoKey(oldKey)) {
+    const { config } = getB2Config()
+    if (config) await b2DeleteObject(config, oldKey)
+  }
+  revalidatePath('/')
+  return { ok: true }
+}
 
 export type SimpanKelasProfilResult =
   | { ok: true; className: string | null; nomorAbsen: number | null }

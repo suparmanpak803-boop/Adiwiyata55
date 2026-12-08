@@ -22,6 +22,10 @@ export type PortalUser = {
   className: string | null
   nomorAbsen: number | null
   jenisPengguna: JenisPengguna
+  // Foto profil dari server: null (belum ada), 'preset:<id>', atau kunci
+  // objek B2 'foto-profil/...'. Klien memakai ini sebagai sumber kebenaran;
+  // localStorage hanya cache/fallback untuk foto lama sebelum fitur ini.
+  fotoProfil: string | null
 }
 
 function toJenisPengguna(dbValue: string | null | undefined): JenisPengguna {
@@ -87,6 +91,20 @@ export async function getPortalUser(): Promise<PortalUser | null> {
   } catch {
     jenisPengguna = 'siswa'
   }
+  // Foto profil dibaca lewat query keempat dengan pola yang sama:
+  // kolomnya baru ada di DB setelah migrasi (atau setelah unggahan
+  // pertama yang membuatnya sendiri), jadi kegagalan di sini tidak
+  // boleh menggagalkan pembacaan di atas.
+  let fotoProfil: string | null = null
+  try {
+    const foto = await pool.query<{ foto_profil: string | null }>(
+      `SELECT foto_profil FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
+      [authUser.id],
+    )
+    fotoProfil = foto.rows[0]?.foto_profil ?? null
+  } catch {
+    fotoProfil = null
+  }
   return {
     id: authUser.id,
     name: (authUser as { name?: string | null }).name ?? '',
@@ -95,6 +113,7 @@ export async function getPortalUser(): Promise<PortalUser | null> {
     className,
     nomorAbsen,
     jenisPengguna,
+    fotoProfil,
   }
 }
 
