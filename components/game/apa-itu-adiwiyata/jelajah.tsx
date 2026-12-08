@@ -9,13 +9,12 @@
 // mengikuti kontrak di lib/apa-itu-adiwiyata/content/peta.ts dan content/npc.ts.
 
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, DoorOpen, Flag, Laugh, MessageCircle, Smile, Store, Trash2, X } from 'lucide-react'
-import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
+import { Banknote, DoorOpen, Laugh, MessageCircle, Smile, Store, Trash2, X } from 'lucide-react'
+import { CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { BAK, HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG, NAMA_BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
 import { WASTE_ITEMS } from '@/lib/waste-items'
 import { HADIAH_BANK_KOIN, HADIAH_BANK_UANG, hitungSetoran } from '@/lib/apa-itu-adiwiyata/content/bank-sampah'
-import { jumlahTugasSelesai, LOKASI_PEMBERI, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
 import { selectChapterUnlocked, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { kunciCerita, PILIHAN_CERITA } from '@/lib/apa-itu-adiwiyata/content/cerita'
 import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/content/npc'
@@ -55,18 +54,6 @@ const KECEPATAN = 160 // unit dunia per detik
 const JARAK_BICARA = 56
 const RADIUS_PEMAIN = 14
 const JARI_JOYSTICK = 52
-
-/** Dock bawah HP portrait (mode full-layar, pointer: coarse, lebar ≤480px):
-    baris misi naik ke bottom 76px (tinggi ~104–116px) di atas tombol
-    Panduan, tombol portal naik ke bottom 204px (lihat blok "Dock bawah HP
-    portrait" di apa-itu-adiwiyata.css). Joystick harus duduk di atas dock
-    supaya lingkaran (r=52) maupun zona sentuh (r=80) tidak tertutup baris
-    misi / tombol portal. DOCK = 76 + 116 + 12 = 204; di luar HP portrait
-    nilainya 0 (desktop/landscape/tablet tidak berubah). */
-const DOCK_HP_PORTRAIT = 204
-function offsetDockHp(coarse: boolean, lebar: number, tinggi: number): number {
-  return coarse && lebar <= 480 && tinggi > lebar ? DOCK_HP_PORTRAIT : 0
-}
 
 /** Target click-to-move (mouse): titik dunia + NPC yang dituju (bila ada). */
 interface TujuanJalan {
@@ -1227,8 +1214,8 @@ export function Jelajah({
   onPlayTangkap,
   onPlayKuis,
   onPlayTrashketball,
-  onOpenMisi,
   onOpenPanduan,
+  mintaPanduanPeta,
   onOpenToko,
   onOpenEcoShop,
   onPulang,
@@ -1247,9 +1234,11 @@ export function Jelajah({
   onPlayKuis: () => void
   /** Buka game arkade Trashketball (lewat NPC Kak Bimo). */
   onPlayTrashketball: () => void
-  onOpenMisi: () => void
   /** Buka panduan Cara Bermain (overlay dari runner). */
   onOpenPanduan: () => void
+  /** Sinyal buka dialog panduan peta dari menu runner (naik tiap kali
+   * item "Panduan peta" dipilih); 0 = belum pernah diminta. */
+  mintaPanduanPeta: number
   /** Buka Toko Kantin (lewat dialog Kang Kantin / Mbak Dewi). */
   onOpenToko: () => void
   /** Buka Toko Kantin langsung di seksi Eco-Shop (lewat Booth Eco-Shop
@@ -1271,9 +1260,6 @@ export function Jelajah({
   const bankPos = cariTitik(peta, 'bank-sampah')
   const ecoPos = cariTitik(peta, 'eco-shop')
   const kotakPos = cariTitik(peta, 'kotak-maggot')
-  const misiAktif = misiSaatIni(save)
-  const pemberiAktif = misiAktif ? pemberiMisi(misiAktif) : undefined
-  const kaderSelesai = jumlahTugasSelesai(save)
   const [toast, setToast] = useState<string | null>(null)
   const [dialogNpc, setDialogNpc] = useState<NpcDunia | null>(null)
   const [dialogIdx, setDialogIdx] = useState(0)
@@ -1350,6 +1336,13 @@ export function Jelajah({
    * useEffect (bukan inisialisasi state) supaya tidak ada masalah
    * hydration/SSR. */
   const [tampilPetunjuk, setTampilPetunjuk] = useState(false)
+  // Sinyal dari menu runner ("Panduan peta"): tiap kenaikan membuka
+  // dialog panduan peta ini. Nilai awal 0 dilewati supaya dialog tidak
+  // terbuka sendiri saat peta pertama dimuat (yang otomatis hanya
+  // pop-up sekali-per-perangkat di bawah).
+  useEffect(() => {
+    if (mintaPanduanPeta > 0) setTampilPetunjuk(true)
+  }, [mintaPanduanPeta])
   const trashRef = useRef<boolean[]>(peta.sampah.map(() => false))
   const popsRef = useRef<{ x: number; y: number; t: number; teks: string }[]>([])
   const rafRef = useRef(0)
@@ -2223,13 +2216,13 @@ export function Jelajah({
       // di laptop (pointer: fine) tidak digambar sama sekali.
       // C-5: saat tombol portal tampil di kiri bawah, joystick digeser
       // ke atas (pusat 164px dari bawah, bukan 84px) supaya lingkaran
-      // joystick tidak tertutup tombol portal.
-      // Dock HP portrait: pusat naik lagi sebesar DOCK_HP_PORTRAIT supaya
-      // joystick tidak tertutup baris misi / tombol portal yang juga naik.
+      // joystick tidak tertutup tombol portal. (Dock HP portrait 204px
+      // dari Des 2026 sudah dihapus bersama baris misi + tombol Panduan
+      // — tidak ada lagi yang menumpuk di bawah, jadi offset 0.)
       if (coarseRef.current) {
         const joy = joyRef.current
         const cx = 84
-        const cy = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
+        const cy = view.h - (portalRef.current ? 164 : 84)
         // Cincin luar lebih tegas (garis 3px) + cincin dalam tipis supaya
         // area joystick terbaca sebagai kontrol, bukan noda di peta.
         ctx.globalAlpha = 0.22
@@ -2384,10 +2377,9 @@ export function Jelajah({
     const pos = posisiPointer(e)
     const view = viewRef.current
     const jx = 84
-    // C-5: pusat joystick ikut naik saat tombol portal tampil.
-    // Dock HP portrait: ikut naik sebesar DOCK_HP_PORTRAIT (sama seperti
-    // saat menggambar) supaya zona sentuh tidak tertutup baris misi.
-    const jy = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
+    // C-5: pusat joystick ikut naik saat tombol portal tampil (sama
+    // seperti saat menggambar) supaya zona sentuh tidak tertutup portal.
+    const jy = view.h - (portalRef.current ? 164 : 84)
     // Joystick hanya untuk sentuhan: klik mouse di pojok kiri bawah tidak
     // boleh mengaktifkan joystick yang tak terlihat.
     if (e.pointerType === 'touch' && Math.hypot(pos.x - jx, pos.y - jy) < 80) {
@@ -2403,9 +2395,9 @@ export function Jelajah({
     if (joy.aktif && joy.id === e.pointerId) {
       const pos = posisiPointer(e)
       const view = viewRef.current
-      // C-5: pusat joystick ikut naik saat tombol portal tampil.
-      // Dock HP portrait: sama seperti onPointerDown.
-      const joyY = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
+      // C-5: pusat joystick ikut naik saat tombol portal tampil
+      // (sama seperti onPointerDown).
+      const joyY = view.h - (portalRef.current ? 164 : 84)
       let dx = (pos.x - 84) / JARI_JOYSTICK
       let dy = (pos.y - joyY) / JARI_JOYSTICK
       const panjang = Math.hypot(dx, dy)
@@ -2736,34 +2728,10 @@ export function Jelajah({
   return (
     <div className="aia-stack">
       {/* Mode full-layar: HUD status (Koin Hijau, Skor, lokasi, Lapar/Haus,
-          Rp, Koin Daun + tombol ?, bisu, layar penuh) kini overlay di
-          runner (index.tsx, HudPeta) — bukan lagi baris di atas peta.
-          Petunjuk keyboard juga pindah ke pill runner. */}
-      {misiAktif && pemberiAktif ? (
-        <div className="aia-hud jz-hud jz-hud-misi">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '1 1 220px' }}>
-            <Flag aria-hidden="true" /> Misi {CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: {CHAPTERS[misiAktif].judul} — temui{' '}
-            {pemberiAktif.nama} di {LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}
-          </span>
-          <button type="button" className="aia-btn aia-btn-ghost" onClick={onOpenMisi}>
-            Lihat semua misi
-          </button>
-        </div>
-      ) : kaderSelesai < 8 ? (
-        <div className="aia-hud jz-hud jz-hud-misi">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '1 1 220px' }}>
-            <Flag aria-hidden="true" /> Misi Tambahan: {kaderSelesai}/8 selesai — temui pemberi Misi Tambahan di dunia
-          </span>
-          <button type="button" className="aia-btn aia-btn-ghost" onClick={onOpenMisi}>
-            Lihat semua misi
-          </button>
-        </div>
-      ) : (
-        <p className="aia-muted jz-misi-selesai" style={{ margin: 0 }}>
-          Semua misi selesai! Kamu Pahlawan Adiwiyata!
-        </p>
-      )}
-
+          ringkasan misi, Rp, Koin Daun) kini overlay di runner (index.tsx,
+          HudPeta) — bukan lagi baris di atas peta. Baris misi bawah di sini
+          dihapus (HUD minimalis, Des 2026); ringkasannya pindah ke kartu
+          HUD. Petunjuk keyboard juga pindah ke pill runner. */}
       <div
         ref={wrapRef}
         className="jz-kanvas-wrap"
@@ -3191,12 +3159,10 @@ export function Jelajah({
         )}
       </div>
 
-      <div className="pd-baris">
-        <button type="button" className="aia-btn aia-btn-ghost pd-btn-panduan" onClick={() => setTampilPetunjuk(true)}>
-          Panduan
-        </button>
-      </div>
-
+      {/* Dialog panduan peta — pemicunya pindah ke item "Panduan peta" di
+          menu runner (sinyal mintaPanduanPeta); pill "Panduan" di bawah
+          peta dihapus (HUD minimalis, Des 2026). Pop-up otomatis sekali
+          per perangkat untuk pemain baru tetap jalan. */}
       {tampilPetunjuk && (
         <div
           role="dialog"

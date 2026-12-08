@@ -324,11 +324,15 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
 export function Rumah({
   onBerangkat,
   onOpenPanduan,
+  mintaPanduanPeta,
 }: {
   /** Berangkat ke sekolah (pindah peta, lewat pintu). */
   onBerangkat: () => void
   /** Buka panduan Cara Bermain (overlay dari runner). */
   onOpenPanduan: () => void
+  /** Sinyal buka dialog panduan rumah dari menu runner (naik tiap kali
+   * item "Panduan peta" dipilih); 0 = belum pernah diminta. */
+  mintaPanduanPeta: number
 }) {
   const { save, dispatch } = useCampaign()
   const [toast, setToast] = useState<string | null>(null)
@@ -360,10 +364,16 @@ export function Rumah({
   const [isDesktop, setIsDesktop] = useState(false)
   /** Pop-up panduan rumah: tampil sekali untuk pemain baru (flag
    * localStorage aia-petunjuk-rumah-v1); dibuka lagi kapan saja via
-   * tombol "Panduan" di bawah peta. Nilai awal false — flag dibaca di
+   * item "Panduan peta" di menu runner. Nilai awal false — flag dibaca di
    * useEffect (bukan inisialisasi state) supaya tidak ada masalah
    * hydration/SSR. */
   const [tampilPetunjuk, setTampilPetunjuk] = useState(false)
+  // Sinyal dari menu runner ("Panduan peta"): tiap kenaikan membuka
+  // dialog panduan rumah ini. Nilai awal 0 dilewati supaya dialog tidak
+  // terbuka sendiri saat peta pertama dimuat.
+  useEffect(() => {
+    if (mintaPanduanPeta > 0) setTampilPetunjuk(true)
+  }, [mintaPanduanPeta])
   const rafRef = useRef(0)
   const lastRef = useRef(0)
   /** Kamera halus (smoothing + deadzone + look-ahead); baru dibuat tiap
@@ -1092,12 +1102,10 @@ export function Rumah({
         )}
       </div>
 
-      <div className="pd-baris">
-        <button type="button" className="aia-btn aia-btn-ghost pd-btn-panduan" onClick={() => setTampilPetunjuk(true)}>
-          Panduan
-        </button>
-      </div>
-
+      {/* Dialog panduan rumah — pemicunya pindah ke item "Panduan peta"
+          di menu runner (sinyal mintaPanduanPeta); pill "Panduan" di
+          bawah peta dihapus (HUD minimalis, Des 2026). Pop-up otomatis
+          sekali per perangkat untuk pemain baru tetap jalan. */}
       {tampilPetunjuk && (
         <div
           role="dialog"

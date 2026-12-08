@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Keyboard, LogOut, Maximize, Minimize, Volume2, VolumeX, X } from 'lucide-react'
+import { BookOpen, Compass, Flag, HelpCircle, Keyboard, LogOut, Map, Maximize, Menu, Minimize, Trophy, User, Volume2, VolumeX, X } from 'lucide-react'
 import { CampaignProvider, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { PETA, type PetaId } from '@/lib/apa-itu-adiwiyata/content/peta'
 import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
@@ -28,7 +28,7 @@ import { LaporanPagi } from './laporan-pagi'
 import { Misi } from './misi'
 import { Jelajah } from './jelajah'
 import { Rumah } from './rumah'
-import { BottomNav, NavKanan, type AiaTab } from './bottom-nav'
+import { BottomNav, type AiaTab } from './bottom-nav'
 import { MisiShell } from './misi-shell'
 import { Tamat } from './tamat'
 import { TangkapSampah } from '../tangkap-sampah'
@@ -56,6 +56,180 @@ const LABEL_PANEL: Record<Exclude<AiaTab, 'peta'>, string> = {
   profil: 'Profil',
 }
 
+/** Tab menu (ikon + label sama seperti nav lama, supaya pemain tidak
+ * perlu belajar ulang). */
+const ITEM_TAB_MENU: { id: AiaTab; label: string; Icon: typeof Map }[] = [
+  { id: 'peta', label: 'Jelajah', Icon: Map },
+  { id: 'misi', label: 'Misi', Icon: Flag },
+  { id: 'ensiklopedia', label: 'Ensiklopedia', Icon: BookOpen },
+  { id: 'peringkat', label: 'Peringkat', Icon: Trophy },
+  { id: 'profil', label: 'Profil', Icon: User },
+]
+
+/**
+ * Menu tunggal kanan atas di layar peta (HUD minimalis, Des 2026).
+ * Menggantikan tiga hal sekaligus: pil "Keluar" kanan atas, tiga tombol
+ * ikon di bawah kartu HUD (?/bisukan/layar penuh), dan nav vertikal
+ * kanan — berlaku di SEMUA lebar layar, bukan hanya HP. Semua fungsi
+ * pindah ke sini; tidak ada fungsi yang hilang.
+ *
+ * - Kelima tab memakai aksi yang sama seperti nav lama (klikNavPeta):
+ *   Jelajah menutup panel, tab lain membuka panel slide-in yang sama.
+ * - Dropdown tampil di atas panel (z 55 > panel 50) dan tombolnya
+ *   tetap bisa diklik saat panel terbuka, supaya pemain bisa ganti
+ *   panel dari menu.
+ * - Tutup: pilih item, klik di luar menu (latar transparan), atau Esc
+ *   (ditangani handler Esc runner supaya urutannya benar: Keluar >
+ *   panduan > menu > panel).
+ */
+function MenuPeta({
+  terbuka,
+  onToggle,
+  onTutup,
+  panelKanan,
+  onPilihTab,
+  onBukaPanduan,
+  onBukaPanduanPeta,
+  muted,
+  onToggleSuara,
+  layarPenuh,
+  onToggleLayarPenuh,
+  onKeluar,
+}: {
+  /** Dropdown sedang terbuka. */
+  terbuka: boolean
+  /** Buka/tutup dropdown (tombol Menu). */
+  onToggle: () => void
+  /** Tutup dropdown (pilih item / klik di luar / Esc). */
+  onTutup: () => void
+  /** Panel slide-in yang sedang terbuka (null = Jelajah). */
+  panelKanan: Exclude<AiaTab, 'peta'> | null
+  /** Aksi tab (sama seperti nav lama). */
+  onPilihTab: (tab: AiaTab) => void
+  /** Buka panduan Cara Bermain. */
+  onBukaPanduan: () => void
+  /** Buka dialog panduan peta (Jelajah/Rumah yang sedang aktif). */
+  onBukaPanduanPeta: () => void
+  /** Suara sedang dibisukan. */
+  muted: boolean
+  /** Bisukan/nyalakan semua suara. */
+  onToggleSuara: () => void
+  /** Sedang layar penuh. */
+  layarPenuh: boolean
+  /** Masuk/keluar layar penuh. */
+  onToggleLayarPenuh: () => void
+  /** Buka dialog konfirmasi Keluar (bukan langsung keluar). */
+  onKeluar: () => void
+}) {
+  const tabAktif: AiaTab = panelKanan ?? 'peta'
+  return (
+    <div className="aia-menu-peta">
+      <button
+        type="button"
+        className="aia-btn aia-btn-ghost aia-menu-peta-tombol"
+        aria-haspopup="menu"
+        aria-expanded={terbuka}
+        aria-label="Menu game"
+        onClick={() => {
+          klik()
+          onToggle()
+        }}
+      >
+        <Menu aria-hidden="true" /> Menu
+      </button>
+      {terbuka && (
+        <>
+          <div className="aia-menu-peta-latar" aria-hidden="true" onClick={onTutup} />
+          <div className="aia-menu-peta-daftar" role="menu" aria-label="Menu game">
+            {ITEM_TAB_MENU.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitem"
+                className={`aia-menu-peta-item${tabAktif === id ? ' active' : ''}`}
+                aria-current={tabAktif === id ? 'true' : undefined}
+                onClick={() => {
+                  onPilihTab(id)
+                  onTutup()
+                }}
+              >
+                <Icon aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+            <div className="aia-menu-peta-pemisah" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
+              onClick={() => {
+                onBukaPanduan()
+                onTutup()
+              }}
+            >
+              <HelpCircle aria-hidden="true" />
+              <span>Panduan</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
+              onClick={() => {
+                onBukaPanduanPeta()
+                onTutup()
+              }}
+            >
+              <Compass aria-hidden="true" />
+              <span>Panduan peta</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
+              aria-pressed={muted}
+              onClick={() => {
+                onToggleSuara()
+                onTutup()
+              }}
+            >
+              {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+              <span>Suara</span>
+              <span className="aia-menu-peta-status">{muted ? 'Mati' : 'Nyala'}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
+              aria-pressed={layarPenuh}
+              onClick={() => {
+                onToggleLayarPenuh()
+                onTutup()
+              }}
+            >
+              {layarPenuh ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              <span>Layar penuh</span>
+              <span className="aia-menu-peta-status">{layarPenuh ? 'Nyala' : 'Mati'}</span>
+            </button>
+            <div className="aia-menu-peta-pemisah" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
+              onClick={() => {
+                onKeluar()
+                onTutup()
+              }}
+            >
+              <LogOut aria-hidden="true" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 /** Pill petunjuk keyboard memudar sendiri setelah 8 detik. */
 const PILL_TAMPIL_MS = 8000
 
@@ -79,6 +253,11 @@ function Shell() {
   const [laporan, setLaporan] = useState<PeristiwaDunia[] | null>(null)
   const [tanyaKeluar, setTanyaKeluar] = useState(false)
   const [panduanTerbuka, setPanduanTerbuka] = useState(false)
+  /** Dropdown menu tunggal kanan atas di layar peta (HUD minimalis). */
+  const [menuTerbuka, setMenuTerbuka] = useState(false)
+  /** Sinyal buka dialog "Panduan peta": naik tiap kali item menu dipilih;
+   * peta yang aktif (Jelajah/Rumah) membuka dialognya sendiri. */
+  const [sinyalPanduanPeta, setSinyalPanduanPeta] = useState(0)
   /** Panel slide-in kanan di layar peta (mode full-layar): tab yang
    * sedang dibuka di atas peta; null = tidak ada panel (Jelajah). */
   const [panelKanan, setPanelKanan] = useState<Exclude<AiaTab, 'peta'> | null>(null)
@@ -143,8 +322,8 @@ function Shell() {
   }, [dialogRunnerTerbuka])
 
   // B-6: Esc menutup overlay teratas di runner — konfirmasi Keluar dulu,
-  // lalu panduan Cara Bermain, lalu panel kanan di layar peta. Diabaikan
-  // saat mengetik di input.
+  // lalu panduan Cara Bermain, lalu menu, lalu panel kanan di layar peta.
+  // Diabaikan saat mengetik di input.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -159,6 +338,10 @@ function Shell() {
         setPanduanTerbuka(false)
         return
       }
+      if (menuTerbuka) {
+        setMenuTerbuka(false)
+        return
+      }
       if (panelKanan) {
         setPanelKanan(null)
         return
@@ -166,7 +349,18 @@ function Shell() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tanyaKeluar, panduanTerbuka, panelKanan])
+  }, [tanyaKeluar, panduanTerbuka, menuTerbuka, panelKanan])
+
+  // Kabar sesaat di baris ringkasan misi (HUD minimalis): pesanMisi tampil
+  // di baris ringkasan menggantikan ringkasan misi; setelah 20 detik di
+  // layar peta ia hilang sendiri supaya ringkasan misi kembali terlihat.
+  // Tidak jalan di layar lain — pesan dibuat di layar arkade / saat masuk
+  // dunia, dan baru dibaca saat pemain kembali ke peta.
+  useEffect(() => {
+    if (screen !== 'peta' || !pesanMisi) return
+    const t = window.setTimeout(() => setPesanMisi(null), 20000)
+    return () => window.clearTimeout(t)
+  }, [screen, pesanMisi])
 
   // Fullscreen: ikon tombol mengikuti state browser (fullscreenchange),
   // termasuk bila pemain keluar lewat tombol Esc browser.
@@ -243,7 +437,7 @@ function Shell() {
     setScreen(tab)
   }
 
-  // Mode full-layar (layar peta): nav kanan tidak pindah layar — Jelajah
+  // Mode full-layar (layar peta): item menu tidak pindah layar — Jelajah
   // menutup panel, tab lain membuka panel slide-in di atas peta. Klik
   // tab yang sama dengan panel yang sedang terbuka = tutup panel. Klik
   // tab lain saat panel terbuka = ganti isi panel.
@@ -406,6 +600,15 @@ function Shell() {
     setPanduanTerbuka(true)
   }
 
+  // Item "Panduan peta" di menu: buka dialog panduan peta yang sedang
+  // aktif (Jelajah atau Rumah) lewat sinyal naik — dialognya tetap
+  // milik peta itu sendiri, hanya pemicunya yang pindah dari pill
+  // "Panduan" di bawah peta ke menu.
+  const bukaPanduanPeta = () => {
+    klik()
+    setSinyalPanduanPeta((n) => n + 1)
+  }
+
   // Pindah peta: portal Jalan Pulang di sekolah -> Rumah; pintu di rumah ->
   // sekolah (peta Gerbang). Pindah antar peta sekolah lewat portal Jelajah.
   // Dispatch langsung tersimpan (provider autosave tiap state berubah).
@@ -517,86 +720,45 @@ function Shell() {
   return (
     <div className="aia-shell" data-layar={screen} ref={shellRef}>
       {/* Mode full-layar (layar peta): bar atas jadi overlay — HUD status
-          kiri atas, tombol Keluar kanan atas, nav vertikal kanan, pill
-          keyboard tengah bawah, panel slide-in kanan. Layar lain tetap
-          memakai bar atas biasa di bawah ini. */}
+          kiri atas (kartu + baris ringkasan misi + penanda sinkron +
+          Laporan Pagi), tombol Menu kanan atas, pill keyboard tengah
+          bawah, panel slide-in kanan. Layar lain tetap memakai bar atas
+          biasa di bawah ini. */}
       {screen === 'peta' ? (
         <>
           <div className="aia-hud-peta">
             <HudPeta
               lokasi={save.petaAktif === 'rumah' ? 'Rumah' : PETA[save.petaAktif].nama}
               onKeKantin={keKantinDariHud}
+              pesanMisi={pesanMisi}
             />
-            <div className="aia-hud-peta-aksi">
-              <button
-                type="button"
-                className="aia-icon-btn"
-                onClick={bukaPanduan}
-                aria-label="Cara bermain"
-                style={{ fontWeight: 800, fontSize: 18, lineHeight: 1 }}
-              >
-                <span aria-hidden="true">?</span>
-              </button>
-              <button
-                type="button"
-                className="aia-icon-btn"
-                onClick={toggleBisukan}
-                aria-label={save.muted ? 'Nyalakan suara' : 'Bisukan suara'}
-                aria-pressed={save.muted}
-              >
-                {save.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                className="aia-icon-btn"
-                onClick={toggleLayarPenuh}
-                aria-label={layarPenuh ? 'Keluar dari layar penuh' : 'Layar penuh'}
-                aria-pressed={layarPenuh}
-              >
-                {layarPenuh ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-              </button>
-            </div>
             <PenandaSinkron />
-            {/* C-17 + BUG 2 (Des 2026): banner misi dirender DI DALAM wadah
-                HUD — di layar kecil/pendek CSS menempatkannya absolut
-                tepat di bawah kartu HUD (top: 100% + 12px), jadi tidak
-                pernah menumpuk kartu apa pun tingginya. Di desktop ia
-                tetap fixed tengah-atas lewat CSS. Tetap di luar
-                percabangan Rumah/Jelajah supaya kabar "Misi selesai…"
-                terlihat saat pemain sedang di Rumah. */}
-            {((laporan && laporan.length > 0) || pesanMisi) && (
-              <div className="aia-peta-banner">
-                {laporan && laporan.length > 0 && (
-                  <LaporanPagi peristiwa={laporan} onTutup={() => setLaporan(null)} />
-                )}
-                {pesanMisi && (
-                  <div
-                    className="aia-card"
-                    role="status"
-                    style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
-                  >
-                    <p style={{ margin: 0, minWidth: 0, flex: '1 1 220px' }}>{pesanMisi}</p>
-                    <button type="button" className="aia-btn aia-btn-ghost" onClick={() => setPesanMisi(null)}>
-                      Tutup
-                    </button>
-                  </div>
-                )}
+            {/* Laporan Pagi (sekali per sesi, hanya bila ada peristiwa):
+                kartu kecil di bawah tumpukan HUD — tanpa wadah banner,
+                jadi tidak pernah menumpuk kartu HUD maupun tombol Menu. */}
+            {laporan && laporan.length > 0 && (
+              <div className="aia-laporan-pagi">
+                <LaporanPagi peristiwa={laporan} onTutup={() => setLaporan(null)} />
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className="aia-btn aia-btn-ghost aia-keluar-atas aia-keluar-peta"
-            style={{ minHeight: 44 }}
-            onClick={() => {
+          <MenuPeta
+            terbuka={menuTerbuka}
+            onToggle={() => setMenuTerbuka((v) => !v)}
+            onTutup={() => setMenuTerbuka(false)}
+            panelKanan={panelKanan}
+            onPilihTab={klikNavPeta}
+            onBukaPanduan={bukaPanduan}
+            onBukaPanduanPeta={bukaPanduanPeta}
+            muted={save.muted}
+            onToggleSuara={toggleBisukan}
+            layarPenuh={layarPenuh}
+            onToggleLayarPenuh={toggleLayarPenuh}
+            onKeluar={() => {
               klik()
               setTanyaKeluar(true)
             }}
-            aria-label="Keluar dari game"
-          >
-            <LogOut aria-hidden="true" /> Keluar
-          </button>
-          <NavKanan tabAktif={panelKanan ?? 'peta'} onPilih={klikNavPeta} />
+          />
           <p className={`aia-pill-keyboard${pillTerlihat ? '' : ' pudar'}`} role="note">
             WASD / panah gerak · E bicara · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
           </p>
@@ -713,7 +875,7 @@ function Shell() {
         <LayarAwal onLanjutkan={masukDunia} onMulaiBaru={mulaiBaru} onBukaPanduan={bukaPanduan} />
       )}
       {screen === 'peta' && save.petaAktif === 'rumah' && (
-        <Rumah onBerangkat={berangkatKeSekolah} onOpenPanduan={bukaPanduan} />
+        <Rumah onBerangkat={berangkatKeSekolah} onOpenPanduan={bukaPanduan} mintaPanduanPeta={sinyalPanduanPeta} />
       )}
       {screen === 'peta' && save.petaAktif !== 'rumah' && (
         <Jelajah
@@ -725,13 +887,8 @@ function Shell() {
           onPlayTangkap={mainTangkap}
           onPlayKuis={mainKuis}
           onPlayTrashketball={mainTrashketball}
-          onOpenMisi={() => {
-            // Mode full-layar: "Lihat semua misi" membuka panel Misi di
-            // atas peta, bukan pindah layar.
-            klik()
-            setPanelKanan('misi')
-          }}
           onOpenPanduan={bukaPanduan}
+          mintaPanduanPeta={sinyalPanduanPeta}
           onOpenToko={() => {
             setTokoFokusEco(false)
             setScreen('toko')
@@ -790,8 +947,9 @@ function Shell() {
       {screen === 'trashketball' && (
         <Trashketball onExit={() => setScreen('peta')} onFinished={selesaiTrashketball} />
       )}
-      {/* Mode full-layar: di layar peta BottomNav bawah diganti nav kanan
-          vertikal (NavKanan di atas). Di layar lain tetap seperti semula. */}
+      {/* Mode full-layar: di layar peta BottomNav bawah diganti menu
+          tunggal kanan atas (MenuPeta di atas). Di layar lain tetap
+          seperti semula. */}
       {screen !== 'peta' &&
         screen !== 'bab' &&
         screen !== 'tugas' &&

@@ -16,8 +16,10 @@
 //   tetap terlihat di kedua mode.
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Award, Banknote, Check, Clock, CloudDownload, CloudOff, Coins, Leaf, LoaderCircle, MapPin, UtensilsCrossed } from 'lucide-react'
+import { AlertTriangle, Award, Banknote, Check, Clock, CloudDownload, CloudOff, Coins, Flag, Leaf, LoaderCircle, MapPin, UtensilsCrossed } from 'lucide-react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import { CHAPTER_ORDER, CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
+import { LOKASI_PEMBERI, jumlahTugasSelesai, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
 import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
 
 const AMBANG_RENDAH = 25
@@ -190,23 +192,46 @@ export function PeringatanKebutuhan({
 /**
  * Kartu status overlay mode full-layar (kiri atas, di atas peta):
  * Koin Hijau, Skor Adiwiyata, lokasi peta aktif, bar Lapar (merah) /
- * Haus (biru), Rp, Koin Daun — tersusun vertikal, ditambah peringatan
- * Lapar/Haus rendah bila ada. Kartu semi-transparan (lihat CSS
- * .aia-hud-peta-kartu): teks memakai var(--foreground) supaya kontras
- * ≥4,5:1 di mode terang dan gelap.
+ * Haus (biru), ringkasan misi satu baris, Rp, Koin Daun — tersusun
+ * vertikal, ditambah peringatan Lapar/Haus rendah bila ada. Kartu
+ * semi-transparan (lihat CSS .aia-hud-peta-kartu): teks memakai
+ * var(--foreground) supaya kontras ≥4,5:1 di mode terang dan gelap.
+ *
+ * Ringkasan misi (HUD minimalis, Des 2026): misi utama berikutnya
+ * ("Misi n/6: Temui X di Y"), bila misi utama sudah selesai tapi Misi
+ * Tambahan belum ("Misi Tambahan: x/8 selesai"), dan sembunyi bila
+ * semua misi selesai. Kabar sesaat (pesanMisi: "Misi selesai…", hasil
+ * arkade) tampil di baris ini menggantikan ringkasan — satu baris,
+ * dipotong rapi dengan ellipsis, teks lengkap di title.
  */
 export function HudPeta({
   lokasi,
   onKeKantin,
+  pesanMisi,
 }: {
   /** Nama peta aktif saat ini (Rumah / Gerbang / Kantin / Kebun / Pos Maggot / Taman). */
   lokasi: string
   /** Jalan pintas ke Kantin (peta Kantin, atau langsung Toko bila sudah di sana). */
   onKeKantin: () => void
+  /** Kabar sesaat dari runner (null = tidak ada): tampil di baris
+   * ringkasan misi menggantikan ringkasan. */
+  pesanMisi: string | null
 }) {
   const { save } = useCampaign()
   const lapar = save.lapar ?? 100
   const haus = save.haus ?? 100
+  const misiAktif = misiSaatIni(save)
+  const pemberiAktif = misiAktif ? pemberiMisi(misiAktif) : undefined
+  const kaderSelesai = jumlahTugasSelesai(save)
+  const ringkasanMisi =
+    pesanMisi ??
+    (misiAktif
+      ? pemberiAktif
+        ? `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: Temui ${pemberiAktif.nama} di ${LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}`
+        : `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: ${CHAPTERS[misiAktif].judul}`
+      : kaderSelesai < 8
+        ? `Misi Tambahan: ${kaderSelesai}/8 selesai`
+        : null)
   return (
     <div className="aia-hud-peta-kartu" aria-label="Status pemain">
       <span className="aia-hud-peta-baris">
@@ -220,6 +245,12 @@ export function HudPeta({
       </span>
       <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
       <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+      {ringkasanMisi && (
+        <span className="aia-hud-peta-baris aia-hud-peta-baris-misi" role="status" title={ringkasanMisi}>
+          <Flag aria-hidden="true" />
+          <span className="aia-hud-peta-teks-misi">{ringkasanMisi}</span>
+        </span>
+      )}
       <span className="aia-hud-peta-baris">
         <Banknote aria-hidden="true" /> Rp <AngkaAnimasi nilai={save.uang ?? 0} />
       </span>
