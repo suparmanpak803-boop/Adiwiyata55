@@ -12,6 +12,10 @@ type DiagnosticData = {
   activePeriod: { id: string; startedAt: string | null } | null
   ukuranDatabase: { ukuranByte: number; batasByte: number; tabelTerbesar: { skema: string; tabel: string; ukuranByte: number }[] } | null
   cadanganTerakhir: { dijalankanPada: string; ukuranByte: number; jumlahTabel: number; status: string; catatan: string } | null
+  pemakaianB2:
+    | { ok: true; ukuranByte: number; jumlahObjek: number; batasByte: number; perPrefix: { prefix: string; label: string; ukuranByte: number; jumlahObjek: number }[]; diukurPada: string }
+    | { ok: false; alasan: 'konfigurasi' | 'tidak_dapat_dihubungi' }
+    | null
 }
 type Envelope<T> = { galat: false; data: T }
 
@@ -72,6 +76,9 @@ export function SystemDiagnostics() {
   const status = statusUkuran(persenUkuran)
   const cadangan = data?.data.cadanganTerakhir ?? null
   const cadanganTerlambat = cadangan ? Date.now() - new Date(cadangan.dijalankanPada).getTime() > BATAS_HARI_CADANGAN * 24 * 3600 * 1000 : false
+  const pemakaianB2 = data?.data.pemakaianB2 ?? null
+  const persenB2 = pemakaianB2?.ok ? (pemakaianB2.ukuranByte / pemakaianB2.batasByte) * 100 : 0
+  const statusB2 = statusUkuran(persenB2)
 
   async function repairTables() {
     setBusy(true); setNotice('')
@@ -206,7 +213,7 @@ export function SystemDiagnostics() {
   return (
     <main className="admin-game-page">
       <a className="leaderboard-back" href="/">← Kembali ke portal</a>
-      <header className="admin-game-header"><span className="leaderboard-mark"><Activity aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Diagnostik sistem</h1><p>Periksa koneksi dan ukuran database, tabel yang diperlukan, cadangan terakhir, dan periode leaderboard aktif.</p><a className="leaderboard-back" href="/admin/game#konten">Kelola konten permainan →</a></div></header>
+      <header className="admin-game-header"><span className="leaderboard-mark"><Activity aria-hidden="true" /></span><div><span className="eyebrow">PANEL ADMINISTRATOR</span><h1>Diagnostik sistem</h1><p>Periksa koneksi dan ukuran database, pemakaian penyimpanan B2, tabel yang diperlukan, cadangan terakhir, dan periode leaderboard aktif.</p><a className="leaderboard-back" href="/admin/game#konten">Kelola konten permainan →</a></div></header>
       {isLoading && <div className="leaderboard-state">Memeriksa sistem…</div>}
       {error && <div className="leaderboard-state is-error" role="alert">{error.message}<button type="button" onClick={() => void mutate()}>Coba lagi</button></div>}
       {data && <>
@@ -224,6 +231,14 @@ export function SystemDiagnostics() {
             <p>Batas: Aman di bawah 70%, Waspada 70–89%, Kritis 90% ke atas. Bila kritis, tulis data bisa gagal — segera pindahkan gambar slider ke penyimpanan file atau naikkan paket Neon.</p>
             <div className="leaderboard-table-wrap"><table className="leaderboard-table"><thead><tr><th scope="col">Tabel</th><th scope="col">Ukuran</th></tr></thead><tbody>{ukuran.tabelTerbesar.map((item) => <tr key={`${item.skema}.${item.tabel}`}><th scope="row">{item.skema}.{item.tabel}</th><td>{formatUkuran(item.ukuranByte)}</td></tr>)}</tbody></table></div>
           </> : <p className="admin-content-warning is-warning" role="status">Ukuran database belum dapat dimuat.</p>}
+        </section>
+        <section className="admin-setting-card diagnostics-tables"><div className="admin-setting-heading"><div><span className="eyebrow">PEMAKAIAN B2</span><h2>Pemakaian B2</h2></div></div>
+          {pemakaianB2?.ok ? <>
+            <p>Isi bucket <strong>{formatUkuran(pemakaianB2.ukuranByte)}</strong> ({pemakaianB2.jumlahObjek.toLocaleString('id-ID')} objek) dari jatah gratis Backblaze B2 10 GB ({persenB2.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%) — <span className={`diagnostic-status ${statusB2.kelas}`}>{statusB2.label}</span></p>
+            <p>Batas: Aman di bawah 70%, Waspada 70–89%, Kritis 90% ke atas. Bila kritis, unggah foto baru bisa gagal — segera hapus foto laporan lama atau naikkan paket B2.</p>
+            <div className="leaderboard-table-wrap"><table className="leaderboard-table"><thead><tr><th scope="col">Isi</th><th scope="col">Ukuran</th><th scope="col">Objek</th></tr></thead><tbody>{pemakaianB2.perPrefix.map((item) => <tr key={item.prefix}><th scope="row">{item.label}</th><td>{formatUkuran(item.ukuranByte)}</td><td>{item.jumlahObjek.toLocaleString('id-ID')}</td></tr>)}</tbody></table></div>
+            <p>Diukur {formatWaktuWIB(pemakaianB2.diukurPada)}; diperbarui paling cepat tiap 5 menit.</p>
+          </> : <p className="admin-content-warning is-warning" role="status">{pemakaianB2 && !pemakaianB2.ok && pemakaianB2.alasan === 'konfigurasi' ? 'Pengaturan penyimpanan B2 belum lengkap, pemakaian bucket belum dapat dimuat.' : 'Penyimpanan B2 belum dapat dihubungi, pemakaian bucket belum dapat dimuat. Coba periksa ulang.'}</p>}
         </section>
         <section className="admin-setting-card diagnostics-tables"><div className="admin-setting-heading"><div><span className="eyebrow">PEMANTAUAN CADANGAN</span><h2>Cadangan database terakhir</h2></div></div>
           {cadangan ? <>

@@ -6,6 +6,7 @@ import { repairDatabase } from '@/lib/db-repair'
 import { seedGameDefaults } from '@/lib/game-content-seed'
 import { seedKegiatanMedia } from '@/lib/kegiatan-media-seed'
 import { jalankanPergantianTahunAjaran, pratinjauPergantianTahunAjaran, pulihkanCadanganXI } from '@/lib/tahun-ajaran'
+import { getB2Usage, type B2Usage } from '@/lib/b2-usage'
 import { readJsonBody } from '@/lib/request-body'
 
 export const dynamic = 'force-dynamic'
@@ -74,7 +75,17 @@ export async function GET() {
     } catch (error) {
       console.error('[api/admin/diagnostik GET] ukuran/cadangan', error)
     }
-    return respond({ database: { connected: true, responseMs: Date.now() - startedAt }, tables: checks, activePeriod, ukuranDatabase, cadanganTerakhir })
+    // Pemakaian bucket B2 (foto profil + foto laporan). Kegagalan di sini
+    // sengaja tidak merusak ukuran database/cadangan di atas: kartu B2
+    // menampilkan pesan galatnya sendiri.
+    let pemakaianB2: B2Usage | null = null
+    try {
+      pemakaianB2 = await getB2Usage()
+    } catch (error) {
+      console.error('[api/admin/diagnostik GET] pemakaian B2', error)
+      pemakaianB2 = { ok: false, alasan: 'tidak_dapat_dihubungi' }
+    }
+    return respond({ database: { connected: true, responseMs: Date.now() - startedAt }, tables: checks, activePeriod, ukuranDatabase, cadanganTerakhir, pemakaianB2 })
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
     if (message === 'UNAUTHORIZED') return respond('Silakan login kembali.', 401)
