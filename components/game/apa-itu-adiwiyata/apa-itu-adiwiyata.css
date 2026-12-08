@@ -3836,7 +3836,8 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .aia-pill-keyboard,
 .aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .aia-chip-keyboard,
 .aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .jz-hud-misi,
-.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .jz-misi-selesai {
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .jz-misi-selesai,
+.aia-shell[data-layar='peta']:has([role='dialog'][aria-modal='true']) .pd-baris {
   opacity: 0;
   pointer-events: none;
 }
@@ -3905,3 +3906,53 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     width: 48px;
   }
 }
+
+/* ==========================================================================
+   Dock bawah HP portrait (8 Des 2026) — mode full-layar, pointer: coarse,
+   lebar ≤480px. Baris misi + tombol Panduan + tombol portal + joystick
+   sebelumnya menumpuk di sudut kiri bawah (repro 360x800: misi∩Panduan
+   4752px², misi∩portal 4752px², misi∩zona-sentuh-joystick 5472px²,
+   tombol portal hanya tersisa 8px).
+   Susunan baru dari bawah: Panduan (bottom 12) → baris misi (bottom 76)
+   → tombol portal (bottom 204) → joystick (offset +204 di jelajah.tsx).
+   Tinggi baris misi terukur 104px (font fallback repro); 116px dipakai
+   sebagai anggaran dengan margin untuk font Fredoka/Nunito asli.
+   ========================================================================== */
+@media (pointer: coarse) and (max-width: 480px) {
+  /* 1. Baris misi naik tepat di atas tombol Panduan (52px + celah 12px). */
+  .aia-shell[data-layar='peta'] .jz-hud-misi,
+  .aia-shell[data-layar='peta'] .jz-misi-selesai {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  /* 2. Tombol portal naik di atas baris misi: 76 + 116 + 12 = 204. */
+  .aia-shell[data-layar='peta'] .jz-btn-portal {
+    bottom: 204px !important;
+  }
+
+  /* 3. Petunjuk pemula Magi naik di atas tombol portal (204 + 52 + 12),
+     supaya tidak menumpuk baris misi yang kini juga di bottom 76.
+     (pointer-events: none — tidak pernah menghalangi ketukan.) */
+  .aia-shell[data-layar='peta'] .aia-panduan-pemula.jz-panduan {
+    bottom: calc(268px + env(safe-area-inset-bottom));
+  }
+
+  /* 5. Kartu HUD: grid 2 kolom DICOBA lalu DIBATALKAN — di 360px kartu
+     jadi 288px dan menabrak tombol Keluar (teks "Skor Adiwiyata: 45"
+     terpotong; overlap 2640px²). Fallback: kolom tunggal dengan
+     padding/gap/line-height lebih rapat. Semua baris tetap tampil. */
+  .aia-hud-peta-kartu {
+    padding: 6px 10px;
+    gap: 3px;
+    line-height: 1.35;
+  }
+
+  /* 6. Banner misi dipadatkan (padding/font/gap); tombol Tutup tetap
+     44px (min-height dasar .aia-btn). Perilaku tidak berubah. */
+  .aia-peta-banner .aia-card {
+    padding: 12px 14px;
+    gap: 8px;
+    font-size: 14px;
+  }
+}
+

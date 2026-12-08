@@ -56,6 +56,18 @@ const JARAK_BICARA = 56
 const RADIUS_PEMAIN = 14
 const JARI_JOYSTICK = 52
 
+/** Dock bawah HP portrait (mode full-layar, pointer: coarse, lebar ≤480px):
+    baris misi naik ke bottom 76px (tinggi ~104–116px) di atas tombol
+    Panduan, tombol portal naik ke bottom 204px (lihat blok "Dock bawah HP
+    portrait" di apa-itu-adiwiyata.css). Joystick harus duduk di atas dock
+    supaya lingkaran (r=52) maupun zona sentuh (r=80) tidak tertutup baris
+    misi / tombol portal. DOCK = 76 + 116 + 12 = 204; di luar HP portrait
+    nilainya 0 (desktop/landscape/tablet tidak berubah). */
+const DOCK_HP_PORTRAIT = 204
+function offsetDockHp(coarse: boolean, lebar: number, tinggi: number): number {
+  return coarse && lebar <= 480 && tinggi > lebar ? DOCK_HP_PORTRAIT : 0
+}
+
 /** Target click-to-move (mouse): titik dunia + NPC yang dituju (bila ada). */
 interface TujuanJalan {
   x: number
@@ -2212,10 +2224,12 @@ export function Jelajah({
       // C-5: saat tombol portal tampil di kiri bawah, joystick digeser
       // ke atas (pusat 164px dari bawah, bukan 84px) supaya lingkaran
       // joystick tidak tertutup tombol portal.
+      // Dock HP portrait: pusat naik lagi sebesar DOCK_HP_PORTRAIT supaya
+      // joystick tidak tertutup baris misi / tombol portal yang juga naik.
       if (coarseRef.current) {
         const joy = joyRef.current
         const cx = 84
-        const cy = view.h - (portalRef.current ? 164 : 84)
+        const cy = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
         // Cincin luar lebih tegas (garis 3px) + cincin dalam tipis supaya
         // area joystick terbaca sebagai kontrol, bukan noda di peta.
         ctx.globalAlpha = 0.22
@@ -2371,7 +2385,9 @@ export function Jelajah({
     const view = viewRef.current
     const jx = 84
     // C-5: pusat joystick ikut naik saat tombol portal tampil.
-    const jy = view.h - (portalRef.current ? 164 : 84)
+    // Dock HP portrait: ikut naik sebesar DOCK_HP_PORTRAIT (sama seperti
+    // saat menggambar) supaya zona sentuh tidak tertutup baris misi.
+    const jy = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
     // Joystick hanya untuk sentuhan: klik mouse di pojok kiri bawah tidak
     // boleh mengaktifkan joystick yang tak terlihat.
     if (e.pointerType === 'touch' && Math.hypot(pos.x - jx, pos.y - jy) < 80) {
@@ -2388,7 +2404,8 @@ export function Jelajah({
       const pos = posisiPointer(e)
       const view = viewRef.current
       // C-5: pusat joystick ikut naik saat tombol portal tampil.
-      const joyY = view.h - (portalRef.current ? 164 : 84)
+      // Dock HP portrait: sama seperti onPointerDown.
+      const joyY = view.h - (portalRef.current ? 164 : 84) - offsetDockHp(coarseRef.current, view.w, view.h)
       let dx = (pos.x - 84) / JARI_JOYSTICK
       let dy = (pos.y - joyY) / JARI_JOYSTICK
       const panjang = Math.hypot(dx, dy)
