@@ -64,6 +64,15 @@ const TOLERANSI_BENTROK_MS = 5_000
  * henti, dan tidak ada antrean lokal yang menumpuk. */
 const MAKS_PERCOBAAN = 5
 const JEDA_ULANG_MS = [2_000, 5_000, 15_000, 30_000, 60_000]
+/** Timeout GET pemuatan awal: Neon gratis butuh beberapa detik untuk
+ * bangun setelah idle (cold start), jadi 4 detik terlalu pendek —
+ * pemain yang online tetap kena gate "butuh internet". 15 detik cukup
+ * untuk bangun + jawab; percobaan ulang di bawah menangani sisanya. */
+const TIMEOUT_MUAT_MS = 15_000
+/** Pemuatan awal dicoba ulang maks 3 kali bila server belum menjawab
+ * (bukan bila perangkat benar-benar offline — yang itu langsung gate). */
+const MAKS_PERCOBAAN_MUAT = 3
+const JEDA_ANTAR_MUAT_MS = 1_000
 
 export type HasilAmbil =
   | { hasil: 'ada'; save: CampaignSave; disimpanPada: string | null }
@@ -258,11 +267,13 @@ export function bandingkanSimpanan(lokal: CampaignSave, disimpanPadaServer: stri
 /**
  * GET /api/game/save — untuk pemuatan simpanan awal dan penjaga bentrok
  * sebelum kirim. 401 = belum login (jangan kirim apa pun); 503 = saklar
- * darurat mati / tabel belum ada / database tidak bisa dihubungi; gagal
- * jaringan = offline. Simpanan server yang bentuknya rusak tidak dipakai
- * (dianggap tidak tersedia — pemanggil menampilkan gate, bukan crash).
+ * darurat mati / tabel belum ada / database tidak bisa dihubungi; timeout
+ * atau gagal jaringan saat online = tidak-tersedia (server lambat/mati);
+ * 'offline' hanya bila browser memang menyatakan offline. Simpanan server
+ * yang bentuknya rusak tidak dipakai (dianggap tidak tersedia — pemanggil
+ * menampilkan gate, bukan crash).
  * `timeoutMs` (opsional): bila GET tidak selesai dalam waktu itu,
- * dianggap offline.
+ * dianggap tidak-tersedia (bukan offline).
  */
 export async function ambilSimpananServer(opsi?: { timeoutMs?: number }): Promise<HasilAmbil> {
   const controller =
@@ -276,8 +287,14 @@ export async function ambilSimpananServer(opsi?: { timeoutMs?: number }): Promis
       headers: { 'cache-control': 'no-store' },
       ...(controller ? { signal: controller.signal } : {}),
     })
-  } catch {
-    return { hasil: 'offline' }
+  } catch (error) {
+    // Abort = timeout kita sendiri (server lambat/bangun), BUKAN perangkat
+    // offline — jangan salahkan koneksi pengguna.
+    if (error instanceof Error && error.name === 'AbortError') return { hasil: 'tidak-tersedia' }
+    // Gagal jaringan lain: 'offline' hanya bila browser memang menyatakan
+    // offline; bila online tapi server tidak terjangkau, itu
+    // 'tidak-tersedia' (server lambat/mati), bukan salah koneksi pengguna.
+    return { hasil: sedangOffline() ? 'offline' : 'tidak-tersedia' }
   } finally {
     if (timer !== null) clearTimeout(timer)
   }
@@ -404,9 +421,17 @@ export async function kirimSimpanan(
       body: JSON.stringify({ save }),
       keepalive: opsi?.segera ?? false,
     })
-  } catch {
-    ubahStatus('offline')
-    return { hasil: 'offline' }
+  } catch (error) {
+    // Gagal jaringan saat kirim: 'offline' hanya bila browser memang
+    // menyatakan offline; bila online tapi server tidak terjangkau, coba
+    // lagi nanti (bukan salah koneksi pengguna).
+    if (!(error instanceof Error && error.name === 'AbortError') && sedangOffline()) {
+      ubahStatus('offline')
+      return { hasil: 'offline' }
+    }
+    jadwalkanUlang()
+    ubahStatus(percobaanUlang >= MAKS_PERCOBAAN ? 'belum-tersimpan' : 'mengirim')
+    return { hasil: 'tidak-tersedia' }
   }
   if (res.status === 401) {
     batalkanUlang()
@@ -495,7 +520,19 @@ export async function kirimSimpanan(
  */
 export async function muatSimpananAwal(): Promise<KeputusanMuat> {
   ubahStatus('memuat')
-  const ambil = await ambilSimpananServer({ timeoutMs: 4000 })
+  // Pemuatan awal: server yang lambat/bangun (Neon cold start) dicoba
+  // ulang sampai 3 kali sebelum gate tampil — percobaan pertama
+  // membangunkan database, percobaan berikutnya cepat. Perangkat yang
+  // benar-benar offline langsung gate tanpa menunggu.
+  let ambil: HasilAmbil = { hasil: 'tidak-tersedia' }
+  for (let percobaan = 0; percobaan < MAKS_PERCOBAAN_MUAT; percobaan++) {
+    ambil = await ambilSimpananServer({ timeoutMs: TIMEOUT_MUAT_MS })
+    if (ambil.hasil === 'ada' || ambil.hasil === 'tidak-ada' || ambil.hasil === 'belum-login') break
+    if (ambil.hasil === 'offline') break
+    if (percobaan < MAKS_PERCOBAAN_MUAT - 1) {
+      await new Promise((resolve) => setTimeout(resolve, JEDA_ANTAR_MUAT_MS))
+    }
+  }
   if (ambil.hasil === 'belum-login') return { hasil: 'gate', alasan: 'belum-login' }
   if (ambil.hasil === 'offline') return { hasil: 'gate', alasan: 'offline' }
   if (ambil.hasil === 'tidak-tersedia') return { hasil: 'gate', alasan: 'tidak-tersedia' }
@@ -527,7 +564,7 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
     if (kirim.hasil === 'server-lebih-baru') {
       // Balapan: perangkat lain menyimpan di tengah jalan. Ambil ulang
       // server dan pakai simpanan yang lebih baru itu.
-      const ulang = await ambilSimpananServer({ timeoutMs: 4000 })
+      const ulang = await ambilSimpananServer({ timeoutMs: TIMEOUT_MUAT_MS })
       if (ulang.hasil === 'ada') {
         const serverBaru = normalisasiSave(ulang.save)
         terkirim = { updatedAt: serverBaru.updatedAt, disimpanPada: ulang.disimpanPada }
