@@ -364,11 +364,20 @@ export default function UserProfileDropdown({
         return
       }
       ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256)
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+      // toBlob langsung (tanpa fetch(dataUrl)): CSP connect-src situs
+      // tidak mengizinkan data:, jadi fetch(dataUrl) selalu diblokir
+      // browser dan unggahan gagal sebelum sampai ke server.
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.85),
+      )
+      if (!blob) {
+        setUploadingPhoto(false)
+        setPhotoError('Foto tidak bisa diproses di perangkat ini. Coba foto lain.')
+        return
+      }
       // Unggah ke server supaya foto ikut akun ke semua perangkat.
       // localStorage tetap ditulis sebagai cache.
       try {
-        const blob = await (await fetch(dataUrl)).blob()
         const form = new FormData()
         form.append('file', blob, 'foto-profil.jpg')
         const res = await fetch('/api/profil/foto', { method: 'POST', body: form })
@@ -377,7 +386,16 @@ export default function UserProfileDropdown({
           setPhotoError(body?.error ?? 'Foto belum dapat diunggah. Coba lagi.')
           return
         }
-        storePhoto(dataUrl)
+        // Cache lokal sebagai data URL via FileReader (pembacaan lokal,
+        // bukan fetch — tidak kena CSP connect-src). Bila gagal dibaca,
+        // cache dilewati saja; foto server tetap tersimpan.
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result ?? ''))
+          reader.onerror = () => resolve('')
+          reader.readAsDataURL(blob)
+        })
+        if (dataUrl) storePhoto(dataUrl)
         setPhoto(`/api/profil/foto?v=${Date.now()}`)
         setPhotoPickerOpen(false)
         showToast('Foto profil berhasil diperbarui')
