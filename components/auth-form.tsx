@@ -36,7 +36,7 @@ function getAuthErrorMessage(error: unknown, mode: AuthFormProps['mode']) {
     // K-1: proxy auth menolak token Turnstile yang kosong/tidak valid
     // (403 + code ini); K-2: bucket per email penuh (429).
     if (details.code === 'TURNSTILE_VERIFICATION_FAILED') {
-      return 'Verifikasi keamanan gagal. Silakan coba lagi.'
+      return 'Verifikasi keamanan gagal atau belum selesai. Muat ulang halaman atau ketuk “Coba lagi” pada kotak verifikasi, lalu coba masuk lagi.'
     }
 
     if (details.status === 429 || details.code === 'TOO_MANY_ATTEMPTS') {
@@ -65,9 +65,11 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   // di proxy auth (K-1). Token TIDAK diverifikasi dulu lewat
   // /api/auth/turnstile — token hanya bisa divalidasi sekali ke
   // Cloudflare, jadi verifikasi ganda akan gagal. Bila widget gagal
-  // dimuat / token tak kunjung ada, kirim tanpa token dan biarkan
-  // server memutuskan (fail-open bila secret belum diisi, tolak bila
-  // secret sudah diisi).
+  // dimuat (status 'error'), kirim dibatalkan dengan pesan yang
+  // menyuruh pengguna menekan "Coba lagi" pada kotak verifikasi;
+  // bila widget masih memuat tapi token tak kunjung ada setelah
+  // 5 detik, kirim tanpa token dan biarkan server memutuskan
+  // (secret sudah diisi, jadi server menolak — K-1).
   const turnstileRef = useRef<TurnstileWidgetHandle>(null)
   const turnstileTokenRef = useRef<string | null>(null)
   const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus>('loading')
@@ -160,6 +162,10 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
 
     try {
       const turnstileToken = await getTurnstileToken()
+      if (!turnstileToken && turnstileStatus === 'error') {
+        setError('Verifikasi keamanan belum bisa dimuat. Ketuk tombol “Coba lagi” pada kotak verifikasi di atas, lalu coba masuk lagi.')
+        return
+      }
       const result = await authClient.signIn.social(
         { provider: 'google', callbackURL: '/' },
         turnstileFetchOptions(turnstileToken),
@@ -186,6 +192,10 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
 
     try {
       const turnstileToken = await getTurnstileToken()
+      if (!turnstileToken && turnstileStatus === 'error') {
+        setError('Verifikasi keamanan belum bisa dimuat. Ketuk tombol “Coba lagi” pada kotak verifikasi di atas, lalu coba masuk lagi.')
+        return
+      }
       const fetchOptions = turnstileFetchOptions(turnstileToken)
       const result = isSignUp
         ? await authClient.signUp.email({ name, email, password }, fetchOptions)

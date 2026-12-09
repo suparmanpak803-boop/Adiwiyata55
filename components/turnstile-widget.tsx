@@ -14,7 +14,7 @@ type TurnstileApi = {
       theme?: 'light' | 'dark' | 'auto'
       callback?: (token: string) => void
       'expired-callback'?: () => void
-      'error-callback'?: () => void
+      'error-callback'?: (errorCode: string) => void
     },
   ) => string
   reset: (widgetId?: string) => void
@@ -29,6 +29,13 @@ declare global {
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
+// Pengawas: bila 12 detik setelah render tidak ada iframe Turnstile di
+// dalam wadah dan belum ada token, widget dianggap gagal. Pernah
+// terjadi (9 Des 2026): iframe sempat dimuat lalu dihapus Cloudflare
+// tanpa error-callback yang cepat — tanpa pengawas, wadah kosong
+// tanpa pesan apa pun.
+const WATCHDOG_MS = 12000
+
 type TurnstileWidgetProps = {
   onToken: (token: string | null) => void
   onStatus: (status: TurnstileStatus) => void
@@ -36,14 +43,20 @@ type TurnstileWidgetProps = {
 
 // Widget Cloudflare Turnstile (mode Managed): tidak menampilkan puzzle
 // bagi kebanyakan pengunjung; token diterbitkan otomatis setelah render.
-// Bila skrip gagal dimuat, komponen menghilang dan form mengirim tanpa
-// token — proxy auth yang memutuskan (fail-open bila secret belum
-// diisi, tolak bila secret sudah diisi; K-1).
+// Bila widget gagal dimuat/dirender, komponen TIDAK lagi menghilang
+// diam-diam: tampil pesan gagal + tombol "Coba lagi" (9 Des 2026).
+// Kode galat Cloudflare (mis. 110200 = domain belum diizinkan,
+// 110100/110110 = site key bermasalah, 300*/600* = tantangan gagal)
+// ditangkap dari error-callback dan ditampilkan kecil agar bisa
+// dilaporkan — retry tidak membantu untuk kode 110xxx (konfigurasi).
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
   function TurnstileWidget({ onToken, onStatus }, ref) {
     const containerRef = useRef<HTMLDivElement>(null)
     const widgetIdRef = useRef<string | null>(null)
+    const tokenRef = useRef<string | null>(null)
     const [failed, setFailed] = useState(false)
+    const [errorCode, setErrorCode] = useState<string | null>(null)
+    const [attempt, setAttempt] = useState(0)
 
     useImperativeHandle(ref, () => ({
       reset() {
@@ -54,12 +67,48 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
             // abaikan
           }
         }
+        tokenRef.current = null
         onToken(null)
       },
     }))
 
     useEffect(() => {
       let cancelled = false
+      let watchdog: ReturnType<typeof setInterval> | null = null
+
+      function stopWatchdog() {
+        if (watchdog) {
+          clearInterval(watchdog)
+          watchdog = null
+        }
+      }
+
+      function fail(code: string) {
+        if (cancelled) return
+        stopWatchdog()
+        // eslint-disable-next-line no-console
+        console.error('[turnstile] widget gagal:', code)
+        setErrorCode(code)
+        setFailed(true)
+        onStatus('error')
+      }
+
+      function startWatchdog() {
+        const startedAt = Date.now()
+        watchdog = setInterval(() => {
+          if (cancelled || tokenRef.current) {
+            stopWatchdog()
+            return
+          }
+          // Widget hidup bila iframe-nya ada (menunggu token /
+          // interaksi); gagal hanya bila iframe tak kunjung ada.
+          const hasIframe = !!containerRef.current?.querySelector('iframe')
+          if (hasIframe) return
+          if (Date.now() - startedAt >= WATCHDOG_MS) {
+            fail('widget-tidak-muncul')
+          }
+        }, 1000)
+      }
 
       function render() {
         if (cancelled || !containerRef.current || !window.turnstile) return
@@ -68,33 +117,24 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
             sitekey: TURNSTILE_SITE_KEY,
             theme: 'auto',
             callback: (token: string) => {
-              if (!cancelled) {
-                onToken(token)
-                onStatus('ready')
-              }
+              if (cancelled) return
+              tokenRef.current = token
+              stopWatchdog()
+              onToken(token)
+              onStatus('ready')
             },
             'expired-callback': () => {
-              if (!cancelled) onToken(null)
+              if (cancelled) return
+              tokenRef.current = null
+              onToken(null)
             },
-            'error-callback': () => {
-              if (!cancelled) {
-                setFailed(true)
-                onStatus('error')
-              }
+            'error-callback': (code: string) => {
+              fail(code || 'tidak-diketahui')
             },
           })
+          startWatchdog()
         } catch {
-          if (!cancelled) {
-            setFailed(true)
-            onStatus('error')
-          }
-        }
-      }
-
-      function fail() {
-        if (!cancelled) {
-          setFailed(true)
-          onStatus('error')
+          fail('render-gagal')
         }
       }
 
@@ -102,25 +142,27 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         render()
         return () => {
           cancelled = true
+          stopWatchdog()
         }
       }
 
       const existing = document.querySelector(`script[src="${SCRIPT_URL}"]`)
       if (existing) {
         existing.addEventListener('load', render, { once: true })
-        existing.addEventListener('error', fail, { once: true })
+        existing.addEventListener('error', () => fail('skrip-gagal-dimuat'), { once: true })
       } else {
         const script = document.createElement('script')
         script.src = SCRIPT_URL
         script.async = true
         script.defer = true
         script.onload = render
-        script.onerror = fail
+        script.onerror = () => fail('skrip-gagal-dimuat')
         document.head.appendChild(script)
       }
 
       return () => {
         cancelled = true
+        stopWatchdog()
         if (widgetIdRef.current && window.turnstile) {
           try {
             window.turnstile.remove(widgetIdRef.current)
@@ -129,11 +171,31 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           }
         }
       }
-      // onToken/onStatus stabil (setState); render sekali saja.
+      // onToken/onStatus stabil (setState); render ulang hanya saat
+      // pengguna menekan "Coba lagi" (attempt berubah).
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [attempt])
 
-    if (failed) return null
+    function handleRetry() {
+      tokenRef.current = null
+      onToken(null)
+      setErrorCode(null)
+      setFailed(false)
+      onStatus('loading')
+      setAttempt((value) => value + 1)
+    }
+
+    if (failed) {
+      return (
+        <div className="auth-turnstile-error" role="alert">
+          <p>Verifikasi keamanan belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>
+          <button type="button" className="auth-turnstile-retry" onClick={handleRetry}>
+            Coba lagi
+          </button>
+          {errorCode && <p className="auth-turnstile-code">Kode: {errorCode}</p>}
+        </div>
+      )
+    }
     return (
       <div
         ref={containerRef}
