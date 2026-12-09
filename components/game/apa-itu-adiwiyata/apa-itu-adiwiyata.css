@@ -33,13 +33,19 @@
   --muted: #f0e9d6;
   --sage: #e2ebd8;
   --line: #e6ddc4;
-  /* Token kaca (glass) elemen pojok HUD (Des 2026): latar bening +
-     blur, supaya peta di belakangnya samar terlihat. Terang: krem 65%
-     (kartu/tombol/pil) dan 82% (dropdown — butuh lebih pekat supaya
-     teks item tetap terbaca); gelap: hijau gelap 72%/85%. Kontras teks
-     ≥4,5:1 diukur di atas latar peta (lihat laporan game-hud-kaca). */
+  /* Token kaca cair (liquid glass) elemen pojok HUD (Des 2026): latar
+     bening + blur, dengan kilau berlapis ala iOS 26 — sorot terang di
+     tepi atas yang memudar ke bawah + coretan cahaya diagonal dari
+     pojok kiri atas + kilau bawah, supaya terasa cair dan mengkilap,
+     bukan panel bening datar. Terang: krem 65% (kartu/tombol/pil) dan
+     82% (dropdown — butuh lebih pekat supaya teks item tetap terbaca);
+     gelap: hijau gelap 72%/85%. Kilau gelap dibuat lebih redup supaya
+     teks krem tetap ≥4,5:1 di atas latar peta (lihat laporan
+     game-hud-liquid-glass). */
   --aia-kaca: rgba(255, 253, 246, 0.65);
   --aia-kaca-kuat: rgba(255, 253, 246, 0.82);
+  --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 22%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0, rgba(255, 255, 255, 0.28) 6px, rgba(255, 255, 255, 0.06) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.08) calc(100% - 8px), rgba(255, 255, 255, 0.22) 100%);
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
@@ -72,6 +78,11 @@
   --line: #33503f;
   --aia-kaca: rgba(27, 47, 36, 0.72);
   --aia-kaca-kuat: rgba(27, 47, 36, 0.85);
+  /* Kilau mode gelap lebih redup dari terang: kilau putih di atas kaca
+     gelap mencerahkan latar di belakang teks krem, jadi alpha dijaga
+     kecil supaya kontras tetap ≥4,5:1 di semua latar peta. */
+  --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 22%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0, rgba(255, 255, 255, 0.16) 6px, rgba(255, 255, 255, 0.04) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.05) calc(100% - 8px), rgba(255, 255, 255, 0.12) 100%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -95,6 +106,8 @@
     --line: #33503f;
     --aia-kaca: rgba(27, 47, 36, 0.72);
     --aia-kaca-kuat: rgba(27, 47, 36, 0.85);
+    --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 22%, rgba(255, 255, 255, 0) 40%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0, rgba(255, 255, 255, 0.16) 6px, rgba(255, 255, 255, 0.04) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.05) calc(100% - 8px), rgba(255, 255, 255, 0.12) 100%);
   }
 }
 
@@ -3373,37 +3386,39 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   pointer-events: auto;
 }
 
-/* Kartu status: kaca (glass) — latar bening var(--aia-kaca) + blur 12px,
-   garis tepi terang halus + sorot atas, bayangan lembut. Peta di
-   belakangnya samar terlihat tapi teks var(--foreground) tetap terbaca:
-   kontras ≥4,5:1 di mode terang maupun gelap (lihat laporan kaca). */
+/* Kartu status: kaca cair (liquid glass) — latar bening var(--aia-kaca)
+   + kilau berlapis var(--aia-kilau) + blur 14px, garis tepi terang +
+   sorot tepi atas (rim light) + kilau dalam bawah, bayangan lembut.
+   Peta di belakangnya samar terlihat tapi teks var(--foreground)
+   tetap terbaca: kontras ≥4,5:1 di mode terang maupun gelap (lihat
+   laporan liquid glass). */
 .aia-hud-peta-kartu {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 12px;
-  background: var(--aia-kaca);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-  box-shadow: 0 8px 24px rgba(10, 51, 35, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: var(--aia-kilau), var(--aia-kaca);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  box-shadow: 0 8px 24px rgba(10, 51, 35, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(255, 255, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.05);
   color: var(--foreground);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
 }
 
-/* Pil "Tersimpan di akunmu" di bawah kartu HUD: kaca seperti kartu
+/* Pil "Tersimpan di akunmu" di bawah kartu HUD: kaca cair seperti kartu
    (bukan lagi solid #0A3323). Aturan ini hanya di dalam .aia-hud-peta,
    supaya pemakaian .aia-sinkron di tempat lain tetap solid. Teks ikut
    var(--foreground) supaya kontras tetap ≥4,5:1 di kedua mode. */
 .aia-hud-peta .aia-sinkron {
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: var(--aia-kaca);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-  box-shadow: 0 4px 16px rgba(10, 51, 35, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--aia-kilau), var(--aia-kaca);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  box-shadow: 0 4px 16px rgba(10, 51, 35, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
   color: var(--foreground);
 }
 
@@ -3467,18 +3482,19 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   z-index: 55;
 }
 
-/* Tombol Menu: kaca seperti kartu HUD (latar bening + blur 12px, garis
-   tepi terang halus, bayangan lembut). Teks memakai var(--foreground),
-   bukan var(--green): hijau daun di atas kaca krem 65% bisa turun di
-   bawah 4,5:1 bila di belakangnya ada ubin peta yang gelap. */
+/* Tombol Menu: kaca cair seperti kartu HUD (latar bening + kilau
+   berlapis + blur 14px, garis tepi terang, sorot tepi atas).
+   Teks memakai var(--foreground), bukan var(--green): hijau daun di
+   atas kaca krem 65% bisa turun di bawah 4,5:1 bila di belakangnya
+   ada ubin peta yang gelap. */
 .aia-menu-peta-tombol {
   position: relative;
   z-index: 2;
-  border-color: rgba(255, 255, 255, 0.55);
-  background: var(--aia-kaca);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-  box-shadow: 0 8px 24px rgba(10, 51, 35, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.65);
+  background: var(--aia-kilau), var(--aia-kaca);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  box-shadow: 0 8px 24px rgba(10, 51, 35, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(255, 255, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.05);
   color: var(--foreground);
 }
 
@@ -3493,7 +3509,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 
 /* Daftar dropdown: turun dari tombol, rata kanan, bisa di-scroll bila
    tinggi. Item ≥44px; status toggle (Nyala/Mati) rata kanan. */
-/* Daftar dropdown: kaca seperti tombolnya, tapi lebih pekat
+/* Daftar dropdown: kaca cair seperti tombolnya, tapi lebih pekat
    (var(--aia-kaca-kuat)) supaya teks item tetap terbaca di atas peta —
    item tanpa latar sendiri duduk langsung di atas kaca ini. */
 .aia-menu-peta-daftar {
@@ -3508,12 +3524,12 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   max-height: min(80dvh, 560px);
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 14px;
-  background: var(--aia-kaca-kuat);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: var(--aia-kilau), var(--aia-kaca-kuat);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(14px) saturate(1.4) brightness(1.05);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(255, 255, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.04);
 }
 
 .aia-menu-peta-item {
