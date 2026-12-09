@@ -2994,7 +2994,48 @@ export function Jelajah({
             // Mode full-layar: dialog di tengah bawah (maks. 720px).
             style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card jz-kartu-dialog">
+            <style>{`
+              /* Dialog pilah HP (9 Des 2026): di HP portrait tombol barang
+                 lama menumpuk vertikal (5 baris × 76px, dialog ~500px).
+                 Aturan dasar di sini = nilai inline lama, jadi desktop
+                 TIDAK berubah; yang ringkas hanya @media (max-width: 480px)
+                 di bawah. Kelas jz-pilah-* hanya dipakai dialog ini. */
+              .jz-pilah-barang { display: flex; flex-wrap: wrap; gap: 8px; }
+              .jz-pilah-bak { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+              .jz-dialog-pilah .jz-pilah-bak-btn { min-height: 56px; padding: 10px 4px; font-size: 13px; }
+              @media (max-width: 480px) {
+                /* Kartu lebih ramping: padding 16 -> 12 (lebar isi +8px). */
+                .jz-dialog-pilah { padding: 12px; }
+                .jz-dialog-pilah .aia-section-title { font-size: 18px; }
+                .jz-pilah-petunjuk { margin: 6px 0 8px; font-size: 13px; }
+                /* Barang: satu deret horizontal, 5 chip muat berdampingan
+                   (381-480px: tiap chip ~52-57px; ikon 28px + nama 11px).
+                   flex 1 1 0 = lebar sama rata; tanpa gulir. */
+                .jz-pilah-barang { flex-wrap: nowrap; gap: 6px; }
+                .jz-dialog-pilah .jz-pilah-barang .aia-btn.jz-pilah-item {
+                  flex: 1 1 0; min-width: 0; flex-direction: column;
+                  align-items: center; justify-content: center; gap: 2px;
+                  min-height: 66px; padding: 6px 4px; border-radius: 14px;
+                  font-size: 11px; line-height: 1.25; text-align: center;
+                }
+                .jz-dialog-pilah .jz-pilah-barang .aia-btn.jz-pilah-item img { width: 28px; height: 28px; }
+                /* Bak: tetap 5 kolom, tapi celah + huruf mengecil supaya
+                   muat di 360px (sebelumnya tombol B3 keluar 30px dari
+                   kartu). Tinggi sentuh tetap 56px. */
+                .jz-pilah-bak { gap: 6px; margin-top: 10px; }
+                .jz-dialog-pilah .jz-pilah-bak-btn { padding: 10px 2px; font-size: 12px; }
+                .jz-pilah-catatan { margin-top: 8px; font-size: 12px; }
+                .jz-dialog-pilah .aia-actions { margin-top: 10px; }
+              }
+              /* Layar sangat sempit (<=380px): satu baris 5 chip tidak muat
+                 tanpa mematahkan kata di tengah ("Gulungan" 60px pada 11px
+                 > isi chip 45px) — jadi grid 3+2, tetap tanpa gulir,
+                 semua kata utuh, huruf tetap 11px, ikon tetap 28px. */
+              @media (max-width: 380px) {
+                .jz-pilah-barang { display: grid; grid-template-columns: repeat(3, 1fr); }
+              }
+            `}</style>
+            <section className="aia-card jz-kartu-dialog jz-dialog-pilah">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div>
                   <span className="aia-kicker">Pilah 5 Bak</span>
@@ -3013,19 +3054,15 @@ export function Jelajah({
                 </p>
               ) : (
                 <>
-                  <p className="aia-muted">
+                  <p className="aia-muted jz-pilah-petunjuk">
                     Magi: pilih sampah yang kamu bawa, lalu ketuk bak yang benar.
                   </p>
-                  <div
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
-                    role="group"
-                    aria-label="Sampah yang dibawa"
-                  >
+                  <div className="jz-pilah-barang" role="group" aria-label="Sampah yang dibawa">
                     {itemDibawa.map(({ item, jumlah }) => (
                       <button
                         key={item.icon}
                         type="button"
-                        className="aia-btn"
+                        className="aia-btn jz-pilah-item"
                         aria-pressed={itemDipilih === item.icon}
                         aria-label={`${item.name}, ${jumlah} buah`}
                         style={
@@ -3054,19 +3091,16 @@ export function Jelajah({
                       </button>
                     ))}
                   </div>
-                  <div
-                    style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 12 }}
-                  >
+                  <div className="jz-pilah-bak">
                     {BAK.map((b) => (
                       <button
                         key={b.id}
                         type="button"
+                        className="jz-pilah-bak-btn"
                         disabled={!itemDipilih}
                         aria-label={`Bak ${b.nama}`}
                         onClick={() => pilahKeBak(b.id)}
                         style={{
-                          minHeight: 56,
-                          padding: '10px 4px',
                           border: '1px solid var(--line)',
                           borderRadius: 12,
                           // C-2: latar tombol memakai versi gelap warna bak
@@ -3074,7 +3108,6 @@ export function Jelajah({
                           // warna sistem SMAN 55 di content/bak.ts tidak diubah.
                           background: warnaTombolBak(b.id),
                           color: b.teks,
-                          fontSize: 13,
                           fontWeight: 700,
                           cursor: itemDipilih ? 'pointer' : 'default',
                           opacity: itemDipilih ? 1 : 0.55,
@@ -3084,7 +3117,7 @@ export function Jelajah({
                       </button>
                     ))}
                   </div>
-                  <p className="aia-muted" style={{ marginBottom: 0 }}>
+                  <p className="aia-muted jz-pilah-catatan" style={{ marginBottom: 0 }}>
                     Bak benar: +5 Koin Hijau dan +Rp200 per sampah. Salah bak tidak apa-apa — coba lagi.
                   </p>
                 </>
