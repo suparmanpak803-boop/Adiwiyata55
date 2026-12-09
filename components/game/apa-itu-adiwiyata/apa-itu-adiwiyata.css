@@ -37,13 +37,21 @@
      bening + blur, dengan kilau berlapis ala iOS 26 — sorot terang di
      tepi atas yang memudar ke bawah + coretan cahaya diagonal dari
      pojok kiri atas + kilau bawah, supaya terasa cair dan mengkilap,
-     bukan panel bening datar. Terang: krem 65% (kartu/tombol/pil) dan
-     82% (dropdown — butuh lebih pekat supaya teks item tetap terbaca);
-     gelap: hijau gelap 72%/85%. Kilau gelap dibuat lebih redup supaya
-     teks krem tetap ≥4,5:1 di atas latar peta (lihat laporan
-     game-hud-liquid-glass). */
-  --aia-kaca: rgba(255, 253, 246, 0.65);
-  --aia-kaca-kuat: rgba(255, 253, 246, 0.82);
+     bukan panel bening datar. BENING (9 Des 2026): warna dasar
+     diturunkan jauh supaya peta di belakang jelas terlihat — terang:
+     krem 42% (kartu/tombol/pil, dulu 65%) dan 60% (dropdown, dulu
+     82%); gelap: hijau gelap 67% (dulu 72%) dan 75% (dropdown, dulu
+     85%). Di mode gelap tint ikut digelapkan dari #1b2f24 ke #0d1c13:
+     tanpa itu, kaca 67% di atas ubin putih (latar stres) jatuh di
+     bawah 4,5:1 — dengan tint lebih gelap, kontras tetap ≥4,5:1 di
+     keempat latar peta (lihat laporan game-hud-bening). Nilai 42%/67%
+     adalah titik paling bening yang masih lolos: 40%/65% sempat
+     dicoba dan pil sinkron gelap jatuh ke 4,49 di atas putih.
+     Kilau (--aia-kilau) dan blur 14px TIDAK berubah: di atas latar
+     yang lebih bening, kilau inilah yang membuat elemen tetap
+     terlihat seperti kaca cair. */
+  --aia-kaca: rgba(255, 253, 246, 0.42);
+  --aia-kaca-kuat: rgba(255, 253, 246, 0.60);
   --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 22%, rgba(255, 255, 255, 0) 40%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0, rgba(255, 255, 255, 0.28) 6px, rgba(255, 255, 255, 0.06) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.08) calc(100% - 8px), rgba(255, 255, 255, 0.22) 100%);
   width: 100%;
@@ -76,11 +84,13 @@
   --muted: #24382c;
   --sage: #24382c;
   --line: #33503f;
-  --aia-kaca: rgba(27, 47, 36, 0.72);
-  --aia-kaca-kuat: rgba(27, 47, 36, 0.85);
+  --aia-kaca: rgba(13, 28, 19, 0.67);
+  --aia-kaca-kuat: rgba(13, 28, 19, 0.75);
   /* Kilau mode gelap lebih redup dari terang: kilau putih di atas kaca
      gelap mencerahkan latar di belakang teks krem, jadi alpha dijaga
-     kecil supaya kontras tetap ≥4,5:1 di semua latar peta. */
+     kecil supaya kontras tetap ≥4,5:1 di semua latar peta. Tint kaca
+     gelap #0d1c13 (dulu #1b2f24, sejak tema bening 9 Des) supaya kaca
+     67% tetap lolos di atas ubin putih. */
   --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 22%, rgba(255, 255, 255, 0) 40%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0, rgba(255, 255, 255, 0.16) 6px, rgba(255, 255, 255, 0.04) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.05) calc(100% - 8px), rgba(255, 255, 255, 0.12) 100%);
 }
@@ -104,8 +114,8 @@
     --muted: #24382c;
     --sage: #24382c;
     --line: #33503f;
-    --aia-kaca: rgba(27, 47, 36, 0.72);
-    --aia-kaca-kuat: rgba(27, 47, 36, 0.85);
+    --aia-kaca: rgba(13, 28, 19, 0.67);
+    --aia-kaca-kuat: rgba(13, 28, 19, 0.75);
     --aia-kilau: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 22%, rgba(255, 255, 255, 0) 40%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0, rgba(255, 255, 255, 0.16) 6px, rgba(255, 255, 255, 0.04) 14px, rgba(255, 255, 255, 0) 28px, rgba(255, 255, 255, 0) calc(100% - 18px), rgba(255, 255, 255, 0.05) calc(100% - 8px), rgba(255, 255, 255, 0.12) 100%);
   }
@@ -3389,9 +3399,10 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 /* Kartu status: kaca cair (liquid glass) — latar bening var(--aia-kaca)
    + kilau berlapis var(--aia-kilau) + blur 14px, garis tepi terang +
    sorot tepi atas (rim light) + kilau dalam bawah, bayangan lembut.
-   Peta di belakangnya samar terlihat tapi teks var(--foreground)
-   tetap terbaca: kontras ≥4,5:1 di mode terang maupun gelap (lihat
-   laporan liquid glass). */
+   Peta di belakangnya jelas terlihat (kaca 42% terang / 67% gelap,
+   tema bening 9 Des) tapi teks var(--foreground) tetap terbaca:
+   kontras ≥4,5:1 di mode terang maupun gelap (lihat
+   laporan game-hud-bening). */
 .aia-hud-peta-kartu {
   display: flex;
   flex-direction: column;
