@@ -34,6 +34,13 @@ const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 // terjadi (9 Des 2026): iframe sempat dimuat lalu dihapus Cloudflare
 // tanpa error-callback yang cepat — tanpa pengawas, wadah kosong
 // tanpa pesan apa pun.
+// Perbaikan 9 Des 2026 (malam): kotak galat TIDAK lagi menggantikan
+// wadah widget. Pernah terjadi widget tampil "Success!" sementara
+// kotak galat "widget-tidak-muncul" juga tampil — dua keadaan yang
+// bertentangan, dan login tetap berhasil. Sekarang wadah widget selalu
+// tampil; galat hanya pemberitahuan di bawah wadah, dan hilang sendiri
+// begitu iframe/token muncul (widget yang muncul belakangan menyembuhkan
+// galat yang sempat tampil).
 const WATCHDOG_MS = 12000
 
 type TurnstileWidgetProps = {
@@ -43,8 +50,10 @@ type TurnstileWidgetProps = {
 
 // Widget Cloudflare Turnstile (mode Managed): tidak menampilkan puzzle
 // bagi kebanyakan pengunjung; token diterbitkan otomatis setelah render.
-// Bila widget gagal dimuat/dirender, komponen TIDAK lagi menghilang
-// diam-diam: tampil pesan gagal + tombol "Coba lagi" (9 Des 2026).
+// Bila widget gagal dimuat/dirender, komponen menampilkan pesan gagal +
+// tombol "Coba lagi" di bawah wadah (9 Des 2026) — wadah widget tetap
+// ada supaya widget yang muncul belakangan tetap terlihat dan galat
+// bisa hilang sendiri.
 // Kode galat Cloudflare (mis. 110200 = domain belum diizinkan,
 // 110100/110110 = site key bermasalah, 300*/600* = tantangan gagal)
 // ditangkap dari error-callback dan ditampilkan kecil agar bisa
@@ -54,6 +63,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     const containerRef = useRef<HTMLDivElement>(null)
     const widgetIdRef = useRef<string | null>(null)
     const tokenRef = useRef<string | null>(null)
+    const failedRef = useRef(false)
     const [failed, setFailed] = useState(false)
     const [errorCode, setErrorCode] = useState<string | null>(null)
     const [attempt, setAttempt] = useState(0)
@@ -83,11 +93,22 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         }
       }
 
+      // Galat sembuh sendiri: begitu widget hidup (iframe ada) atau
+      // token tiba, pemberitahuan galat dihapus.
+      function clearError() {
+        if (!failedRef.current) return
+        failedRef.current = false
+        setErrorCode(null)
+        setFailed(false)
+        onStatus('loading')
+      }
+
       function fail(code: string) {
         if (cancelled) return
         stopWatchdog()
         // eslint-disable-next-line no-console
         console.error('[turnstile] widget gagal:', code)
+        failedRef.current = true
         setErrorCode(code)
         setFailed(true)
         onStatus('error')
@@ -101,9 +122,13 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
             return
           }
           // Widget hidup bila iframe-nya ada (menunggu token /
-          // interaksi); gagal hanya bila iframe tak kunjung ada.
+          // interaksi); bila iframe muncul belakangan, galat yang
+          // sempat tampil dihapus.
           const hasIframe = !!containerRef.current?.querySelector('iframe')
-          if (hasIframe) return
+          if (hasIframe) {
+            clearError()
+            return
+          }
           if (Date.now() - startedAt >= WATCHDOG_MS) {
             fail('widget-tidak-muncul')
           }
@@ -120,6 +145,9 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
               if (cancelled) return
               tokenRef.current = token
               stopWatchdog()
+              failedRef.current = false
+              setErrorCode(null)
+              setFailed(false)
               onToken(token)
               onStatus('ready')
             },
@@ -179,29 +207,32 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     function handleRetry() {
       tokenRef.current = null
       onToken(null)
+      failedRef.current = false
       setErrorCode(null)
       setFailed(false)
       onStatus('loading')
       setAttempt((value) => value + 1)
     }
 
-    if (failed) {
-      return (
-        <div className="auth-turnstile-error" role="alert">
-          <p>Verifikasi keamanan belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>
-          <button type="button" className="auth-turnstile-retry" onClick={handleRetry}>
-            Coba lagi
-          </button>
-          {errorCode && <p className="auth-turnstile-code">Kode: {errorCode}</p>}
-        </div>
-      )
-    }
+    // Wadah widget selalu tampil; kotak galat hanya pemberitahuan di
+    // bawahnya dan hilang sendiri saat widget hidup/token tiba.
     return (
-      <div
-        ref={containerRef}
-        className="auth-turnstile"
-        aria-label="Verifikasi keamanan Cloudflare Turnstile"
-      />
+      <>
+        <div
+          ref={containerRef}
+          className="auth-turnstile"
+          aria-label="Verifikasi keamanan Cloudflare Turnstile"
+        />
+        {failed && (
+          <div className="auth-turnstile-error" role="alert">
+            <p>Verifikasi keamanan belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>
+            <button type="button" className="auth-turnstile-retry" onClick={handleRetry}>
+              Coba lagi
+            </button>
+            {errorCode && <p className="auth-turnstile-code">Kode: {errorCode}</p>}
+          </div>
+        )}
+      </>
     )
   },
 )
