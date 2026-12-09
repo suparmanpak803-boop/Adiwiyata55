@@ -82,12 +82,12 @@ export async function POST(request: Request) {
     await b2PutObject(config, key, bytes, file.type)
   } catch (error) {
     console.error('[api/profil/foto] gagal mengunggah ke B2:', error)
-    return NextResponse.json({ error: 'Foto belum dapat diunggah.' }, { status: 500 })
+    return NextResponse.json({ error: 'Foto belum dapat disimpan ke penyimpanan. Coba lagi sebentar.' }, { status: 500 })
   }
   if (!(await simpanFotoProfil(user.id, key))) {
     // Kunci gagal dicatat: hapus objek supaya tidak jadi yatim.
     await b2DeleteObject(config, key)
-    return NextResponse.json({ error: 'Foto belum dapat diunggah.' }, { status: 500 })
+    return NextResponse.json({ error: 'Foto belum dapat dicatat di akunmu. Coba lagi sebentar.' }, { status: 500 })
   }
   // Foto lama dihapus supaya bucket tidak menumpuk (best-effort).
   const oldKey = user.fotoProfil

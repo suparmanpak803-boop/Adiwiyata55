@@ -4,6 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { Activity, Database, RefreshCw, ShieldCheck } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
+import type { HasilUjiTulisB2 } from '@/lib/b2'
 import './leaderboard.css'
 
 type DiagnosticData = {
@@ -42,6 +43,21 @@ type HasilPulihkan =
   | { ok: true; tahunAjaran: string; kelasDipulihkan: number; peranDipulihkan: number }
   | { ok: false; tahunAjaran: string; error: string }
 
+// Pesan uji tulis B2: penyebab ditulis dengan bahasa sederhana, tanpa
+// nama env, endpoint, atau kode internal.
+function pesanUjiTulisB2(alasan: Exclude<HasilUjiTulisB2, { ok: true }>['alasan']): string {
+  switch (alasan) {
+    case 'konfigurasi':
+      return 'Pengaturan penyimpanan B2 belum lengkap. Lengkapi pengaturan B2, lalu coba lagi.'
+    case 'tidak_ada_izin_tulis':
+      return 'Kunci B2 tidak punya izin tulis ke bucket ini. Perbaiki di dashboard Backblaze B2: beri kunci aplikasi izin tulis untuk bucket ini, lalu perbarui kuncinya dan coba lagi.'
+    case 'bucket_tidak_ditemukan':
+      return 'Bucket B2 tidak ditemukan. Periksa nama bucket di pengaturan, lalu coba lagi.'
+    default:
+      return 'B2 belum dapat dihubungi. Periksa koneksi, lalu coba lagi.'
+  }
+}
+
 const BATAS_HARI_CADANGAN = 10
 
 function formatUkuran(byte: number): string {
@@ -69,6 +85,7 @@ export function SystemDiagnostics() {
   const [jalankanSiap, setJalankanSiap] = useState(false)
   const [paksaSiap, setPaksaSiap] = useState(false)
   const [pulihkanSiap, setPulihkanSiap] = useState(false)
+  const [hasilUjiB2, setHasilUjiB2] = useState<HasilUjiTulisB2 | null>(null)
   const [bulanArsip, setBulanArsip] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })
 
   const ukuran = data?.data.ukuranDatabase ?? null
@@ -175,6 +192,21 @@ export function SystemDiagnostics() {
     } finally { setBusy(false); setPulihkanSiap(false) }
   }
 
+  // Uji tulis B2: PUT objek uji kecil lalu hapus lagi. Kartu pemakaian di
+  // atas hanya membuktikan B2 bisa dibaca (ListObjects); uji ini yang
+  // membuktikan foto profil benar-benar bisa disimpan (izin tulis).
+  async function ujiTulisB2() {
+    setBusy(true); setNotice(''); setHasilUjiB2(null)
+    try {
+      const result = await fetchJson<Envelope<HasilUjiTulisB2>>('/api/admin/diagnostik', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'uji_tulis_b2' }),
+      })
+      setHasilUjiB2(result.data)
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'Uji tulis B2 belum dapat dijalankan.')
+    } finally { setBusy(false) }
+  }
+
   async function unduhArsipExcel(url: string, namaBawaan: string) {
     setBusy(true); setNotice('')
     try {
@@ -239,6 +271,13 @@ export function SystemDiagnostics() {
             <div className="leaderboard-table-wrap"><table className="leaderboard-table"><thead><tr><th scope="col">Isi</th><th scope="col">Ukuran</th><th scope="col">Objek</th></tr></thead><tbody>{pemakaianB2.perPrefix.map((item) => <tr key={item.prefix}><th scope="row">{item.label}</th><td>{formatUkuran(item.ukuranByte)}</td><td>{item.jumlahObjek.toLocaleString('id-ID')}</td></tr>)}</tbody></table></div>
             <p>Diukur {formatWaktuWIB(pemakaianB2.diukurPada)}; diperbarui paling cepat tiap 5 menit.</p>
           </> : <p className="admin-content-warning is-warning" role="status">{pemakaianB2 && !pemakaianB2.ok && pemakaianB2.alasan === 'konfigurasi' ? 'Pengaturan penyimpanan B2 belum lengkap, pemakaian bucket belum dapat dimuat.' : 'Penyimpanan B2 belum dapat dihubungi, pemakaian bucket belum dapat dimuat. Coba periksa ulang.'}</p>}
+          <div>
+            <p>Pemakaian di atas hanya membuktikan B2 bisa dibaca. Uji tulis memastikan foto profil benar-benar bisa disimpan ke B2: menulis satu berkas uji kecil, lalu menghapusnya lagi.</p>
+            <button className="admin-save-button" type="button" disabled={busy} onClick={() => void ujiTulisB2()}>{busy ? 'Menguji…' : 'Uji tulis B2'}</button>
+            {hasilUjiB2 && (hasilUjiB2.ok
+              ? <p className="admin-content-notice" role="status">Tulis ke B2 berhasil — foto profil seharusnya bisa diunggah.</p>
+              : <p className="admin-content-warning is-warning" role="status">{pesanUjiTulisB2(hasilUjiB2.alasan)}</p>)}
+          </div>
         </section>
         <section className="admin-setting-card diagnostics-tables"><div className="admin-setting-heading"><div><span className="eyebrow">PEMANTAUAN CADANGAN</span><h2>Cadangan database terakhir</h2></div></div>
           {cadangan ? <>

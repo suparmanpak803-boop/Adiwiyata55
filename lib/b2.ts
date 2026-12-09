@@ -3,6 +3,7 @@
 //   B2_ENDPOINT, B2_REGION, B2_ACCESS_KEY_ID, B2_SECRET_ACCESS_KEY, B2_BUCKET_NAME
 // Bucket privat: tidak ada URL publik; foto disajikan lewat route server
 // /api/profil/foto (proxy). Nilai secret tidak pernah ditulis ke log/chat.
+import { randomBytes } from 'node:crypto'
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 export const B2_ENV_VARS = [
@@ -75,4 +76,40 @@ export async function b2DeleteObject(config: B2Config, key: string): Promise<voi
   } catch (error) {
     console.error('[b2] gagal menghapus objek lama:', error)
   }
+}
+
+// Klasifikasi galat S3 supaya pesan ke pengguna bisa membedakan penyebab
+// tanpa membocorkan detail internal. 403 dari B2 berarti kredensialnya
+// benar (bisa baca) tapi kuncinya tidak punya izin tulis.
+export function klasifikasiGalatB2(error: unknown): 'tidak_ada_izin_tulis' | 'bucket_tidak_ditemukan' | 'tidak_dapat_dihubungi' {
+  const nama = error instanceof Error ? error.name : ''
+  const status = (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode
+  if (nama === 'AccessDenied' || nama === 'Forbidden' || status === 403) return 'tidak_ada_izin_tulis'
+  if (nama === 'NoSuchBucket' || status === 404) return 'bucket_tidak_ditemukan'
+  return 'tidak_dapat_dihubungi'
+}
+
+export type HasilUjiTulisB2 =
+  | { ok: true; kunci: string }
+  | { ok: false; alasan: 'konfigurasi' | 'tidak_ada_izin_tulis' | 'bucket_tidak_ditemukan' | 'tidak_dapat_dihubungi' }
+
+// Uji tulis B2 untuk /admin/diagnostik: PUT objek uji kecil, lalu hapus
+// lagi. PutObject yang berhasil membuktikan kunci aplikasi B2 punya izin
+// tulis — hal yang tidak dibuktikan kartu pemakaian (ListObjects, baca
+// saja). Dipakai memastikan penyebab unggah foto profil gagal tanpa
+// menebak.
+export async function ujiTulisB2(): Promise<HasilUjiTulisB2> {
+  const { config } = getB2Config()
+  if (!config) return { ok: false, alasan: 'konfigurasi' }
+  const kunci = `diagnostik-tulis/${Date.now()}-${randomBytes(8).toString('hex')}.txt`
+  try {
+    await b2PutObject(config, kunci, Buffer.from('Uji tulis B2 Adiwiyata55.', 'utf8'), 'text/plain')
+  } catch (error) {
+    console.error('[b2] uji tulis gagal:', error)
+    return { ok: false, alasan: klasifikasiGalatB2(error) }
+  }
+  // Bersihkan objek uji; kegagalan hapus tidak membatalkan hasil uji
+  // (objeknya hanya beberapa byte di prefix diagnostik-tulis/).
+  await b2DeleteObject(config, kunci)
+  return { ok: true, kunci }
 }

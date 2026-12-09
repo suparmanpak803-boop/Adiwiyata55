@@ -7,6 +7,7 @@ import { seedGameDefaults } from '@/lib/game-content-seed'
 import { seedKegiatanMedia } from '@/lib/kegiatan-media-seed'
 import { jalankanPergantianTahunAjaran, pratinjauPergantianTahunAjaran, pulihkanCadanganXI } from '@/lib/tahun-ajaran'
 import { getB2Usage, type B2Usage } from '@/lib/b2-usage'
+import { ujiTulisB2 } from '@/lib/b2'
 import { readJsonBody } from '@/lib/request-body'
 
 export const dynamic = 'force-dynamic'
@@ -124,6 +125,12 @@ export async function POST(request: Request) {
     if (body?.aksi === 'tambah_media_kegiatan') {
       const media = await seedKegiatanMedia(user.id)
       return respond(media)
+    }
+    if (body?.aksi === 'uji_tulis_b2') {
+      // PUT objek uji kecil lalu hapus lagi: membuktikan kunci B2 punya
+      // izin tulis (yang tidak dibuktikan kartu pemakaian/ListObjects).
+      const hasil = await ujiTulisB2()
+      return respond(hasil)
     }
     if (body?.aksi !== 'buat_data_awal') return respond('Tindakan diagnostik tidak dikenal.', 400)
     const seed = await seedGameDefaults(user.id)
