@@ -7,7 +7,7 @@
 // yang jujur dan tidak merusak sisa halaman diagnostik. Tidak ada nama
 // env, endpoint, atau nilai secret yang keluar dari fungsi ini.
 import { ListObjectsV2Command } from '@aws-sdk/client-s3'
-import { getB2Client, getB2Config } from './b2'
+import { detailGalatB2, getB2Client, getB2Config, type AlasanB2 } from './b2'
 
 // Jatah gratis Backblaze B2: 10 GB pertama gratis selamanya.
 export const B2_BATAS_BYTE = 10 * 1073741824
@@ -28,7 +28,7 @@ export type B2Usage =
       perPrefix: B2PrefixUsage[]
       diukurPada: string
     }
-  | { ok: false; alasan: 'konfigurasi' | 'tidak_dapat_dihubungi' }
+  | { ok: false; alasan: 'konfigurasi' | AlasanB2; kode?: string }
 
 const CACHE_MS = 5 * 60 * 1000
 
@@ -87,9 +87,12 @@ async function ukurPemakaian(): Promise<B2Usage> {
       token = hasil.IsTruncated ? hasil.NextContinuationToken : undefined
     } while (token)
   } catch (error) {
-    // Pesan galat asli hanya ke log server; klien hanya menerima alasannya.
+    // Pesan galat asli hanya ke log server; klien hanya menerima alasannya
+    // + kode galat S3 (nama + status HTTP, tanpa secret) supaya admin bisa
+    // melihat penyebab pastinya di kartu pemakaian.
     console.error('[b2] gagal mengukur pemakaian bucket:', error)
-    return { ok: false, alasan: 'tidak_dapat_dihubungi' }
+    const detail = detailGalatB2(error)
+    return { ok: false, alasan: detail.alasan, kode: detail.kode }
   }
   return {
     ok: true,

@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { Activity, Database, RefreshCw, ShieldCheck } from 'lucide-react'
 import { fetchJson } from '@/lib/api-client'
 import type { HasilUjiTulisB2 } from '@/lib/b2'
+import type { B2Usage } from '@/lib/b2-usage'
 import './leaderboard.css'
 
 type DiagnosticData = {
@@ -13,10 +14,7 @@ type DiagnosticData = {
   activePeriod: { id: string; startedAt: string | null } | null
   ukuranDatabase: { ukuranByte: number; batasByte: number; tabelTerbesar: { skema: string; tabel: string; ukuranByte: number }[] } | null
   cadanganTerakhir: { dijalankanPada: string; ukuranByte: number; jumlahTabel: number; status: string; catatan: string } | null
-  pemakaianB2:
-    | { ok: true; ukuranByte: number; jumlahObjek: number; batasByte: number; perPrefix: { prefix: string; label: string; ukuranByte: number; jumlahObjek: number }[]; diukurPada: string }
-    | { ok: false; alasan: 'konfigurasi' | 'tidak_dapat_dihubungi' }
-    | null
+  pemakaianB2: B2Usage | null
 }
 type Envelope<T> = { galat: false; data: T }
 
@@ -51,6 +49,10 @@ function pesanUjiTulisB2(alasan: Exclude<HasilUjiTulisB2, { ok: true }>['alasan'
       return 'Pengaturan penyimpanan B2 belum lengkap. Lengkapi pengaturan B2, lalu coba lagi.'
     case 'tidak_ada_izin_tulis':
       return 'Kunci B2 tidak punya izin tulis ke bucket ini. Perbaiki di dashboard Backblaze B2: beri kunci aplikasi izin tulis untuk bucket ini, lalu perbarui kuncinya dan coba lagi.'
+    case 'kredensial_salah':
+      return 'Kunci B2 tidak dikenali. Periksa key ID dan secret di Vercel — salah salin atau kunci sudah dihapus/diganti di dashboard Backblaze B2. Perbarui keduanya lalu redeploy dan coba lagi.'
+    case 'endpoint_tidak_cocok':
+      return 'Alamat endpoint atau region B2 tidak cocok dengan bucket ini. Periksa B2_ENDPOINT dan B2_REGION di Vercel, lalu redeploy dan coba lagi.'
     case 'bucket_tidak_ditemukan':
       return 'Bucket B2 tidak ditemukan. Periksa nama bucket di pengaturan, lalu coba lagi.'
     default:
@@ -270,13 +272,13 @@ export function SystemDiagnostics() {
             <p>Batas: Aman di bawah 70%, Waspada 70–89%, Kritis 90% ke atas. Bila kritis, unggah foto baru bisa gagal — segera hapus foto laporan lama atau naikkan paket B2.</p>
             <div className="leaderboard-table-wrap"><table className="leaderboard-table"><thead><tr><th scope="col">Isi</th><th scope="col">Ukuran</th><th scope="col">Objek</th></tr></thead><tbody>{pemakaianB2.perPrefix.map((item) => <tr key={item.prefix}><th scope="row">{item.label}</th><td>{formatUkuran(item.ukuranByte)}</td><td>{item.jumlahObjek.toLocaleString('id-ID')}</td></tr>)}</tbody></table></div>
             <p>Diukur {formatWaktuWIB(pemakaianB2.diukurPada)}; diperbarui paling cepat tiap 5 menit.</p>
-          </> : <p className="admin-content-warning is-warning" role="status">{pemakaianB2 && !pemakaianB2.ok && pemakaianB2.alasan === 'konfigurasi' ? 'Pengaturan penyimpanan B2 belum lengkap, pemakaian bucket belum dapat dimuat.' : 'Penyimpanan B2 belum dapat dihubungi, pemakaian bucket belum dapat dimuat. Coba periksa ulang.'}</p>}
+          </> : <p className="admin-content-warning is-warning" role="status">{pemakaianB2 && !pemakaianB2.ok && pemakaianB2.alasan === 'konfigurasi' ? 'Pengaturan penyimpanan B2 belum lengkap, pemakaian bucket belum dapat dimuat.' : 'Penyimpanan B2 belum dapat dihubungi, pemakaian bucket belum dapat dimuat. Coba periksa ulang.'}{pemakaianB2 && !pemakaianB2.ok && pemakaianB2.kode ? ` Kode: ${pemakaianB2.kode}.` : ''}</p>}
           <div>
             <p>Pemakaian di atas hanya membuktikan B2 bisa dibaca. Uji tulis memastikan foto profil benar-benar bisa disimpan ke B2: menulis satu berkas uji kecil, lalu menghapusnya lagi.</p>
             <button className="admin-save-button" type="button" disabled={busy} onClick={() => void ujiTulisB2()}>{busy ? 'Menguji…' : 'Uji tulis B2'}</button>
             {hasilUjiB2 && (hasilUjiB2.ok
               ? <p className="admin-content-notice" role="status">Tulis ke B2 berhasil — foto profil seharusnya bisa diunggah.</p>
-              : <p className="admin-content-warning is-warning" role="status">{pesanUjiTulisB2(hasilUjiB2.alasan)}</p>)}
+              : <p className="admin-content-warning is-warning" role="status">{pesanUjiTulisB2(hasilUjiB2.alasan)}{hasilUjiB2.kode ? ` Kode: ${hasilUjiB2.kode}.` : ''}</p>)}
           </div>
         </section>
         <section className="admin-setting-card diagnostics-tables"><div className="admin-setting-heading"><div><span className="eyebrow">PEMANTAUAN CADANGAN</span><h2>Cadangan database terakhir</h2></div></div>

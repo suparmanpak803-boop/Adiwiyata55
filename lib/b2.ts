@@ -25,11 +25,19 @@ export type B2Config = {
 // null + daftar nama yang hilang bila ada env yang belum diisi.
 // Pemanggil menjawab 500 dengan pesan umum; nama env yang hilang hanya
 // ditulis ke log server supaya tidak membocorkan konfigurasi ke klien.
+// Nilai dipangkas (spasi di ujung karena salah salin dari dashboard
+// membuat signature tidak cocok → 401) dan endpoint dinormalisasi
+// (tambah https:// bila belum ada, buang garis miring di ujung) —
+// perbaikan 9 Des 2026 (malam): dua kesalahan salin ini membuat SEMUA
+// panggilan B2 gagal walau kuncinya benar.
 export function getB2Config(): { config: B2Config | null; missing: string[] } {
-  const values = B2_ENV_VARS.map((name) => process.env[name] ?? '')
+  const values = B2_ENV_VARS.map((name) => (process.env[name] ?? '').trim())
   const missing = B2_ENV_VARS.filter((_, i) => values[i] === '')
   if (missing.length > 0) return { config: null, missing }
-  const [endpoint, region, accessKeyId, secretAccessKey, bucket] = values
+  const [endpointMentah, region, accessKeyId, secretAccessKey, bucket] = values
+  let endpoint = endpointMentah
+  if (!/^https?:\/\//i.test(endpoint)) endpoint = `https://${endpoint}`
+  endpoint = endpoint.replace(/\/+$/, '')
   return { config: { endpoint, region, accessKeyId, secretAccessKey, bucket }, missing: [] }
 }
 
@@ -78,20 +86,55 @@ export async function b2DeleteObject(config: B2Config, key: string): Promise<voi
   }
 }
 
+// Alasan galat B2 untuk pesan ke pengguna (admin). 'kredensial_salah'
+// (401: key ID/secret salah atau kunci dihapus) dan 'endpoint_tidak_cocok'
+// (400: endpoint/region tidak cocok dengan bucket) dipisah dari
+// 'tidak_dapat_dihubungi' — sebelumnya semua galat non-403/404 jatuh ke
+// tangkapan-semua itu sehingga penyebab sebenarnya tidak terlihat.
+// 'kode' adalah nama galat S3 + status HTTP (mis. InvalidAccessKeyId
+// (401)) — tanpa secret — supaya admin bisa melihat penyebab pastinya
+// di halaman diagnostik.
+export type AlasanB2 =
+  | 'tidak_ada_izin_tulis'
+  | 'bucket_tidak_ditemukan'
+  | 'kredensial_salah'
+  | 'endpoint_tidak_cocok'
+  | 'tidak_dapat_dihubungi'
+
+export type DetailGalatB2 = { alasan: AlasanB2; kode: string }
+
 // Klasifikasi galat S3 supaya pesan ke pengguna bisa membedakan penyebab
 // tanpa membocorkan detail internal. 403 dari B2 berarti kredensialnya
 // benar (bisa baca) tapi kuncinya tidak punya izin tulis.
-export function klasifikasiGalatB2(error: unknown): 'tidak_ada_izin_tulis' | 'bucket_tidak_ditemukan' | 'tidak_dapat_dihubungi' {
+export function detailGalatB2(error: unknown): DetailGalatB2 {
   const nama = error instanceof Error ? error.name : ''
   const status = (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode
-  if (nama === 'AccessDenied' || nama === 'Forbidden' || status === 403) return 'tidak_ada_izin_tulis'
-  if (nama === 'NoSuchBucket' || status === 404) return 'bucket_tidak_ditemukan'
-  return 'tidak_dapat_dihubungi'
+  const kode = status ? `${nama || 'Galat'} (${status})` : nama || 'tidak-diketahui'
+  if (nama === 'AccessDenied' || nama === 'Forbidden' || status === 403) return { alasan: 'tidak_ada_izin_tulis', kode }
+  if (nama === 'NoSuchBucket' || status === 404) return { alasan: 'bucket_tidak_ditemukan', kode }
+  if (
+    status === 401 ||
+    nama === 'InvalidAccessKeyId' ||
+    nama === 'SignatureDoesNotMatch' ||
+    nama === 'AuthFailure' ||
+    nama === 'InvalidClientTokenId'
+  ) {
+    return { alasan: 'kredensial_salah', kode }
+  }
+  if (
+    status === 400 ||
+    nama === 'AuthorizationHeaderMalformed' ||
+    nama === 'InvalidRequest' ||
+    nama === 'BadRequest'
+  ) {
+    return { alasan: 'endpoint_tidak_cocok', kode }
+  }
+  return { alasan: 'tidak_dapat_dihubungi', kode }
 }
 
 export type HasilUjiTulisB2 =
   | { ok: true; kunci: string }
-  | { ok: false; alasan: 'konfigurasi' | 'tidak_ada_izin_tulis' | 'bucket_tidak_ditemukan' | 'tidak_dapat_dihubungi' }
+  | { ok: false; alasan: AlasanB2 | 'konfigurasi'; kode?: string }
 
 // Uji tulis B2 untuk /admin/diagnostik: PUT objek uji kecil, lalu hapus
 // lagi. PutObject yang berhasil membuktikan kunci aplikasi B2 punya izin
@@ -106,7 +149,8 @@ export async function ujiTulisB2(): Promise<HasilUjiTulisB2> {
     await b2PutObject(config, kunci, Buffer.from('Uji tulis B2 Adiwiyata55.', 'utf8'), 'text/plain')
   } catch (error) {
     console.error('[b2] uji tulis gagal:', error)
-    return { ok: false, alasan: klasifikasiGalatB2(error) }
+    const detail = detailGalatB2(error)
+    return { ok: false, alasan: detail.alasan, kode: detail.kode }
   }
   // Bersihkan objek uji; kegagalan hapus tidak membatalkan hasil uji
   // (objeknya hanya beberapa byte di prefix diagnostik-tulis/).
