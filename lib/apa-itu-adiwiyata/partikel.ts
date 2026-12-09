@@ -39,6 +39,9 @@ export interface Partikel {
   bentuk: BentukPartikel
   /** Percepatan jatuh (px/detik^2); 0 = melayang lurus (daun). */
   gravitasi: number
+  /** Rasio tinggi/lebar elips daun (0,55 = bentuk daun lama); hanya
+   * dipakai bentuk 'daun', bentuk lain mengabaikannya. */
+  aspek: number
   putar: number
   putarKecepatan: number
 }
@@ -66,7 +69,16 @@ export interface SistemPartikel {
 export const MAX_PARTIKEL = 120
 const MAX_POP = 12
 
-const WARNA_DAUN = ['#66bb6a', '#4e9a3d', '#8bc34a', '#aed581']
+// Daun musim gugur: 3 hijau lama + 4 cokelat + 4 oranye. Cokelat/oranye
+// kontras dengan peta yang dominan hijau, jadi daun jatuh tetap terlihat.
+// '#c96f3b' = warna bak Kertas situs. '#aed581' (hijau paling pucat) dicopot
+// karena nyaris hilang di atas tanah terang. Dipakai daun melayang di peta
+// luar (spawnDaun) dan ledakan daun hadiah misi (feedback).
+const WARNA_DAUN = [
+  '#66bb6a', '#4e9a3d', '#8bc34a',
+  '#8d6e63', '#795548', '#6d4c41', '#b08968',
+  '#e67e22', '#d35400', '#f39c12', '#c96f3b',
+]
 const WARNA_EMAS = '#ffd54a'
 
 function mulberry32(benih: number): () => number {
@@ -96,6 +108,7 @@ export function buatPartikel(): SistemPartikel {
       warna: '#ffffff',
       bentuk: 'lingkaran',
       gravitasi: 0,
+      aspek: 0.55,
       putar: 0,
       putarKecepatan: 0,
     })
@@ -135,6 +148,8 @@ interface OpsiSpawn {
   vy: number
   maksHidup: number
   gravitasi: number
+  /** Rasio tinggi/lebar elips daun; default 0,55 bila tidak diisi. */
+  aspek?: number
   putarKecepatan?: number
 }
 
@@ -151,6 +166,7 @@ function spawn(sis: SistemPartikel, x: number, y: number, o: OpsiSpawn): void {
   p.warna = o.warna
   p.bentuk = o.bentuk
   p.gravitasi = o.gravitasi
+  p.aspek = o.aspek ?? 0.55
   p.putar = Math.random() * Math.PI * 2
   p.putarKecepatan = o.putarKecepatan ?? 0
 }
@@ -237,6 +253,7 @@ export function feedback(
           vy: Math.sin(sudut) * cepat - 30,
           maksHidup: 0.6 + Math.random() * 0.35,
           gravitasi: 90,
+          aspek: 0.4 + Math.random() * 0.3,
           putarKecepatan: (Math.random() - 0.5) * 10,
         })
       }
@@ -264,6 +281,7 @@ export function feedback(
           vy: Math.sin(sudut) * cepat - 40,
           maksHidup: 0.8 + Math.random() * 0.5,
           gravitasi: 110,
+          aspek: 0.4 + Math.random() * 0.3,
           putarKecepatan: (Math.random() - 0.5) * 12,
         })
       }
@@ -342,7 +360,7 @@ export function gambarPartikel(
       g.rotate(p.putar)
       g.fillStyle = p.warna
       g.beginPath()
-      g.ellipse(0, 0, p.ukuran, p.ukuran * 0.55, 0, 0, Math.PI * 2)
+      g.ellipse(0, 0, p.ukuran, p.ukuran * p.aspek, 0, 0, Math.PI * 2)
       g.fill()
       g.restore()
     } else if (p.bentuk === 'bintang') {
@@ -477,6 +495,7 @@ export function spawnDaun(
     vy: 12 + Math.random() * 8,
     maksHidup: 7 + Math.random() * 2,
     gravitasi: 0,
+    aspek: 0.4 + Math.random() * 0.3,
     putarKecepatan: (Math.random() - 0.5) * 3,
   })
 }
