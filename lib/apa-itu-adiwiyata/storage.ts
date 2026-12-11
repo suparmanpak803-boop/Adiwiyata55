@@ -7,6 +7,7 @@
 // `loadSave` lama, tanpa baca/tulis storage.
 import { BINS, WASTE_ITEMS } from '@/lib/waste-items'
 import { CHAPTER_ORDER } from './chapters'
+import { normalisasiPenampilan, PENAMPILAN_BAWAAN } from './content/penampilan'
 import { freshDunia, type DuniaHidup } from './dunia-hidup'
 import { TUGAS_ORDER } from './types'
 import type { CampaignSave, Carryover, ChapterId, ChapterProgress, StageProgress, TugasKaderId, TugasProgress } from './types'
@@ -80,6 +81,7 @@ export function freshSave(nickname = ''): CampaignSave {
     koinDaun: 0,
     inventaris: [],
     kostumDipakai: null,
+    penampilan: { ...PENAMPILAN_BAWAAN },
     pohonDitanam: 0,
     bekalTanggal: null,
     bekalDipakai: 0,
@@ -305,6 +307,13 @@ export function normalisasiSave(value: unknown): CampaignSave {
     merged.bekalDipakai = Math.max(0, Math.round(angka(merged.bekalDipakai, 0)))
     if (!Array.isArray(merged.inventaris)) merged.inventaris = []
     if (typeof merged.kostumDipakai !== 'string' && merged.kostumDipakai !== null) merged.kostumDipakai = null
+    // Pengaman penampilan (Ruang Ganti): save lama tanpa field ini
+    // mendapat bawaan dengan baju mengikuti kostumDipakai lama; id yang
+    // tidak dikenal jatuh ke bawaan per kategori. Progres lain utuh.
+    merged.penampilan = normalisasiPenampilan(
+      (parsed as Partial<CampaignSave>).penampilan,
+      merged.kostumDipakai,
+    )
     if (typeof merged.bekalTanggal !== 'string' && merged.bekalTanggal !== null) merged.bekalTanggal = null
     // Pengaman Hadiah Harian: save lama tanpa field ini mendapat default
     // dari gabungan di atas; bila bentuknya rusak, kembalikan ke awal siklus.

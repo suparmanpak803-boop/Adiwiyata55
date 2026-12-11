@@ -2562,21 +2562,24 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 }
 
 /* --- Pemilih karakter --- */
-.aia-shell .aia-layar-awal .la-label {
+.aia-shell .aia-layar-awal .la-label,
+.aia-shell .aia-gerbang-nama .la-label {
   font-family: var(--aia-serif);
   font-size: 15px;
   font-weight: 600;
   color: var(--foreground);
 }
 
-.aia-shell .aia-layar-awal .la-karakter-grup {
+.aia-shell .aia-layar-awal .la-karakter-grup,
+.aia-shell .aia-gerbang-nama .la-karakter-grup {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: stretch;
 }
 
-.aia-shell .aia-layar-awal .la-karakter {
+.aia-shell .aia-layar-awal .la-karakter,
+.aia-shell .aia-gerbang-nama .la-karakter {
   flex: 1 1 160px;
   flex-direction: column;
   align-items: flex-start;
@@ -2593,24 +2596,28 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.aia-shell .aia-layar-awal .la-karakter:active {
+.aia-shell .aia-layar-awal .la-karakter:active,
+.aia-shell .aia-gerbang-nama .la-karakter:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--foreground);
 }
 
-.aia-shell .aia-layar-awal .la-karakter strong {
+.aia-shell .aia-layar-awal .la-karakter strong,
+.aia-shell .aia-gerbang-nama .la-karakter strong {
   font-family: var(--aia-serif);
   font-size: 17px;
   font-weight: 600;
 }
 
-.aia-shell .aia-layar-awal .la-karakter--dipilih {
+.aia-shell .aia-layar-awal .la-karakter--dipilih,
+.aia-shell .aia-gerbang-nama .la-karakter--dipilih {
   border-color: var(--aia-leaf);
   background: color-mix(in srgb, var(--aia-leaf) 12%, var(--card));
   box-shadow: 0 4px 0 var(--aia-leaf);
 }
 
-.aia-shell .aia-layar-awal .la-karakter--dipilih:active {
+.aia-shell .aia-layar-awal .la-karakter--dipilih:active,
+.aia-shell .aia-gerbang-nama .la-karakter--dipilih:active {
   box-shadow: 0 1px 0 var(--aia-leaf);
 }
 
@@ -3845,3 +3852,194 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   }
 }
 
+
+/* --- Ruang Ganti (lemari di peta rumah) ---
+   Panel overlay: pratinjau karakter besar + tab kategori + grid item
+   dengan pratinjau mini per item. Target sentuh >= 44px, muat 360px
+   (pratinjau di atas, grid 3 kolom), laptop berdampingan. Warna teks
+   dari token tema (kontras AA terang/gelap); harga memakai
+   --aia-amber, status Dipakai memakai --aia-leaf. */
+.aia-shell .rg-panel {
+  width: 100%;
+  max-width: 780px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.aia-shell .rg-kepala {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.aia-shell .rg-kepala > div:first-child {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.aia-shell .rg-tutup {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.aia-shell .rg-isi {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+
+.aia-shell .rg-pratinjau {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.aia-shell .rg-panggung {
+  border: 2px solid var(--foreground);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #dff3d8 0%, #fdf6df 78%, #e8c890 78.5%, #e8c890 100%);
+  padding: 8px 4px 0;
+  overflow: hidden;
+}
+
+.aia-shell .rg-kanvas-besar {
+  display: block;
+  width: 200px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.aia-shell .rg-pratinjau p {
+  margin: 8px 0 0;
+  font-family: var(--aia-serif);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.aia-shell .rg-kanan {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aia-shell .rg-tab {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.aia-shell .rg-tab-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--aia-serif);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aia-shell .rg-tab-btn--aktif {
+  background: var(--aia-leaf);
+  border-color: var(--aia-leaf);
+  color: var(--aia-bg);
+}
+
+.aia-shell .rg-pesan {
+  margin: 4px 0 10px;
+}
+
+.aia-shell .rg-subjudul {
+  margin: 12px 0 8px;
+  font-family: var(--aia-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.aia-shell .rg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.aia-shell .rg-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 2px solid var(--foreground);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--foreground);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.aia-shell .rg-item:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--foreground);
+}
+
+.aia-shell .rg-item--dipakai {
+  border-color: var(--aia-leaf);
+  background: color-mix(in srgb, var(--aia-leaf) 12%, var(--card));
+  box-shadow: 0 3px 0 var(--aia-leaf);
+}
+
+.aia-shell .rg-item strong {
+  font-family: var(--aia-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.aia-shell .rg-item small {
+  font-size: 12px;
+  color: var(--aia-ink-soft);
+}
+
+.aia-shell .rg-item .rg-harga {
+  color: var(--aia-amber);
+  font-weight: 700;
+}
+
+.aia-shell .rg-item .rg-status-dipakai {
+  color: var(--aia-leaf);
+  font-weight: 700;
+}
+
+.aia-shell .rg-mini {
+  display: block;
+  width: 76px;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  .aia-shell .rg-isi {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .aia-shell .rg-pratinjau {
+    align-self: center;
+  }
+
+  .aia-shell .rg-kanvas-besar {
+    width: 150px;
+  }
+
+  .aia-shell .rg-grid {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+}

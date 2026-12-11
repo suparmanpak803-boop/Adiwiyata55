@@ -166,11 +166,13 @@ export function LayarAwal({
   const nomorBerikut = berikut ? CHAPTER_ORDER.indexOf(berikut) + 1 : 0
   const pemberiBerikut = berikut ? pemberiMisi(berikut) : undefined
   const tahapBerikut = berikut ? save.chapters[berikut].stages.filter((s) => s.status === 'done').length : 0
-  // Pemilih karakter hanya untuk permainan baru: pemain lama (ada progres
-  // atau jenis kelamin sudah tersimpan) langsung ke tombol Lanjutkan/Mulai.
-  // Tombol Mulai terkunci sampai karakter dipilih.
-  const tampilPemilih = !progres
-  const perluPilihKarakter = !progres && save.jenisKelamin === null
+  // Pemilih karakter: tampil untuk permainan baru, DAN kapan pun karakter
+  // belum pernah dipilih (jenisKelamin null) walau sudah ada progres —
+  // pemain yang dulu terlewat (klaim hadiah harian / dunia maju sebelum
+  // memilih) tetap bisa memilih, tidak terkunci jadi bawaan. Tombol
+  // masuk dunia terkunci sampai karakter dipilih bila masih null.
+  const tampilPemilih = !progres || save.jenisKelamin === null
+  const perluPilihKarakter = save.jenisKelamin === null
   const PILIHAN_KARAKTER = [
     {
       id: 'siswa' as const,
@@ -278,6 +280,7 @@ export function LayarAwal({
           <button
             type="button"
             className="aia-btn aia-btn-aksi aia-btn-block la-btn-utama"
+            disabled={perluPilihKarakter}
             onClick={() => {
               playPop()
               onLanjutkan()
@@ -302,6 +305,7 @@ export function LayarAwal({
           <button
             type="button"
             className="aia-btn aia-btn-ghost aia-btn-block la-btn-hantu"
+            disabled={perluPilihKarakter}
             onClick={() => {
               klik()
               setTanyaBaru(true)

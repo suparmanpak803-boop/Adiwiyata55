@@ -16,15 +16,18 @@ import {
   DoorOpen,
   MessageCircle,
   Refrigerator,
+  Shirt,
   UtensilsCrossed,
   X,
 } from 'lucide-react'
 import { hariIniLokal } from '@/lib/apa-itu-adiwiyata/content/hadiah-harian'
+import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { KULKAS_JEDA_MS, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
 import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
+import { RuangGanti } from './ruang-ganti'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_INTERAKSI = 56
@@ -46,7 +49,7 @@ const DINDING = [
   { x: 270, y: 210, w: 110, h: 72 }, // meja makan
 ]
 
-type ObjekId = 'kasur' | 'kulkas' | 'meja' | 'ibu' | 'pintu'
+type ObjekId = 'kasur' | 'kulkas' | 'meja' | 'ibu' | 'pintu' | 'lemari'
 
 interface ObjekRumah {
   id: ObjekId
@@ -61,6 +64,7 @@ interface ObjekRumah {
  * bawah meja, Ibu di posisinya, pintu di depan pintu. */
 const OBJEK: ObjekRumah[] = [
   { id: 'kasur', nama: 'Kasur', x: 100, y: 144, aksi: 'Istirahat' },
+  { id: 'lemari', nama: 'Lemari', x: 242, y: 120, aksi: 'Ruang Ganti' },
   { id: 'kulkas', nama: 'Kulkas', x: 552, y: 148, aksi: 'Minum' },
   { id: 'meja', nama: 'Meja Makan', x: 325, y: 306, aksi: 'Lihat' },
   { id: 'ibu', nama: 'Ibu', x: 440, y: 250, aksi: 'Bicara' },
@@ -213,6 +217,7 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.beginPath()
   g.arc(248, 68, 2.5, 0, Math.PI * 2)
   g.fill()
+  label('Lemari', 242, 108)
 
   // Kulkas: badan + dua pintu + gagang.
   // Bayangan alas di bawah kulkas.
@@ -264,10 +269,22 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.fill()
   label('Ke Sekolah', 320, 432)
 
-  // Ibu: berdiri di samping meja (gaun + celemek + kepala).
+  // Ibu: berdiri di samping meja (gaun + celemek + kepala, kini dengan
+  // lengan + kaki/sepatu di bawah gaun dan helai rambut di sisi kepala).
   g.fillStyle = 'rgba(0,0,0,0.25)'
   g.beginPath()
   g.ellipse(POSISI_IBU.x, POSISI_IBU.y + 13, 12, 4, 0, 0, Math.PI * 2)
+  g.fill()
+  // Kaki + sepatu di bawah ujung gaun.
+  g.fillStyle = '#ffd9b3'
+  rr(g, POSISI_IBU.x - 6, POSISI_IBU.y + 11, 4, 6, 1.5)
+  g.fill()
+  rr(g, POSISI_IBU.x + 2, POSISI_IBU.y + 11, 4, 6, 1.5)
+  g.fill()
+  g.fillStyle = '#4e342e'
+  rr(g, POSISI_IBU.x - 7, POSISI_IBU.y + 15, 5.5, 2.6, 1.2)
+  g.fill()
+  rr(g, POSISI_IBU.x + 1.5, POSISI_IBU.y + 15, 5.5, 2.6, 1.2)
   g.fill()
   g.fillStyle = '#7b5ea7'
   g.beginPath()
@@ -279,6 +296,19 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.fill()
   g.fillStyle = '#ffffff'
   g.fillRect(POSISI_IBU.x - 6, POSISI_IBU.y + 2, 12, 10)
+  // Lengan warna gaun + tangan kulit.
+  g.fillStyle = '#7b5ea7'
+  rr(g, POSISI_IBU.x - 12, POSISI_IBU.y - 2, 4, 10, 2)
+  g.fill()
+  rr(g, POSISI_IBU.x + 8, POSISI_IBU.y - 2, 4, 10, 2)
+  g.fill()
+  g.fillStyle = '#ffd9b3'
+  g.beginPath()
+  g.arc(POSISI_IBU.x - 10, POSISI_IBU.y + 8.6, 2, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.arc(POSISI_IBU.x + 10, POSISI_IBU.y + 8.6, 2, 0, Math.PI * 2)
+  g.fill()
   g.fillStyle = '#ffd9b3'
   g.beginPath()
   g.arc(POSISI_IBU.x, POSISI_IBU.y - 13, 10, 0, Math.PI * 2)
@@ -286,6 +316,11 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.fillStyle = '#4e342e'
   g.beginPath()
   g.arc(POSISI_IBU.x, POSISI_IBU.y - 14, 10, Math.PI, 0)
+  g.fill()
+  // Helai rambut panjang di sisi kepala.
+  rr(g, POSISI_IBU.x - 10.5, POSISI_IBU.y - 17, 3.5, 14, 1.5)
+  g.fill()
+  rr(g, POSISI_IBU.x + 7, POSISI_IBU.y - 17, 3.5, 14, 1.5)
   g.fill()
   g.fillStyle = '#212121'
   g.beginPath()
@@ -338,6 +373,10 @@ export function Rumah({
   const [toast, setToast] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ id: ObjekId; baris: string[] } | null>(null)
   const [dialogIdx, setDialogIdx] = useState(0)
+  /** Panel Ruang Ganti (lemari) terbuka: gerak + pointer peta berhenti,
+   * sama seperti dialog. */
+  const [gantiBuka, setGantiBuka] = useState(false)
+  const gantiRef = useRef(false)
   const [dekat, setDekat] = useState<ObjekRumah | null>(null)
 
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -414,6 +453,11 @@ export function Rumah({
     setDialogIdx(0)
   }
 
+  const tutupGanti = () => {
+    gantiRef.current = false
+    setGantiBuka(false)
+  }
+
   /** Tutup pop-up panduan rumah + simpan flag "sudah dibaca" supaya
    * modal tidak muncul lagi (termasuk saat pulang dari sekolah). */
   const tutupPetunjuk = () => {
@@ -466,8 +510,14 @@ export function Rumah({
 
   /** Aksi tiap objek: kasur/kulkas/pintu langsung, meja/Ibu lewat dialog. */
   const jalankanAksi = (objek: ObjekRumah) => {
-    if (dialogRef.current) return
+    if (dialogRef.current || gantiRef.current) return
     switch (objek.id) {
+      case 'lemari':
+        klik()
+        tujuanRef.current = null
+        gantiRef.current = true
+        setGantiBuka(true)
+        break
       case 'kasur':
         klik()
         // B-7: kasur 1x per hari kalender lokal — bila sudah dipakai hari
@@ -611,7 +661,7 @@ export function Rumah({
 
     const update = (dt: number) => {
       const p = playerRef.current
-      const dialogTerbuka = dialogRef.current !== null
+      const dialogTerbuka = dialogRef.current !== null || gantiRef.current
       if (dialogTerbuka) tujuanRef.current = null
       let vx = 0
       let vy = 0
@@ -766,6 +816,11 @@ export function Rumah({
         saveRef.current.pinDuta && buffAktif(saveRef.current, 'pin-duta'),
         // Kecepatan gerak saat ini: bayangan mengecil sedikit saat cepat.
         p.bergerak ? KECEPATAN * (saveRef.current.sepatuEco && buffAktif(saveRef.current, 'sepatu-eco') ? 1.35 : 1) : 0,
+        // Penampilan Ruang Ganti yang tersimpan di akun.
+        gayaGambarPenampilan(
+          normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai),
+          saveRef.current.jenisKelamin,
+        ),
       )
       ctx.restore()
 
@@ -813,6 +868,10 @@ export function Rumah({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       const key = e.key.toLowerCase()
       if (key === 'escape') {
+        if (gantiRef.current) {
+          gantiRef.current = false
+          setGantiBuka(false)
+        }
         tutupDialogRef.current()
         return
       }
@@ -891,7 +950,7 @@ export function Rumah({
   }
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (dialogRef.current) return
+    if (dialogRef.current || gantiRef.current) return
     if ((e.target as HTMLElement).closest('button')) return
     // C-23: klik kanan bukan perintah jalan — abaikan.
     if (e.button === 2) return
@@ -951,7 +1010,7 @@ export function Rumah({
     const tap = tapRef.current
     if (!tap || tap.id !== e.pointerId) return
     tapRef.current = null
-    if (dialogRef.current) return
+    if (dialogRef.current || gantiRef.current) return
     const pos = posisiPointer(e)
     if (performance.now() - tap.t > 350 || Math.hypot(pos.x - tap.x, pos.y - tap.y) > 14) return
     const p = playerRef.current
@@ -989,6 +1048,8 @@ export function Rumah({
         return <BedDouble aria-hidden="true" />
       case 'kulkas':
         return <Refrigerator aria-hidden="true" />
+      case 'lemari':
+        return <Shirt aria-hidden="true" />
       case 'meja':
         return <UtensilsCrossed aria-hidden="true" />
       case 'pintu':
@@ -1038,7 +1099,7 @@ export function Rumah({
           </div>
         )}
 
-        {dekat && !dialog && (
+        {dekat && !dialog && !gantiBuka && (
           <button
             type="button"
             className="aia-btn aia-btn-primary"
@@ -1139,6 +1200,7 @@ export function Rumah({
                 ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati objek lalu tekan E untuk berinteraksi.'
                 : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati objek lalu ketuk tombol Aksi.'}{' '}
               Kasur untuk istirahat (Lapar +30, Haus +30) 1x sehari, kulkas untuk minum (Haus +30) dengan jeda 30 menit,
+              lemari untuk Ruang Ganti (ganti rambut, baju, dan aksesoris),
               dan Ibu memberimu uang saku Rp5.000 + sarapan 1x sehari. Pintu di bawah membawamu berangkat ke sekolah.
             </p>
             <div className="aia-actions">
@@ -1152,6 +1214,9 @@ export function Rumah({
           </section>
         </div>
       )}
+
+      {/* Panel Ruang Ganti dari lemari. */}
+      {gantiBuka && <RuangGanti onTutup={tutupGanti} />}
     </div>
   )
 }

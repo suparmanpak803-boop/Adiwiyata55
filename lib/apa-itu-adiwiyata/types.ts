@@ -75,6 +75,38 @@ export type JenisKelamin = 'siswa' | 'siswi'
  * 'gerbang' saat dimuat (lihat normalisasiSave). */
 export type PetaAktif = 'rumah' | 'gerbang' | 'kantin' | 'kebun' | 'maggot' | 'taman'
 
+/** Penampilan tokoh pemain (Ruang Ganti di lemari rumah): id pilihan per
+ * kategori + 7 slot aksesoris (null = slot kosong). Katalog item, harga,
+ * dan kepemilikan ada di content/penampilan.ts; item berbayar yang sudah
+ * dibeli tercatat di `inventaris`. Save lama tanpa field ini mendapat
+ * bawaan dari normalisasiSave (baju mengikuti kostumDipakai lama). */
+export interface Penampilan {
+  /** Id gaya rambut (mis. 'rapi', 'spiky', 'kuncir'). */
+  rambut: string
+  /** Id warna rambut (mis. 'cokelat-tua', 'biru'). */
+  warnaRambut: string
+  /** Id baju: 'seragam', id kostum lama ('baju-hijau' dst), atau baju baru. */
+  baju: string
+  /** Id warna celana (siswa) / rok (siswi). */
+  bawah: string
+  /** Id warna sepatu. */
+  sepatu: string
+  /** Slot aksesoris Kepala (topi/mahkota/telinga kucing/tanduk). */
+  kepala: string | null
+  /** Slot aksesoris Wajah (kacamata/masker). */
+  wajah: string | null
+  /** Slot aksesoris Leher (syal/kalung). */
+  leher: string | null
+  /** Slot aksesoris Bahu (burung/boneka). */
+  bahu: string | null
+  /** Slot aksesoris Depan (selempang). */
+  depan: string | null
+  /** Slot aksesoris Belakang (sayap/jubah/ransel/ekor). */
+  belakang: string | null
+  /** Slot aksesoris Pinggang (ikat pinggang/tas pinggang). */
+  pinggang: string | null
+}
+
 export interface CampaignSave {
   version: 1
   nickname: string
@@ -121,8 +153,13 @@ export interface CampaignSave {
   koinDaun: number
   /** Id gear/kostum yang sudah dibeli di Toko Kantin. */
   inventaris: string[]
-  /** Kostum yang sedang dipakai tokoh pemain (null = seragam biasa). */
+  /** Kostum yang sedang dipakai tokoh pemain (null = seragam biasa).
+   * Sejak Ruang Ganti, sumber kebenaran gambar adalah `penampilan.baju`;
+   * field ini dipertahankan dan disinkronkan supaya Toko Kantin dan
+   * Profil tetap benar. */
   kostumDipakai: string | null
+  /** Penampilan tokoh pemain dari Ruang Ganti (lihat Penampilan). */
+  penampilan: Penampilan
   /** Jumlah pohon yang ditanam lewat Toko Kantin (100 Koin Daun/pohon). */
   pohonDitanam: number
   /** Skor Adiwiyata: pohon +5 per pohon, panel surya +20, misi utama

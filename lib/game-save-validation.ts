@@ -201,6 +201,21 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   if (!isInt(v.koinDaun, 0, 1_000_000)) return false
   if (!isStringArray(v.inventaris, 200, 100)) return false
   if (v.kostumDipakai !== null && (typeof v.kostumDipakai !== 'string' || v.kostumDipakai.length > 100)) return false
+  // Penampilan Ruang Ganti: boleh tidak ada (simpanan lama sebelum fitur
+  // ini); bila ada, bentuknya harus benar — id string terbatas panjang,
+  // slot aksesoris boleh null. Id tak dikenal dinormalisasi ke bawaan di
+  // klien (normalisasiPenampilan), di sini cukup bentuknya yang dijaga.
+  if (v.penampilan !== undefined) {
+    if (!isRecord(v.penampilan)) return false
+    for (const k of ['rambut', 'warnaRambut', 'baju', 'bawah', 'sepatu'] as const) {
+      const id = v.penampilan[k]
+      if (typeof id !== 'string' || id.length === 0 || id.length > 40) return false
+    }
+    for (const k of ['kepala', 'wajah', 'leher', 'bahu', 'depan', 'belakang', 'pinggang'] as const) {
+      const id = v.penampilan[k]
+      if (id !== null && (typeof id !== 'string' || id.length === 0 || id.length > 40)) return false
+    }
+  }
   if (!isInt(v.pohonDitanam, 0, 10_000)) return false
   if (!isTanggalHarianValid(v.bekalTanggal, tanggalMaks)) return false
   if (!isInt(v.bekalDipakai, 0, 10)) return false

@@ -52,11 +52,19 @@ import {
   SKOR_POHON,
 } from './content/toko'
 import { HADIAH_HARIAN, hadiahBerikutnya } from './content/hadiah-harian'
+import {
+  cariItemPenampilan,
+  dimilikiItem,
+  normalisasiPenampilan,
+  SLOT_AKSESORIS,
+  type KategoriPenampilan,
+  type SlotAksesoris,
+} from './content/penampilan'
 import { BATAS_KOIN_ARKADE_HARIAN } from './arkade'
 import { hitungSetoran } from './content/bank-sampah'
 import { HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG } from './content/bak'
 import { WASTE_ITEMS } from '@/lib/waste-items'
-import type { CampaignSave, Carryover, ChapterId, JenisKelamin, PakPlastikStatus, PetaAktif, Report, StageProgress, TongSampah, TugasKaderId } from './types'
+import type { CampaignSave, Carryover, ChapterId, JenisKelamin, PakPlastikStatus, Penampilan, PetaAktif, Report, StageProgress, TongSampah, TugasKaderId } from './types'
 
 /** Jeda minum dari kulkas: 30 menit waktu nyata antar tegukan. Dipakai
  * reducer (MINUM_KULKAS) dan UI Rumah (pesan sisa jeda). */
@@ -118,6 +126,14 @@ export type CampaignAction =
   | { type: 'TANAM_POHON' }
   /** Pakai kostum yang dimiliki (null = lepas, kembali ke seragam biasa). */
   | { type: 'PAKAI_KOSTUM'; id: string | null }
+  /** Ruang Ganti: beli item penampilan (Koin Daun) sekaligus memakainya.
+   * Validasi di reducer: item tidak dikenal, sudah dimiliki, gratis, atau
+   * Koin Daun kurang -> tidak mengubah apa pun. */
+  | { type: 'BELI_PENAMPILAN'; kategori: KategoriPenampilan; id: string }
+  /** Ruang Ganti: pakai item penampilan yang gratis/sudah dimiliki.
+   * id null hanya untuk slot aksesoris (melepas). Kategori baju ikut
+   * menyinkronkan kostumDipakai supaya Toko/Profil tetap benar. */
+  | { type: 'PAKAI_PENAMPILAN'; kategori: KategoriPenampilan; id: string | null }
   /** Makan bekal gratis harian (jatah 1x/hari, 2x/hari bila punya Lunch Box). */
   | { type: 'PAKAI_BEKAL' }
   /** Klaim Hadiah Harian (atomik, 1x sehari — lihat content/hadiah-harian.ts).
@@ -535,7 +551,51 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
     }
     case 'PAKAI_KOSTUM': {
       if (action.id !== null && !(save.inventaris ?? []).includes(action.id)) return save
-      return touch(save, { kostumDipakai: action.id })
+      // Sinkronkan penampilan.baju: sumber kebenaran gambar sejak Ruang
+      // Ganti, supaya memakai kostum dari Toko/Profil tetap tampil.
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai)
+      return touch(save, {
+        kostumDipakai: action.id,
+        penampilan: { ...penampilan, baju: action.id ?? 'seragam' },
+      })
+    }
+    case 'BELI_PENAMPILAN': {
+      // Beli + langsung pakai, atomik. Item gratis tidak lewat sini
+      // (langsung PAKAI_PENAMPILAN); sudah dimiliki / Koin Daun kurang
+      // -> tidak mengubah apa pun (pesan jujur ditampilkan panel).
+      const item = cariItemPenampilan(action.kategori, action.id)
+      if (!item || item.harga === 0) return save
+      const inventaris = save.inventaris ?? []
+      if (dimilikiItem(inventaris, item)) return save
+      if ((save.koinDaun ?? 0) < item.harga) return save
+      const penampilan: Penampilan = { ...normalisasiPenampilan(save.penampilan, save.kostumDipakai) }
+      ;(penampilan as unknown as Record<string, string | null>)[action.kategori] = item.id
+      return touch(save, {
+        koinDaun: (save.koinDaun ?? 0) - item.harga,
+        inventaris: [...inventaris, item.inventarisId],
+        penampilan,
+        ...(action.kategori === 'baju'
+          ? { kostumDipakai: KOSTUM.some((k) => k.id === item.id) ? item.id : null }
+          : {}),
+      })
+    }
+    case 'PAKAI_PENAMPILAN': {
+      const penampilan: Penampilan = { ...normalisasiPenampilan(save.penampilan, save.kostumDipakai) }
+      if (action.id === null) {
+        // Melepas hanya untuk slot aksesoris.
+        if (!SLOT_AKSESORIS.includes(action.kategori as SlotAksesoris)) return save
+        ;(penampilan as unknown as Record<string, string | null>)[action.kategori] = null
+        return touch(save, { penampilan })
+      }
+      const item = cariItemPenampilan(action.kategori, action.id)
+      if (!item || !dimilikiItem(save.inventaris ?? [], item)) return save
+      ;(penampilan as unknown as Record<string, string | null>)[action.kategori] = item.id
+      return touch(save, {
+        penampilan,
+        ...(action.kategori === 'baju'
+          ? { kostumDipakai: KOSTUM.some((k) => k.id === item.id) ? item.id : null }
+          : {}),
+      })
     }
     case 'KLAIM_HADIAH_HARIAN': {
       // Satu aksi atomik: cek klaim ganda + terapkan hadiah + catat tanggal

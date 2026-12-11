@@ -19,6 +19,7 @@ import { selectChapterUnlocked, useCampaign } from '@/lib/apa-itu-adiwiyata/cont
 import { kunciCerita, PILIHAN_CERITA } from '@/lib/apa-itu-adiwiyata/content/cerita'
 import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/content/npc'
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
+import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
 import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import {
@@ -1098,8 +1099,22 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.arc(3, -7, 1.5, 0, Math.PI * 2)
     g.fill()
   } else {
-    // Orang: badan warna khas + kepala (sudut lebih membulat + garis
-    // tepi halus, seperti chibi pemain).
+    // Orang: kaki celana + sepatu, badan warna khas, lengan bergoyang
+    // halus mengikuti fase jalan, lalu kepala (sudut membulat + garis
+    // tepi halus, seperti chibi pemain). Ciri khas tiap NPC tetap.
+    const ayun = reduced ? 0 : Math.sin(n.fase) * 2.2
+    const npcPerempuan = ['Bu Sari', 'Kak Dara', 'Kak Lala', 'Kak Naya', 'Mbak Dewi', 'Mbak Rani', 'Sinta'].includes(n.nama)
+    // Kaki celana + sepatu (digambar sebelum badan).
+    g.fillStyle = n.nama === 'Bu Sari' ? '#5e35b1' : '#455a64'
+    rr(g, -7, 8 + ayun * 0.35, 5, 8, 2)
+    g.fill()
+    rr(g, 2, 8 - ayun * 0.35, 5, 8, 2)
+    g.fill()
+    g.fillStyle = '#263238'
+    rr(g, -7.6, 14.6 + ayun * 0.35, 6, 2.6, 1.2)
+    g.fill()
+    rr(g, 1.6, 14.6 - ayun * 0.35, 6, 2.6, 1.2)
+    g.fill()
     g.fillStyle = n.warna
     rr(g, -10, -4, 20, 16, 8)
     g.fill()
@@ -1115,6 +1130,19 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
       g.fillStyle = '#fff59d'
       g.fillRect(4, 0, 9, 7)
     }
+    // Lengan warna baju NPC mengayun berlawanan + tangan kulit.
+    g.fillStyle = n.warna
+    rr(g, -13, -2 - ayun * 0.4, 4, 10, 2)
+    g.fill()
+    rr(g, 9, -2 + ayun * 0.4, 4, 10, 2)
+    g.fill()
+    g.fillStyle = '#ffd9b3'
+    g.beginPath()
+    g.arc(-11, 8.6 - ayun * 0.4, 2, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.arc(11, 8.6 + ayun * 0.4, 2, 0, Math.PI * 2)
+    g.fill()
     g.fillStyle = '#ffd9b3'
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
@@ -1138,6 +1166,13 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
       g.beginPath()
       g.arc(0, -14, 10, Math.PI, 0)
       g.fill()
+      // NPC perempuan: helai rambut panjang di sisi kepala.
+      if (npcPerempuan) {
+        rr(g, -10.5, -17, 3.5, 14, 1.5)
+        g.fill()
+        rr(g, 7, -17, 3.5, 14, 1.5)
+        g.fill()
+      }
     }
     g.fillStyle = '#212121'
     g.beginPath()
@@ -2192,6 +2227,11 @@ export function Jelajah({
             saveSekarang.pinDuta && buffAktif(saveSekarang, 'pin-duta'),
             // Kecepatan gerak saat ini: bayangan mengecil sedikit saat cepat.
             p.bergerak ? KECEPATAN * (saveSekarang.sepatuEco && buffAktif(saveSekarang, 'sepatu-eco') ? 1.35 : 1) : 0,
+            // Penampilan Ruang Ganti yang tersimpan di akun.
+            gayaGambarPenampilan(
+              normalisasiPenampilan(saveSekarang.penampilan, saveSekarang.kostumDipakai),
+              saveSekarang.jenisKelamin,
+            ),
           ),
       })
       aktor.sort((a, b) => a.y - b.y)
