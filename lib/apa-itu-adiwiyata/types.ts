@@ -79,32 +79,63 @@ export type PetaAktif = 'rumah' | 'gerbang' | 'kantin' | 'kebun' | 'maggot' | 't
  * kategori + 7 slot aksesoris (null = slot kosong). Katalog item, harga,
  * dan kepemilikan ada di content/penampilan.ts; item berbayar yang sudah
  * dibeli tercatat di `inventaris`. Save lama tanpa field ini mendapat
- * bawaan dari normalisasiSave (baju mengikuti kostumDipakai lama). */
+ * bawaan dari normalisasiSave (baju mengikuti kostumDipakai lama).
+ * Field mata/ekspresi/alis/warnaKulit/tipeBadan/tinggi/hijab/
+ * presetOutfit ditambahkan pada upgrade chibi detail (12 Des 2026);
+ * save lama tanpa field itu mendapat bawaan dari normalisasiPenampilan. */
 export interface Penampilan {
-  /** Id gaya rambut (mis. 'rapi', 'spiky', 'kuncir'). */
+  /** Id gaya rambut (siswa: 'rapi'..'botak'; siswi: 'panjang'..'sanggul'). */
   rambut: string
   /** Id warna rambut (mis. 'cokelat-tua', 'biru'). */
   warnaRambut: string
+  /** Id gaya mata ('bulat', 'senang', 'kedip', 'mengantuk', 'tegas',
+   * 'bintang', 'hati'). */
+  mata: string
+  /** Id ekspresi ('senyum', 'tertawa', 'datar', 'kaget', 'sedih',
+   * 'lidah', 'cemberut'). */
+  ekspresi: string
+  /** Id gaya alis ('natural', 'tebal', 'tipis', 'melengkung', 'lurus',
+   * 'tegas', 'sedih', 'terkejut'). */
+  alis: string
+  /** Indeks warna kulit 0-11 (0 paling terang, 11 sawo matang gelap). */
+  warnaKulit: number
+  /** Tipe badan tokoh. */
+  tipeBadan: 'ramping' | 'sedang' | 'berisi'
+  /** Pilihan tinggi tokoh. */
+  tinggi: 'pendek' | 'sedang' | 'tinggi'
+  /** Hijab siswi (null = tidak memakai / siswa). Model: 'segi-empat',
+   * 'pashmina', 'instan'; warna: id warna hijab ('putih', 'abu',
+   * 'hijau', 'hitam', 'krem'). */
+  hijab: { model: string; warna: string } | null
   /** Id baju: 'seragam', id kostum lama ('baju-hijau' dst), atau baju baru. */
   baju: string
   /** Id warna celana (siswa) / rok (siswi). */
   bawah: string
   /** Id warna sepatu. */
   sepatu: string
-  /** Slot aksesoris Kepala (topi/mahkota/telinga kucing/tanduk). */
+  /** Slot aksesoris Kepala (id katalog-aksesori.json). */
   kepala: string | null
-  /** Slot aksesoris Wajah (kacamata/masker). */
+  /** Slot aksesoris Wajah. */
   wajah: string | null
-  /** Slot aksesoris Leher (syal/kalung). */
+  /** Slot aksesoris Leher. */
   leher: string | null
-  /** Slot aksesoris Bahu (burung/boneka). */
+  /** Slot aksesoris Bahu. */
   bahu: string | null
-  /** Slot aksesoris Depan (selempang). */
+  /** Slot aksesoris Depan. */
   depan: string | null
-  /** Slot aksesoris Belakang (sayap/jubah/ransel/ekor). */
+  /** Slot aksesoris Belakang. */
   belakang: string | null
-  /** Slot aksesoris Pinggang (ikat pinggang/tas pinggang). */
+  /** Slot aksesoris Pinggang. */
   pinggang: string | null
+  /** Preset outfit tersimpan (maks 5), ikut simpanan akun. */
+  presetOutfit: PresetOutfit[]
+}
+
+/** Satu preset outfit: nama + salinan pilihan penampilan (tanpa preset
+ * di dalamnya). Dimuat hanya untuk item yang gratis/sudah dimiliki. */
+export interface PresetOutfit {
+  nama: string
+  pilihan: Omit<Penampilan, 'presetOutfit'>
 }
 
 export interface CampaignSave {

@@ -1,37 +1,55 @@
 'use client'
 
 // Panel Ruang Ganti — dibuka dari lemari di peta rumah. Pratinjau
-// karakter besar berubah langsung; tab kategori: Karakter, Rambut
-// (gaya + warna), Baju, Celana/Rok, Sepatu, dan 7 slot aksesoris
-// (Kepala, Wajah, Leher, Bahu, Depan, Belakang, Pinggang).
-// Item gratis/sudah dimiliki langsung dipakai; item berbayar dibeli
-// pakai Koin Daun sekaligus dipakai (atomik di reducer
-// BELI_PENAMPILAN). Koin Daun kurang -> pesan jujur, tidak ada yang
-// terpotong. Penampilan ikut simpanan akun seperti progres lain.
+// avatar SVG chibi detail berubah langsung (idle napas + kedip acak,
+// hormati prefers-reduced-motion), tombol putar depan/belakang dan
+// zoom kepala/badan. Tab: Karakter, Rambut (gaya sesuai gender +
+// warna), Mata, Ekspresi, Alis, Kulit & Badan (kulit 12, tipe badan,
+// tinggi, hijab), Baju, Celana/Rok, Sepatu, 7 slot aksesoris katalog
+// 56 item, Set bonus, dan Preset outfit (maks 5).
+// Item gratis/sudah dimiliki langsung dipakai. Item berbayar:
+// coba dulu, baru bayar — ketuk item = pratinjau mencobanya, lalu
+// Bayar (Koin Hijau, atomik di reducer BELI_PENAMPILAN) atau Batal;
+// tombol Bandingkan menukar pratinjau sebelum/sesudah. Koin kurang
+// -> pesan jujur kebutuhan vs saldo. Item eksklusif tidak dijual,
+// syarat bukanya ditampilkan. Penampilan + preset ikut simpanan akun.
 
-import { useEffect, useRef, useState } from 'react'
-import { Leaf, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Coins, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import { setAktif, svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import {
   dimilikiItem,
-  gayaGambarPenampilan,
+  gayaRambutUntuk,
   KATALOG_PENAMPILAN,
+  LABEL_RARITY,
+  LABEL_SLOT,
+  MODEL_HIJAB,
   normalisasiPenampilan,
+  PILIHAN_TINGGI,
+  SET_BONUS,
   SLOT_AKSESORIS,
+  TIPE_BADAN,
+  WARNA_HIJAB,
+  WARNA_KULIT,
   type ItemPenampilan,
   type KategoriPenampilan,
+  type Rarity,
+  type SetBonus,
   type SlotAksesoris,
 } from '@/lib/apa-itu-adiwiyata/content/penampilan'
-import { warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
-import { gambarPemain } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
 import type { JenisKelamin, Penampilan } from '@/lib/apa-itu-adiwiyata/types'
 import { klik, koin, playPop, salah } from './suara'
 
-type TabId = 'karakter' | KategoriPenampilan
+type TabId = 'karakter' | 'kulit-badan' | 'set' | 'preset' | KategoriPenampilan
 
 const TAB: { id: TabId; label: string }[] = [
   { id: 'karakter', label: 'Karakter' },
   { id: 'rambut', label: 'Rambut' },
+  { id: 'mata', label: 'Mata' },
+  { id: 'ekspresi', label: 'Ekspresi' },
+  { id: 'alis', label: 'Alis' },
+  { id: 'kulit-badan', label: 'Kulit & Badan' },
   { id: 'baju', label: 'Baju' },
   { id: 'bawah', label: 'Celana/Rok' },
   { id: 'sepatu', label: 'Sepatu' },
@@ -42,86 +60,85 @@ const TAB: { id: TabId; label: string }[] = [
   { id: 'depan', label: 'Depan' },
   { id: 'belakang', label: 'Belakang' },
   { id: 'pinggang', label: 'Pinggang' },
+  { id: 'set', label: 'Set' },
+  { id: 'preset', label: 'Preset' },
 ]
 
-/** Kanvas kecil satu pilihan: tokohmu dengan item itu diterapkan. */
-function KanvasMini({
+type FilterId = 'semua' | 'baru' | 'set' | 'dimiliki' | Rarity
+
+const FILTER: { id: FilterId; label: string }[] = [
+  { id: 'semua', label: 'Semua' },
+  { id: 'baru', label: 'Baru' },
+  { id: 'set', label: 'Set' },
+  { id: 'dimiliki', label: 'Dimiliki' },
+  { id: 'umum', label: 'Umum' },
+  { id: 'langka', label: 'Langka' },
+  { id: 'epik', label: 'Epik' },
+  { id: 'legendaris', label: 'Legendaris' },
+  { id: 'eksklusif', label: 'Eksklusif' },
+]
+
+/** Avatar SVG satu pilihan: tokohmu dengan pilihan itu diterapkan. */
+function AvatarMini({
   jenisKelamin,
   penampilan,
+  belakang = false,
 }: {
   jenisKelamin: JenisKelamin | null
   penampilan: Penampilan
+  belakang?: boolean
 }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    const g = canvas?.getContext('2d')
-    if (!canvas || !g) return
-    g.clearRect(0, 0, canvas.width, canvas.height)
-    g.save()
-    g.translate(canvas.width / 2, 106)
-    g.scale(3.3, 3.3)
-    gambarPemain(
-      g,
-      { x: 0, y: 0, arah: 'bawah', bergerak: false, fase: 0 },
-      true,
-      warnaKostum(null),
-      jenisKelamin,
-      false,
-      0,
-      gayaGambarPenampilan(penampilan, jenisKelamin),
-    )
-    g.restore()
-  }, [jenisKelamin, penampilan])
-  return <canvas ref={ref} width={168} height={176} className="rg-mini" aria-hidden="true" />
+  const html = useMemo(
+    () => svgAvatar(penampilan, jenisKelamin, { belakang, kelas: 'rg-mini-svg' }),
+    [jenisKelamin, penampilan, belakang],
+  )
+  return <span className="rg-mini" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+}
+
+interface CobaItem {
+  kategori: KategoriPenampilan
+  item: ItemPenampilan
 }
 
 export function RuangGanti({ onTutup }: { onTutup: () => void }) {
   const { save, dispatch } = useCampaign()
   const [tab, setTab] = useState<TabId>('rambut')
+  const [filter, setFilter] = useState<FilterId>('semua')
   const [pesan, setPesan] = useState<string | null>(null)
-  const pratinjauRef = useRef<HTMLCanvasElement>(null)
-  const saveRef = useRef(save)
-  saveRef.current = save
+  const [coba, setCoba] = useState<CobaItem | null>(null)
+  const [bandingkan, setBandingkan] = useState(false)
+  const [cobaSet, setCobaSet] = useState<SetBonus | null>(null)
+  const [belakang, setBelakang] = useState(false)
+  const [zoomKepala, setZoomKepala] = useState(false)
+  const [kedip, setKedip] = useState(false)
+  const [namaPreset, setNamaPreset] = useState('')
 
-  const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai)
+  const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
   const inventaris = save.inventaris ?? []
-  const koinDaun = save.koinDaun ?? 0
+  const koinHijau = save.coins ?? 0
+  const jenisKelamin = save.jenisKelamin
 
-  // Pratinjau besar: tokoh bergoyang halus di tempat (diam bila
-  // prefers-reduced-motion), langsung berubah mengikuti pilihan.
+  // Kedip acak 3-6 detik (diam bila prefers-reduced-motion).
   useEffect(() => {
-    const canvas = pratinjauRef.current
-    const g = canvas?.getContext('2d')
-    if (!canvas || !g) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let raf = 0
-    let fase = 0
-    let terakhir = performance.now()
-    const gambar = (t: number) => {
-      const dt = Math.min(0.05, Math.max(0, (t - terakhir) / 1000))
-      terakhir = t
-      if (!reduced) fase += dt * 6
-      const s = saveRef.current
-      g.clearRect(0, 0, canvas.width, canvas.height)
-      g.save()
-      g.translate(canvas.width / 2, 336)
-      g.scale(10.8, 10.8)
-      gambarPemain(
-        g,
-        { x: 0, y: 0, arah: 'bawah', bergerak: !reduced, fase },
-        reduced,
-        warnaKostum(s.kostumDipakai),
-        s.jenisKelamin,
-        false,
-        0,
-        gayaGambarPenampilan(normalisasiPenampilan(s.penampilan, s.kostumDipakai), s.jenisKelamin),
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let hidup = true
+    let timer: ReturnType<typeof setTimeout>
+    const jadwal = () => {
+      timer = setTimeout(
+        () => {
+          if (!hidup) return
+          setKedip(true)
+          setTimeout(() => hidup && setKedip(false), 140)
+          jadwal()
+        },
+        3000 + Math.random() * 3000,
       )
-      g.restore()
-      raf = requestAnimationFrame(gambar)
     }
-    raf = requestAnimationFrame(gambar)
-    return () => cancelAnimationFrame(raf)
+    jadwal()
+    return () => {
+      hidup = false
+      clearTimeout(timer)
+    }
   }, [])
 
   // Esc menutup panel (pola dialog game yang lain).
@@ -133,12 +150,36 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onTutup])
 
+  // Pratinjau: item/set yang sedang dicoba, kecuali saat membandingkan.
+  const penampilanPratinjau: Penampilan = useMemo(() => {
+    if (bandingkan) return penampilan
+    if (coba) return { ...penampilan, [coba.kategori]: coba.item.id }
+    if (cobaSet) {
+      const hasil = { ...penampilan }
+      for (const it of cobaSet.item) {
+        const slot = SLOT_AKSESORIS.find((s) => it.inventarisId.startsWith(`${s}:`))
+        if (slot) hasil[slot] = it.id
+      }
+      return hasil
+    }
+    return penampilan
+    // penampilan adalah objek baru tiap render; kunci pada isinya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(penampilan), coba, cobaSet, bandingkan])
+
+  const htmlPratinjau = useMemo(
+    () => svgAvatar(penampilanPratinjau, jenisKelamin, { belakang, kedip, kelas: 'rg-svg-besar' }),
+    [penampilanPratinjau, jenisKelamin, belakang, kedip],
+  )
+
+  const setBerjalan = setAktif(penampilan)
+
   const pilihItem = (kategori: KategoriPenampilan, item: ItemPenampilan) => {
     const dipakai = penampilan[kategori] === item.id
     if (dipakai) {
-      // Ketuk item aksesoris yang sedang dipakai = melepasnya.
       if (SLOT_AKSESORIS.includes(kategori as SlotAksesoris)) {
         klik()
+        setCoba(null)
         dispatch({ type: 'PAKAI_PENAMPILAN', kategori, id: null })
         setPesan(`Kamu melepas ${item.nama}.`)
       } else {
@@ -148,76 +189,201 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     }
     if (dimilikiItem(inventaris, item)) {
       klik()
+      setCoba(null)
+      setCobaSet(null)
       dispatch({ type: 'PAKAI_PENAMPILAN', kategori, id: item.id })
       setPesan(`Kamu memakai ${item.nama}.`)
       return
     }
-    if (koinDaun < item.harga) {
+    if (item.harga === null) {
       salah()
       setPesan(
-        `Koin Daunmu belum cukup untuk ${item.nama}. Butuh ${item.harga} Koin Daun, kamu punya ${koinDaun}. Kumpulkan lagi dari Bank Sampah dan misi, ya.`,
+        `${item.nama} adalah item eksklusif, tidak dijual. Cara membukanya: ${item.syaratBuka ?? 'selesaikan aktivitas khusus'}.`,
+      )
+      return
+    }
+    // Coba dulu, baru bayar.
+    klik()
+    setCobaSet(null)
+    setBandingkan(false)
+    setCoba({ kategori, item })
+    setPesan(`Kamu sedang mencoba ${item.nama}. Bayar ${item.harga} Koin Hijau untuk memilikinya, atau Batal.`)
+  }
+
+  const bayarCoba = () => {
+    if (!coba || coba.item.harga === null) return
+    if (koinHijau < coba.item.harga) {
+      salah()
+      setPesan(
+        `Koin Hijaumu belum cukup untuk ${coba.item.nama}. Butuh ${coba.item.harga} Koin Hijau, kamu punya ${koinHijau}. Kumpulkan lagi dari misi dan Bank Sampah, ya.`,
       )
       return
     }
     koin()
-    dispatch({ type: 'BELI_PENAMPILAN', kategori, id: item.id })
-    setPesan(`Kamu membeli dan memakai ${item.nama} (${item.harga} Koin Daun).`)
+    dispatch({ type: 'BELI_PENAMPILAN', kategori: coba.kategori, id: coba.item.id })
+    setPesan(`Kamu membeli dan memakai ${coba.item.nama} (${coba.item.harga} Koin Hijau).`)
+    setCoba(null)
   }
 
-  const lepasSlot = (slot: SlotAksesoris, label: string) => {
+  const lepasSlot = (slot: SlotAksesoris) => {
     klik()
+    setCoba(null)
     dispatch({ type: 'PAKAI_PENAMPILAN', kategori: slot, id: null })
-    setPesan(`Aksesoris ${label} dilepas.`)
+    setPesan(`Aksesoris ${LABEL_SLOT[slot]} dilepas.`)
   }
 
   const labelStatus = (kategori: KategoriPenampilan, item: ItemPenampilan): string => {
     if (penampilan[kategori] === item.id) return 'Dipakai'
+    if (coba?.item.id === item.id && coba.kategori === kategori) return 'Dicoba'
+    if (item.harga === null) return 'Eksklusif'
     if (item.harga === 0) return 'Gratis'
     if (dimilikiItem(inventaris, item)) return 'Sudah punya'
-    return `${item.harga} Koin Daun`
+    return `${item.harga} Koin Hijau`
   }
 
-  const gridKategori = (kategori: KategoriPenampilan) => (
-    <div className="rg-grid">
-      {SLOT_AKSESORIS.includes(kategori as SlotAksesoris) && penampilan[kategori] !== null && (
+  const lolosFilter = (item: ItemPenampilan): boolean => {
+    if (filter === 'semua') return true
+    if (filter === 'baru') return item.baru === true
+    if (filter === 'set') return Boolean(item.tagSet)
+    if (filter === 'dimiliki') return dimilikiItem(inventaris, item)
+    return item.rarity === filter
+  }
+
+  const gridKategori = (kategori: KategoriPenampilan, daftar?: ItemPenampilan[]) => {
+    const items = (daftar ?? KATALOG_PENAMPILAN[kategori]).filter(lolosFilter)
+    return (
+      <>
+        {items.length === 0 && (
+          <p className="aia-muted">Tidak ada item pada filter ini. Coba filter Semua.</p>
+        )}
+        <div className="rg-grid">
+          {SLOT_AKSESORIS.includes(kategori as SlotAksesoris) &&
+            penampilan[kategori] !== null &&
+            filter === 'semua' && (
+              <button
+                type="button"
+                className="rg-item"
+                onClick={() => lepasSlot(kategori as SlotAksesoris)}
+                aria-label={`Lepas aksesoris ${LABEL_SLOT[kategori as SlotAksesoris]}`}
+              >
+                <AvatarMini
+                  jenisKelamin={jenisKelamin}
+                  penampilan={{ ...penampilan, [kategori]: null }}
+                  belakang={kategori === 'belakang'}
+                />
+                <strong>Tanpa {LABEL_SLOT[kategori as SlotAksesoris]}</strong>
+                <small>Lepas</small>
+              </button>
+            )}
+          {items.map((item) => {
+            const dipakai = penampilan[kategori] === item.id
+            const dicoba = coba?.item.id === item.id && coba.kategori === kategori
+            const kelas = [
+              'rg-item',
+              dipakai ? 'rg-item--dipakai' : '',
+              dicoba ? 'rg-item--dicoba' : '',
+              item.rarity ? `rg-rarity-${item.rarity}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={kelas}
+                aria-pressed={dipakai || dicoba}
+                aria-label={`${item.nama}, ${labelStatus(kategori, item)}${item.rarity ? `, ${LABEL_RARITY[item.rarity]}` : ''}`}
+                onClick={() => pilihItem(kategori, item)}
+              >
+                <AvatarMini
+                  jenisKelamin={jenisKelamin}
+                  penampilan={{ ...penampilan, [kategori]: item.id }}
+                  belakang={kategori === 'belakang'}
+                />
+                <strong>{item.nama}</strong>
+                <small
+                  className={
+                    dipakai
+                      ? 'rg-status-dipakai'
+                      : item.harga !== null && item.harga > 0 && !dimilikiItem(inventaris, item)
+                        ? 'rg-harga'
+                        : undefined
+                  }
+                >
+                  {item.rarity && item.rarity !== 'gratis' ? `${LABEL_RARITY[item.rarity]} · ` : ''}
+                  {labelStatus(kategori, item)}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+      </>
+    )
+  }
+
+  const barisFilter = (
+    <div className="rg-filter" role="group" aria-label="Filter item">
+      {FILTER.map((f) => (
         <button
+          key={f.id}
           type="button"
-          className="rg-item"
-          onClick={() => lepasSlot(kategori as SlotAksesoris, TAB.find((t) => t.id === kategori)?.label ?? kategori)}
-          aria-label={`Lepas aksesoris ${TAB.find((t) => t.id === kategori)?.label ?? kategori}`}
+          aria-pressed={filter === f.id}
+          className={filter === f.id ? 'rg-filter-btn rg-filter-btn--aktif' : 'rg-filter-btn'}
+          onClick={() => {
+            klik()
+            setFilter(f.id)
+          }}
         >
-          <KanvasMini
-            jenisKelamin={save.jenisKelamin}
-            penampilan={{ ...penampilan, [kategori]: null }}
-          />
-          <strong>Tanpa {TAB.find((t) => t.id === kategori)?.label}</strong>
-          <small>Lepas</small>
+          {f.label}
         </button>
-      )}
-      {KATALOG_PENAMPILAN[kategori].map((item) => {
-        const dipakai = penampilan[kategori] === item.id
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={dipakai ? 'rg-item rg-item--dipakai' : 'rg-item'}
-            aria-pressed={dipakai}
-            aria-label={`${item.nama}, ${labelStatus(kategori, item)}`}
-            onClick={() => pilihItem(kategori, item)}
-          >
-            <KanvasMini
-              jenisKelamin={save.jenisKelamin}
-              penampilan={{ ...penampilan, [kategori]: item.id }}
-            />
-            <strong>{item.nama}</strong>
-            <small className={dipakai ? 'rg-status-dipakai' : item.harga > 0 && !dimilikiItem(inventaris, item) ? 'rg-harga' : undefined}>
-              {labelStatus(kategori, item)}
-            </small>
-          </button>
-        )
-      })}
+      ))}
     </div>
   )
+
+  const pakaiSet = (set: SetBonus) => {
+    const belumPunya = set.item.filter((i) => !dimilikiItem(inventaris, i))
+    const eksklusif = belumPunya.find((i) => i.harga === null)
+    if (eksklusif) {
+      salah()
+      setPesan(
+        `${set.nama} belum bisa dipakai lengkap: ${eksklusif.nama} adalah item eksklusif. Cara membukanya: ${eksklusif.syaratBuka ?? 'selesaikan aktivitas khusus'}.`,
+      )
+      return
+    }
+    const total = belumPunya.reduce((n, i) => n + (i.harga ?? 0), 0)
+    if (koinHijau < total) {
+      salah()
+      setPesan(
+        `Koin Hijaumu belum cukup untuk ${set.nama}. Butuh ${total} Koin Hijau untuk item yang belum kamu punya, kamu punya ${koinHijau}.`,
+      )
+      return
+    }
+    koin()
+    setCoba(null)
+    setCobaSet(null)
+    dispatch({ type: 'PAKAI_SET_PENAMPILAN', setId: set.id })
+    setPesan(
+      total > 0
+        ? `Kamu memakai ${set.nama} lengkap (${total} Koin Hijau). Gelar ${set.gelar} aktif.`
+        : `Kamu memakai ${set.nama} lengkap. Gelar ${set.gelar} aktif.`,
+    )
+  }
+
+  const simpanPreset = () => {
+    const nama = namaPreset.trim() || `Outfit ${penampilan.presetOutfit.length + 1}`
+    if (
+      penampilan.presetOutfit.length >= 5 &&
+      !penampilan.presetOutfit.some((p) => p.nama === nama)
+    ) {
+      salah()
+      setPesan('Preset outfit sudah penuh (maks 5). Hapus satu preset dulu, atau pakai nama yang sama untuk menimpa.')
+      return
+    }
+    klik()
+    dispatch({ type: 'SIMPAN_PRESET_OUTFIT', nama })
+    setNamaPreset('')
+    setPesan(`Preset "${nama}" disimpan. Preset ikut simpanan akunmu.`)
+  }
 
   return (
     <div
@@ -244,8 +410,8 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
               Ruang Ganti
             </h2>
           </div>
-          <span className="aia-chip" aria-label={`Koin Daun kamu ${koinDaun}`}>
-            <Leaf aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -3 }} /> {koinDaun} Koin Daun
+          <span className="aia-chip" aria-label={`Koin Hijau kamu ${koinHijau}`}>
+            <Coins aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -3 }} /> {koinHijau} Koin Hijau
           </span>
           <button type="button" className="aia-icon-btn rg-tutup" onClick={onTutup} aria-label="Tutup Ruang Ganti">
             <X aria-hidden="true" />
@@ -255,16 +421,89 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
         <div className="rg-isi">
           <div className="rg-pratinjau">
             <div className="rg-panggung">
-              <canvas
-                ref={pratinjauRef}
-                width={440}
-                height={524}
-                className="rg-kanvas-besar"
+              <div
+                className={`rg-napas${zoomKepala ? ' rg-zoom-kepala' : ''}`}
                 role="img"
                 aria-label="Pratinjau karaktermu dengan penampilan yang dipilih"
+                dangerouslySetInnerHTML={{ __html: htmlPratinjau }}
               />
             </div>
+            <div className="rg-pratinjau-tombol">
+              <button
+                type="button"
+                className="rg-kecil-btn"
+                aria-pressed={belakang}
+                onClick={() => {
+                  klik()
+                  setBelakang((b) => !b)
+                }}
+              >
+                <RotateCw aria-hidden="true" style={{ width: 16, height: 16 }} />
+                {belakang ? 'Lihat Depan' : 'Lihat Belakang'}
+              </button>
+              <button
+                type="button"
+                className="rg-kecil-btn"
+                aria-pressed={zoomKepala}
+                onClick={() => {
+                  klik()
+                  setZoomKepala((z) => !z)
+                }}
+              >
+                {zoomKepala ? (
+                  <ZoomOut aria-hidden="true" style={{ width: 16, height: 16 }} />
+                ) : (
+                  <ZoomIn aria-hidden="true" style={{ width: 16, height: 16 }} />
+                )}
+                {zoomKepala ? 'Zoom Badan' : 'Zoom Kepala'}
+              </button>
+            </div>
             <p>{save.nickname || 'Karaktermu'}</p>
+            {setBerjalan.map(({ set }) => (
+              <span key={set.id} className="aia-chip rg-gelar">
+                Gelar: {set.gelar}
+              </span>
+            ))}
+            {coba && (
+              <div className="rg-coba" role="group" aria-label={`Mencoba ${coba.item.nama}`}>
+                <strong>
+                  Mencoba: {coba.item.nama}
+                  {coba.item.rarity ? ` (${LABEL_RARITY[coba.item.rarity]})` : ''}
+                </strong>
+                {coba.item.deskripsi && <small>{coba.item.deskripsi}</small>}
+                <small>
+                  Harga {coba.item.harga} Koin Hijau · Saldo kamu {koinHijau} Koin Hijau
+                </small>
+                <div className="rg-coba-tombol">
+                  <button type="button" className="aia-btn aia-btn-aksi rg-bayar" onClick={bayarCoba}>
+                    Bayar {coba.item.harga} Koin Hijau
+                  </button>
+                  <button
+                    type="button"
+                    className="rg-kecil-btn"
+                    aria-pressed={bandingkan}
+                    onClick={() => {
+                      klik()
+                      setBandingkan((b) => !b)
+                    }}
+                  >
+                    {bandingkan ? 'Lihat Sesudah' : 'Bandingkan'}
+                  </button>
+                  <button
+                    type="button"
+                    className="rg-kecil-btn"
+                    onClick={() => {
+                      klik()
+                      setCoba(null)
+                      setBandingkan(false)
+                      setPesan('Batal mencoba. Penampilanmu tidak berubah.')
+                    }}
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="rg-kanan">
@@ -295,7 +534,8 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
             {tab === 'karakter' && (
               <>
                 <p className="aia-muted" style={{ marginTop: 0 }}>
-                  Karakter bisa diganti kapan saja di sini. Penampilanmu tetap sama.
+                  Karakter bisa diganti kapan saja di sini. Gaya rambut mengikuti karakter yang
+                  dipilih; kepemilikan item tidak hilang.
                 </p>
                 <div className="rg-grid">
                   {(
@@ -304,7 +544,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                       { id: 'siswi' as const, nama: 'Siswi', deskripsi: 'Rok' },
                     ]
                   ).map((pilihan) => {
-                    const dipilih = save.jenisKelamin === pilihan.id
+                    const dipilih = jenisKelamin === pilihan.id
                     return (
                       <button
                         key={pilihan.id}
@@ -313,11 +553,16 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                         aria-pressed={dipilih}
                         onClick={() => {
                           klik()
+                          setCoba(null)
+                          setCobaSet(null)
                           dispatch({ type: 'PILIH_KARAKTER', jenisKelamin: pilihan.id })
                           setPesan(`Karaktermu sekarang ${pilihan.nama}.`)
                         }}
                       >
-                        <KanvasMini jenisKelamin={pilihan.id} penampilan={penampilan} />
+                        <AvatarMini
+                          jenisKelamin={pilihan.id}
+                          penampilan={normalisasiPenampilan(penampilan, null, pilihan.id)}
+                        />
                         <strong>{pilihan.nama}</strong>
                         <small className={dipilih ? 'rg-status-dipakai' : undefined}>
                           {dipilih ? 'Dipakai' : pilihan.deskripsi}
@@ -331,14 +576,285 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
 
             {tab === 'rambut' && (
               <>
-                <h3 className="rg-subjudul">Gaya Rambut</h3>
-                {gridKategori('rambut')}
+                {barisFilter}
+                <h3 className="rg-subjudul">
+                  Gaya Rambut {jenisKelamin === 'siswi' ? 'Siswi' : 'Siswa'}
+                </h3>
+                {gridKategori('rambut', gayaRambutUntuk(jenisKelamin))}
                 <h3 className="rg-subjudul">Warna Rambut</h3>
                 {gridKategori('warnaRambut')}
               </>
             )}
 
-            {tab !== 'karakter' && tab !== 'rambut' && gridKategori(tab)}
+            {tab === 'kulit-badan' && (
+              <>
+                <h3 className="rg-subjudul">Warna Kulit</h3>
+                <div className="rg-swatch-baris" role="group" aria-label="Warna kulit">
+                  {WARNA_KULIT.map((warna, i) => (
+                    <button
+                      key={warna}
+                      type="button"
+                      className={penampilan.warnaKulit === i ? 'rg-swatch rg-swatch--dipakai' : 'rg-swatch'}
+                      style={{ background: warna }}
+                      aria-label={`Warna kulit ${i + 1}`}
+                      aria-pressed={penampilan.warnaKulit === i}
+                      onClick={() => {
+                        klik()
+                        dispatch({ type: 'ATUR_PENAMPILAN', patch: { warnaKulit: i } })
+                        setPesan(`Warna kulit ${i + 1} dipakai.`)
+                      }}
+                    />
+                  ))}
+                </div>
+                <h3 className="rg-subjudul">Tipe Badan</h3>
+                <div className="rg-grid">
+                  {TIPE_BADAN.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className={penampilan.tipeBadan === b.id ? 'rg-item rg-item--dipakai' : 'rg-item'}
+                      aria-pressed={penampilan.tipeBadan === b.id}
+                      onClick={() => {
+                        klik()
+                        dispatch({ type: 'ATUR_PENAMPILAN', patch: { tipeBadan: b.id } })
+                        setPesan(`Tipe badan ${b.nama} dipakai.`)
+                      }}
+                    >
+                      <AvatarMini jenisKelamin={jenisKelamin} penampilan={{ ...penampilan, tipeBadan: b.id }} />
+                      <strong>{b.nama}</strong>
+                      <small>{penampilan.tipeBadan === b.id ? 'Dipakai' : 'Gratis'}</small>
+                    </button>
+                  ))}
+                </div>
+                <h3 className="rg-subjudul">Tinggi</h3>
+                <div className="rg-grid">
+                  {PILIHAN_TINGGI.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={penampilan.tinggi === t.id ? 'rg-item rg-item--dipakai' : 'rg-item'}
+                      aria-pressed={penampilan.tinggi === t.id}
+                      onClick={() => {
+                        klik()
+                        dispatch({ type: 'ATUR_PENAMPILAN', patch: { tinggi: t.id } })
+                        setPesan(`Tinggi ${t.nama} dipakai.`)
+                      }}
+                    >
+                      <AvatarMini jenisKelamin={jenisKelamin} penampilan={{ ...penampilan, tinggi: t.id }} />
+                      <strong>{t.nama}</strong>
+                      <small>{penampilan.tinggi === t.id ? 'Dipakai' : 'Gratis'}</small>
+                    </button>
+                  ))}
+                </div>
+                <h3 className="rg-subjudul">Hijab</h3>
+                {jenisKelamin !== 'siswi' ? (
+                  <p className="aia-muted">Hijab tersedia untuk karakter Siswi.</p>
+                ) : (
+                  <>
+                    <div className="rg-grid">
+                      <button
+                        type="button"
+                        className={!penampilan.hijab ? 'rg-item rg-item--dipakai' : 'rg-item'}
+                        aria-pressed={!penampilan.hijab}
+                        onClick={() => {
+                          klik()
+                          dispatch({ type: 'ATUR_PENAMPILAN', patch: { hijab: null } })
+                          setPesan('Hijab dilepas.')
+                        }}
+                      >
+                        <AvatarMini jenisKelamin={jenisKelamin} penampilan={{ ...penampilan, hijab: null }} />
+                        <strong>Tanpa Hijab</strong>
+                        <small>{!penampilan.hijab ? 'Dipakai' : 'Gratis'}</small>
+                      </button>
+                      {MODEL_HIJAB.map((m) => {
+                        const dipakai = penampilan.hijab?.model === m.id
+                        const warnaId = penampilan.hijab?.warna ?? 'putih'
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className={dipakai ? 'rg-item rg-item--dipakai' : 'rg-item'}
+                            aria-pressed={dipakai}
+                            onClick={() => {
+                              klik()
+                              dispatch({
+                                type: 'ATUR_PENAMPILAN',
+                                patch: { hijab: { model: m.id, warna: warnaId } },
+                              })
+                              setPesan(`Hijab ${m.nama} dipakai.`)
+                            }}
+                          >
+                            <AvatarMini
+                              jenisKelamin={jenisKelamin}
+                              penampilan={{ ...penampilan, hijab: { model: m.id, warna: warnaId } }}
+                            />
+                            <strong>{m.nama}</strong>
+                            <small>{dipakai ? 'Dipakai' : 'Gratis'}</small>
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <h3 className="rg-subjudul">Warna Hijab</h3>
+                    <div className="rg-swatch-baris" role="group" aria-label="Warna hijab">
+                      {WARNA_HIJAB.map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          className={
+                            penampilan.hijab?.warna === w.id ? 'rg-swatch rg-swatch--dipakai' : 'rg-swatch'
+                          }
+                          style={{ background: w.warna }}
+                          aria-label={`Hijab warna ${w.nama}`}
+                          aria-pressed={penampilan.hijab?.warna === w.id}
+                          onClick={() => {
+                            klik()
+                            dispatch({
+                              type: 'ATUR_PENAMPILAN',
+                              patch: {
+                                hijab: { model: penampilan.hijab?.model ?? 'segi-empat', warna: w.id },
+                              },
+                            })
+                            setPesan(`Hijab warna ${w.nama} dipakai.`)
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            {tab === 'set' && (
+              <>
+                <p className="aia-muted" style={{ marginTop: 0 }}>
+                  Memakai 3 item atau lebih dari satu set mengaktifkan partikel dan gelar khusus.
+                  Ketuk kartu untuk melihat pratinjaunya.
+                </p>
+                <div className="rg-grid rg-grid--lebar">
+                  {SET_BONUS.map((set) => {
+                    const dimiliki = set.item.filter((i) => dimilikiItem(inventaris, i)).length
+                    const belumPunya = set.item.filter((i) => !dimilikiItem(inventaris, i))
+                    const total = belumPunya.reduce((n, i) => n + (i.harga ?? 0), 0)
+                    const adaEksklusif = belumPunya.some((i) => i.harga === null)
+                    const aktif = setBerjalan.some((x) => x.set.id === set.id)
+                    const pratinjauSet = { ...penampilan }
+                    for (const it of set.item) {
+                      const slot = SLOT_AKSESORIS.find((s) => it.inventarisId.startsWith(`${s}:`))
+                      if (slot) pratinjauSet[slot] = it.id
+                    }
+                    return (
+                      <div key={set.id} className={aktif ? 'rg-item rg-item--dipakai' : 'rg-item'}>
+                        <button
+                          type="button"
+                          className="rg-set-pratinjau"
+                          aria-label={`Pratinjau ${set.nama}`}
+                          onClick={() => {
+                            klik()
+                            setCoba(null)
+                            setBandingkan(false)
+                            setCobaSet(cobaSet?.id === set.id ? null : set)
+                          }}
+                        >
+                          <AvatarMini jenisKelamin={jenisKelamin} penampilan={pratinjauSet} />
+                          <strong>{set.nama}</strong>
+                          <small>
+                            Gelar {set.gelar} · {dimiliki}/{set.item.length} item dimiliki
+                          </small>
+                          <small>{set.item.map((i) => i.nama).join(', ')}</small>
+                        </button>
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi rg-set-tombol"
+                          onClick={() => pakaiSet(set)}
+                        >
+                          {aktif
+                            ? 'Set Aktif'
+                            : adaEksklusif
+                              ? 'Ada Item Eksklusif'
+                              : total > 0
+                                ? `Pakai Set Lengkap (${total} Koin Hijau)`
+                                : 'Pakai Set Lengkap'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+
+            {tab === 'preset' && (
+              <>
+                <p className="aia-muted" style={{ marginTop: 0 }}>
+                  Simpan penampilan sekarang sebagai preset (maks 5). Preset ikut simpanan akun.
+                  Saat dimuat, hanya item yang gratis atau sudah kamu miliki yang diterapkan.
+                </p>
+                <div className="rg-preset-form">
+                  <label htmlFor="rg-nama-preset">Nama preset</label>
+                  <input
+                    id="rg-nama-preset"
+                    type="text"
+                    value={namaPreset}
+                    maxLength={30}
+                    placeholder={`Outfit ${penampilan.presetOutfit.length + 1}`}
+                    onChange={(e) => setNamaPreset(e.target.value)}
+                  />
+                  <button type="button" className="aia-btn aia-btn-aksi" onClick={simpanPreset}>
+                    Simpan Preset
+                  </button>
+                </div>
+                {penampilan.presetOutfit.length === 0 && (
+                  <p className="aia-muted">Belum ada preset tersimpan.</p>
+                )}
+                <div className="rg-grid rg-grid--lebar">
+                  {penampilan.presetOutfit.map((preset, i) => (
+                    <div key={`${preset.nama}-${i}`} className="rg-item">
+                      <AvatarMini
+                        jenisKelamin={jenisKelamin}
+                        penampilan={{ ...preset.pilihan, presetOutfit: penampilan.presetOutfit }}
+                      />
+                      <strong>{preset.nama}</strong>
+                      <div className="rg-coba-tombol">
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi rg-set-tombol"
+                          onClick={() => {
+                            klik()
+                            setCoba(null)
+                            setCobaSet(null)
+                            dispatch({ type: 'MUAT_PRESET_OUTFIT', indeks: i })
+                            setPesan(`Preset "${preset.nama}" dimuat.`)
+                          }}
+                        >
+                          Muat
+                        </button>
+                        <button
+                          type="button"
+                          className="rg-kecil-btn"
+                          onClick={() => {
+                            klik()
+                            dispatch({ type: 'HAPUS_PRESET_OUTFIT', indeks: i })
+                            setPesan(`Preset "${preset.nama}" dihapus.`)
+                          }}
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {tab !== 'karakter' &&
+              tab !== 'rambut' &&
+              tab !== 'kulit-badan' &&
+              tab !== 'set' &&
+              tab !== 'preset' && (
+                <>
+                  {barisFilter}
+                  {gridKategori(tab)}
+                </>
+              )}
           </div>
         </div>
 

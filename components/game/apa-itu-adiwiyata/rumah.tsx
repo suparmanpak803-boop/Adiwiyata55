@@ -329,6 +329,31 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.beginPath()
   g.arc(POSISI_IBU.x + 3.5, POSISI_IBU.y - 12, 1.4, 0, Math.PI * 2)
   g.fill()
+  // Kilau mata + rambut, pipi merona, senyum lembut (gaya chibi detail).
+  g.fillStyle = 'rgba(255,255,255,0.9)'
+  g.beginPath()
+  g.arc(POSISI_IBU.x - 3.9, POSISI_IBU.y - 12.5, 0.55, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.arc(POSISI_IBU.x + 3.1, POSISI_IBU.y - 12.5, 0.55, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.35)'
+  g.lineWidth = 1.6
+  g.beginPath()
+  g.arc(POSISI_IBU.x, POSISI_IBU.y - 14.5, 7.5, Math.PI * 1.15, Math.PI * 1.55)
+  g.stroke()
+  g.fillStyle = 'rgba(255,130,115,0.5)'
+  g.beginPath()
+  g.arc(POSISI_IBU.x - 6.5, POSISI_IBU.y - 9, 1.8, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.arc(POSISI_IBU.x + 6.5, POSISI_IBU.y - 9, 1.8, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = '#8d4b3a'
+  g.lineWidth = 1.3
+  g.beginPath()
+  g.arc(POSISI_IBU.x, POSISI_IBU.y - 8.6, 2.8, Math.PI * 0.15, Math.PI * 0.85)
+  g.stroke()
   g.font = sempit ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
   g.textAlign = 'center'
   g.textBaseline = 'bottom'
@@ -818,7 +843,7 @@ export function Rumah({
         p.bergerak ? KECEPATAN * (saveRef.current.sepatuEco && buffAktif(saveRef.current, 'sepatu-eco') ? 1.35 : 1) : 0,
         // Penampilan Ruang Ganti yang tersimpan di akun.
         gayaGambarPenampilan(
-          normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai),
+          normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai, saveRef.current.jenisKelamin),
           saveRef.current.jenisKelamin,
         ),
       )

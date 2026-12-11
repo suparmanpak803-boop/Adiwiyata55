@@ -55,7 +55,10 @@ import { HADIAH_HARIAN, hadiahBerikutnya } from './content/hadiah-harian'
 import {
   cariItemPenampilan,
   dimilikiItem,
+  gayaRambutUntuk,
   normalisasiPenampilan,
+  rambutBawaan,
+  SET_BONUS,
   SLOT_AKSESORIS,
   type KategoriPenampilan,
   type SlotAksesoris,
@@ -126,14 +129,33 @@ export type CampaignAction =
   | { type: 'TANAM_POHON' }
   /** Pakai kostum yang dimiliki (null = lepas, kembali ke seragam biasa). */
   | { type: 'PAKAI_KOSTUM'; id: string | null }
-  /** Ruang Ganti: beli item penampilan (Koin Daun) sekaligus memakainya.
-   * Validasi di reducer: item tidak dikenal, sudah dimiliki, gratis, atau
-   * Koin Daun kurang -> tidak mengubah apa pun. */
+  /** Ruang Ganti: beli item penampilan (Koin Hijau) sekaligus memakainya.
+   * Validasi di reducer: item tidak dikenal, eksklusif (tidak dijual),
+   * sudah dimiliki, gratis, atau Koin Hijau kurang -> tidak mengubah
+   * apa pun. */
   | { type: 'BELI_PENAMPILAN'; kategori: KategoriPenampilan; id: string }
   /** Ruang Ganti: pakai item penampilan yang gratis/sudah dimiliki.
    * id null hanya untuk slot aksesoris (melepas). Kategori baju ikut
    * menyinkronkan kostumDipakai supaya Toko/Profil tetap benar. */
   | { type: 'PAKAI_PENAMPILAN'; kategori: KategoriPenampilan; id: string | null }
+  /** Ruang Ganti: atur pilihan bebas (warna kulit, tipe badan, tinggi,
+   * hijab) — semuanya gratis. */
+  | {
+      type: 'ATUR_PENAMPILAN'
+      patch: Partial<Pick<Penampilan, 'warnaKulit' | 'tipeBadan' | 'tinggi' | 'hijab'>>
+    }
+  /** Ruang Ganti: pakai set bonus lengkap — item yang belum dimiliki
+   * dibeli sekaligus (atomik, Koin Hijau); koin kurang / ada item
+   * eksklusif yang belum terbuka -> tidak mengubah apa pun. */
+  | { type: 'PAKAI_SET_PENAMPILAN'; setId: string }
+  /** Ruang Ganti: simpan penampilan sekarang sebagai preset (maks 5;
+   * nama sama menimpa preset lama). */
+  | { type: 'SIMPAN_PRESET_OUTFIT'; nama: string }
+  /** Ruang Ganti: muat preset outfit — hanya item gratis/sudah dimiliki
+   * yang diterapkan, sisanya tetap seperti sekarang. */
+  | { type: 'MUAT_PRESET_OUTFIT'; indeks: number }
+  /** Ruang Ganti: hapus preset outfit. */
+  | { type: 'HAPUS_PRESET_OUTFIT'; indeks: number }
   /** Makan bekal gratis harian (jatah 1x/hari, 2x/hari bila punya Lunch Box). */
   | { type: 'PAKAI_BEKAL' }
   /** Klaim Hadiah Harian (atomik, 1x sehari — lihat content/hadiah-harian.ts).
@@ -230,8 +252,12 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       return action.save
     case 'SET_NICKNAME':
       return touch(save, { nickname: action.nickname.trim().slice(0, 20) })
-    case 'PILIH_KARAKTER':
-      return touch(save, { jenisKelamin: action.jenisKelamin })
+    case 'PILIH_KARAKTER': {
+      // Rambut di luar daftar gender baru jatuh ke bawaan gender itu
+      // (kepemilikan tidak dihapus); hijab hanya untuk siswi.
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, action.jenisKelamin)
+      return touch(save, { jenisKelamin: action.jenisKelamin, penampilan })
+    }
     case 'START_NEW': {
       // Progres baru, tapi nama panggilan, karakter, dan pengaturan (suara
       // + mode satu-ketukan) dipertahankan — termasuk kedua volume (C-20).
@@ -553,25 +579,28 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       if (action.id !== null && !(save.inventaris ?? []).includes(action.id)) return save
       // Sinkronkan penampilan.baju: sumber kebenaran gambar sejak Ruang
       // Ganti, supaya memakai kostum dari Toko/Profil tetap tampil.
-      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai)
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
       return touch(save, {
         kostumDipakai: action.id,
         penampilan: { ...penampilan, baju: action.id ?? 'seragam' },
       })
     }
     case 'BELI_PENAMPILAN': {
-      // Beli + langsung pakai, atomik. Item gratis tidak lewat sini
-      // (langsung PAKAI_PENAMPILAN); sudah dimiliki / Koin Daun kurang
-      // -> tidak mengubah apa pun (pesan jujur ditampilkan panel).
+      // Beli + langsung pakai, atomik, bayar Koin Hijau (coins). Item
+      // gratis/eksklusif tidak lewat sini; sudah dimiliki (termasuk
+      // kepemilikan era Koin Daun) / Koin Hijau kurang -> tidak
+      // mengubah apa pun (pesan jujur ditampilkan panel).
       const item = cariItemPenampilan(action.kategori, action.id)
-      if (!item || item.harga === 0) return save
+      if (!item || item.harga === null || item.harga === 0) return save
       const inventaris = save.inventaris ?? []
       if (dimilikiItem(inventaris, item)) return save
-      if ((save.koinDaun ?? 0) < item.harga) return save
-      const penampilan: Penampilan = { ...normalisasiPenampilan(save.penampilan, save.kostumDipakai) }
+      if (save.coins < item.harga) return save
+      const penampilan: Penampilan = {
+        ...normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
+      }
       ;(penampilan as unknown as Record<string, string | null>)[action.kategori] = item.id
       return touch(save, {
-        koinDaun: (save.koinDaun ?? 0) - item.harga,
+        coins: save.coins - item.harga,
         inventaris: [...inventaris, item.inventarisId],
         penampilan,
         ...(action.kategori === 'baju'
@@ -580,7 +609,9 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       })
     }
     case 'PAKAI_PENAMPILAN': {
-      const penampilan: Penampilan = { ...normalisasiPenampilan(save.penampilan, save.kostumDipakai) }
+      const penampilan: Penampilan = {
+        ...normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
+      }
       if (action.id === null) {
         // Melepas hanya untuk slot aksesoris.
         if (!SLOT_AKSESORIS.includes(action.kategori as SlotAksesoris)) return save
@@ -589,12 +620,117 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       }
       const item = cariItemPenampilan(action.kategori, action.id)
       if (!item || !dimilikiItem(save.inventaris ?? [], item)) return save
+      // Rambut harus dari daftar gender pemain.
+      if (
+        action.kategori === 'rambut' &&
+        save.jenisKelamin &&
+        !gayaRambutUntuk(save.jenisKelamin).some((i) => i.id === item.id)
+      ) {
+        return save
+      }
       ;(penampilan as unknown as Record<string, string | null>)[action.kategori] = item.id
       return touch(save, {
         penampilan,
         ...(action.kategori === 'baju'
           ? { kostumDipakai: KOSTUM.some((k) => k.id === item.id) ? item.id : null }
           : {}),
+      })
+    }
+    case 'ATUR_PENAMPILAN': {
+      const penampilan = normalisasiPenampilan(
+        { ...save.penampilan, ...action.patch },
+        save.kostumDipakai,
+        save.jenisKelamin,
+      )
+      return touch(save, { penampilan })
+    }
+    case 'PAKAI_SET_PENAMPILAN': {
+      const set = SET_BONUS.find((x) => x.id === action.setId)
+      if (!set || set.item.length === 0) return save
+      const inventaris = save.inventaris ?? []
+      const belumPunya = set.item.filter((i) => !dimilikiItem(inventaris, i))
+      // Item eksklusif tidak dijual: set tidak bisa dibeli lengkap
+      // sebelum item itu terbuka lewat aktivitas.
+      if (belumPunya.some((i) => i.harga === null)) return save
+      const total = belumPunya.reduce((n, i) => n + (i.harga ?? 0), 0)
+      if (save.coins < total) return save
+      const penampilan: Penampilan = {
+        ...normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
+      }
+      for (const it of set.item) {
+        const slot = SLOT_AKSESORIS.find((s) => it.inventarisId.startsWith(`${s}:`))
+        if (slot) penampilan[slot] = it.id
+      }
+      return touch(save, {
+        coins: save.coins - total,
+        inventaris: [...inventaris, ...belumPunya.map((i) => i.inventarisId)],
+        penampilan,
+      })
+    }
+    case 'SIMPAN_PRESET_OUTFIT': {
+      const nama = action.nama.trim().slice(0, 30)
+      if (!nama) return save
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
+      const { presetOutfit, ...pilihan } = penampilan
+      const tanpaNamaSama = presetOutfit.filter((p) => p.nama !== nama)
+      if (tanpaNamaSama.length >= 5) return save
+      return touch(save, {
+        penampilan: { ...penampilan, presetOutfit: [...tanpaNamaSama, { nama, pilihan }] },
+      })
+    }
+    case 'MUAT_PRESET_OUTFIT': {
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
+      const preset = penampilan.presetOutfit[action.indeks]
+      if (!preset) return save
+      const inventaris = save.inventaris ?? []
+      const hasil: Penampilan = { ...penampilan }
+      const kategori: KategoriPenampilan[] = [
+        'rambut',
+        'warnaRambut',
+        'mata',
+        'ekspresi',
+        'alis',
+        'baju',
+        'bawah',
+        'sepatu',
+        ...SLOT_AKSESORIS,
+      ]
+      for (const k of kategori) {
+        const id = preset.pilihan[k]
+        if (id === null) {
+          if (SLOT_AKSESORIS.includes(k as SlotAksesoris)) {
+            ;(hasil as unknown as Record<string, string | null>)[k] = null
+          }
+          continue
+        }
+        const it = cariItemPenampilan(k, id)
+        if (it && dimilikiItem(inventaris, it)) {
+          ;(hasil as unknown as Record<string, string | null>)[k] = it.id
+        }
+      }
+      if (
+        save.jenisKelamin &&
+        !gayaRambutUntuk(save.jenisKelamin).some((i) => i.id === hasil.rambut)
+      ) {
+        hasil.rambut = rambutBawaan(save.jenisKelamin)
+      }
+      hasil.warnaKulit = preset.pilihan.warnaKulit
+      hasil.tipeBadan = preset.pilihan.tipeBadan
+      hasil.tinggi = preset.pilihan.tinggi
+      hasil.hijab = save.jenisKelamin === 'siswi' ? preset.pilihan.hijab : null
+      return touch(save, {
+        penampilan: hasil,
+        kostumDipakai: KOSTUM.some((k) => k.id === hasil.baju) ? hasil.baju : null,
+      })
+    }
+    case 'HAPUS_PRESET_OUTFIT': {
+      const penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
+      if (!penampilan.presetOutfit[action.indeks]) return save
+      return touch(save, {
+        penampilan: {
+          ...penampilan,
+          presetOutfit: penampilan.presetOutfit.filter((_, i) => i !== action.indeks),
+        },
       })
     }
     case 'KLAIM_HADIAH_HARIAN': {

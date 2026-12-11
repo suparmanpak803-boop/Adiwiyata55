@@ -313,6 +313,7 @@ export function normalisasiSave(value: unknown): CampaignSave {
     merged.penampilan = normalisasiPenampilan(
       (parsed as Partial<CampaignSave>).penampilan,
       merged.kostumDipakai,
+      merged.jenisKelamin,
     )
     if (typeof merged.bekalTanggal !== 'string' && merged.bekalTanggal !== null) merged.bekalTanggal = null
     // Pengaman Hadiah Harian: save lama tanpa field ini mendapat default

@@ -1104,6 +1104,14 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     // tepi halus, seperti chibi pemain). Ciri khas tiap NPC tetap.
     const ayun = reduced ? 0 : Math.sin(n.fase) * 2.2
     const npcPerempuan = ['Bu Sari', 'Kak Dara', 'Kak Lala', 'Kak Naya', 'Mbak Dewi', 'Mbak Rani', 'Sinta'].includes(n.nama)
+    // Variasi warna kulit + rambut per NPC (tetap per nama) mengikuti
+    // palet chibi Ruang Ganti; garis tepi hangat tipis, bukan hitam pekat.
+    const PALET_KULIT_NPC = ['#ffe0bd', '#ffd9b3', '#f1c27d', '#e0ac69', '#c68642']
+    const PALET_RAMBUT_NPC = ['#4e342e', '#212121', '#6d4c41', '#37474f', '#8d6e63']
+    let benihNpc = 0
+    for (const ch of n.nama) benihNpc = (benihNpc * 31 + ch.charCodeAt(0)) % 997
+    const kulitNpc = PALET_KULIT_NPC[benihNpc % PALET_KULIT_NPC.length]
+    const rambutNpc = PALET_RAMBUT_NPC[benihNpc % PALET_RAMBUT_NPC.length]
     // Kaki celana + sepatu (digambar sebelum badan).
     g.fillStyle = n.nama === 'Bu Sari' ? '#5e35b1' : '#455a64'
     rr(g, -7, 8 + ayun * 0.35, 5, 8, 2)
@@ -1136,18 +1144,18 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.fill()
     rr(g, 9, -2 + ayun * 0.4, 4, 10, 2)
     g.fill()
-    g.fillStyle = '#ffd9b3'
+    g.fillStyle = kulitNpc
     g.beginPath()
     g.arc(-11, 8.6 - ayun * 0.4, 2, 0, Math.PI * 2)
     g.fill()
     g.beginPath()
     g.arc(11, 8.6 + ayun * 0.4, 2, 0, Math.PI * 2)
     g.fill()
-    g.fillStyle = '#ffd9b3'
+    g.fillStyle = kulitNpc
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
     g.fill()
-    g.strokeStyle = 'rgba(38,48,31,0.25)'
+    g.strokeStyle = 'rgba(90,70,50,0.4)'
     g.lineWidth = 1.2
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
@@ -1162,7 +1170,7 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
       g.arc(0, -19, 7, Math.PI, 0)
       g.fill()
     } else {
-      g.fillStyle = '#4e342e'
+      g.fillStyle = rambutNpc
       g.beginPath()
       g.arc(0, -14, 10, Math.PI, 0)
       g.fill()
@@ -1181,6 +1189,21 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.beginPath()
     g.arc(3.5, -12, 1.4, 0, Math.PI * 2)
     g.fill()
+    // Kilau mata + kilau rambut (gaya chibi detail).
+    g.fillStyle = 'rgba(255,255,255,0.9)'
+    g.beginPath()
+    g.arc(-3.9, -12.5, 0.55, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.arc(3.1, -12.5, 0.55, 0, Math.PI * 2)
+    g.fill()
+    if (n.nama !== 'Pak Kebun') {
+      g.strokeStyle = 'rgba(255,255,255,0.35)'
+      g.lineWidth = 1.6
+      g.beginPath()
+      g.arc(0, -14.5, 7.5, Math.PI * 1.15, Math.PI * 1.55)
+      g.stroke()
+    }
     // Pipi merona tipis.
     g.fillStyle = 'rgba(255,130,115,0.5)'
     g.beginPath()
@@ -2229,7 +2252,7 @@ export function Jelajah({
             p.bergerak ? KECEPATAN * (saveSekarang.sepatuEco && buffAktif(saveSekarang, 'sepatu-eco') ? 1.35 : 1) : 0,
             // Penampilan Ruang Ganti yang tersimpan di akun.
             gayaGambarPenampilan(
-              normalisasiPenampilan(saveSekarang.penampilan, saveSekarang.kostumDipakai),
+              normalisasiPenampilan(saveSekarang.penampilan, saveSekarang.kostumDipakai, saveSekarang.jenisKelamin),
               saveSekarang.jenisKelamin,
             ),
           ),

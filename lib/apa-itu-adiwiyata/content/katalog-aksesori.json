@@ -1,0 +1,2252 @@
+{
+  "versi": 1,
+  "mata_uang": "koin-hijau",
+  "rarity_harga": {
+    "gratis": 0,
+    "umum": "20-30",
+    "langka": "50-60",
+    "epik": "100-120",
+    "legendaris": "200-250",
+    "eksklusif": "tidak dijual, dibuka lewat aktivitas"
+  },
+  "aturan": {
+    "semua_slot_boleh_kosong": true,
+    "bahu_sisi_terpisah": [
+      "kiri",
+      "kanan"
+    ],
+    "depan_maks": {
+      "lencana": 3,
+      "selempang": 1
+    },
+    "belakang_maks_aktif": 1,
+    "urutan_layer": [
+      "efek-belakang",
+      "belakang",
+      "rambut-belakang",
+      "badan-baju-bawahan-sepatu",
+      "pinggang",
+      "leher",
+      "depan",
+      "bahu",
+      "wajah",
+      "rambut-depan",
+      "kepala",
+      "efek-depan"
+    ],
+    "topi": "hanya menyembunyikan rambut atas; rambut samping tetap keluar; duduk di atas hijab",
+    "syal_menutup_dasi": true,
+    "selempang_menutup_lencana": true,
+    "ransel_dan_tas_bahu_boleh_bersamaan": true,
+    "aman_sekolah": "tanpa senjata realistis (pedang hanya kayu/mainan/cahaya), tanpa merek dagang, rokok, alkohol",
+    "tanpa_emoji": true,
+    "set_bonus": "3 item satu tema memicu partikel dan gelar khusus"
+  },
+  "set": {
+    "penjaga-kebun": {
+      "nama": "Set Penjaga Kebun",
+      "gelar": "Penjaga Kebun"
+    },
+    "pahlawan": {
+      "nama": "Set Pahlawan Adiwiyata",
+      "gelar": "Pahlawan Adiwiyata"
+    },
+    "kucing": {
+      "nama": "Set Kucing",
+      "gelar": "Teman Kucing"
+    },
+    "daun-emas": {
+      "nama": "Set Daun Emas",
+      "gelar": "Penjaga Daun Emas"
+    },
+    "hutan": {
+      "nama": "Set Hutan",
+      "gelar": "Penjelajah Hutan"
+    },
+    "sekolah-rapi": {
+      "nama": "Set Sekolah Rapi",
+      "gelar": "Siswa Teladan"
+    },
+    "pramuka": {
+      "nama": "Set Pramuka",
+      "gelar": "Pramuka Siaga"
+    }
+  },
+  "slot_tambahan_usulan": {
+    "tangan": [
+      "tumbler",
+      "bibit-pot-botol",
+      "buku",
+      "bola-basket",
+      "papan-semangat"
+    ],
+    "pendamping_lantai": [
+      "kucing",
+      "kura-kura",
+      "robot-daun"
+    ],
+    "bingkai_latar_profil": [
+      "bingkai-daun",
+      "latar-kebun-hidroponik",
+      "balkon-hijau",
+      "golden-hour"
+    ],
+    "efek": [
+      "aura-hijau",
+      "hujan-daun",
+      "kilau-bintang"
+    ],
+    "gelar": [
+      "Pahlawan Botol",
+      "Master Hidroponik",
+      "Penjaga Kebun"
+    ],
+    "emote_pose": [
+      "melambai",
+      "tepuk-tangan",
+      "peace",
+      "hormat"
+    ]
+  },
+  "item": [
+    {
+      "id": "topi-osis",
+      "nama": "Topi OSIS",
+      "deskripsi": "Topi baseball putih berlis abu, lambang daun hijau di depan, jahitan terlihat, tali pengatur di belakang.",
+      "slot": "kepala",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/topi-osis.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "peci-hitam",
+      "nama": "Peci Hitam",
+      "deskripsi": "Beludru hitam bertekstur halus, garis emas tipis di tepi, sedikit miring.",
+      "slot": "kepala",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/peci-hitam.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "caping-petani",
+      "nama": "Caping Petani",
+      "deskripsi": "Kerucut lebar anyaman bambu, tali dagu merah, bayangan lebar jatuh di dahi.",
+      "slot": "kepala",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/caping-petani.svg",
+      "tag_set": "penjaga-kebun",
+      "syarat_buka": null
+    },
+    {
+      "id": "helm-sepeda",
+      "nama": "Helm Sepeda",
+      "deskripsi": "Hijau neon dengan 6 ventilasi, strip reflektif putih, tali dagu bergesper, kilau plastik.",
+      "slot": "kepala",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/helm-sepeda.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "telinga-kucing",
+      "nama": "Telinga Kucing",
+      "deskripsi": "Bando dua telinga berbulu, bagian dalam pink.",
+      "slot": "kepala",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kedut-saat-ekspresi",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/telinga-kucing.svg",
+      "tag_set": "kucing",
+      "syarat_buka": null
+    },
+    {
+      "id": "telinga-kelinci",
+      "nama": "Telinga Kelinci",
+      "deskripsi": "Telinga putih panjang ujung terkulai.",
+      "slot": "kepala",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-napas",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/telinga-kelinci.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "tanduk-rusa-berdaun",
+      "nama": "Tanduk Rusa Berdaun",
+      "deskripsi": "Tanduk cokelat kayu bercabang, daun kecil tumbuh, kunang-kunang berputar pelan.",
+      "slot": "kepala",
+      "rarity": "epik",
+      "harga_koin_hijau": 120,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kunang-berputar",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/tanduk-rusa-berdaun.svg",
+      "tag_set": "hutan",
+      "syarat_buka": null
+    },
+    {
+      "id": "mahkota-daun-emas",
+      "nama": "Mahkota Daun Emas",
+      "deskripsi": "Lingkar daun laurel emas, permata hijau di dahi.",
+      "slot": "kepala",
+      "rarity": "legendaris",
+      "harga_koin_hijau": 250,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "puncak-kepala",
+      "z_index": 110,
+      "catatan_tambat": "skala mengikuti ukuran kepala; hanya menyembunyikan rambut atas, rambut samping tetap keluar; duduk di atas hijab",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau-4-detik",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/kepala/mahkota-daun-emas.svg",
+      "tag_set": "daun-emas",
+      "syarat_buka": null
+    },
+    {
+      "id": "kacamata-bulat",
+      "nama": "Kacamata Bulat",
+      "deskripsi": "Bingkai logam hitam tipis, lensa bening pantulan diagonal, jembatan hidung terlihat.",
+      "slot": "wajah",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/kacamata-bulat.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "kacamata-aviator",
+      "nama": "Kacamata Aviator",
+      "deskripsi": "Bingkai emas tipis, lensa gradien cokelat setengah transparan.",
+      "slot": "wajah",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau-berjalan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/kacamata-aviator.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "kacamata-lab",
+      "nama": "Kacamata Lab",
+      "deskripsi": "Goggle bening berkaret hijau bertali kepala, berembun tipis saat Tertawa.",
+      "slot": "wajah",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "embun-saat-tertawa",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/kacamata-lab.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "masker-kain-daun",
+      "nama": "Masker Kain Daun",
+      "deskripsi": "Kain hijau motif daun, tali telinga, lipatan halus; ekspresi terbaca dari mata dan alis.",
+      "slot": "wajah",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [
+        "hidung-badut"
+      ],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/masker-kain-daun.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "hidung-badut",
+      "nama": "Hidung Badut",
+      "deskripsi": "Bola merah mengilap highlight putih.",
+      "slot": "wajah",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "pantul-saat-ekspresi",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/hidung-badut.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "plester-stiker-pipi",
+      "nama": "Plester & Stiker Pipi",
+      "deskripsi": "Plester krem bentuk X, stiker bintang atau daun hijau, tepi sedikit terangkat.",
+      "slot": "wajah",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/plester-stiker-pipi.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "kumis-kucing",
+      "nama": "Kumis Kucing",
+      "deskripsi": "Tiga garis tipis di tiap pipi.",
+      "slot": "wajah",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "gerak-saat-senyum",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/kumis-kucing.svg",
+      "tag_set": "kucing",
+      "syarat_buka": null
+    },
+    {
+      "id": "kacamata-hati",
+      "nama": "Kacamata Hati",
+      "deskripsi": "Bingkai pink bentuk hati, lensa pink transparan.",
+      "slot": "wajah",
+      "rarity": "epik",
+      "harga_koin_hijau": 100,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "mata-hidung-mulut-pipi",
+      "z_index": 90,
+      "catatan_tambat": "di atas wajah, di bawah rambut depan",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau-hati-berkala",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/wajah/kacamata-hati.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "syal-hijau-adiwiyata",
+      "nama": "Syal Hijau Adiwiyata",
+      "deskripsi": "Syal bawaan, 4 pola (polos, garis, daun, kotak), ujung menjuntai bergelombang.",
+      "slot": "leher",
+      "rarity": "gratis",
+      "harga_koin_hijau": 0,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [
+        "dasi-sekolah"
+      ],
+      "animasi": {
+        "nama": "gelombang-ujung",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/syal-hijau-adiwiyata.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "hasduk-pramuka",
+      "nama": "Hasduk Pramuka",
+      "deskripsi": "Kain segitiga merah-putih, simpul kecil di depan, ujung runcing menjuntai.",
+      "slot": "leher",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [
+        "dasi-sekolah",
+        "syal-hijau-adiwiyata"
+      ],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/hasduk-pramuka.svg",
+      "tag_set": "pramuka",
+      "syarat_buka": null
+    },
+    {
+      "id": "dasi-sekolah",
+      "nama": "Dasi Sekolah",
+      "deskripsi": "Abu atau garis hijau, simpul rapi, ujung masuk ke kemeja.",
+      "slot": "leher",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/dasi-sekolah.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "kerah-pelaut",
+      "nama": "Kerah Pelaut",
+      "deskripsi": "Kerah biru tua tiga garis putih, pita merah di depan.",
+      "slot": "leher",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/kerah-pelaut.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "kalung-liontin-daun",
+      "nama": "Kalung Liontin Daun",
+      "deskripsi": "Rantai emas halus, liontin daun berkilau.",
+      "slot": "leher",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "ayun-napas",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/kalung-liontin-daun.svg",
+      "tag_set": "daun-emas",
+      "syarat_buka": null
+    },
+    {
+      "id": "choker-manik",
+      "nama": "Choker Manik",
+      "deskripsi": "Tali hitam tipis, manik kayu dan kerang warna-warni.",
+      "slot": "leher",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/choker-manik.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "headphone-leher",
+      "nama": "Headphone Leher",
+      "deskripsi": "Headphone besar hijau-hitam, bantalan empuk, LED kecil.",
+      "slot": "leher",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "led-berkedip",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/headphone-leher.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "medali-juara",
+      "nama": "Medali Juara",
+      "deskripsi": "Pita hijau-putih, medali emas bundar berukir pohon.",
+      "slot": "leher",
+      "rarity": "epik",
+      "harga_koin_hijau": 120,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "pangkal-leher",
+      "z_index": 70,
+      "catatan_tambat": "mengikuti lekuk kerah; syal menutup sebagian dasi",
+      "bentrok": [],
+      "animasi": {
+        "nama": "ayun-kilau",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/leher/medali-juara.svg",
+      "tag_set": "pahlawan",
+      "syarat_buka": null
+    },
+    {
+      "id": "burung-pleci",
+      "nama": "Burung Pleci",
+      "deskripsi": "Burung mungil hijau zaitun mata lingkar putih, memiringkan kepala dan mengepak tiap 6 detik.",
+      "slot": "bahu",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "miring-kepala-kepak",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/burung-pleci.svg",
+      "tag_set": "penjaga-kebun",
+      "syarat_buka": null
+    },
+    {
+      "id": "kucing-tidur",
+      "nama": "Kucing Tidur",
+      "deskripsi": "Kucing oranye melingkar, ekor menjuntai, dada naik turun, telinga berkedut.",
+      "slot": "bahu",
+      "rarity": "epik",
+      "harga_koin_hijau": 120,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "napas-kedut",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/kucing-tidur.svg",
+      "tag_set": "kucing",
+      "syarat_buka": null
+    },
+    {
+      "id": "beruang-mini",
+      "nama": "Beruang Mini",
+      "deskripsi": "Boneka kain cokelat tambalan di pipi, kaki menggantung.",
+      "slot": "bahu",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-saat-putar",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/beruang-mini.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "kupu-kupu",
+      "nama": "Kupu-Kupu",
+      "deskripsi": "Sayap biru bercorak, mengepak lembut, sesekali terbang berputar lalu kembali.",
+      "slot": "bahu",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kepak-terbang",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/kupu-kupu.svg",
+      "tag_set": "hutan",
+      "syarat_buka": null
+    },
+    {
+      "id": "tote-bag-daur-ulang",
+      "nama": "Tote Bag Daur Ulang",
+      "deskripsi": "Kanvas krem sablon Bawa Tas Sendiri, tali ke pinggul, daun dan buku menyembul.",
+      "slot": "bahu",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/tote-bag-daur-ulang.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "bibit-mini",
+      "nama": "Bibit Mini",
+      "deskripsi": "Pot potongan botol bekas berisi bibit hijau, daun bergoyang, sesekali tumbuh satu daun.",
+      "slot": "bahu",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-daun",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/bibit-mini.svg",
+      "tag_set": "penjaga-kebun",
+      "syarat_buka": null
+    },
+    {
+      "id": "burung-hantu-mini",
+      "nama": "Burung Hantu Mini",
+      "deskripsi": "Bulu putih krem, mata besar berkedip pelan, kepala berputar sesekali.",
+      "slot": "bahu",
+      "rarity": "epik",
+      "harga_koin_hijau": 100,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kedip-putar-kepala",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/burung-hantu-mini.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "epaulet-emas",
+      "nama": "Epaulet Emas",
+      "deskripsi": "Pundak emas berumbai bintang kecil.",
+      "slot": "bahu",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "bahu-kiri-atau-kanan",
+      "z_index": 80,
+      "catatan_tambat": "sisi dipilih pemain, kiri dan kanan terpisah; bayangan kecil ke baju",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau-melintas",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/bahu/epaulet-emas.svg",
+      "tag_set": "pahlawan",
+      "syarat_buka": null
+    },
+    {
+      "id": "lencana-adiwiyata",
+      "nama": "Lencana Adiwiyata",
+      "deskripsi": "Bulat hijau daun putih, pin emas, kilau logam.",
+      "slot": "depan",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/lencana-adiwiyata.svg",
+      "tag_set": "daun-emas",
+      "syarat_buka": null
+    },
+    {
+      "id": "lencana-pahlawan-sampah",
+      "nama": "Lencana Pahlawan Sampah",
+      "deskripsi": "Perisai kecil ikon daur ulang, berkilau saat dipasang.",
+      "slot": "depan",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kilau-saat-pasang",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/lencana-pahlawan-sampah.svg",
+      "tag_set": "pahlawan",
+      "syarat_buka": null
+    },
+    {
+      "id": "lencana-streak-30",
+      "nama": "Lencana Streak 30 Hari",
+      "deskripsi": "Angka 30 dikelilingi daun, bersinar lembut.",
+      "slot": "depan",
+      "rarity": "eksklusif",
+      "harga_koin_hijau": null,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "sinar-lembut",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/lencana-streak-30.svg",
+      "tag_set": null,
+      "syarat_buka": "Masuk dan bermain 30 hari beruntun"
+    },
+    {
+      "id": "selempang-diagonal",
+      "nama": "Selempang Diagonal",
+      "deskripsi": "Satin hijau tepi emas bahu kanan ke pinggang kiri, teks pilihan (Siswa Teladan, Ketua Kelas, Juara Kelas), jahitan terlihat.",
+      "slot": "depan",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [
+        "lencana-adiwiyata",
+        "lencana-pahlawan-sampah",
+        "lencana-streak-30"
+      ],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/selempang-diagonal.svg",
+      "tag_set": "pahlawan",
+      "syarat_buka": null
+    },
+    {
+      "id": "tali-id-card",
+      "nama": "Tali ID Card",
+      "deskripsi": "Lanyard hijau, kartu siswa foto mini dan nama.",
+      "slot": "depan",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kartu-ayun",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/tali-id-card.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "tas-dada",
+      "nama": "Tas Dada",
+      "deskripsi": "Tas hitam kecil dua tali bersilang, resleting, patch daun.",
+      "slot": "depan",
+      "rarity": "langka",
+      "harga_koin_hijau": 50,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/tas-dada.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "rompi-relawan-hijau",
+      "nama": "Rompi Relawan Hijau",
+      "deskripsi": "Rompi hijau strip reflektif perak, tulisan PETUGAS ADIWIYATA, saku dada.",
+      "slot": "depan",
+      "rarity": "eksklusif",
+      "harga_koin_hijau": null,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "dada-perut-atas",
+      "z_index": 75,
+      "catatan_tambat": "maks 3 lencana + 1 selempang; selempang menutup lencana",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/depan/rompi-relawan-hijau.svg",
+      "tag_set": null,
+      "syarat_buka": "Selesaikan tantangan mingguan Petugas Adiwiyata"
+    },
+    {
+      "id": "ransel-daur-ulang",
+      "nama": "Ransel Daur Ulang",
+      "deskripsi": "Hijau tua bahan botol daur ulang, dua tali bahu, saku samping berisi tumbler, patch daun.",
+      "slot": "belakang",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/ransel-daur-ulang.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "sayap-daun",
+      "nama": "Sayap Daun",
+      "deskripsi": "Sepasang sayap bening berurat daun, hijau muda ke emas di tepi, serbuk cahaya jatuh.",
+      "slot": "belakang",
+      "rarity": "epik",
+      "harga_koin_hijau": 120,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "kepak-pelan-serbuk",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/sayap-daun.svg",
+      "tag_set": "daun-emas",
+      "syarat_buka": null
+    },
+    {
+      "id": "sayap-malaikat",
+      "nama": "Sayap Malaikat",
+      "deskripsi": "Bulu putih keperakan bertingkat, melebar 1,5x lebar bahu, melipat saat idle.",
+      "slot": "belakang",
+      "rarity": "epik",
+      "harga_koin_hijau": 120,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "lipat-idle",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/sayap-malaikat.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "jubah-pahlawan",
+      "nama": "Jubah Pahlawan",
+      "deskripsi": "Jubah merah panjang berkerah, bergelombang tertiup angin, penjepit daun di leher.",
+      "slot": "belakang",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "gelombang-angin",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/jubah-pahlawan.svg",
+      "tag_set": "pahlawan",
+      "syarat_buka": null
+    },
+    {
+      "id": "jubah-hutan",
+      "nama": "Jubah Hutan",
+      "deskripsi": "Hijau lumut bertudung, sulaman daun emas di tepi, daun kecil berguguran.",
+      "slot": "belakang",
+      "rarity": "epik",
+      "harga_koin_hijau": 100,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "daun-gugur",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/jubah-hutan.svg",
+      "tag_set": "hutan",
+      "syarat_buka": null
+    },
+    {
+      "id": "pedang-kayu",
+      "nama": "Pedang Kayu",
+      "deskripsi": "Pedang kayu latihan di punggung, serat kayu, gagang berbalut kain, sarung kulit.",
+      "slot": "belakang",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/pedang-kayu.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "pedang-cahaya-hijau",
+      "nama": "Pedang Cahaya Hijau",
+      "deskripsi": "Gagang logam ramping, bilah neon hijau berpendar, cahaya memantul ke rambut.",
+      "slot": "belakang",
+      "rarity": "legendaris",
+      "harga_koin_hijau": 200,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "pendar",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/pedang-cahaya-hijau.svg",
+      "tag_set": "daun-emas",
+      "syarat_buka": null
+    },
+    {
+      "id": "ekor-rubah",
+      "nama": "Ekor Rubah",
+      "deskripsi": "Berbulu oranye ujung putih, goyang pelan, goyang cepat saat Tertawa.",
+      "slot": "belakang",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/ekor-rubah.svg",
+      "tag_set": "hutan",
+      "syarat_buka": null
+    },
+    {
+      "id": "gitar-akustik",
+      "nama": "Gitar Akustik",
+      "deskripsi": "Gitar kayu bertali di dada, senar halus, stiker daun di badan.",
+      "slot": "belakang",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "punggung",
+      "z_index": 20,
+      "catatan_tambat": "1 item aktif; terlihat samping dan belakang lewat tombol putar",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/belakang/gitar-akustik.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "ikat-pinggang-sekolah",
+      "nama": "Ikat Pinggang Sekolah",
+      "deskripsi": "Kulit hitam, gesper perak persegi lambang daun, ujung masuk gelung.",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/ikat-pinggang-sekolah.svg",
+      "tag_set": "sekolah-rapi",
+      "syarat_buka": null
+    },
+    {
+      "id": "tumbler-gantung",
+      "nama": "Tumbler Gantung",
+      "deskripsi": "Tumbler stainless hijau di karabiner, embun di permukaan.",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "pantul-kecil",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/tumbler-gantung.svg",
+      "tag_set": "penjaga-kebun",
+      "syarat_buka": null
+    },
+    {
+      "id": "kotak-bekal-kain",
+      "nama": "Kotak Bekal Kain",
+      "deskripsi": "Kotak makan bungkus kain kotak-kotak, ikat simpul di sabuk.",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/kotak-bekal-kain.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "tas-pinggang",
+      "nama": "Tas Pinggang",
+      "deskripsi": "Nilon hijau dua resleting, tali pengatur, patch daun.",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 30,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/tas-pinggang.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "sabuk-perkakas-kebun",
+      "nama": "Sabuk Perkakas Kebun",
+      "deskripsi": "Kulit cokelat, kantong gunting tanaman, sekop mini, semprotan air.",
+      "slot": "pinggang",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-ringan",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/sabuk-perkakas-kebun.svg",
+      "tag_set": "penjaga-kebun",
+      "syarat_buka": null
+    },
+    {
+      "id": "sarung-pedang-kayu",
+      "nama": "Sarung Pedang Kayu",
+      "deskripsi": "Sarung kulit pinggang kiri, gagang kayu menonjol.",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "diam",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/sarung-pedang-kayu.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "kain-tenun-nusantara",
+      "nama": "Kain Tenun Nusantara",
+      "deskripsi": "Kain motif ikat pinggang, ujung menjuntai bergelombang, 4 pilihan motif.",
+      "slot": "pinggang",
+      "rarity": "langka",
+      "harga_koin_hijau": 60,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "gelombang-ujung",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/kain-tenun-nusantara.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    },
+    {
+      "id": "rantai-gantungan-kunci",
+      "nama": "Rantai Gantungan Kunci",
+      "deskripsi": "Rantai tiga gantungan (daun, bintang, bola).",
+      "slot": "pinggang",
+      "rarity": "umum",
+      "harga_koin_hijau": 20,
+      "varian_warna": [
+        {
+          "nama": "bawaan",
+          "tambahan_harga": 0
+        },
+        {
+          "nama": "hijau",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "biru",
+          "tambahan_harga": 5
+        },
+        {
+          "nama": "merah",
+          "tambahan_harga": 10
+        }
+      ],
+      "titik_tambat": "garis-pinggang",
+      "z_index": 60,
+      "catatan_tambat": "menggantung, bergoyang saat bergerak",
+      "bentrok": [],
+      "animasi": {
+        "nama": "goyang-kecil",
+        "maks_durasi_detik": 2,
+        "hormati_reduce_motion": true
+      },
+      "aset_svg": "aksesori/pinggang/rantai-gantungan-kunci.svg",
+      "tag_set": null,
+      "syarat_buka": null
+    }
+  ]
+}

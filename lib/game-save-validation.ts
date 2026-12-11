@@ -150,6 +150,66 @@ function isNumberRecord(value: unknown, maxItems: number, min: number, max: numb
  * bentuknya rusak atau angkanya tidak masuk akal. `now` bisa diisi
  * saat uji supaya tanggal server bisa dikendalikan.
  */
+const ID_PENAMPILAN_WAJIB = ['rambut', 'warnaRambut', 'baju', 'bawah', 'sepatu'] as const
+const ID_PENAMPILAN_OPSIONAL = ['mata', 'ekspresi', 'alis'] as const
+const SLOT_PENAMPILAN = ['kepala', 'wajah', 'leher', 'bahu', 'depan', 'belakang', 'pinggang'] as const
+
+function isIdPenampilanValid(value: unknown): boolean {
+  return typeof value === 'string' && value.length > 0 && value.length <= 40
+}
+
+/** Bentuk satu pilihan penampilan (tanpa preset di dalamnya). Field
+ * chibi detail boleh tidak ada; bila ada harus berbentuk benar. */
+function isPilihanPenampilanValid(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  for (const k of ID_PENAMPILAN_WAJIB) {
+    if (!isIdPenampilanValid(value[k])) return false
+  }
+  for (const k of ID_PENAMPILAN_OPSIONAL) {
+    if (value[k] !== undefined && !isIdPenampilanValid(value[k])) return false
+  }
+  for (const k of SLOT_PENAMPILAN) {
+    if (value[k] !== null && !isIdPenampilanValid(value[k])) return false
+  }
+  if (value.warnaKulit !== undefined && !isInt(value.warnaKulit, 0, 11)) return false
+  if (
+    value.tipeBadan !== undefined &&
+    value.tipeBadan !== 'ramping' &&
+    value.tipeBadan !== 'sedang' &&
+    value.tipeBadan !== 'berisi'
+  ) {
+    return false
+  }
+  if (
+    value.tinggi !== undefined &&
+    value.tinggi !== 'pendek' &&
+    value.tinggi !== 'sedang' &&
+    value.tinggi !== 'tinggi'
+  ) {
+    return false
+  }
+  if (value.hijab !== undefined && value.hijab !== null) {
+    if (!isRecord(value.hijab)) return false
+    if (!isIdPenampilanValid(value.hijab.model) || !isIdPenampilanValid(value.hijab.warna)) return false
+  }
+  return true
+}
+
+function isPenampilanValid(value: unknown): boolean {
+  if (!isPilihanPenampilanValid(value)) return false
+  const preset = (value as Record<string, unknown>).presetOutfit
+  if (preset === undefined) return true
+  if (!Array.isArray(preset) || preset.length > 5) return false
+  return preset.every(
+    (p) =>
+      isRecord(p) &&
+      typeof p.nama === 'string' &&
+      p.nama.length > 0 &&
+      p.nama.length <= 30 &&
+      isPilihanPenampilanValid(p.pilihan),
+  )
+}
+
 export function isGameSaveValid(value: unknown, now = new Date()): value is CampaignSave {
   if (!isRecord(value)) return false
   const v = value as Partial<CampaignSave> & Record<string, unknown>
@@ -199,22 +259,17 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   if (!isInt(v.haus, 0, 100)) return false
   if (!isInt(v.uang, 0, 100_000_000)) return false
   if (!isInt(v.koinDaun, 0, 1_000_000)) return false
-  if (!isStringArray(v.inventaris, 200, 100)) return false
+  if (!isStringArray(v.inventaris, 300, 100)) return false
   if (v.kostumDipakai !== null && (typeof v.kostumDipakai !== 'string' || v.kostumDipakai.length > 100)) return false
   // Penampilan Ruang Ganti: boleh tidak ada (simpanan lama sebelum fitur
   // ini); bila ada, bentuknya harus benar — id string terbatas panjang,
-  // slot aksesoris boleh null. Id tak dikenal dinormalisasi ke bawaan di
-  // klien (normalisasiPenampilan), di sini cukup bentuknya yang dijaga.
+  // slot aksesoris boleh null. Field chibi detail (mata/ekspresi/alis/
+  // warnaKulit/tipeBadan/tinggi/hijab/presetOutfit) boleh tidak ada
+  // (simpanan sebelum upgrade); bila ada bentuknya dijaga. Id tak
+  // dikenal dinormalisasi ke bawaan di klien (normalisasiPenampilan),
+  // di sini cukup bentuknya yang dijaga.
   if (v.penampilan !== undefined) {
-    if (!isRecord(v.penampilan)) return false
-    for (const k of ['rambut', 'warnaRambut', 'baju', 'bawah', 'sepatu'] as const) {
-      const id = v.penampilan[k]
-      if (typeof id !== 'string' || id.length === 0 || id.length > 40) return false
-    }
-    for (const k of ['kepala', 'wajah', 'leher', 'bahu', 'depan', 'belakang', 'pinggang'] as const) {
-      const id = v.penampilan[k]
-      if (id !== null && (typeof id !== 'string' || id.length === 0 || id.length > 40)) return false
-    }
+    if (!isPenampilanValid(v.penampilan)) return false
   }
   if (!isInt(v.pohonDitanam, 0, 10_000)) return false
   if (!isTanggalHarianValid(v.bekalTanggal, tanggalMaks)) return false
