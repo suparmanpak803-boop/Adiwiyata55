@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Compass, Flag, HelpCircle, Keyboard, LogOut, Map, Maximize, Menu, Minimize, Trophy, User, Volume2, VolumeX, X } from 'lucide-react'
+import { BookOpen, Compass, Flag, HelpCircle, Keyboard, LogOut, Map, Maximize, Menu, MessageSquare, Minimize, Puzzle, Trophy, User, Volume2, VolumeX, X } from 'lucide-react'
 import { CampaignProvider, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { PETA, type PetaId } from '@/lib/apa-itu-adiwiyata/content/peta'
 import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
@@ -26,6 +26,8 @@ import { LayarAwal } from './layar-awal'
 import { CaraBermain } from './cara-bermain'
 import { LaporanPagi } from './laporan-pagi'
 import { Misi } from './misi'
+import { TekaTeki } from './teka-teki'
+import { hentikanSuaraDialog } from './suara-dialog'
 import { Jelajah } from './jelajah'
 import { Rumah } from './rumah'
 import { BottomNav, type AiaTab } from './bottom-nav'
@@ -51,6 +53,7 @@ const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
 /** Judul panel slide-in kanan di layar peta (mode full-layar). */
 const LABEL_PANEL: Record<Exclude<AiaTab, 'peta'>, string> = {
   misi: 'Misi',
+  'teka-teki': 'Teka-Teki Bak',
   ensiklopedia: 'Ensiklopedia',
   peringkat: 'Peringkat',
   profil: 'Profil',
@@ -61,6 +64,7 @@ const LABEL_PANEL: Record<Exclude<AiaTab, 'peta'>, string> = {
 const ITEM_TAB_MENU: { id: AiaTab; label: string; Icon: typeof Map }[] = [
   { id: 'peta', label: 'Jelajah', Icon: Map },
   { id: 'misi', label: 'Misi', Icon: Flag },
+  { id: 'teka-teki', label: 'Teka-Teki', Icon: Puzzle },
   { id: 'ensiklopedia', label: 'Ensiklopedia', Icon: BookOpen },
   { id: 'peringkat', label: 'Peringkat', Icon: Trophy },
   { id: 'profil', label: 'Profil', Icon: User },
@@ -92,6 +96,8 @@ function MenuPeta({
   onBukaPanduanPeta,
   muted,
   onToggleSuara,
+  suaraDialog,
+  onToggleSuaraDialog,
   layarPenuh,
   onToggleLayarPenuh,
   onKeluar,
@@ -114,6 +120,10 @@ function MenuPeta({
   muted: boolean
   /** Bisukan/nyalakan semua suara. */
   onToggleSuara: () => void
+  /** Suara dialog NPC sedang nyala. */
+  suaraDialog: boolean
+  /** Nyalakan/matikan suara dialog NPC saja. */
+  onToggleSuaraDialog: () => void
   /** Sedang layar penuh. */
   layarPenuh: boolean
   /** Masuk/keluar layar penuh. */
@@ -200,6 +210,20 @@ function MenuPeta({
               type="button"
               role="menuitem"
               className="aia-menu-peta-item"
+              aria-pressed={suaraDialog}
+              onClick={() => {
+                onToggleSuaraDialog()
+                onTutup()
+              }}
+            >
+              <MessageSquare aria-hidden="true" />
+              <span>Suara dialog</span>
+              <span className="aia-menu-peta-status">{suaraDialog ? 'Nyala' : 'Mati'}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="aia-menu-peta-item"
               aria-pressed={layarPenuh}
               onClick={() => {
                 onToggleLayarPenuh()
@@ -233,7 +257,7 @@ function MenuPeta({
 /** Pill petunjuk keyboard memudar sendiri setelah 8 detik. */
 const PILL_TAMPIL_MS = 8000
 
-type Screen = 'awal' | 'peta' | 'misi' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko'
+type Screen = 'awal' | 'peta' | 'misi' | 'teka-teki' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko'
 
 export function ApaItuAdiwiyata() {
   return (
@@ -471,7 +495,15 @@ function Shell() {
     const next = !save.muted
     dispatch({ type: 'SET_MUTED', muted: next })
     setSuaraMuted(next)
+    if (next) hentikanSuaraDialog()
     if (!next) klik()
+  }
+
+  const toggleSuaraDialog = () => {
+    const next = save.suaraDialog === false
+    dispatch({ type: 'SET_SUARA_DIALOG', value: next })
+    if (!next) hentikanSuaraDialog()
+    klik()
   }
 
   // Toggle fullscreen pada shell game (fallback: documentElement).
@@ -752,6 +784,8 @@ function Shell() {
             onBukaPanduanPeta={bukaPanduanPeta}
             muted={save.muted}
             onToggleSuara={toggleBisukan}
+            suaraDialog={save.suaraDialog !== false}
+            onToggleSuaraDialog={toggleSuaraDialog}
             layarPenuh={layarPenuh}
             onToggleLayarPenuh={toggleLayarPenuh}
             onKeluar={() => {
@@ -787,6 +821,7 @@ function Shell() {
               </div>
               <div className="aia-panel-kanan-isi">
                 {panelKanan === 'misi' && <Misi />}
+                {panelKanan === 'teka-teki' && <TekaTeki />}
                 {panelKanan === 'ensiklopedia' && <Ensiklopedia />}
                 {panelKanan === 'peringkat' && <Leaderboard />}
                 {panelKanan === 'profil' && (
@@ -901,6 +936,7 @@ function Shell() {
         />
       )}
       {screen === 'misi' && <Misi />}
+      {screen === 'teka-teki' && <TekaTeki />}
       {screen === 'ensiklopedia' && <Ensiklopedia />}
       {screen === 'peringkat' && <Leaderboard />}
       {screen === 'profil' && <Profil onOpenPanduan={bukaPanduan} onOpenToko={() => { setTokoFokusEco(false); setScreen('toko') }} />}

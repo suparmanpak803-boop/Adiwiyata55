@@ -246,6 +246,17 @@ export interface CampaignSave {
    * Hijau + Rp200 per sampah. Save lama (kunci per jenis bak) dimigrasikan
    * ke contoh item bak itu saat dimuat; tanpa field ini -> {}. */
   sampahDibawa: Record<string, number>
+  /** Suara dialog NPC (speechSynthesis perangkat). Save lama -> true.
+   * Tetap tunduk pada `muted` utama. */
+  suaraDialog: boolean
+  /** Pilihan dialog NPC yang sudah dijawab: id NPC -> id opsi. */
+  pilihanNpc: Record<string, string>
+  /** Kedekatan tiap NPC dari jawaban dialog (poin, dihitung sekali). */
+  dekatNpc: Record<string, number>
+  /** Level yang hadiah naik levelnya sudah diklaim. */
+  hadiahLevel: number[]
+  /** Id level Teka-Teki Bak yang sudah selesai (hadiah sekali). */
+  tekaTekiSelesai: string[]
   completedAt: string | null
   updatedAt: string
 }

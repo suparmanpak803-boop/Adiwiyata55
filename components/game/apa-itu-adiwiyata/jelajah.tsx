@@ -49,6 +49,8 @@ import {
 import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import type { ChapterId, TongSampah, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { PilihanCerita } from './pilihan-cerita'
+import { PilihanDialogNpc } from './pilihan-dialog-npc'
+import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
 const KECEPATAN = 160 // unit dunia per detik
@@ -1458,6 +1460,7 @@ export function Jelajah({
   }
 
   const tutupDialog = () => {
+    hentikanSuaraDialog()
     dialogRef.current = null
     setDialogNpc(null)
     setDialogIdx(0)
@@ -2776,6 +2779,16 @@ export function Jelajah({
   const kunciPilihan1 = titikPilihan1 && babNpc ? kunciCerita(babNpc, titikPilihan1.id) : null
   const sudahPilih1 = kunciPilihan1 ? save.cerita?.[kunciPilihan1] !== undefined : false
   const tampilkanPilihan1 = diAkhir && !!titikPilihan1 && babTerbuka && !sudahPilih1
+  // Suara dialog NPC: baris yang tampil dibacakan dengan profil suara
+  // NPC itu. Berhenti saat baris berganti, dialog ditutup, atau suara
+  // dimatikan dari menu.
+  useSuaraDialog(
+    dialogNpc ? `${dialogNpc.id}:${dialogIdx}` : null,
+    dialogNpc?.id ?? '',
+    dialogNpc ? (barisDialog[dialogIdx] ?? null) : null,
+    !save.muted && save.suaraDialog !== false,
+    save.volumeEfek,
+  )
   /** Jumlah sampah liar yang dibawa (semua jenis) — tampil di HUD. */
   const totalDibawa = Object.values(save.sampahDibawa ?? {}).reduce((a, b) => a + b, 0)
   /** Ringkasan setor Bank Sampah dari inventaris saat ini. */
@@ -2947,6 +2960,7 @@ export function Jelajah({
               {diAkhir ? (
                 <>
                   {kontenDialog?.tips && <p className="aia-muted">{kontenDialog.tips}</p>}
+                  <PilihanDialogNpc npcId={dialogNpc.id} namaNpc={dialogNpc.nama} />
                   {tampilkanPilihan1 && titikPilihan1 && kunciPilihan1 && (
                     <PilihanCerita
                       titik={titikPilihan1}

@@ -1,12 +1,13 @@
 'use client'
 
-import { BookOpen, Flag, Map, Trophy, User } from 'lucide-react'
+import { BookOpen, Flag, Map, Puzzle, Trophy, User } from 'lucide-react'
 
-export type AiaTab = 'peta' | 'misi' | 'ensiklopedia' | 'peringkat' | 'profil'
+export type AiaTab = 'peta' | 'misi' | 'teka-teki' | 'ensiklopedia' | 'peringkat' | 'profil'
 
 const TABS: { id: AiaTab; label: string; Icon: typeof Map }[] = [
   { id: 'peta', label: 'Jelajah', Icon: Map },
   { id: 'misi', label: 'Misi', Icon: Flag },
+  { id: 'teka-teki', label: 'Teka-Teki', Icon: Puzzle },
   { id: 'ensiklopedia', label: 'Ensiklopedia', Icon: BookOpen },
   { id: 'peringkat', label: 'Peringkat', Icon: Trophy },
   { id: 'profil', label: 'Profil', Icon: User },

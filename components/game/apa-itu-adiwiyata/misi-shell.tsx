@@ -16,6 +16,7 @@ import { SPESIES } from '@/lib/apa-itu-adiwiyata/content/spesies'
 import { BAB_BADGE, LENCANA, TUGAS_BADGE } from '@/lib/apa-itu-adiwiyata/lencana'
 import { TUGAS_ORDER, type ChapterId, type Report, type TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { PilihanCerita } from './pilihan-cerita'
+import { useSuaraDialog } from './suara-dialog'
 import { RaporSekolah } from './rapor-sekolah'
 import { KartuBagikan } from './kartu-bagikan'
 import { AngkaAnimasi } from './hud-dunia'
@@ -250,6 +251,15 @@ export function MisiShell({
   // Ducking musik (A2): selagi dialog pembuka misi, kejadian acak, atau
   // overlay jeda terbuka, musik turun −12 dB; kembali normal sesudahnya.
   const dialogShellTerbuka = introAktif || showEvent || terjeda
+  // Suara dialog pembuka misi: Magi, Pak Plastik, dan Narator masing
+  // masing dengan profil suaranya. Berhenti saat baris berganti.
+  useSuaraDialog(
+    introAktif && barisIntro ? `intro:${id}:${introIdx}` : null,
+    barisIntro?.tokoh ?? '',
+    barisIntro?.teks ?? null,
+    !save.muted && save.suaraDialog !== false,
+    save.volumeEfek,
+  )
   useEffect(() => {
     if (!dialogShellTerbuka) return
     duckMusik()

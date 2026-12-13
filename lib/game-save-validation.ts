@@ -11,6 +11,8 @@
 // Sumber kebenaran bentuk: lib/apa-itu-adiwiyata/types.ts + storage.ts.
 
 import type { CampaignSave } from './apa-itu-adiwiyata/types'
+import { totalHadiahLevelKoin } from './apa-itu-adiwiyata/rpg'
+import { HADIAH_TEKA_TEKI } from './apa-itu-adiwiyata/content/teka-teki'
 
 export const SAVE_VERSION = 1 as const
 
@@ -295,6 +297,18 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   for (const [, jumlah] of Object.entries(v.sampahDibawa)) {
     if (!isInt(jumlah, 1, 10_000)) return false
   }
+  // Genre baru (visual novel + RPG + puzzle): field boleh tidak ada
+  // (simpanan lama); bila ada, bentuknya harus benar.
+  if (v.suaraDialog !== undefined && typeof v.suaraDialog !== 'boolean') return false
+  if (v.pilihanNpc !== undefined && !isStringRecord(v.pilihanNpc, 100, 100)) return false
+  if (v.dekatNpc !== undefined && !isNumberRecord(v.dekatNpc, 100, 0, 99)) return false
+  if (
+    v.hadiahLevel !== undefined &&
+    !(Array.isArray(v.hadiahLevel) && v.hadiahLevel.length <= 20 && v.hadiahLevel.every((n) => isInt(n, 2, 10)))
+  ) {
+    return false
+  }
+  if (v.tekaTekiSelesai !== undefined && !isStringArray(v.tekaTekiSelesai, 50, 50)) return false
   if (v.completedAt !== null && typeof v.completedAt !== 'string') return false
   if (typeof v.updatedAt !== 'string') return false
   const updatedMs = Date.parse(v.updatedAt)
@@ -390,6 +404,14 @@ export function plafonKoinSekali(save: unknown): number {
   const chapters = isRecord(save.chapters) ? save.chapters : {}
   for (const bab of CHAPTER_IDS) {
     if (isRecord(chapters[bab]) && chapters[bab].done === true) plafon += BONUS_EPILOG_MAKS
+  }
+  // Hadiah naik level (RPG): hanya sampai level yang dicapai progresnya,
+  // dihitung dari progres simpanan itu sendiri (lihat rpg.ts).
+  plafon += totalHadiahLevelKoin(save as Parameters<typeof totalHadiahLevelKoin>[0])
+  // Hadiah Teka-Teki Bak: sekali per level, id tidak dikenal diabaikan.
+  const teka = Array.isArray(save.tekaTekiSelesai) ? save.tekaTekiSelesai : []
+  for (const id of new Set(teka)) {
+    if (typeof id === 'string') plafon += HADIAH_TEKA_TEKI[id] ?? 0
   }
   return plafon
 }

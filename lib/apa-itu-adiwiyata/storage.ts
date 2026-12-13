@@ -98,6 +98,11 @@ export function freshSave(nickname = ''): CampaignSave {
     kasurTanggal: null,
     kulkasTerakhir: null,
     sampahDibawa: {},
+    suaraDialog: true,
+    pilihanNpc: {},
+    dekatNpc: {},
+    hadiahLevel: [],
+    tekaTekiSelesai: [],
     completedAt: null,
     updatedAt: new Date().toISOString(),
   }
@@ -136,6 +141,8 @@ export function hasProgress(save: CampaignSave): boolean {
   if ((save.hadiahTerakhir ?? null) !== null) return true
   if (save.completedAt !== null) return true
   if (Object.keys(save.cerita ?? {}).length > 0 || save.pakPlastik !== 'netral') return true
+  if (Object.keys(save.pilihanNpc ?? {}).length > 0) return true
+  if ((save.tekaTekiSelesai?.length ?? 0) > 0) return true
   const dunia = save.dunia
   if (dunia) {
     if (dunia.petak.some((p) => p.tahap > 0 || p.layu)) return true
@@ -418,6 +425,37 @@ export function normalisasiSave(value: unknown): CampaignSave {
       typeof bekalDaruratTersimpan === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bekalDaruratTersimpan)
         ? bekalDaruratTersimpan
         : null
+    // Pengaman genre baru (visual novel + RPG + puzzle): save lama tanpa
+    // field ini mendapat default dari gabungan di atas; bentuk rusak
+    // diganti bagian itu saja, progres lain tetap utuh.
+    merged.suaraDialog = (parsed as Partial<CampaignSave>).suaraDialog !== false
+    const petaString = (v: unknown): Record<string, string> => {
+      if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
+      const bersih: Record<string, string> = {}
+      for (const [k, nilai] of Object.entries(v)) {
+        if (typeof nilai === 'string' && k.length <= 100 && nilai.length <= 100) bersih[k] = nilai
+      }
+      return bersih
+    }
+    merged.pilihanNpc = petaString((parsed as Partial<CampaignSave>).pilihanNpc)
+    const dekatTersimpan = (parsed as Partial<CampaignSave>).dekatNpc
+    if (typeof dekatTersimpan !== 'object' || dekatTersimpan === null || Array.isArray(dekatTersimpan)) {
+      merged.dekatNpc = {}
+    } else {
+      const bersih: Record<string, number> = {}
+      for (const [k, v] of Object.entries(dekatTersimpan)) {
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) bersih[k] = Math.min(99, Math.floor(v))
+      }
+      merged.dekatNpc = bersih
+    }
+    const hadiahTersimpan = (parsed as Partial<CampaignSave>).hadiahLevel
+    merged.hadiahLevel = Array.isArray(hadiahTersimpan)
+      ? [...new Set(hadiahTersimpan.filter((n) => Number.isInteger(n) && n >= 2 && n <= 10))]
+      : []
+    const tekaTersimpan = (parsed as Partial<CampaignSave>).tekaTekiSelesai
+    merged.tekaTekiSelesai = Array.isArray(tekaTersimpan)
+      ? [...new Set(tekaTersimpan.filter((id) => typeof id === 'string' && id.length <= 50))]
+      : []
     return merged
   } catch {
     // Data rusak atau bentuk tak terduga: mulai dari permainan segar.

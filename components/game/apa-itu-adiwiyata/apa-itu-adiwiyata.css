@@ -4311,3 +4311,59 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     max-width: none;
   }
 }
+
+/* Genre baru (14 Des 2026): pilihan dialog NPC, jurnal misi + level,
+   Teka-Teki Bak. Tombol sentuh minimal 44px. */
+.aia-pilihan-npc {
+  margin-top: 12px;
+  padding: 12px;
+  border: 2px dashed var(--green, #236b4d);
+  border-radius: 14px;
+  background: rgba(35, 107, 77, 0.06);
+}
+.aia-pilihan-npc-tanya { margin: 0 0 10px; font-weight: 600; }
+.aia-pilihan-npc-opsi { display: grid; gap: 8px; }
+.aia-pilihan-npc-btn { min-height: 48px; text-align: left; white-space: normal; }
+.aia-pilihan-npc-balasan { margin: 0 0 8px; }
+.aia-pilihan-npc-dekat { margin: 0 0 10px; }
+.aia-jurnal-hadiah { display: grid; gap: 8px; margin: 12px 0; }
+.aia-jurnal-judul {
+  display: flex; align-items: center; gap: 6px;
+  margin: 16px 0 8px; font-size: 16px;
+}
+.aia-jurnal-judul svg { width: 18px; height: 18px; }
+.aia-jurnal-daftar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aia-jurnal-daftar li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 10px; background: rgba(38, 48, 31, 0.05);
+}
+.aia-teka-level { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.aia-teka-barang {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px; margin: 12px 0;
+}
+.aia-teka-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-height: 104px; padding: 10px 6px; border-radius: 14px;
+  border: 2px solid rgba(38, 48, 31, 0.18); background: #fffdf6;
+  font: inherit; cursor: pointer; text-align: center;
+}
+.aia-teka-item.dipilih { border-color: var(--green, #236b4d); box-shadow: 0 0 0 3px rgba(35, 107, 77, 0.25); }
+.aia-teka-item-bak { font-size: 12px; opacity: 0.75; }
+.aia-teka-bak { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.aia-teka-bak-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 8px 2px; border-radius: 12px; border: 3px solid #999;
+  background: #fffdf6; font: inherit; font-size: 13px; cursor: pointer;
+}
+.aia-teka-bak-btn:disabled { opacity: 0.45; cursor: default; }
+.aia-teka-bak-warna { width: 22px; height: 14px; border-radius: 4px; display: block; }
+.aia-teka-petunjuk { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.aia-teka-pesan {
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(242, 183, 5, 0.16); font-weight: 600;
+}
+@media (max-width: 480px) {
+  .aia-teka-barang { grid-template-columns: repeat(3, 1fr); }
+  .aia-teka-bak-btn { font-size: 11px; }
+}

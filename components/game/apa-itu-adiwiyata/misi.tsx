@@ -10,6 +10,7 @@ import { CHAPTERS, CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { TUGAS_ORDER } from '@/lib/apa-itu-adiwiyata/types'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import { JurnalMisi } from './jurnal-misi'
 import {
   jumlahMisiSelesai,
   jumlahTugasSelesai,
@@ -47,6 +48,7 @@ export function Misi() {
 
   return (
     <div className="aia-stack">
+      <JurnalMisi />
       <section className="aia-card" aria-labelledby="aia-misi-title">
         <span className="aia-kicker">Misi · Adiwiyata 55</span>
         <h2 id="aia-misi-title" className="aia-section-title">

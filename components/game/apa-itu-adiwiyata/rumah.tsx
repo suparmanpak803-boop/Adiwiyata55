@@ -28,6 +28,8 @@ import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-it
 import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
 import { RuangGanti } from './ruang-ganti'
+import { PilihanDialogNpc } from './pilihan-dialog-npc'
+import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_INTERAKSI = 56
@@ -473,6 +475,7 @@ export function Rumah({
   }
 
   const tutupDialog = () => {
+    hentikanSuaraDialog()
     dialogRef.current = null
     setDialog(null)
     setDialogIdx(0)
@@ -1067,6 +1070,14 @@ export function Rumah({
   // ------------------------------------------------------------ render ----
 
   const diAkhir = dialog ? dialogIdx >= dialog.baris.length - 1 : false
+  // Suara dialog Ibu; dialog meja makan tidak bersuara.
+  useSuaraDialog(
+    dialog?.id === 'ibu' ? `ibu:${dialogIdx}` : null,
+    'ibu',
+    dialog?.id === 'ibu' ? (dialog.baris[dialogIdx] ?? null) : null,
+    !save.muted && save.suaraDialog !== false,
+    save.volumeEfek,
+  )
   const ikonAksi = (id: ObjekId) => {
     switch (id) {
       case 'kasur':
@@ -1157,6 +1168,9 @@ export function Rumah({
                 </button>
               </div>
               <p>{dialog.baris[dialogIdx]}</p>
+              {diAkhir && dialog.id === 'ibu' && (
+                <PilihanDialogNpc npcId="ibu" namaNpc="Ibu" />
+              )}
               {diAkhir ? (
                 <div className="aia-actions">
                   {dialog.id === 'ibu' && !sudahDiberi && (

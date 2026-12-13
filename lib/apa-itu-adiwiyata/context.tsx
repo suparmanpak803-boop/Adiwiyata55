@@ -64,6 +64,9 @@ import {
   type SlotAksesoris,
 } from './content/penampilan'
 import { BATAS_KOIN_ARKADE_HARIAN } from './arkade'
+import { hadiahLevel, hitungLevel } from './rpg'
+import { PILIHAN_DIALOG_NPC } from './content/dialog-pilihan-npc'
+import { HADIAH_TEKA_TEKI } from './content/teka-teki'
 import { hitungSetoran } from './content/bank-sampah'
 import { HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG } from './content/bak'
 import { WASTE_ITEMS } from '@/lib/waste-items'
@@ -191,6 +194,17 @@ export type CampaignAction =
    * dari inventaris -> +Rp500 + 5 Koin Hijau per sampah -> kosongkan
    * inventaris seluruhnya; inventaris kosong -> tidak mengubah apa pun. */
   | { type: 'SETOR_BANK_SAMPAH' }
+  /** Suara dialog NPC nyala/mati (tetap tunduk pada mute utama). */
+  | { type: 'SET_SUARA_DIALOG'; value: boolean }
+  /** Jawab pilihan dialog NPC: pilihan tersimpan, kedekatan bertambah
+   * sekali per NPC (nilai kedekatan dibaca dari data, bukan dari aksi).
+   * Mengganti jawaban boleh, kedekatan tidak bertambah lagi. */
+  | { type: 'PILIH_DIALOG_NPC'; npcId: string; opsiId: string }
+  /** Klaim hadiah naik level (sekali per level, level harus sudah
+   * dicapai progresnya). */
+  | { type: 'KLAIM_HADIAH_LEVEL'; level: number }
+  /** Selesaikan satu level Teka-Teki Bak (hadiah Koin Hijau sekali). */
+  | { type: 'SELESAI_TEKA_TEKI'; id: string }
 
 function touch(save: CampaignSave, patch: Partial<CampaignSave> = {}): CampaignSave {
   return { ...save, ...patch, updatedAt: new Date().toISOString() }
@@ -369,6 +383,42 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       return save.species.includes(action.id) ? save : touch(save, { species: [...save.species, action.id] })
     case 'SET_MUTED':
       return touch(save, { muted: action.muted })
+    case 'SET_SUARA_DIALOG':
+      return touch(save, { suaraDialog: action.value })
+    case 'PILIH_DIALOG_NPC': {
+      const pilihan = PILIHAN_DIALOG_NPC[action.npcId]
+      const opsi = pilihan?.opsi.find((o) => o.id === action.opsiId)
+      if (!pilihan || !opsi) return save
+      const sudahPernah = action.npcId in (save.pilihanNpc ?? {})
+      return touch(save, {
+        pilihanNpc: { ...(save.pilihanNpc ?? {}), [action.npcId]: action.opsiId },
+        dekatNpc: sudahPernah
+          ? (save.dekatNpc ?? {})
+          : {
+              ...(save.dekatNpc ?? {}),
+              [action.npcId]: (save.dekatNpc?.[action.npcId] ?? 0) + opsi.dekat,
+            },
+      })
+    }
+    case 'KLAIM_HADIAH_LEVEL': {
+      const { level } = hitungLevel(save)
+      if (action.level < 2 || action.level > level) return save
+      if ((save.hadiahLevel ?? []).includes(action.level)) return save
+      const hadiah = hadiahLevel(action.level)
+      return touch(save, {
+        hadiahLevel: [...(save.hadiahLevel ?? []), action.level],
+        coins: save.coins + hadiah.koinHijau,
+        koinDaun: (save.koinDaun ?? 0) + hadiah.koinDaun,
+      })
+    }
+    case 'SELESAI_TEKA_TEKI': {
+      const hadiah = HADIAH_TEKA_TEKI[action.id]
+      if (!hadiah || (save.tekaTekiSelesai ?? []).includes(action.id)) return save
+      return touch(save, {
+        tekaTekiSelesai: [...(save.tekaTekiSelesai ?? []), action.id],
+        coins: save.coins + hadiah,
+      })
+    }
     case 'SET_VOLUME_MUSIK':
       return touch(save, { volumeMusik: clamp01(action.value) })
     case 'SET_VOLUME_EFEK':
