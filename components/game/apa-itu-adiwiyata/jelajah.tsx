@@ -50,6 +50,7 @@ import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import type { ChapterId, TongSampah, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { PilihanCerita } from './pilihan-cerita'
 import { npcPunyaPilihan, pecahBarisDialog, PilihanDialogNpc } from './pilihan-dialog-npc'
+import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
@@ -2824,6 +2825,20 @@ export function Jelajah({
     dialogNpc && faseDialog === 'baca' ? `${dialogNpc.id}:${dialogIdx}` : null,
     dialogNpc?.id ?? '',
     dialogNpc && faseDialog === 'baca' ? (barisDialog[dialogIdx] ?? null) : null,
+    !save.muted && save.suaraDialog !== false,
+    save.volumeEfek,
+  )
+  // Suara keadaan Pilih (pertanyaan NPC) dan Aksi (balasan NPC).
+  const pilihanNpcAktif = dialogNpc ? PILIHAN_DIALOG_NPC[dialogNpc.id] : undefined
+  const balasanNpcAktif = pilihanNpcAktif?.opsi.find((o) => o.id === save.pilihanNpc?.[dialogNpc?.id ?? ''])
+  useSuaraDialog(
+    dialogNpc && faseDialog === 'pilih'
+      ? `pilih:${dialogNpc.id}`
+      : dialogNpc && faseDialog === 'aksi' && balasanNpcAktif
+        ? `aksi:${dialogNpc.id}:${balasanNpcAktif.id}`
+        : null,
+    dialogNpc?.id ?? '',
+    faseDialog === 'pilih' ? (pilihanNpcAktif?.pertanyaan ?? null) : (balasanNpcAktif?.balasan ?? null),
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
   )

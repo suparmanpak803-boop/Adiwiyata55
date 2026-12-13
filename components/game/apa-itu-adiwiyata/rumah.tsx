@@ -30,6 +30,7 @@ import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-i
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
 import { RuangGanti } from './ruang-ganti'
 import { npcPunyaPilihan, PilihanDialogNpc } from './pilihan-dialog-npc'
+import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 
 const KECEPATAN = 160 // unit dunia per detik
@@ -1091,6 +1092,19 @@ export function Rumah({
     dialog?.id === 'ibu' && faseDialog === 'baca' ? `ibu:${dialogIdx}` : null,
     'ibu',
     dialog?.id === 'ibu' && faseDialog === 'baca' ? (dialog.baris[dialogIdx] ?? null) : null,
+    !save.muted && save.suaraDialog !== false,
+    save.volumeEfek,
+  )
+  // Suara pertanyaan Ibu (Pilih) dan balasannya (Aksi).
+  const balasanIbu = PILIHAN_DIALOG_NPC.ibu.opsi.find((o) => o.id === save.pilihanNpc?.ibu)
+  useSuaraDialog(
+    dialog?.id === 'ibu' && faseDialog === 'pilih'
+      ? 'pilih:ibu'
+      : dialog?.id === 'ibu' && faseDialog === 'aksi' && balasanIbu
+        ? `aksi:ibu:${balasanIbu.id}`
+        : null,
+    'ibu',
+    faseDialog === 'pilih' ? PILIHAN_DIALOG_NPC.ibu.pertanyaan : (balasanIbu?.balasan ?? null),
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
   )

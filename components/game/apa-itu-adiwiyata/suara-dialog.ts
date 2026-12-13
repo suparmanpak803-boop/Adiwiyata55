@@ -1,25 +1,31 @@
 'use client'
 
-// Suara dialog NPC memakai speechSynthesis bawaan perangkat. Tiap NPC
-// punya nada (pitch) dan kecepatan sendiri supaya bisa dibedakan walau
-// suara dasarnya sama. Bahasa Indonesia (id-ID) dipilih bila perangkat
-// punya; bila tidak ada, suara bawaan perangkat dipakai apa adanya dan
-// tidak ada error. Suara berhenti setiap kali baris berganti atau dialog
-// ditutup, jadi tidak pernah menumpuk.
+// Suara dialog NPC. Jalur utama: audio natural Bahasa Indonesia yang
+// dibuatkan per baris dialog statis (Supertonic 3, lisensi model
+// OpenRAIL-M; lihat catatan regenerasi di manifest) dan di-host di
+// /game/audio-dialog/, dimuat malas hanya saat baris itu tampil.
+// Baris dinamis tanpa berkas audio jatuh ke speechSynthesis bawaan
+// perangkat dengan profil nada/kecepatan per NPC. Suara berhenti
+// setiap kali baris berganti atau dialog ditutup, jadi tidak pernah
+// menumpuk. Toggle "Suara dialog" dan mute utama diatur pemanggil.
 
 import { useEffect } from 'react'
+import { AUDIO_DIALOG } from '@/lib/apa-itu-adiwiyata/content/audio-dialog-manifest'
 
 export interface ProfilSuara {
   pitch: number
   rate: number
 }
 
+// Profil cadangan speechSynthesis untuk 20 NPC + Narator. Nada dijaga
+// di rentang 0,75-1,35 supaya ucapan tetap jelas di voice Indonesia
+// perangkat yang kualitasnya terbatas.
 const PROFIL: Record<string, ProfilSuara> = {
   ibu: { pitch: 1.05, rate: 0.95 },
-  magi: { pitch: 1.6, rate: 1.08 },
-  'pak-plastik': { pitch: 0.65, rate: 0.92 },
+  magi: { pitch: 1.35, rate: 1.08 },
+  'pak-plastik': { pitch: 0.75, rate: 0.92 },
   'kang-kantin': { pitch: 0.85, rate: 1.0 },
-  'pak-kebun': { pitch: 0.75, rate: 0.88 },
+  'pak-kebun': { pitch: 0.8, rate: 0.88 },
   'mbak-rani': { pitch: 1.15, rate: 1.0 },
   'bu-sari': { pitch: 1.0, rate: 0.92 },
   dimas: { pitch: 1.2, rate: 1.05 },
@@ -27,9 +33,18 @@ const PROFIL: Record<string, ProfilSuara> = {
   'npc-tangkap-sampah': { pitch: 1.1, rate: 1.1 },
   'npc-kuis': { pitch: 1.25, rate: 1.05 },
   'npc-trashketball': { pitch: 0.95, rate: 1.08 },
-  Narator: { pitch: 0.95, rate: 0.98 },
-  Magi: { pitch: 1.6, rate: 1.08 },
-  'Pak Plastik': { pitch: 0.65, rate: 0.92 },
+  'npc-bank-sampah': { pitch: 0.95, rate: 1.08 },
+  'npc-lingkungan-sehat': { pitch: 0.85, rate: 0.94 },
+  'npc-edu-lingkungan': { pitch: 1.2, rate: 1.03 },
+  'npc-inovasi-hijau': { pitch: 1.05, rate: 1.03 },
+  'npc-kantin-hijau': { pitch: 1.1, rate: 0.98 },
+  'npc-data-hijau': { pitch: 1.0, rate: 1.0 },
+  'npc-eco-communication': { pitch: 1.15, rate: 1.04 },
+  'npc-jejaring-hijau': { pitch: 0.9, rate: 0.98 },
+  narator: { pitch: 0.95, rate: 0.97 },
+  Magi: { pitch: 1.35, rate: 1.08 },
+  'Pak Plastik': { pitch: 0.75, rate: 0.92 },
+  Narator: { pitch: 0.95, rate: 0.97 },
 }
 
 const PROFIL_BAWAAN: ProfilSuara = { pitch: 1.0, rate: 1.0 }
@@ -38,21 +53,107 @@ export function profilSuara(id: string): ProfilSuara {
   return PROFIL[id] ?? PROFIL_BAWAAN
 }
 
+/** Id tokoh dialog pembuka misi -> id NPC berkas audio. */
+function normalisasiId(id: string): string {
+  if (id === 'Magi') return 'magi'
+  if (id === 'Pak Plastik') return 'pak-plastik'
+  if (id === 'Narator') return 'narator'
+  return id
+}
+
+/** FNV-1a 64-bit atas 'npc|teks', 12 hex pertama. Harus sama persis
+ * dengan hash_baris di skrip pembuat audio. */
+export function hashBarisDialog(npcId: string, teks: string): string {
+  let h = 0xcbf29ce484222325n
+  for (const b of new TextEncoder().encode(`${npcId}|${teks}`)) {
+    h ^= BigInt(b)
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn
+  }
+  return h.toString(16).padStart(16, '0').slice(0, 12)
+}
+
+/** URL audio natural baris ini bila berkasnya ada, selain itu null. */
+export function urlAudioDialog(idNpc: string, teks: string): string | null {
+  const id = normalisasiId(idNpc)
+  const kunci = `${id}-${hashBarisDialog(id, teks.trim())}`
+  return AUDIO_DIALOG.has(kunci) ? `/game/audio-dialog/${kunci}.mp3` : null
+}
+
+// Satu elemen audio dipakai ulang untuk semua baris: baris baru selalu
+// menghentikan baris lama, tidak pernah menumpuk.
+let elemenAudio: HTMLAudioElement | null = null
+let tokenPutar = 0
+
+function hentikanAudio(): void {
+  tokenPutar += 1
+  if (elemenAudio) {
+    elemenAudio.pause()
+    elemenAudio.removeAttribute('src')
+    elemenAudio.load()
+  }
+}
+
+let suaraCache: SpeechSynthesisVoice | null | undefined
+
 function suaraIndonesia(): SpeechSynthesisVoice | null {
+  if (suaraCache !== undefined) return suaraCache
   try {
     const daftar = window.speechSynthesis.getVoices()
-    return (
+    if (daftar.length === 0) {
+      // Daftar voice dimuat asinkron di Chrome: tunggu voiceschanged
+      // sekali, jangan kunci cache pada hasil kosong.
+      window.speechSynthesis.addEventListener(
+        'voiceschanged',
+        () => {
+          suaraCache = undefined
+        },
+        { once: true },
+      )
+      return null
+    }
+    suaraCache =
       daftar.find((v) => v.lang.toLowerCase().startsWith('id')) ??
       daftar.find((v) => v.lang.toLowerCase().includes('indonesia')) ??
       null
-    )
+    return suaraCache
   } catch {
     return null
   }
 }
 
-/** Hentikan suara dialog yang sedang berjalan. Aman dipanggil kapan saja. */
+function bacakanCadangan(idNpc: string, teks: string, volume: number): void {
+  try {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const bersih = teks.trim()
+    if (!bersih) return
+    window.speechSynthesis.cancel()
+    const profil = profilSuara(idNpc)
+    // Pecah per kalimat supaya jeda antar kalimat terasa manusiawi dan
+    // utterance panjang tidak terpotong di sebagian peramban.
+    const kalimat = bersih.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) ?? [bersih]
+    for (const k of kalimat) {
+      const ucapan = new SpeechSynthesisUtterance(k.trim())
+      ucapan.pitch = profil.pitch
+      ucapan.rate = profil.rate
+      ucapan.volume = Math.max(0, Math.min(1, volume))
+      const suara = suaraIndonesia()
+      if (suara) {
+        ucapan.voice = suara
+        ucapan.lang = suara.lang
+      } else {
+        ucapan.lang = 'id-ID'
+      }
+      window.speechSynthesis.speak(ucapan)
+    }
+  } catch {
+    // Suara gagal di perangkat ini: dialog tetap terbaca sebagai teks.
+  }
+}
+
+/** Hentikan suara dialog yang sedang berjalan (audio natural maupun
+ * cadangan). Aman dipanggil kapan saja. */
 export function hentikanSuaraDialog(): void {
+  hentikanAudio()
   try {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel()
@@ -62,29 +163,34 @@ export function hentikanSuaraDialog(): void {
   }
 }
 
-/** Bacakan satu baris dialog sebagai NPC tertentu. Baris sebelumnya
- * selalu dihentikan dulu supaya suara tidak menumpuk. */
+/** Bacakan satu baris dialog sebagai NPC tertentu: audio natural bila
+ * berkasnya ada, selain itu speechSynthesis. Baris sebelumnya selalu
+ * dihentikan dulu supaya suara tidak menumpuk. */
 export function bacakanDialog(idNpc: string, teks: string, volume = 1): void {
+  const bersih = teks.trim()
+  if (!bersih || typeof window === 'undefined') return
+  hentikanSuaraDialog()
+  const url = urlAudioDialog(idNpc, bersih)
+  if (!url) {
+    bacakanCadangan(idNpc, bersih, volume)
+    return
+  }
+  const token = ++tokenPutar
   try {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    const bersih = teks.trim()
-    if (!bersih) return
-    window.speechSynthesis.cancel()
-    const ucapan = new SpeechSynthesisUtterance(bersih)
-    const profil = profilSuara(idNpc)
-    ucapan.pitch = profil.pitch
-    ucapan.rate = profil.rate
-    ucapan.volume = Math.max(0, Math.min(1, volume))
-    const suara = suaraIndonesia()
-    if (suara) {
-      ucapan.voice = suara
-      ucapan.lang = suara.lang
-    } else {
-      ucapan.lang = 'id-ID'
+    if (!elemenAudio) {
+      elemenAudio = new Audio()
+      elemenAudio.preload = 'none'
     }
-    window.speechSynthesis.speak(ucapan)
+    elemenAudio.src = url
+    elemenAudio.volume = Math.max(0, Math.min(1, volume))
+    elemenAudio.onerror = () => {
+      if (token === tokenPutar) bacakanCadangan(idNpc, bersih, volume)
+    }
+    void elemenAudio.play().catch(() => {
+      if (token === tokenPutar) bacakanCadangan(idNpc, bersih, volume)
+    })
   } catch {
-    // Suara gagal di perangkat ini: dialog tetap terbaca sebagai teks.
+    bacakanCadangan(idNpc, bersih, volume)
   }
 }
 

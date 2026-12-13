@@ -15,7 +15,6 @@ import { Heart } from 'lucide-react'
 import { labelDekat, PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { klik } from './suara'
-import { bacakanDialog } from './suara-dialog'
 
 /** true bila NPC punya pertanyaan pilihan jawaban. */
 export function npcPunyaPilihan(npcId: string): boolean {
@@ -110,9 +109,8 @@ export function PilihanDialogNpc({
             onClick={() => {
               klik()
               dispatch({ type: 'PILIH_DIALOG_NPC', npcId, opsiId: opsi.id })
-              if (!save.muted && save.suaraDialog !== false) {
-                bacakanDialog(npcId, opsi.balasan, save.volumeEfek)
-              }
+              // Balasan dibacakan parent di keadaan Aksi (useSuaraDialog),
+              // supaya tidak terpotong pembersihan efek saat fase berganti.
               onSelesaiPilih?.()
             }}
           >
