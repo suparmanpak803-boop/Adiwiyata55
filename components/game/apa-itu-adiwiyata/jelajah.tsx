@@ -9,7 +9,7 @@
 // mengikuti kontrak di lib/apa-itu-adiwiyata/content/peta.ts dan content/npc.ts.
 
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, DoorOpen, Laugh, MessageCircle, Smile, Store, Trash2, X } from 'lucide-react'
+import { Banknote, ChevronDown, DoorOpen, Laugh, MessageCircle, Smile, Store, Trash2, X } from 'lucide-react'
 import { CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { BAK, HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG, NAMA_BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
@@ -49,7 +49,7 @@ import {
 import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import type { ChapterId, TongSampah, TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { PilihanCerita } from './pilihan-cerita'
-import { PilihanDialogNpc } from './pilihan-dialog-npc'
+import { npcPunyaPilihan, pecahBarisDialog, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
@@ -1323,6 +1323,11 @@ export function Jelajah({
   const [toast, setToast] = useState<string | null>(null)
   const [dialogNpc, setDialogNpc] = useState<NpcDunia | null>(null)
   const [dialogIdx, setDialogIdx] = useState(0)
+  /** Keadaan dialog NPC (perbaikan HP 14 Des 2026): satu keadaan, satu
+   * aksi utama — 'baca' baris dialog, 'pilih' pertanyaan jawaban NPC,
+   * 'pilih-cerita' titik pilihan cerita, 'aksi' balasan + tombol utama.
+   * Isi tidak lagi bertumpuk dalam satu kartu. */
+  const [faseDialog, setFaseDialog] = useState<'baca' | 'pilih' | 'pilih-cerita' | 'aksi'>('baca')
   const [nearby, setNearby] = useState<NpcDunia | null>(null)
   /** Portal yang sedang diinjak pemain (null bila tidak ada) — tombol
    * pindah tampil. Portal eksplisit, bukan jalan-masuk otomatis. */
@@ -1422,6 +1427,11 @@ export function Jelajah({
   const kakiKiriRef = useRef(false)
   const dialogRef = useRef<NpcDunia | null>(null)
   const dialogIdxRef = useRef(0)
+  const faseDialogRef = useRef<'baca' | 'pilih' | 'pilih-cerita' | 'aksi'>('baca')
+  const ubahFaseDialog = (fase: 'baca' | 'pilih' | 'pilih-cerita' | 'aksi') => {
+    faseDialogRef.current = fase
+    setFaseDialog(fase)
+  }
   const nearbyRef = useRef<string | null>(null)
   /** Portal yang sedang diinjak (cermin state dekatPortal). */
   const portalRef = useRef<PortalPeta | null>(null)
@@ -1453,6 +1463,7 @@ export function Jelajah({
     klik()
     dialogRef.current = npc
     dialogIdxRef.current = 0
+    ubahFaseDialog('baca')
     setDialogNpc(npc)
     setDialogIdx(0)
     if (npc.nama === 'Magi') playMumble('Magi')
@@ -1462,6 +1473,7 @@ export function Jelajah({
   const tutupDialog = () => {
     hentikanSuaraDialog()
     dialogRef.current = null
+    ubahFaseDialog('baca')
     setDialogNpc(null)
     setDialogIdx(0)
   }
@@ -1584,17 +1596,43 @@ export function Jelajah({
     }
   }
 
+  /** true bila titik pilihan cerita 1 NPC ini masih menunggu dipilih. */
+  const ceritaMenunggu = (npc: NpcDunia) => {
+    if (!npc.chapterId || npc.tugasId) return false
+    const titik = PILIHAN_CERITA[npc.chapterId][0]
+    if (!titik || !selectChapterUnlocked(saveRef.current, npc.chapterId)) return false
+    return saveRef.current.cerita?.[kunciCerita(npc.chapterId, titik.id)] === undefined
+  }
+
+  /** Keadaan sesudah baris dialog terakhir / sesudah menjawab NPC:
+   * pertanyaan NPC yang belum dijawab dulu, lalu pilihan cerita,
+   * terakhir aksi. Jawaban yang sudah pernah dipilih dilewati. */
+  const faseSesudahBaca = (npc: NpcDunia): 'pilih' | 'pilih-cerita' | 'aksi' => {
+    if (npcPunyaPilihan(npc.id) && !saveRef.current.pilihanNpc?.[npc.id]) return 'pilih'
+    if (ceritaMenunggu(npc)) return 'pilih-cerita'
+    return 'aksi'
+  }
+
   const lanjutDialog = () => {
     const npc = dialogRef.current
-    if (!npc) return
+    if (!npc || faseDialogRef.current !== 'baca') return
     // Pakai dialog dengan ingatan supaya jumlah baris cocok dengan yang
-    // dirender (Magi / Pak Plastik bisa punya baris tambahan).
+    // dirender (Magi / Pak Plastik bisa punya baris tambahan). Sapaan
+    // progres menggantikan sapaan asli seperti di render, dan baris
+    // panjang dipecah supaya maksimal 3 baris per tampilan di HP.
     const konten = dialogDenganIngatan(npc.id, saveRef.current.pakPlastik)
-    const total = 1 + (konten?.baris.length ?? 0)
-    const next = Math.min(dialogIdxRef.current + 1, total - 1)
+    const total = pecahBarisDialog([
+      sapaanProgres(npc.id, saveRef.current) ?? konten?.sapaan ?? 'Halo!',
+      ...(konten?.baris ?? ['Senang bertemu denganmu!']),
+    ]).length
+    klik()
+    if (dialogIdxRef.current >= total - 1) {
+      ubahFaseDialog(faseSesudahBaca(npc))
+      return
+    }
+    const next = dialogIdxRef.current + 1
     dialogIdxRef.current = next
     setDialogIdx(next)
-    klik()
   }
 
   const bukaDialogRef = useRef(bukaDialog)
@@ -2750,10 +2788,10 @@ export function Jelajah({
   // memakai data progres yang sudah ada; tanpa sapaan progres, pakai
   // sapaan asli dialog (jumlah baris tetap, lanjutDialog tidak berubah).
   const barisDialog = dialogNpc
-    ? [
+    ? pecahBarisDialog([
         sapaanProgres(dialogNpc.id, save) ?? kontenDialog?.sapaan ?? 'Halo!',
         ...(kontenDialog?.baris ?? ['Senang bertemu denganmu!']),
-      ]
+      ])
     : []
   const babNpc: ChapterId | null = dialogNpc?.chapterId ?? null
   const babTerbuka = babNpc ? selectChapterUnlocked(save, babNpc) : false
@@ -2778,14 +2816,14 @@ export function Jelajah({
   const titikPilihan1 = babNpc && !tugasNpc ? PILIHAN_CERITA[babNpc][0] : null
   const kunciPilihan1 = titikPilihan1 && babNpc ? kunciCerita(babNpc, titikPilihan1.id) : null
   const sudahPilih1 = kunciPilihan1 ? save.cerita?.[kunciPilihan1] !== undefined : false
-  const tampilkanPilihan1 = diAkhir && !!titikPilihan1 && babTerbuka && !sudahPilih1
+  const tampilkanPilihan1 = faseDialog === 'pilih-cerita' && !!titikPilihan1 && babTerbuka && !sudahPilih1
   // Suara dialog NPC: baris yang tampil dibacakan dengan profil suara
   // NPC itu. Berhenti saat baris berganti, dialog ditutup, atau suara
   // dimatikan dari menu.
   useSuaraDialog(
-    dialogNpc ? `${dialogNpc.id}:${dialogIdx}` : null,
+    dialogNpc && faseDialog === 'baca' ? `${dialogNpc.id}:${dialogIdx}` : null,
     dialogNpc?.id ?? '',
-    dialogNpc ? (barisDialog[dialogIdx] ?? null) : null,
+    dialogNpc && faseDialog === 'baca' ? (barisDialog[dialogIdx] ?? null) : null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
   )
@@ -2932,15 +2970,18 @@ export function Jelajah({
             role="dialog"
             aria-modal="true"
             aria-label={`Bicara dengan ${dialogNpc.nama}`}
-            // Mode full-layar: dialog di tengah bawah (maks. 720px),
+            // Mode full-layar: bottom sheet di tengah bawah (maks. 720px),
             // bukan selebar peta — overlay di atas peta, tidak menggesernya.
             style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card jz-kartu-dialog">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div>
+            <section
+              className="aia-card jz-kartu-dialog aia-dialog-npc"
+              onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
+            >
+              <div className="aia-dialog-kepala">
+                <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialogNpc.peran}</span>
-                  <h3 className="aia-section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h3 className="aia-section-title">
                     {dialogNpc.nama}
                     <span
                       role="img"
@@ -2952,114 +2993,183 @@ export function Jelajah({
                     </span>
                   </h3>
                 </div>
-                <button type="button" className="aia-icon-btn" onClick={tutupDialog} aria-label="Tutup dialog">
+                <button
+                  type="button"
+                  className="aia-icon-btn aia-dialog-x"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    tutupDialog()
+                  }}
+                  aria-label="Tutup dialog"
+                >
                   <X aria-hidden="true" />
                 </button>
               </div>
-              <p>{barisDialog[dialogIdx]}</p>
-              {diAkhir ? (
-                <>
-                  {kontenDialog?.tips && <p className="aia-muted">{kontenDialog.tips}</p>}
-                  <PilihanDialogNpc npcId={dialogNpc.id} namaNpc={dialogNpc.nama} />
-                  {tampilkanPilihan1 && titikPilihan1 && kunciPilihan1 && (
-                    <PilihanCerita
-                      titik={titikPilihan1}
-                      onSelesai={(opsi) => {
-                        dispatch({
-                          type: 'PILIH_CERITA',
-                          kunci: kunciPilihan1,
-                          opsi: opsi.id,
-                          pakPlastik: opsi.pakPlastik,
-                        })
-                      }}
-                    />
-                  )}
-                  <div className="aia-actions">
-                    {tugasNpc ? (
+              <div className="aia-dialog-isi">
+                {faseDialog === 'baca' && (
+                  <>
+                    <p className="aia-dialog-teks">{barisDialog[dialogIdx]}</p>
+                    {diAkhir && kontenDialog?.tips && <p className="aia-muted aia-dialog-tips">{kontenDialog.tips}</p>}
+                    <div className="aia-dialog-lanjut-baris">
                       <button
                         type="button"
-                        className="aia-btn aia-btn-aksi"
-                        onClick={() => {
-                          klik()
-                          onPlayTugas(tugasNpc)
+                        className="aia-btn aia-btn-aksi jz-btn aia-dialog-lanjut"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          lanjutDialog()
                         }}
                       >
-                        {tugasNpcSelesai ? 'Main lagi' : 'Mulai misi'}: {TUGAS[tugasNpc].judul}
+                        Lanjut <ChevronDown aria-hidden="true" className="aia-dialog-chevron" />
                       </button>
-                    ) : babNpc && babTerbuka && !tampilkanPilihan1 ? (
-                      <button
-                        type="button"
-                        className="aia-btn aia-btn-aksi"
-                        onClick={() => {
-                          klik()
-                          onPlayChapter(babNpc)
-                        }}
-                      >
-                        {babSelesai ? 'Main lagi' : 'Mulai misi'}: {CHAPTERS[babNpc].judul}
-                      </button>
-                    ) : babNpc ? (
-                      <p className="aia-muted">Selesaikan bab sebelumnya dulu untuk membuka bab ini.</p>
-                    ) : dialogNpc.aktivitas === 'tangkap-sampah' ? (
-                      <button
-                        type="button"
-                        className="aia-btn aia-btn-aksi"
-                        onClick={() => {
-                          klik()
-                          onPlayTangkap()
-                        }}
-                      >
-                        Main Tangkap Sampah
-                      </button>
-                    ) : dialogNpc.aktivitas === 'kuis-adiwiyata' ? (
-                      <button
-                        type="button"
-                        className="aia-btn aia-btn-aksi"
-                        onClick={() => {
-                          klik()
-                          onPlayKuis()
-                        }}
-                      >
-                        Main Kuis Adiwiyata
-                      </button>
-                    ) : dialogNpc.aktivitas === 'trashketball' ? (
-                      <button
-                        type="button"
-                        className="aia-btn aia-btn-aksi"
-                        onClick={() => {
-                          klik()
-                          onPlayTrashketball()
-                        }}
-                      >
-                        Main Trashketball
-                      </button>
-                    ) : null}
-                    {(dialogNpc.id === 'kang-kantin' || dialogNpc.id === 'npc-kantin-hijau') && (
-                      <button
-                        type="button"
-                        className="aia-btn"
-                        onClick={() => {
-                          klik()
-                          onOpenToko()
-                        }}
-                      >
-                        <Store aria-hidden="true" /> Buka Kantin
-                      </button>
+                    </div>
+                  </>
+                )}
+                {faseDialog === 'pilih' && (
+                  <PilihanDialogNpc
+                    npcId={dialogNpc.id}
+                    namaNpc={dialogNpc.nama}
+                    fase="pilih"
+                    onSelesaiPilih={() => ubahFaseDialog(ceritaMenunggu(dialogNpc) ? 'pilih-cerita' : 'aksi')}
+                  />
+                )}
+                {faseDialog === 'pilih-cerita' && tampilkanPilihan1 && titikPilihan1 && kunciPilihan1 && (
+                  <PilihanCerita
+                    tanpaKartu
+                    titik={titikPilihan1}
+                    onSelesai={(opsi) => {
+                      dispatch({
+                        type: 'PILIH_CERITA',
+                        kunci: kunciPilihan1,
+                        opsi: opsi.id,
+                        pakPlastik: opsi.pakPlastik,
+                      })
+                      ubahFaseDialog('aksi')
+                    }}
+                  />
+                )}
+                {faseDialog === 'aksi' && (
+                  <>
+                    {npcPunyaPilihan(dialogNpc.id) ? (
+                      <PilihanDialogNpc npcId={dialogNpc.id} namaNpc={dialogNpc.nama} fase="aksi" />
+                    ) : (
+                      <p className="aia-dialog-teks">{kontenDialog?.tips ?? barisDialog[barisDialog.length - 1]}</p>
                     )}
-                    <button type="button" className="aia-btn aia-btn-ghost" onClick={tutupDialog}>
-                      Tutup
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="aia-actions">
-                  <button type="button" className="aia-btn aia-btn-aksi jz-btn" onClick={lanjutDialog}>
-                    Lanjut
-                  </button>
-                  <button type="button" className="aia-btn aia-btn-ghost" onClick={tutupDialog}>
-                    Tutup
-                  </button>
-                </div>
-              )}
+                    {babNpc && !babTerbuka && !tugasNpc && (
+                      <p className="aia-muted aia-dialog-tips">Selesaikan bab sebelumnya dulu untuk membuka bab ini.</p>
+                    )}
+                    <div className="aia-dialog-aksi-utama">
+                      {tugasNpc ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onPlayTugas(tugasNpc)
+                          }}
+                        >
+                          {tugasNpcSelesai ? 'Main lagi' : 'Mulai misi'}: {TUGAS[tugasNpc].judul}
+                        </button>
+                      ) : babNpc && babTerbuka ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onPlayChapter(babNpc)
+                          }}
+                        >
+                          {babSelesai ? 'Main lagi' : 'Mulai misi'}: {CHAPTERS[babNpc].judul}
+                        </button>
+                      ) : dialogNpc.aktivitas === 'tangkap-sampah' ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onPlayTangkap()
+                          }}
+                        >
+                          Main Tangkap Sampah
+                        </button>
+                      ) : dialogNpc.aktivitas === 'kuis-adiwiyata' ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onPlayKuis()
+                          }}
+                        >
+                          Main Kuis Adiwiyata
+                        </button>
+                      ) : dialogNpc.aktivitas === 'trashketball' ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onPlayTrashketball()
+                          }}
+                        >
+                          Main Trashketball
+                        </button>
+                      ) : dialogNpc.id === 'kang-kantin' || dialogNpc.id === 'npc-kantin-hijau' ? (
+                        <button
+                          type="button"
+                          className="aia-btn aia-btn-aksi aia-btn-block"
+                          onClick={() => {
+                            klik()
+                            onOpenToko()
+                          }}
+                        >
+                          <Store aria-hidden="true" /> Buka Kantin
+                        </button>
+                      ) : (
+                        <button type="button" className="aia-btn aia-btn-aksi aia-btn-block" onClick={tutupDialog}>
+                          Tutup
+                        </button>
+                      )}
+                    </div>
+                    <div className="aia-dialog-tautan-baris">
+                      {npcPunyaPilihan(dialogNpc.id) && (
+                        <button
+                          type="button"
+                          className="aia-dialog-tautan"
+                          onClick={() => {
+                            klik()
+                            hentikanSuaraDialog()
+                            ubahFaseDialog('pilih')
+                          }}
+                        >
+                          Ganti jawaban
+                        </button>
+                      )}
+                      {(dialogNpc.id === 'kang-kantin' || dialogNpc.id === 'npc-kantin-hijau') &&
+                        (tugasNpc || (babNpc && babTerbuka)) && (
+                          <button
+                            type="button"
+                            className="aia-dialog-tautan"
+                            onClick={() => {
+                              klik()
+                              onOpenToko()
+                            }}
+                          >
+                            Buka Kantin
+                          </button>
+                        )}
+                      {(tugasNpc ||
+                        (babNpc && babTerbuka) ||
+                        dialogNpc.aktivitas ||
+                        dialogNpc.id === 'kang-kantin' ||
+                        dialogNpc.id === 'npc-kantin-hijau') && (
+                        <button type="button" className="aia-dialog-tautan" onClick={tutupDialog}>
+                          Tutup
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </section>
           </div>
         )}

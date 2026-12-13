@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BedDouble,
+  ChevronDown,
   DoorOpen,
   MessageCircle,
   Refrigerator,
@@ -28,7 +29,7 @@ import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-it
 import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
 import { RuangGanti } from './ruang-ganti'
-import { PilihanDialogNpc } from './pilihan-dialog-npc'
+import { npcPunyaPilihan, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 
 const KECEPATAN = 160 // unit dunia per detik
@@ -400,6 +401,9 @@ export function Rumah({
   const [toast, setToast] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ id: ObjekId; baris: string[] } | null>(null)
   const [dialogIdx, setDialogIdx] = useState(0)
+  /** Keadaan dialog (perbaikan HP 14 Des 2026): 'baca' baris dialog,
+   * 'pilih' pertanyaan Ibu, 'aksi' balasan + tombol utama. */
+  const [faseDialog, setFaseDialog] = useState<'baca' | 'pilih' | 'aksi'>('baca')
   /** Panel Ruang Ganti (lemari) terbuka: gerak + pointer peta berhenti,
    * sama seperti dialog. */
   const [gantiBuka, setGantiBuka] = useState(false)
@@ -446,6 +450,11 @@ export function Rumah({
    * komponen dipasang, jadi frame pertama langsung hard-cut ke pemain. */
   const camRef = useRef(buatKamera())
   const dialogRef = useRef<{ id: ObjekId; baris: string[] } | null>(null)
+  const faseDialogRef = useRef<'baca' | 'pilih' | 'aksi'>('baca')
+  const ubahFaseDialog = (fase: 'baca' | 'pilih' | 'aksi') => {
+    faseDialogRef.current = fase
+    setFaseDialog(fase)
+  }
   const dialogIdxRef = useRef(0)
   const dekatRef = useRef<ObjekId | null>(null)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -470,6 +479,7 @@ export function Rumah({
     klik()
     dialogRef.current = { id, baris }
     dialogIdxRef.current = 0
+    ubahFaseDialog('baca')
     setDialog({ id, baris })
     setDialogIdx(0)
   }
@@ -477,6 +487,7 @@ export function Rumah({
   const tutupDialog = () => {
     hentikanSuaraDialog()
     dialogRef.current = null
+    ubahFaseDialog('baca')
     setDialog(null)
     setDialogIdx(0)
   }
@@ -508,11 +519,17 @@ export function Rumah({
 
   const lanjutDialog = () => {
     const d = dialogRef.current
-    if (!d) return
-    const next = Math.min(dialogIdxRef.current + 1, d.baris.length - 1)
+    if (!d || faseDialogRef.current !== 'baca') return
+    klik()
+    if (dialogIdxRef.current >= d.baris.length - 1) {
+      // Ibu yang belum pernah dijawab pertanyaannya masuk keadaan
+      // Pilih dulu; yang sudah pernah langsung ke Aksi.
+      ubahFaseDialog(d.id === 'ibu' && npcPunyaPilihan('ibu') && !save.pilihanNpc?.ibu ? 'pilih' : 'aksi')
+      return
+    }
+    const next = dialogIdxRef.current + 1
     dialogIdxRef.current = next
     setDialogIdx(next)
-    klik()
   }
 
   /** Sisa jeda kulkas dalam menit (0 bila boleh minum). Dihitung dari
@@ -1069,12 +1086,11 @@ export function Rumah({
 
   // ------------------------------------------------------------ render ----
 
-  const diAkhir = dialog ? dialogIdx >= dialog.baris.length - 1 : false
   // Suara dialog Ibu; dialog meja makan tidak bersuara.
   useSuaraDialog(
-    dialog?.id === 'ibu' ? `ibu:${dialogIdx}` : null,
+    dialog?.id === 'ibu' && faseDialog === 'baca' ? `ibu:${dialogIdx}` : null,
     'ibu',
-    dialog?.id === 'ibu' ? (dialog.baris[dialogIdx] ?? null) : null,
+    dialog?.id === 'ibu' && faseDialog === 'baca' ? (dialog.baris[dialogIdx] ?? null) : null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
   )
@@ -1152,51 +1168,95 @@ export function Rumah({
             role="dialog"
             aria-modal="true"
             aria-label={dialog.id === 'ibu' ? 'Bicara dengan Ibu' : dialog.id === 'meja' ? 'Meja Makan' : 'Rumah'}
-            // Mode full-layar: dialog di tengah bawah (maks. 720px).
+            // Mode full-layar: bottom sheet di tengah bawah (maks. 720px).
             style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
           >
-            <section className="aia-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div>
+            <section
+              className="aia-card jz-kartu-dialog aia-dialog-npc"
+              onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
+            >
+              <div className="aia-dialog-kepala">
+                <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialog.id === 'ibu' ? 'Di rumah' : 'Rumah'}</span>
-                  <h3 className="aia-section-title" style={{ margin: 0 }}>
-                    {dialog.id === 'ibu' ? 'Ibu' : 'Meja Makan'}
-                  </h3>
+                  <h3 className="aia-section-title">{dialog.id === 'ibu' ? 'Ibu' : 'Meja Makan'}</h3>
                 </div>
-                <button type="button" className="aia-icon-btn" onClick={tutupDialog} aria-label="Tutup dialog">
+                <button
+                  type="button"
+                  className="aia-icon-btn aia-dialog-x"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    tutupDialog()
+                  }}
+                  aria-label="Tutup dialog"
+                >
                   <X aria-hidden="true" />
                 </button>
               </div>
-              <p>{dialog.baris[dialogIdx]}</p>
-              {diAkhir && dialog.id === 'ibu' && (
-                <PilihanDialogNpc npcId="ibu" namaNpc="Ibu" />
-              )}
-              {diAkhir ? (
-                <div className="aia-actions">
-                  {dialog.id === 'ibu' && !sudahDiberi && (
-                    <button type="button" className="aia-btn aia-btn-primary" onClick={terimaUangSaku}>
-                      Terima uang saku + sarapan
-                    </button>
-                  )}
-                  {dialog.id === 'ibu' && !sudahDiberi && (
-                    <p className="aia-muted" style={{ margin: 0 }}>
-                      Uang saku Rp5.000 + sarapan (Lapar +40), 1x sehari.
-                    </p>
-                  )}
-                  <button type="button" className="aia-btn aia-btn-ghost" onClick={tutupDialog}>
-                    Tutup
-                  </button>
-                </div>
-              ) : (
-                <div className="aia-actions">
-                  <button type="button" className="aia-btn aia-btn-primary" onClick={lanjutDialog}>
-                    Lanjut
-                  </button>
-                  <button type="button" className="aia-btn aia-btn-ghost" onClick={tutupDialog}>
-                    Tutup
-                  </button>
-                </div>
-              )}
+              <div className="aia-dialog-isi">
+                {faseDialog === 'baca' && (
+                  <>
+                    <p className="aia-dialog-teks">{dialog.baris[dialogIdx]}</p>
+                    <div className="aia-dialog-lanjut-baris">
+                      <button
+                        type="button"
+                        className="aia-btn aia-btn-primary aia-dialog-lanjut"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          lanjutDialog()
+                        }}
+                      >
+                        Lanjut <ChevronDown aria-hidden="true" className="aia-dialog-chevron" />
+                      </button>
+                    </div>
+                  </>
+                )}
+                {faseDialog === 'pilih' && dialog.id === 'ibu' && (
+                  <PilihanDialogNpc npcId="ibu" namaNpc="Ibu" fase="pilih" onSelesaiPilih={() => ubahFaseDialog('aksi')} />
+                )}
+                {faseDialog === 'aksi' && (
+                  <>
+                    {dialog.id === 'ibu' && npcPunyaPilihan('ibu') ? (
+                      <PilihanDialogNpc npcId="ibu" namaNpc="Ibu" fase="aksi" />
+                    ) : (
+                      <p className="aia-dialog-teks">{dialog.baris[dialog.baris.length - 1]}</p>
+                    )}
+                    {dialog.id === 'ibu' && !sudahDiberi && (
+                      <p className="aia-muted aia-dialog-tips">Uang saku Rp5.000 + sarapan (Lapar +40), 1x sehari.</p>
+                    )}
+                    <div className="aia-dialog-aksi-utama">
+                      {dialog.id === 'ibu' && !sudahDiberi ? (
+                        <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={terimaUangSaku}>
+                          Terima uang saku + sarapan
+                        </button>
+                      ) : (
+                        <button type="button" className="aia-btn aia-btn-primary aia-btn-block" onClick={tutupDialog}>
+                          Tutup
+                        </button>
+                      )}
+                    </div>
+                    <div className="aia-dialog-tautan-baris">
+                      {dialog.id === 'ibu' && npcPunyaPilihan('ibu') && (
+                        <button
+                          type="button"
+                          className="aia-dialog-tautan"
+                          onClick={() => {
+                            klik()
+                            hentikanSuaraDialog()
+                            ubahFaseDialog('pilih')
+                          }}
+                        >
+                          Ganti jawaban
+                        </button>
+                      )}
+                      {dialog.id === 'ibu' && !sudahDiberi && (
+                        <button type="button" className="aia-dialog-tautan" onClick={tutupDialog}>
+                          Tutup
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </section>
           </div>
         )}

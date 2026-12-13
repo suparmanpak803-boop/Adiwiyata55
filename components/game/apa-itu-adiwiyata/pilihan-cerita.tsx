@@ -15,9 +15,14 @@ import { klik } from './suara'
 export function PilihanCerita({
   titik,
   onSelesai,
+  tanpaKartu = false,
 }: {
   titik: TitikPilihan
   onSelesai: (opsi: OpsiCerita) => void
+  /** true bila sudah berada di dalam kartu dialog (keadaan Pilih di
+   * dialog NPC): tanpa kartu bersarang dan tanpa kicker, situasi jadi
+   * teks dialog biasa dan opsi menggantikan area teks. */
+  tanpaKartu?: boolean
 }) {
   const [dipilih, setDipilih] = useState<OpsiCerita | null>(null)
 
@@ -27,12 +32,14 @@ export function PilihanCerita({
   }, [titik.misi, titik.id])
 
   return (
-    <section className="aia-card" aria-label="Pilihan cerita">
-      <span className="aia-kicker">Pilihan</span>
-      <p style={{ margin: '0 0 12px' }}>{titik.situasi}</p>
+    <section className={tanpaKartu ? undefined : 'aia-card'} aria-label="Pilihan cerita">
+      {!tanpaKartu && <span className="aia-kicker">Pilihan</span>}
+      <p className={tanpaKartu ? 'aia-pilihan-npc-tanya' : undefined} style={tanpaKartu ? undefined : { margin: '0 0 12px' }}>
+        {titik.situasi}
+      </p>
       {dipilih ? (
         <>
-          <p style={{ margin: '0 0 12px' }}>{dipilih.akibat}</p>
+          <p className={tanpaKartu ? 'aia-dialog-teks' : undefined} style={tanpaKartu ? { margin: '0 0 12px' } : { margin: '0 0 12px' }}>{dipilih.akibat}</p>
           <div className="aia-actions" style={{ marginTop: 0 }}>
             <button
               type="button"
@@ -53,8 +60,8 @@ export function PilihanCerita({
             <button
               key={opsi.id}
               type="button"
-              className="aia-btn aia-btn-block"
-              style={{ minHeight: 44 }}
+              className={`aia-btn aia-btn-block${tanpaKartu ? ' aia-pilihan-npc-btn' : ''}`}
+              style={{ minHeight: tanpaKartu ? 52 : 44 }}
               onClick={() => {
                 klik()
                 setDipilih(opsi)
