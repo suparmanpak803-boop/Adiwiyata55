@@ -257,7 +257,9 @@ export const ENDING_BARU: { id: EndingBaruId; judul: string; petunjuk: string }[
   {
     id: 'budaya-bukan-pajangan',
     judul: 'Budaya, Bukan Pajangan',
-    petunjuk: 'Ending sejati: bereskan sungguhan di semua tempat, ajak teman-temanmu, dan dengarkan Pak Plastik.',
+    // D8 audit Fase 4: petunjuk siluet berbentuk pertanyaan seperti
+    // ending lain, bukan resep syarat dan bukan label "ending sejati".
+    petunjuk: 'Apa jadinya kalau kebiasaan baik tetap jalan bahkan saat tidak ada penilai yang menonton?',
   },
   {
     id: 'dari-gerbang-ke-gang',
@@ -267,7 +269,7 @@ export const ENDING_BARU: { id: EndingBaruId; judul: string; petunjuk: string }[
   {
     id: 'langkah-pertama',
     judul: 'Langkah Pertama',
-    petunjuk: 'Setiap budaya besar mulai dari satu orang yang berani melakukannya lebih dulu.',
+    petunjuk: 'Berani melakukannya lebih dulu, walau belum sempurna, bisa mengubah apa?',
   },
 ]
 
@@ -1024,4 +1026,539 @@ export function teksHadiahBab(pratinjau: PratinjauHasilBab): string {
   }
   const daun = pratinjau.hadiahDaun > 0 ? ` Sendiri memang lebih cepat: +${pratinjau.hadiahDaun} Koin Daun.` : ''
   return `Hadiah bab: ${pratinjau.hadiahKoin} Koin Hijau.${daun}`
+}
+
+// ---------------------------------------------------------------------------
+// Lapisan hidup (perbaikan menyeluruh jalur C): reaksi grup kelas, pesan
+// sekutu, jurnal, lencana kebiasaan, ringkasan Peta Bab, penjelasan Papan
+// Kondisi, dan hubungan aspek-pilar Ensiklopedia. Semuanya MURNI dan
+// aditif: hanya membaca keadaan cerita yang sudah tersimpan (pilihan per
+// bab, sekutu, hatiPlastik, jalanPintas, pin, misi tambahan, ending) dan
+// tidak mengubah syarat ending, hadiah, registri klaim, plafon koin, atau
+// bentuk simpanan. Teks tidak menyebut angka aspek dan tidak membocorkan
+// syarat ending; yang disebut hanya pilihan pemain sendiri.
+// ---------------------------------------------------------------------------
+
+/** Nama bab + tempatnya, untuk teks hidup yang spesifik per bab. */
+export const BAB_HIDUP: Record<number, { judul: string; tempat: string; pekerjaan: string }> = {
+  1: { judul: 'Gerbang Tergenang', tempat: 'saluran gerbang', pekerjaan: 'genangan di gerbang' },
+  2: { judul: 'Istirahat Chaos', tempat: 'kantin', pekerjaan: 'sisa istirahat di kantin' },
+  3: { judul: 'Rumah Magi', tempat: 'Pos Maggot', pekerjaan: 'rumah dan pakan Magi' },
+  4: { judul: 'Yang Ditanam, Yang Dirawat', tempat: 'kebun', pekerjaan: 'tanaman kebun' },
+  5: { judul: 'Detektif Tetes', tempat: 'keran dan taman', pekerjaan: 'keran yang menetes' },
+  6: { judul: 'Patroli Lampu', tempat: 'kelas dan gerbang malam', pekerjaan: 'lampu yang menyala sia-sia' },
+}
+
+/** Reaksi spesifik grup kelas per bab dan keputusan kunci. */
+const REAKSI_KEPUTUSAN: Record<number, Record<'beresin' | 'pintas' | 'nanti', { dari: string; teks: string }[]>> = {
+  1: {
+    beresin: [
+      { dari: 'Dimas', teks: 'Saluran gerbang benar-benar mengalir lagi. Sepatuku tidak basah pagi ini.' },
+      { dari: 'Sinta', teks: 'Yang dibereskan sungguhan memang kelihatan bedanya.' },
+    ],
+    pintas: [
+      { dari: 'Dimas', teks: 'Gerbang kelihatan rapi. Tapi air di bawahnya masih menggenang, kan?' },
+      { dari: 'Sinta', teks: 'Penilai mungkin lewat begitu saja. Kita yang lewat tiap hari.' },
+    ],
+    nanti: [
+      { dari: 'Dimas', teks: 'Genangan gerbang masih di sana. Besok hujan lagi, basah lagi.' },
+      { dari: 'Sinta', teks: '"Nanti juga ada yang beresin." Siapa? Kita juga yang lewat.' },
+    ],
+  },
+  2: {
+    beresin: [
+      { dari: 'Sinta', teks: 'Kantin sesudah istirahat tidak separah kemarin. Baknya kepakai beneran.' },
+      { dari: 'Dimas', teks: 'Sisa makanan masuk bak yang benar, bukan dicampur semua.' },
+    ],
+    pintas: [
+      { dari: 'Sinta', teks: 'Meja kantin bersih, tapi sampahnya cuma dipindah ke tempat yang tidak kelihatan.' },
+      { dari: 'Dimas', teks: 'Rapi di foto, berantakan di belakang.' },
+    ],
+    nanti: [
+      { dari: 'Sinta', teks: 'Istirahat selesai, sisa makanan masih berserakan di kantin.' },
+      { dari: 'Dimas', teks: 'Besok istirahat lagi, numpuk lagi.' },
+    ],
+  },
+  3: {
+    beresin: [
+      { dari: 'Dimas', teks: 'Magi makannya lahap. Pakannya bersih, rumahnya tidak bau.' },
+      { dari: 'Sinta', teks: 'Sisa kantin jadi pakan, bukan jadi sampah. Itu baru inovasi.' },
+    ],
+    pintas: [
+      { dari: 'Dimas', teks: 'Pos Maggot kelihatan bagus dari luar. Di dalamnya Magi masih kepanasan?' },
+      { dari: 'Sinta', teks: 'Magi tidak bisa protes. Kita yang harus jujur.' },
+    ],
+    nanti: [
+      { dari: 'Dimas', teks: 'Magi masih menunggu pakan yang benar. Dia lemas, tahu.' },
+      { dari: 'Sinta', teks: 'Yang ditunda di Pos Maggot, baunya yang datang duluan.' },
+    ],
+  },
+  4: {
+    beresin: [
+      { dari: 'Sinta', teks: 'Kebunnya segar. Tanaman yang dirawat memang beda dari yang cuma ditanam.' },
+      { dari: 'Dimas', teks: 'Kasgot dari Magi kepakai juga akhirnya.' },
+    ],
+    pintas: [
+      { dari: 'Sinta', teks: 'Kebun kelihatan hijau dari jauh. Dekat-dekat, tanahnya kering.' },
+      { dari: 'Dimas', teks: 'Tanaman tidak bisa dipoles. Dia layu atau segar, itu saja.' },
+    ],
+    nanti: [
+      { dari: 'Sinta', teks: 'Tanaman kebun masih menunggu disiram dan dirawat.' },
+      { dari: 'Dimas', teks: 'Ditanam lalu ditinggal, ya layu.' },
+    ],
+  },
+  5: {
+    beresin: [
+      { dari: 'Dimas', teks: 'Keran yang menetes sudah ketemu dan beres. Bunyi tes-tesnya hilang.' },
+      { dari: 'Sinta', teks: 'Air yang diselamatkan memang tidak kelihatan. Tapi toren tidak cepat kosong.' },
+    ],
+    pintas: [
+      { dari: 'Dimas', teks: 'Kerannya kelihatan beres. Di bawahnya masih ada tetesan, kan?' },
+      { dari: 'Sinta', teks: 'Bocor yang ditutupi tetap bocor.' },
+    ],
+    nanti: [
+      { dari: 'Dimas', teks: 'Masih ada bunyi tes... tes... dari keran taman.' },
+      { dari: 'Sinta', teks: 'Setetes demi setetes, lama-lama seember.' },
+    ],
+  },
+  6: {
+    beresin: [
+      { dari: 'Sinta', teks: 'Patroli lampu semalam rapi: yang kosong mati, yang perlu tetap menyala.' },
+      { dari: 'Dimas', teks: 'Hemat listrik tanpa bikin sekolah gelap dan tidak aman.' },
+    ],
+    pintas: [
+      { dari: 'Sinta', teks: 'Lampu dimatikan semua memang hemat. Tapi jalan pulang jadi gelap.' },
+      { dari: 'Dimas', teks: 'Yang penting kelihatan hemat, ya? Keamanannya belakangan.' },
+    ],
+    nanti: [
+      { dari: 'Sinta', teks: 'Kelas kosong masih terang benderang semalaman.' },
+      { dari: 'Dimas', teks: 'Listriknya jalan terus, yang pakai tidak ada.' },
+    ],
+  },
+}
+
+function pilihanBab(c: CeritaBaruSave, bab: number, jenis: string): string | undefined {
+  return c.pilihan[`bab${bab}-${jenis}`]
+}
+
+function babTerakhir(c: CeritaBaruSave | undefined): number {
+  if (!c || c.babSelesai.length === 0) return 0
+  return Math.max(...c.babSelesai)
+}
+
+/** Nama tampil sekutu (Bab 1 tersimpan 'dimas' huruf kecil). */
+export function namaSekutuHidup(nama: string): string {
+  return nama.toLowerCase() === 'dimas' ? 'Dimas' : nama
+}
+
+/**
+ * Reaksi grup kelas yang hidup: spesifik bab terakhir + keputusan
+ * kuncinya, pola kumulatif (jalan pintas berulang, menunda berulang,
+ * beresin beruntun), sekutu atau sendiri, hati Pak Plastik, botol
+ * Bab 1, aksi warga, dan ajakan bab berikutnya. Deterministik dari
+ * simpanan; tidak menyebut angka aspek atau syarat ending.
+ */
+export function reaksiGrupKelasHidup(
+  c: CeritaBaruSave | undefined,
+): { dari: string; teks: string }[] {
+  const bab = babTerakhir(c)
+  if (!c || bab === 0) {
+    return [
+      { dari: 'Dimas', teks: 'Gerbang banjir lagi. Siapa yang berani lihat saluran duluan?' },
+      { dari: 'Sinta', teks: 'Penilaian sudah dekat. Jangan cuma dipoles ya.' },
+      { dari: 'Magi', teks: 'Aku lapar. Sisa makanan jangan dibuang ke saluran.' },
+    ]
+  }
+  const pesan: { dari: string; teks: string }[] = []
+  const keputusan = pilihanBab(c, bab, 'keputusan')
+  const spesifik =
+    keputusan === 'beresin' || keputusan === 'pintas' || keputusan === 'nanti'
+      ? REAKSI_KEPUTUSAN[bab]?.[keputusan]
+      : undefined
+  if (spesifik) pesan.push(...spesifik)
+
+  // Pola kumulatif dari semua bab yang selesai.
+  const keputusanSemua = c.babSelesai.map((b) => pilihanBab(c, b, 'keputusan'))
+  const jumlahBeresin = keputusanSemua.filter((k) => k === 'beresin').length
+  const jumlahNanti = keputusanSemua.filter((k) => k === 'nanti').length
+  if (c.jalanPintas >= 3) {
+    pesan.push({ dari: 'Sinta', teks: 'Sudah beberapa kali kita ambil jalan pintas. Lama-lama yang dipoles cuma permukaannya.' })
+  } else if (c.jalanPintas === 2) {
+    pesan.push({ dari: 'Dimas', teks: 'Dua kali jalan pintas. Yang ketiga, jangan ya.' })
+  }
+  if (jumlahNanti >= 2) {
+    pesan.push({ dari: 'Dimas', teks: 'Kata "nanti" sudah sering banget muncul di grup ini.' })
+  } else if (jumlahBeresin >= 3 && c.jalanPintas === 0) {
+    pesan.push({ dari: 'Sinta', teks: 'Tiap bab dibereskan sungguhan. Ini mulai jadi kebiasaan, bukan tugas.' })
+  }
+
+  // Sekutu atau sendiri di bab terakhir + pola keseluruhan.
+  const ajak = pilihanBab(c, bab, 'ajak')
+  const sekutuBabIni = SEKUTU_BAB[bab]
+  const ikutBabIni = ajak === 'sekutu' || ajak === 'dimas'
+  if (ikutBabIni && sekutuBabIni) {
+    pesan.push({
+      dari: sekutuBabIni,
+      teks: `Kemarin aku ikut bantu di ${BAB_HIDUP[bab]?.tempat ?? 'sekolah'}. Kabari lagi kalau butuh tangan.`,
+    })
+  } else if (c.sekutu.length === 0 && bab >= 2) {
+    pesan.push({ dari: 'Magi', teks: 'Kamu kerjakan sendiri terus. Capeknya juga sendiri, tahu. Ajak seseorang sekali-sekali.' })
+  } else {
+    pesan.push({ dari: 'Magi', teks: 'Bab ini kamu kerjakan sendiri. Cepat sih, tapi tidak ada yang belajar bareng.' })
+  }
+  if (c.sekutu.length >= 4) {
+    pesan.push({ dari: 'Dimas', teks: 'Timnya makin ramai. Dulu yang peduli cuma satu orang.' })
+  }
+
+  // Hati Pak Plastik.
+  if (c.hatiPlastik >= 4) {
+    pesan.push({ dari: 'Sinta', teks: 'Pak Plastik kemarin memungut botolnya sendiri. Ada yang berubah dari dia.' })
+  } else if (c.hatiPlastik >= 2) {
+    pesan.push({ dari: 'Dimas', teks: 'Pak Plastik masih diam saja, tapi dia mulai memperhatikan.' })
+  } else if (bab >= 2) {
+    pesan.push({ dari: 'Dimas', teks: 'Pak Plastik makin jauh saja. Dia pernah peduli, katanya, lalu ditertawakan.' })
+  }
+
+  // Botol Bab 1 dan aksi warga.
+  if (bab === 1 && pilihanBab(c, 1, 'botol') === 'simpan') {
+    pesan.push({ dari: 'Sinta', teks: 'Botol yang kamu simpan itu jangan dibuang sembarangan ya. Pilah yang benar.' })
+  }
+  if (c.aksiWarga >= 2) {
+    pesan.push({ dari: 'Sinta', teks: 'Kebiasaan sekolah mulai menular ke gang dan warung sebelah. Serius, kelihatan.' })
+  } else if (c.aksiWarga === 1) {
+    pesan.push({ dari: 'Dimas', teks: 'Di luar gerbang juga mulai ada yang ikut-ikutan memilah.' })
+  }
+
+  // Ajakan bab berikutnya / penilaian.
+  if (c.babBerikut >= 1 && c.babBerikut <= 6) {
+    const berikut = BAB_HIDUP[c.babBerikut]
+    if (berikut) {
+      pesan.push({
+        dari: 'Magi',
+        teks: `Bab berikutnya: ${berikut.judul}. Titiknya ada di ${berikut.tempat}. Aku ikut mengawasi.`,
+      })
+    }
+  } else if (c.babBerikut >= 7 && !c.endingTerakhir) {
+    pesan.push({ dari: 'Sinta', teks: 'Besok Hari Penilaian. Apa pun hasilnya, yang kita kerjakan sungguhan tidak hilang.' })
+  }
+  return pesan
+}
+
+/** Kemampuan + pesan personal tiap sekutu (jujur: bantuan mekaniknya
+ * di bab itu; sesudahnya ia memberi petunjuk lewat HP Siswa). */
+export const SEKUTU_HIDUP: Record<
+  string,
+  { bab: number; bantuan: string; pesan: string; petunjukBerikut: string }
+> = {
+  Dimas: {
+    bab: 1,
+    bantuan: 'Di Bab 1 ia memegang senter dan menandai sumbatan saluran untukmu.',
+    pesan: 'Aku yang dulu menertawakan orang peduli. Sekarang aku yang bawa senter. Lucu juga.',
+    petunjukBerikut: 'Kalau saluran gerbang mampet lagi, cek saringannya dulu sebelum menyalahkan hujan.',
+  },
+  'Kang Kantin': {
+    bab: 2,
+    bantuan: 'Di Bab 2 ia keliling bersamamu supaya combo pilah tidak gampang putus.',
+    pesan: 'Kantin ramai itu biasa. Yang tidak biasa: sisa makanan dipilah sampai beres.',
+    petunjukBerikut: 'Sisa organik kantin jangan dicampur plastik. Magi tidak makan plastik.',
+  },
+  'Mbak Rani': {
+    bab: 3,
+    bantuan: 'Di Bab 3 ia mengingatkan pakan tercemar dan kelembapan media Magi.',
+    pesan: 'Magi itu kecil, tapi kerjanya besar. Rawat dia, dia rawat kebun kita.',
+    petunjukBerikut: 'Pakan Magi yang bersih dan kering membuat kasgotnya bagus untuk kebun.',
+  },
+  'Pak Kebun': {
+    bab: 4,
+    bantuan: 'Di Bab 4 ia menandai tanaman yang kehausan untukmu.',
+    pesan: 'Menanam itu gampang, Nak. Yang susah datang lagi besoknya untuk menyiram.',
+    petunjukBerikut: 'Tanaman yang layu pagi hari biasanya cuma haus. Siram dulu, jangan langsung dicabut.',
+  },
+  Sinta: {
+    bab: 5,
+    bantuan: 'Di Bab 5 ia menandai titik cek keran yang belum kamu periksa.',
+    pesan: 'Detektif tetes tidak pakai kaca pembesar. Pakai telinga: tes, tes, tes.',
+    petunjukBerikut: 'Keran yang menetes di sekolah, laporkan. Di rumah juga sama.',
+  },
+  'Kak Naya': {
+    bab: 6,
+    bantuan: 'Di Bab 6 ia menandai ruang yang masih dipakai orang saat patroli lampu.',
+    pesan: 'Hemat energi itu bukan gelap-gelapan. Yang dipakai menyala, yang kosong mati.',
+    petunjukBerikut: 'Sebelum pulang, cek satu ruangan kosong. Lampu dan kipasnya masih menyala tidak?',
+  },
+}
+
+/**
+ * Pesan sekutu yang hidup: pesan personal, bantuan di babnya,
+ * singgungan keputusan bab itu, dan satu petunjuk untuk sesudahnya.
+ * Sekutu yang belum diajak tidak muncul.
+ */
+export function pesanSekutuHidup(
+  c: CeritaBaruSave | undefined,
+): { dari: string; teks: string; bantuan: string }[] {
+  if (!c) return []
+  return c.sekutu.map((namaMentah) => {
+    const nama = namaSekutuHidup(namaMentah)
+    const info = SEKUTU_HIDUP[nama]
+    if (!info) {
+      return { dari: nama, teks: 'Siap membantu lagi kapan pun dibutuhkan.', bantuan: '' }
+    }
+    const keputusan = pilihanBab(c, info.bab, 'keputusan')
+    const singgungan =
+      keputusan === 'beresin'
+        ? ` Bab ${info.bab} kemarin kita bereskan sungguhan, itu yang aku ingat.`
+        : keputusan === 'pintas'
+          ? ` Bab ${info.bab} kemarin kita ambil jalan pintas. Aku ikut, tapi aku tahu bedanya.`
+          : keputusan === 'nanti'
+            ? ` Bab ${info.bab} kemarin ditunda. Aku masih menunggu kita bereskan.`
+            : ''
+    return {
+      dari: nama,
+      teks: `${info.pesan}${singgungan} ${info.petunjukBerikut}`,
+      bantuan: info.bantuan,
+    }
+  })
+}
+
+/**
+ * Jurnal misi yang hidup: tiap bab dengan cara menyelesaikannya,
+ * sekutu atau sendiri, tanggapan ke Pak Plastik, pin, misi tambahan,
+ * pola keseluruhan, ending terakhir, dan langkah berikutnya.
+ */
+export function jurnalHidup(c: CeritaBaruSave | undefined): string[] {
+  if (!c || !c.mulai) {
+    return [
+      'Cerita Pekan Penilaian belum dimulai.',
+      'Langkah pertama: berjalanlah ke titik Bab 1 di genangan gerbang, lalu ketuk titiknya.',
+    ]
+  }
+  const entri: string[] = []
+  for (const bab of [...c.babSelesai].sort((a, b) => a - b)) {
+    const info = BAB_HIDUP[bab]
+    const keputusan = pilihanBab(c, bab, 'keputusan')
+    const cara =
+      keputusan === 'beresin'
+        ? 'dibereskan sungguhan'
+        : keputusan === 'pintas'
+          ? 'diambil jalan pintasnya'
+          : 'ditunda dulu'
+    const ajak = pilihanBab(c, bab, 'ajak')
+    const bersama =
+      ajak === 'sekutu' || ajak === 'dimas'
+        ? ` bersama ${SEKUTU_BAB[bab] ?? 'sekutu'}`
+        : ' sendirian'
+    const plastik = pilihanBab(c, bab, 'plastik')
+    const tanggapan =
+      plastik === 'dengar'
+        ? ' Pak Plastik didengarkan.'
+        : plastik === 'tawa'
+          ? ' Pak Plastik ditertawakan.'
+          : plastik === 'ceramah'
+            ? ' Pak Plastik diceramahi.'
+            : ''
+    const pinBab = bab === 1 ? 'gerbang' : ASPEK_BAB[bab]
+    const dapatPin = keputusan === 'beresin' && pinBab !== undefined && c.pin.includes(pinBab)
+    entri.push(
+      `Bab ${bab} ${info?.judul ?? ''} selesai${bersama}, ${cara}.${tanggapan}${dapatPin ? ' Pin kenangan masuk tas.' : ''}`,
+    )
+  }
+  for (const id of c.misiTambahanSelesai) {
+    const misi = MISI_TAMBAHAN_BARU.find((m) => m.id === id)
+    if (misi) {
+      entri.push(
+        `Misi tambahan selesai: ${misi.judul}.${misi.aksiWarga ? ' Kebiasaan baiknya sampai ke luar gerbang.' : ''}`,
+      )
+    }
+  }
+  if (c.jalanPintas >= 2) {
+    entri.push('Catatan jujur: jalan pintas sudah dipakai beberapa kali. Permukaannya rapi, isinya belum tentu.')
+  }
+  if (c.sekutu.length >= 3) {
+    entri.push(
+      `Sekutu yang sudah ikut: ${c.sekutu.map(namaSekutuHidup).join(', ')}. Yang peduli tidak sendirian lagi.`,
+    )
+  }
+  if (c.endingTerakhir) {
+    const ending = ENDING_BARU.find((e) => e.id === c.endingTerakhir)
+    entri.push(
+      `Hari Penilaian sudah dilewati${ending ? `: ending "${ending.judul}"` : ''}. Galeri Ending menyimpan ending yang pernah kamu dapat; ulang dari bab untuk mencoba jalan lain.`,
+    )
+  }
+  if (c.babBerikut >= 1 && c.babBerikut <= 6) {
+    const berikut = BAB_HIDUP[c.babBerikut]
+    if (berikut) {
+      entri.push(
+        `Langkah berikutnya: Bab ${c.babBerikut} ${berikut.judul} di ${berikut.tempat}. ${SEKUTU_BAB[c.babBerikut]} bisa diajak, atau kerjakan sendiri.`,
+      )
+    }
+  } else if (c.babBerikut >= 7 && !c.endingTerakhir) {
+    entri.push('Langkah berikutnya: Hari Penilaian di plaza Gerbang. Penilai akan berkeliling melihat keadaan sekolah.')
+  }
+  if (entri.length === 0) entri.push('Cerita sudah dimulai. Selesaikan Bab 1 di gerbang.')
+  return entri
+}
+
+/** Lencana kebiasaan nyata: keenam pin (didapat atau belum) beserta
+ * cara mendapatkannya yang jelas, plus lencana ending. */
+export interface LencanaKebiasaanHidup {
+  id: string
+  judul: string
+  kebiasaan: string
+  cara: string
+  didapat: boolean
+}
+
+const PIN_KEBIASAAN: Record<number, { judul: string; kebiasaan: string }> = {
+  1: { judul: 'Pin kenangan Gerbang', kebiasaan: 'Pungut satu sampah di jalanmu hari ini, walau bukan sampahmu.' },
+  2: { judul: 'Pin kenangan Kantin', kebiasaan: 'Pilah sampahmu ke bak yang benar hari ini, dan bawa tumbler sendiri.' },
+  3: { judul: 'Pin kenangan Pos Maggot', kebiasaan: 'Coba satu cara baru mengurangi sampah minggu ini, lalu ceritakan ke satu teman.' },
+  4: { judul: 'Pin kenangan Kebun', kebiasaan: 'Siram atau rawat satu tanaman di sekolah atau rumah hari ini.' },
+  5: { judul: 'Pin kenangan Taman dan keran', kebiasaan: 'Tutup keran rapat-rapat dan laporkan satu keran bocor yang kamu temukan.' },
+  6: { judul: 'Pin kenangan Kelas dan gerbang malam', kebiasaan: 'Matikan satu lampu atau kipas yang tidak dipakai hari ini.' },
+}
+
+export function lencanaKebiasaanHidup(
+  c: CeritaBaruSave | undefined,
+): LencanaKebiasaanHidup[] {
+  const hasil: LencanaKebiasaanHidup[] = []
+  for (let bab = 1; bab <= 6; bab++) {
+    const info = PIN_KEBIASAAN[bab] as { judul: string; kebiasaan: string }
+    const idPin = bab === 1 ? 'gerbang' : (ASPEK_BAB[bab] as string)
+    const didapat = (c?.pin ?? []).includes(idPin)
+    hasil.push({
+      id: `pin-bab${bab}`,
+      judul: info.judul,
+      kebiasaan: info.kebiasaan,
+      cara: didapat
+        ? `Didapat karena Bab ${bab} ${BAB_HIDUP[bab]?.judul ?? ''} kamu bereskan sungguhan.`
+        : `Cara dapat: selesaikan Bab ${bab} ${BAB_HIDUP[bab]?.judul ?? ''} dengan membereskan ${BAB_HIDUP[bab]?.pekerjaan ?? 'pekerjaannya'} sungguhan, bukan jalan pintas dan bukan ditunda.`,
+      didapat,
+    })
+  }
+  const endingPunya = c?.endingDidapat ?? []
+  hasil.push({
+    id: 'lencana-ending',
+    judul: 'Lencana ending cerita',
+    kebiasaan: 'Ceritakan satu kebiasaan baikmu ke satu teman minggu ini.',
+    cara:
+      endingPunya.length > 0
+        ? `Didapat dari Hari Penilaian (${endingPunya.length} dari ${ENDING_BARU.length} ending terkumpul di Galeri Ending). Ending lain memberi lencananya sendiri.`
+        : 'Cara dapat: selesaikan enam bab, lalu lewati Hari Penilaian. Setiap ending yang kamu dapat memberi lencananya sendiri di Galeri Ending.',
+    didapat: endingPunya.length > 0,
+  })
+  return hasil
+}
+
+/** Ringkasan progres untuk Peta Bab: hitungan milik pemain sendiri
+ * dan langkah berikutnya, tanpa angka aspek/syarat ending. */
+export function ringkasanProgresHidup(c: CeritaBaruSave | undefined): {
+  baris: string[]
+  langkahBerikut: string
+} {
+  const babSelesai = c?.babSelesai.length ?? 0
+  const tambahan = c?.misiTambahanSelesai.length ?? 0
+  const sekutu = (c?.sekutu ?? []).map(namaSekutuHidup)
+  const pin = c?.pin.length ?? 0
+  const baris = [
+    `Bab selesai: ${babSelesai} dari 6 · Misi tambahan: ${tambahan} dari ${MISI_TAMBAHAN_BARU.length}`,
+    sekutu.length > 0
+      ? `Sekutu yang sudah ikut (${sekutu.length}): ${sekutu.join(', ')}`
+      : 'Belum ada sekutu yang diajak. Tiap bab ada satu warga sekolah yang bisa diajak.',
+    pin > 0
+      ? `Pin kenangan di tas: ${pin}. Pin didapat hanya bila bab dibereskan sungguhan.`
+      : 'Belum ada pin kenangan. Pin didapat hanya bila bab dibereskan sungguhan.',
+  ]
+  let langkahBerikut: string
+  const babBerikut = c?.babBerikut ?? 1
+  if (babBerikut >= 1 && babBerikut <= 6) {
+    const berikut = BAB_HIDUP[babBerikut]
+    langkahBerikut = berikut
+      ? `Langkah berikutnya: Bab ${babBerikut} ${berikut.judul} di ${berikut.tempat}. Berjalanlah ke titiknya di peta sekolah, atau ketuk "Ke titik bab" di bawah.`
+      : 'Langkah berikutnya: bab berikutnya di peta sekolah.'
+  } else if (!c?.endingTerakhir) {
+    langkahBerikut = 'Langkah berikutnya: Hari Penilaian di plaza Gerbang. Penilai berkeliling; ending mengikuti pilihanmu selama ini.'
+  } else {
+    langkahBerikut = 'Cerita sudah sampai Hari Penilaian. Buka Galeri Ending untuk melihat ending yang terkumpul atau mengulang dari bab tertentu.'
+  }
+  return { baris, langkahBerikut }
+}
+
+/** Penjelasan keadaan satu aspek di Papan Kondisi, mengikuti kondisi
+ * kasarnya (kumuh/biasa/asri) dan bab yang menggerakkannya. Tanpa
+ * angka dan tanpa syarat ending. */
+export function penjelasanKondisiHidup(
+  aspekId: AspekId,
+  kondisi: 'kumuh' | 'biasa' | 'asri',
+  c: CeritaBaruSave | undefined,
+): string {
+  const bab = Number(
+    Object.entries(ASPEK_BAB).find(([, aspek]) => aspek === aspekId)?.[0] ?? 0,
+  )
+  const info = BAB_HIDUP[bab]
+  const keputusan = c && bab > 0 ? pilihanBab(c, bab, 'keputusan') : undefined
+  const sebab =
+    keputusan === 'beresin'
+      ? `Bab ${bab} dibereskan sungguhan, dan itu terasa di sini.`
+      : keputusan === 'pintas'
+        ? `Bab ${bab} diambil jalan pintasnya; permukaannya rapi, keadaannya belum tentu.`
+        : keputusan === 'nanti'
+          ? `Bab ${bab} ditunda, jadi tempat ini masih menunggu.`
+          : bab > 0
+            ? `Bab ${bab} ${info?.judul ?? ''} di ${info?.tempat ?? 'sekolah'} yang paling menggerakkan keadaan ini.`
+            : ''
+  const rasa =
+    kondisi === 'asri'
+      ? 'Kelihatan terawat dan enak dilihat.'
+      : kondisi === 'biasa'
+        ? 'Tidak parah, tapi belum terawat sungguhan.'
+        : 'Kelihatan kumuh dan menunggu dibereskan.'
+  return `${rasa} ${sebab}`.trim()
+}
+
+/**
+ * Hubungan enam aspek dengan 4 Pilar Adiwiyata untuk Ensiklopedia.
+ * Ini penjelasan hubungan di dalam game (perilaku aspek mengisi pilar
+ * program), bukan fakta resmi baru: pilarnya kebijakan, kurikulum,
+ * kegiatan partisipatif, dan pengelolaan sarana.
+ */
+export const HUBUNGAN_ASPEK_PILAR: Record<
+  AspekId,
+  { pilar: string; penjelasan: string; godaanTerkunci: string }
+> = {
+  bersih: {
+    pilar: 'Pengelolaan sarana + kegiatan partisipatif',
+    penjelasan:
+      'Saluran, toilet, dan halaman adalah sarana sekolah (pilar pengelolaan sarana), tetapi yang menjaganya tetap bersih adalah kebiasaan warga sekolah (pilar kegiatan partisipatif).',
+    godaanTerkunci: 'Kenapa genangan gerbang tidak surut padahal hujannya sudah berhenti?',
+  },
+  sampah: {
+    pilar: 'Kebijakan + kegiatan partisipatif',
+    penjelasan:
+      'Aturan memilah dan membawa tumbler adalah kebijakan sekolah (pilar kebijakan); memilahnya tiap hari di kantin adalah kegiatan partisipatifnya.',
+    godaanTerkunci: 'Sampah yang tercampur dan kotor, kenapa sulit sekali didaur ulang?',
+  },
+  inovasi: {
+    pilar: 'Kurikulum + kegiatan partisipatif',
+    penjelasan:
+      'Mencoba cara baru seperti maggot BSF lahir dari belajar (pilar kurikulum) lalu dikerjakan bersama warga sekolah (pilar kegiatan partisipatif).',
+    godaanTerkunci: 'Sisa makanan kantin bisa berubah jadi apa selain sampah?',
+  },
+  hijau: {
+    pilar: 'Pengelolaan sarana + kegiatan partisipatif',
+    penjelasan:
+      'Kebun dan pohon adalah sarana hijau sekolah (pilar pengelolaan sarana); menyiram dan merawatnya tiap hari adalah kegiatan partisipatifnya.',
+    godaanTerkunci: 'Menanam itu mudah. Lalu kenapa banyak tanaman sekolah tetap layu?',
+  },
+  air: {
+    pilar: 'Pengelolaan sarana + kebijakan',
+    penjelasan:
+      'Keran, toren, dan tampungan air hujan adalah sarana (pilar pengelolaan sarana); aturan memakai air secukupnya adalah kebijakannya (pilar kebijakan).',
+    godaanTerkunci: 'Satu keran menetes pelan, seberapa banyak air yang hilang?',
+  },
+  energi: {
+    pilar: 'Pengelolaan sarana + kebijakan',
+    penjelasan:
+      'Lampu, kipas, dan panel surya adalah sarana (pilar pengelolaan sarana); aturan mematikan yang tidak dipakai adalah kebijakannya (pilar kebijakan).',
+    godaanTerkunci: 'Hemat energi tanpa membuat sekolah gelap dan tidak aman, bisa tidak?',
+  },
 }

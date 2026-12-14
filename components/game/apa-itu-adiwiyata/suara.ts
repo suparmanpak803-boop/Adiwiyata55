@@ -22,7 +22,16 @@
 // file ini. File ini hanya memastikan suara tidak pernah throw dan bisa
 // dimatikan total lewat pengaturan bisu.
 
-export type MusicMode = 'menu' | 'bab1' | 'bab2' | 'bab3' | 'bab4' | 'bab5' | 'bab6' | 'tamat'
+export type MusicMode =
+  | 'menu'
+  | 'bab1'
+  | 'bab2'
+  | 'bab3'
+  | 'bab4'
+  | 'bab5'
+  | 'bab6'
+  | 'penilaian'
+  | 'tamat'
 
 interface AudioSettings {
   musik: number
@@ -39,6 +48,11 @@ let sfxBus: GainNode | null = null
  * −12 dB saat dialog terbuka tanpa menyentuh slider musik pemain dan
  * tanpa mengubah volume SFX (sfxBus langsung ke destination). */
 let duckGain: GainNode | null = null
+/** Bus suasana per bab (hujan, kantin, maggot, kebun sore, air, malam,
+ * penilaian): di bawah duckGain yang sama dengan musik, jadi volume
+ * musik + mute + ducking dialog berlaku untuknya dan suara dialog
+ * (SFX/perangkat) tidak pernah tertutup suasana. */
+let suasanaBus: GainNode | null = null
 /** Berapa banyak peminta ducking yang sedang aktif (refcount): dialog NPC
  * di Jelajah, dialog pembuka di MisiShell, overlay di runner, dialog di
  * Rumah — masing-masing memanggil duckMusik()/unduckMusik() berpasangan,
@@ -56,6 +70,7 @@ function applyGains(): void {
   const sfxVol = settings.muted ? 0 : settings.efek
   try {
     if (musicBus) musicBus.gain.setTargetAtTime(musicVol, audioCtx.currentTime, 0.05)
+    if (suasanaBus) suasanaBus.gain.setTargetAtTime(musicVol, audioCtx.currentTime, 0.05)
     if (sfxBus) sfxBus.gain.setTargetAtTime(sfxVol, audioCtx.currentTime, 0.05)
   } catch {
     // Abaikan: gain tidak bisa diatur di perangkat ini.
@@ -76,6 +91,8 @@ function ensureCtx(): AudioContext | null {
       duckGain = audioCtx.createGain()
       duckGain.gain.value = levelDuck
       musicBus.connect(duckGain)
+      suasanaBus = audioCtx.createGain()
+      suasanaBus.connect(duckGain)
       duckGain.connect(audioCtx.destination)
       sfxBus.connect(audioCtx.destination)
       applyGains()
@@ -584,8 +601,11 @@ interface MusicModeConfig {
 }
 
 // Satu loop sederhana per mode — cukup beda suasana, tidak mengganggu.
-// menu santai, bab1-2 riang tempo sedang, bab3 lucu bubbly, bab4 tenang,
-// bab5 mengalir ritmis, bab6 tegang (minor + tempo cepat), tamat meriah.
+// menu santai; bab1 hujan minor lambat; bab2 kantin riang; bab3 maggot
+// lucu bubbly; bab4 kebun sore tenang; bab5 air mengalir ritmis; bab6
+// patroli malam minor lambat dan jarang; penilaian pagi cerah resmi;
+// tamat meriah. Lapisan suasana prosedural per bab ada di bawah
+// (mulaiSuasanaMode), terikat startMusic/stopMusic.
 const MUSIC_MODES: Record<MusicMode, MusicModeConfig> = {
   menu: {
     bpm: 72,
@@ -601,17 +621,18 @@ const MUSIC_MODES: Record<MusicMode, MusicModeConfig> = {
     arpVolume: 0.05,
   },
   bab1: {
-    bpm: 100,
+    // Hujan di gerbang: minor lembut, tempo lambat, arp jarang menurun.
+    bpm: 84,
     chords: [
-      [60, 64, 67],
-      [67, 71, 74],
-      [69, 72, 76],
-      [65, 69, 72],
+      [57, 60, 64],
+      [53, 57, 60],
+      [55, 59, 62],
+      [57, 60, 64],
     ],
-    arp: [0, 2, 4, 7, 9, 12],
-    wave: 'triangle',
-    padVolume: 0.04,
-    arpVolume: 0.06,
+    arp: [12, 7, 3, 0],
+    wave: 'sine',
+    padVolume: 0.05,
+    arpVolume: 0.045,
   },
   bab2: {
     bpm: 104,
@@ -666,17 +687,33 @@ const MUSIC_MODES: Record<MusicMode, MusicModeConfig> = {
     arpVolume: 0.06,
   },
   bab6: {
-    bpm: 120,
+    // Patroli lampu malam: minor sangat lambat, nada jarang seperti
+    // langkah di koridor sepi; jengkerik dari lapisan suasana.
+    bpm: 72,
     chords: [
       [57, 60, 64],
-      [62, 65, 68],
-      [57, 60, 64],
-      [59, 62, 65],
+      [53, 57, 60],
+      [50, 53, 57],
+      [52, 55, 59],
     ],
-    arp: [0, 3, 7, 10, 12, 10],
+    arp: [0, 7, 12, 7],
+    wave: 'sine',
+    padVolume: 0.045,
+    arpVolume: 0.035,
+  },
+  penilaian: {
+    // Hari Penilaian: pagi cerah dan resmi, mayor terang tempo sedang.
+    bpm: 96,
+    chords: [
+      [60, 64, 67],
+      [65, 69, 72],
+      [62, 65, 69],
+      [67, 71, 74],
+    ],
+    arp: [0, 4, 7, 12, 7, 4],
     wave: 'triangle',
-    padVolume: 0.03,
-    arpVolume: 0.04,
+    padVolume: 0.045,
+    arpVolume: 0.055,
   },
   tamat: {
     bpm: 116,
@@ -718,13 +755,295 @@ let musicMode: MusicMode | null = null
 let musicNextBar = 0
 let musicBarIndex = 0
 
-/** Mulai musik latar generatif mode tertentu. Panggilan ulang dengan mode yang sama tidak memulai ulang. */
+// ------------------------------------------------- Suasana suara per bab ----
+//
+// Lapisan suasana prosedural di dalam bab (bukan ambience peta jelajah):
+// Bab 1 hujan, Bab 2 kantin ramai, Bab 3 dengung maggot, Bab 4 kebun
+// sore, Bab 5 air menetes, Bab 6 malam, Hari Penilaian pagi resmi.
+// Terikat startMusic: mode bab/penilaian menyalakannya, mode menu/tamat
+// dan stopMusic mematikannya dengan fade-out, jadi keluar bab selalu
+// berhenti rapi. Semua node lewat suasanaBus (volume musik + mute +
+// ducking dialog), bukan sfxBus, supaya tidak menutup suara dialog.
+// Suara dialog (audio baris/suara perangkat) tidak disentuh sama sekali.
+
+type ModeSuasana = 'bab1' | 'bab2' | 'bab3' | 'bab4' | 'bab5' | 'bab6' | 'penilaian'
+
+let suasanaMode: ModeSuasana | null = null
+let suasanaTimer: ReturnType<typeof setInterval> | null = null
+/** Node persisten suasana aktif (loop noise/osilator + gain fade-nya). */
+let suasanaNode: { berhenti: () => void }[] = []
+
+function toneSuasana(
+  freq: number,
+  dur: number,
+  opts: { type?: OscillatorType; delay?: number; volume?: number; slideTo?: number } = {},
+): void {
+  try {
+    const ac = ensureCtx()
+    if (!ac || !suasanaBus) return
+    const t0 = ac.currentTime + (opts.delay ?? 0)
+    const osc = ac.createOscillator()
+    const gain = ac.createGain()
+    osc.type = opts.type ?? 'sine'
+    osc.frequency.setValueAtTime(Math.max(1, freq), t0)
+    if (opts.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, opts.slideTo), t0 + dur)
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.exponentialRampToValueAtTime(opts.volume ?? 0.08, t0 + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(gain)
+    gain.connect(suasanaBus)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.05)
+  } catch {
+    // Diam saja.
+  }
+}
+
+function noiseSuasana(
+  dur: number,
+  opts: { type?: BiquadFilterType; freq?: number; freqEnd?: number; q?: number; delay?: number; volume?: number } = {},
+): void {
+  try {
+    const ac = ensureCtx()
+    if (!ac || !suasanaBus) return
+    const t0 = ac.currentTime + (opts.delay ?? 0)
+    const src = ac.createBufferSource()
+    src.buffer = getNoise(ac)
+    src.loop = true
+    const filter = ac.createBiquadFilter()
+    filter.type = opts.type ?? 'bandpass'
+    filter.frequency.setValueAtTime(opts.freq ?? 1000, t0)
+    if (opts.freqEnd) filter.frequency.exponentialRampToValueAtTime(opts.freqEnd, t0 + dur)
+    filter.Q.value = opts.q ?? 0.8
+    const gain = ac.createGain()
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.exponentialRampToValueAtTime(opts.volume ?? 0.08, t0 + 0.03)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    src.connect(filter)
+    filter.connect(gain)
+    gain.connect(suasanaBus)
+    src.start(t0)
+    src.stop(t0 + dur + 0.05)
+  } catch {
+    // Diam saja.
+  }
+}
+
+/** Loop persisten (hujan/angin/aliran/gumam/dengung) dengan fade masuk
+ * 0,8 detik; berhenti() memudarkannya keluar lalu menghentikan sumber. */
+function loopSuasana(
+  buat: (ac: AudioContext, tujuan: GainNode) => { start: () => void; stop: (t: number) => void }[],
+  volume: number,
+): void {
+  try {
+    const ac = ensureCtx()
+    if (!ac || !suasanaBus) return
+    const gain = ac.createGain()
+    const t0 = ac.currentTime
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.8)
+    gain.connect(suasanaBus)
+    const sumber = buat(ac, gain)
+    for (const s of sumber) s.start()
+    suasanaNode.push({
+      berhenti: () => {
+        try {
+          const t = ac.currentTime
+          gain.gain.cancelScheduledValues(t)
+          gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t)
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6)
+          for (const s of sumber) s.stop(t + 0.7)
+        } catch {
+          // Diam saja.
+        }
+      },
+    })
+  } catch {
+    // Diam saja.
+  }
+}
+
+function loopNoise(
+  type: BiquadFilterType,
+  freq: number,
+  volume: number,
+  ayunHz = 0,
+  ayunDalam = 0,
+): void {
+  loopSuasana((ac, tujuan) => {
+    const src = ac.createBufferSource()
+    src.buffer = getNoise(ac)
+    src.loop = true
+    const filter = ac.createBiquadFilter()
+    filter.type = type
+    filter.frequency.value = freq
+    filter.Q.value = 0.6
+    src.connect(filter)
+    filter.connect(tujuan)
+    const sumber: { start: () => void; stop: (t: number) => void }[] = [src]
+    if (ayunHz > 0 && ayunDalam > 0) {
+      // Ayunan pelan (angin/daun): LFO menggeser frekuensi filter.
+      const lfo = ac.createOscillator()
+      lfo.frequency.value = ayunHz
+      const lfoGain = ac.createGain()
+      lfoGain.gain.value = ayunDalam
+      lfo.connect(lfoGain)
+      lfoGain.connect(filter.frequency)
+      sumber.push(lfo)
+    }
+    return sumber
+  }, volume)
+}
+
+function loopDengung(freq: number, volume: number): void {
+  loopSuasana((ac, tujuan) => {
+    const osc = ac.createOscillator()
+    osc.type = 'sawtooth'
+    osc.frequency.value = freq
+    const filter = ac.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 320
+    osc.connect(filter)
+    filter.connect(tujuan)
+    return [osc]
+  }, volume)
+}
+
+/** Bunyi sesekali per mode; dipanggil interval 1,1 detik dengan peluang
+ * kecil supaya tidak terasa loop mekanis. Volume di bawah musik. */
+const SESEKALI_SUASANA: Record<ModeSuasana, () => void> = {
+  bab1: () => {
+    // Tetes dari atap + gemuruh jauh yang jarang.
+    if (Math.random() < 0.5) toneSuasana(1400 + Math.random() * 600, 0.09, { slideTo: 700, volume: 0.05 })
+    if (Math.random() < 0.06) noiseSuasana(1.6, { type: 'lowpass', freq: 220, volume: 0.16 })
+  },
+  bab2: () => {
+    // Denting gelas/sendok + ketuk nampan di tengah gumam kantin.
+    if (Math.random() < 0.45) {
+      toneSuasana(1750, 0.07, { volume: 0.05 })
+      toneSuasana(1250, 0.09, { delay: 0.06, volume: 0.04 })
+    } else if (Math.random() < 0.3) {
+      noiseSuasana(0.08, { type: 'bandpass', freq: 900, volume: 0.07 })
+    }
+  },
+  bab3: () => {
+    // Gelembung/blip lembut dari kotak maggot.
+    if (Math.random() < 0.5) {
+      const dasar = 420 + Math.random() * 200
+      toneSuasana(dasar, 0.1, { slideTo: dasar * 1.5, volume: 0.045 })
+    }
+  },
+  bab4: () => {
+    // Burung sore sesekali.
+    if (Math.random() < 0.4) {
+      toneSuasana(1900, 0.06, { volume: 0.05 })
+      toneSuasana(2500, 0.06, { delay: 0.07, volume: 0.05 })
+      toneSuasana(2100, 0.09, { delay: 0.14, volume: 0.04 })
+    }
+  },
+  bab5: () => {
+    // Tetes air: nada turun cepat + pantulan kecil.
+    if (Math.random() < 0.65) {
+      toneSuasana(1150 + Math.random() * 350, 0.12, { slideTo: 520, volume: 0.07 })
+      toneSuasana(820, 0.08, { delay: 0.16, slideTo: 480, volume: 0.03 })
+    }
+  },
+  bab6: () => {
+    // Jengkerik malam (pulsa nada tinggi) + burung hantu yang jarang.
+    if (Math.random() < 0.7) {
+      for (let i = 0; i < 4; i += 1) {
+        toneSuasana(4300, 0.045, { delay: i * 0.09, volume: 0.022 })
+      }
+    }
+    if (Math.random() < 0.05) {
+      toneSuasana(392, 0.22, { volume: 0.045 })
+      toneSuasana(330, 0.3, { delay: 0.32, volume: 0.045 })
+    }
+  },
+  penilaian: () => {
+    // Pagi resmi: burung + lonceng kecil yang jarang.
+    if (Math.random() < 0.4) {
+      toneSuasana(2000, 0.06, { volume: 0.045 })
+      toneSuasana(2600, 0.08, { delay: 0.08, volume: 0.045 })
+    }
+    if (Math.random() < 0.08) toneSuasana(1047, 0.5, { volume: 0.05 })
+  },
+}
+
+function mulaiSuasanaMode(mode: ModeSuasana): void {
+  try {
+    if (suasanaMode === mode && suasanaTimer) return
+    hentikanSuasanaBab()
+    const ac = ensureCtx()
+    if (!ac || !suasanaBus) return
+    suasanaMode = mode
+    // Lapisan persisten per bab.
+    if (mode === 'bab1') loopNoise('lowpass', 950, 0.32, 0.05, 180) // hujan
+    else if (mode === 'bab2') loopNoise('bandpass', 520, 0.16, 0.11, 90) // gumam kantin
+    else if (mode === 'bab3') loopDengung(92, 0.05) // dengung maggot
+    else if (mode === 'bab4') loopNoise('highpass', 2600, 0.045, 0.07, 500) // daun sore
+    else if (mode === 'bab5') loopNoise('bandpass', 760, 0.09, 0.09, 140) // aliran air
+    else if (mode === 'bab6') loopNoise('lowpass', 420, 0.1, 0.045, 130) // angin malam
+    else loopNoise('bandpass', 640, 0.07, 0.08, 80) // gumam jauh penilaian
+    const sesekali = SESEKALI_SUASANA[mode]
+    suasanaTimer = setInterval(() => {
+      try {
+        if (suasanaMode !== mode) return
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+        sesekali()
+      } catch {
+        // Diam saja.
+      }
+    }, 1100)
+  } catch {
+    // Diam saja.
+  }
+}
+
+/**
+ * Nyalakan suasana satu bab (1-6) atau Hari Penilaian secara manual.
+ * startMusic mode bab/penilaian sudah memanggil ini otomatis; fungsi
+ * ini untuk layar yang tidak mengganti musik (mis. penilaian bila
+ * runner masih memutar musik menu). Mengikuti volume musik, mute, dan
+ * ducking dialog; berhenti dengan hentikanSuasanaBab()/stopMusic().
+ */
+export function mulaiSuasanaBab(bab: number | 'penilaian'): void {
+  if (bab === 'penilaian') {
+    mulaiSuasanaMode('penilaian')
+    return
+  }
+  if (Number.isInteger(bab) && bab >= 1 && bab <= 6) {
+    mulaiSuasanaMode(`bab${bab}` as ModeSuasana)
+  }
+}
+
+/** Hentikan suasana bab apa pun dengan fade-out rapi. */
+export function hentikanSuasanaBab(): void {
+  try {
+    if (suasanaTimer) {
+      clearInterval(suasanaTimer)
+      suasanaTimer = null
+    }
+    suasanaMode = null
+    const node = suasanaNode
+    suasanaNode = []
+    for (const n of node) n.berhenti()
+  } catch {
+    // Diam saja.
+  }
+}
+
+/** Mulai musik latar generatif mode tertentu. Panggilan ulang dengan mode yang sama tidak memulai ulang.
+ * Mode bab/penilaian sekaligus menyalakan lapisan suasana bab itu;
+ * mode menu/tamat mematikannya (keluar bab = suasana berhenti rapi). */
 export function startMusic(mode: MusicMode): void {
   try {
     if (musicMode === mode && musicTimer) return
     stopMusic()
     const ac = ensureCtx()
     if (!ac) return
+    if (mode === 'menu' || mode === 'tamat') hentikanSuasanaBab()
+    else mulaiSuasanaMode(mode)
     const cfg = MUSIC_MODES[mode]
     musicMode = mode
     musicBarIndex = 0
@@ -756,7 +1075,7 @@ export function startMusic(mode: MusicMode): void {
   }
 }
 
-/** Hentikan musik latar. */
+/** Hentikan musik latar dan lapisan suasana bab. */
 export function stopMusic(): void {
   try {
     if (musicTimer) {
@@ -764,6 +1083,7 @@ export function stopMusic(): void {
       musicTimer = null
     }
     musicMode = null
+    hentikanSuasanaBab()
   } catch {
     // Diam saja.
   }

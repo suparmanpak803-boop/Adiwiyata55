@@ -21,7 +21,7 @@ import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER, CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { LOKASI_PEMBERI, jumlahTugasSelesai, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
 import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
-import { TITIK_BAB_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
+import { INFO_ASPEK, TITIK_BAB_BARU, kondisiAspek } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 
 const AMBANG_RENDAH = 25
 
@@ -193,7 +193,12 @@ export function PeringatanKebutuhan({
     <div className="aia-hud aia-hud-peringatan" role="status">
       <AlertTriangle aria-hidden="true" />
       <span style={{ flex: '1 1 200px', minWidth: 0 }}>{teksPeringatan}</span>
-      <button type="button" className="aia-btn aia-btn-primary" onClick={onKeKantin}>
+      <button
+        type="button"
+        className="aia-btn aia-btn-primary"
+        style={{ minHeight: 44, fontSize: 15 }}
+        onClick={onKeKantin}
+      >
         <UtensilsCrossed aria-hidden="true" /> Ke Kantin
       </button>
     </div>
@@ -260,8 +265,40 @@ export function HudPeta({
       : kaderSelesai < 8
         ? `Misi Tambahan: ${kaderSelesai}/8 selesai`
         : null)
+  // Sekolah Hidup (D6): label kondisi lokasi ini baris tetap di kartu
+  // HUD — selalu terlihat di kamera mana pun, menggantikan label di
+  // koordinat dunia yang bisa berada di luar pandangan. Elemen tanahnya
+  // (genangan keruh/sampah vs petak bunga/kupu-kupu) digambar Jelajah.
+  const idAspekLokasi: Record<string, (typeof INFO_ASPEK)[number]['id']> = {
+    Gerbang: 'bersih',
+    Kantin: 'sampah',
+    'Pos Maggot': 'inovasi',
+    Kebun: 'hijau',
+    Taman: 'air',
+  }
+  const aspekLokasi = misiBaru
+    ? INFO_ASPEK.find((a) => a.id === idAspekLokasi[lokasi])
+    : undefined
+  const kondisiLokasi = aspekLokasi
+    ? kondisiAspek(save.ceritaBaru?.aspek[aspekLokasi.id] ?? 40)
+    : null
+  const warnaKondisi =
+    kondisiLokasi === 'asri' ? '#2f7d32' : kondisiLokasi === 'kumuh' ? '#8d6e63' : '#2e7fa8'
   return (
-    <div className="aia-hud-peta-kartu" aria-label="Status pemain">
+    <div
+      className="aia-hud-peta-kartu"
+      aria-label="Status pemain"
+      style={{
+        // Kartu tetap transparan penuh (keputusan pengguna); keterbacaan
+        // ditopang halo berlapis ke segala arah + teks sedikit lebih
+        // besar, bukan fill.
+        fontSize: 14,
+        textShadow:
+          '0 1px 2px rgba(255,255,255,0.95), 0 -1px 2px rgba(255,255,255,0.95), 1px 0 2px rgba(255,255,255,0.95), -1px 0 2px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.85), 0 2px 8px rgba(10,35,55,0.35)',
+        maxWidth: 'calc(100vw - 24px)',
+        boxSizing: 'border-box',
+      }}
+    >
       <span className="aia-hud-peta-baris">
         <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
       </span>
@@ -271,6 +308,26 @@ export function HudPeta({
       <span className="aia-hud-peta-baris">
         <MapPin aria-hidden="true" /> {lokasi}
       </span>
+      {kondisiLokasi && (
+        <span className="aia-hud-peta-baris" role="status">
+          <Leaf aria-hidden="true" />
+          <span>
+            Sekolah Hidup: <strong>{kondisiLokasi}</strong>
+          </span>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: '50%',
+              background: warnaKondisi,
+              border: '2px solid rgba(255,255,255,0.9)',
+              boxShadow: '0 1px 3px rgba(10,35,55,0.45)',
+              flex: 'none',
+            }}
+          />
+        </span>
+      )}
       <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
       <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
       {ringkasanMisi && (

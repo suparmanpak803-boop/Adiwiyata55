@@ -90,6 +90,33 @@ export function CaraBermain({ onTutup, misiBaru = false }: { onTutup: () => void
               <li>Mengerjakan bab sendiri memberi +10 Koin Daun pada penyelesaian pertama bab itu. Mengajak sekutu memberi bantuan di dalam bab itu.</li>
               <li>Keluar di tengah bab berarti bab itu dimulai lagi dari awal adegan saat kamu masuk lagi; pilihan di dalam bab belum tersimpan sebelum bab selesai.</li>
               <li>
+                HP Siswa menunjukkan grup kelas yang bereaksi pada pilihan terakhirmu,
+                pesan dari sekutu yang sudah kamu ajak, dan jurnal misi. Papan Kondisi
+                Sekolah menunjukkan keadaan tiap tempat (kumuh, biasa, atau asri) dan
+                lencana kebiasaan nyata beserta cara mendapatkannya: pin kenangan hanya
+                didapat bila babnya dibereskan sungguhan.
+              </li>
+              <li>
+                Galeri Ending menyimpan enam ending. Yang belum didapat tampil sebagai
+                siluet dengan petunjuk berbentuk pertanyaan, bukan resep: coba jalan
+                pilihan yang berbeda lewat Ulang dari Bab untuk mengumpulkannya.
+              </li>
+              <li>
+                Ensiklopedia punya kartu enam aspek yang terbuka satu per bab yang
+                dimainkan, berdampingan dengan kartu 4 Pilar Adiwiyata. Tiap kartu
+                aspek menjelaskan pilar yang paling terkait; angka yang belum
+                terverifikasi ditandai jelas.
+              </li>
+              <li>
+                Suara: tiap bab punya musik dan suasana sendiri (hujan di Bab 1, kantin
+                ramai di Bab 2, dengung maggot di Bab 3, kebun sore di Bab 4, air
+                menetes di Bab 5, malam di Bab 6). Volume musik dan efek diatur di
+                Profil, tombol bisu mematikan semuanya, dan suasana berhenti saat kamu
+                keluar bab. Suara dialog mengikuti tombol &quot;Suara dialog&quot; di
+                Menu; baris dialog yang belum punya audio tetap tampil sebagai teks
+                atau dibacakan suara perangkatmu.
+              </li>
+              <li>
                 Misi lama (6 misi utama + 8 Misi Tambahan dari NPC bertanda &quot;!&quot;)
                 tetap bisa dimainkan selama masa peralihan ini, dengan hadiahnya sendiri.
                 Menyelesaikan enam misi utama lama memberi lencana Perintis, kapan pun

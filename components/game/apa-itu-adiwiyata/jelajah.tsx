@@ -61,6 +61,7 @@ import {
   kondisiAspek,
   titikBaruDiPeta,
   type KejadianDadakan,
+  type TingkatMagi,
   type TitikBaru,
 } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
@@ -1034,7 +1035,18 @@ function warnaTintWaktu(): string {
   return 'rgba(20,40,90,0.18)'
 }
 
-function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, reduced: boolean, adaMisi = false, kecil = false, senyum = false) {
+function gambarNpc(
+  g: CanvasRenderingContext2D,
+  n: NpcJalan,
+  disorot: boolean,
+  reduced: boolean,
+  adaMisi = false,
+  kecil = false,
+  senyum = false,
+  // Keadaan Magi dari cerita baru (hanya flag aktif): gambarnya berubah,
+  // bukan hanya labelnya (D5). null = gambar Magi bawaan.
+  tingkatMagi: TingkatMagi | null = null,
+) {
   const bob = reduced ? 0 : Math.sin(n.fase) * 1.5
   gambarBayangan(g, n.x, n.y + 13, 12, 4)
   if (disorot) {
@@ -1047,12 +1059,21 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
   g.save()
   g.translate(n.x, n.y + bob)
   if (n.nama === 'Magi') {
-    // Larva maggot hijau bulat.
-    g.fillStyle = '#8bc34a'
+    // Larva maggot hijau bulat. Bentuknya mengikuti aspek inovasi
+    // cerita baru: lemas = gepeng dan pucat, antena terkulai, mata
+    // setengah tertutup; biasa = tunas kecil di kepala; sehat = lebih
+    // gemuk, pipi merona, bunga mekar dan kilau di sekelilingnya.
+    const lemas = tingkatMagi === 'lemas'
+    const sehat = tingkatMagi === 'sehat'
+    const skalaX = sehat ? 1.22 : lemas ? 1.08 : 1
+    const skalaY = sehat ? 1.14 : lemas ? 0.74 : 1
+    g.save()
+    g.scale(skalaX, skalaY)
+    g.fillStyle = lemas ? '#b7c48d' : sehat ? '#7cb342' : '#8bc34a'
     g.beginPath()
     g.ellipse(0, 2, 13, 10, 0, 0, Math.PI * 2)
     g.fill()
-    g.strokeStyle = 'rgba(51,105,30,0.55)'
+    g.strokeStyle = lemas ? 'rgba(96,110,60,0.6)' : 'rgba(51,105,30,0.55)'
     g.lineWidth = 1.5
     g.beginPath()
     g.ellipse(0, 2, 13, 10, 0, 0, Math.PI * 2)
@@ -1062,32 +1083,107 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.beginPath()
     g.ellipse(-5, -2, 3, 2, -0.5, 0, Math.PI * 2)
     g.fill()
-    g.fillStyle = '#689f38'
+    g.fillStyle = lemas ? '#9aa873' : '#689f38'
     g.beginPath()
     g.ellipse(4, 2, 7, 8, 0, 0, Math.PI * 2)
     g.fill()
-    g.strokeStyle = '#558b2f'
+    // Antena: tegak ceria, terkulai saat lemas.
+    const ujungAntenaY = lemas ? -8 : -13
+    g.strokeStyle = lemas ? '#7d8c52' : '#558b2f'
     g.lineWidth = 2
     g.beginPath()
     g.moveTo(-4, -6)
-    g.lineTo(-7, -13)
+    g.quadraticCurveTo(-8, -10, -8, ujungAntenaY)
     g.moveTo(4, -6)
-    g.lineTo(7, -13)
+    g.quadraticCurveTo(8, -10, 8, ujungAntenaY)
     g.stroke()
-    g.fillStyle = '#558b2f'
+    g.fillStyle = lemas ? '#7d8c52' : '#558b2f'
     g.beginPath()
-    g.arc(-7, -14, 2, 0, Math.PI * 2)
+    g.arc(-8, ujungAntenaY - 1, 2, 0, Math.PI * 2)
     g.fill()
     g.beginPath()
-    g.arc(7, -14, 2, 0, Math.PI * 2)
+    g.arc(8, ujungAntenaY - 1, 2, 0, Math.PI * 2)
     g.fill()
-    g.fillStyle = '#212121'
-    g.beginPath()
-    g.arc(-4, 0, 1.8, 0, Math.PI * 2)
-    g.fill()
-    g.beginPath()
-    g.arc(4, 0, 1.8, 0, Math.PI * 2)
-    g.fill()
+    // Mata: titik cerah, atau garis setengah tertutup saat lemas.
+    if (lemas) {
+      g.strokeStyle = '#37474f'
+      g.lineWidth = 1.6
+      g.beginPath()
+      g.moveTo(-6, 0)
+      g.lineTo(-2, 0)
+      g.moveTo(2, 0)
+      g.lineTo(6, 0)
+      g.stroke()
+    } else {
+      g.fillStyle = '#212121'
+      g.beginPath()
+      g.arc(-4, 0, sehat ? 2.1 : 1.8, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.arc(4, 0, sehat ? 2.1 : 1.8, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = 'rgba(255,255,255,0.9)'
+      g.beginPath()
+      g.arc(-4.6, -0.7, 0.6, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.arc(3.4, -0.7, 0.6, 0, Math.PI * 2)
+      g.fill()
+    }
+    if (sehat) {
+      // Pipi merona + bunga mekar di kepala.
+      g.fillStyle = 'rgba(255,130,115,0.55)'
+      g.beginPath()
+      g.arc(-8, 3.5, 2.4, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.arc(8, 3.5, 2.4, 0, Math.PI * 2)
+      g.fill()
+      for (let i = 0; i < 5; i++) {
+        const sudut = (i / 5) * Math.PI * 2 - Math.PI / 2
+        g.fillStyle = '#f8bbd0'
+        g.beginPath()
+        g.ellipse(Math.cos(sudut) * 4.4, -13 + Math.sin(sudut) * 4.4, 3.4, 2.4, sudut, 0, Math.PI * 2)
+        g.fill()
+      }
+      g.fillStyle = '#f2b705'
+      g.beginPath()
+      g.arc(0, -13, 2.8, 0, Math.PI * 2)
+      g.fill()
+    } else if (tingkatMagi === 'biasa') {
+      // Tunas kecil: batang + dua daun.
+      g.strokeStyle = '#558b2f'
+      g.lineWidth = 1.8
+      g.beginPath()
+      g.moveTo(0, -8)
+      g.lineTo(0, -13)
+      g.stroke()
+      g.fillStyle = '#7cb342'
+      g.beginPath()
+      g.ellipse(-3.4, -14, 3.6, 2, -0.6, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.ellipse(3.4, -14, 3.6, 2, 0.6, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.restore()
+    if (sehat && !reduced) {
+      // Kilau bintang kecil mengelilingi Magi sehat.
+      g.fillStyle = '#ffd54a'
+      for (const [dx, dy] of [[-19, -8], [19, -12], [16, 6]] as const) {
+        g.beginPath()
+        g.moveTo(dx, dy - 4)
+        g.lineTo(dx + 1.4, dy - 1.4)
+        g.lineTo(dx + 4, dy)
+        g.lineTo(dx + 1.4, dy + 1.4)
+        g.lineTo(dx, dy + 4)
+        g.lineTo(dx - 1.4, dy + 1.4)
+        g.lineTo(dx - 4, dy)
+        g.lineTo(dx - 1.4, dy - 1.4)
+        g.closePath()
+        g.fill()
+      }
+    }
   } else if (n.nama === 'Pak Plastik') {
     // Botol plastik putih.
     g.fillStyle = 'rgba(255,255,255,0.92)'
@@ -1234,7 +1330,12 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.strokeStyle = '#212121'
     g.lineWidth = 1.2
     g.beginPath()
-    g.arc(0, mulutKecilY, 2.5, Math.PI * 0.15, Math.PI * 0.85)
+    if (n.nama === 'Magi' && tingkatMagi === 'lemas') {
+      g.moveTo(-2.5, mulutKecilY + 2)
+      g.lineTo(2.5, mulutKecilY + 2)
+    } else {
+      g.arc(0, mulutKecilY, 2.5, Math.PI * 0.15, Math.PI * 0.85)
+    }
     g.stroke()
   }
   // R7: NPC yang sedang diajak bicara tersenyum — mulut melengkung di
@@ -1248,20 +1349,26 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.arc(0, mulutY, 4, Math.PI * 0.15, Math.PI * 0.85)
     g.stroke()
   }
-  // Label nama.
-  g.font = kecil ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
+  // Label nama di pil navy (terbaca di atas rumput, jalan, dan elemen
+  // Sekolah Hidup; halo saja kalah oleh latar ramai).
+  g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+  const lebarNama = g.measureText(n.nama).width
+  g.fillStyle = 'rgba(10, 35, 55, 0.78)'
+  rr(g, -lebarNama / 2 - 7, -40, lebarNama + 14, 17, 8.5)
+  g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.4)'
+  g.lineWidth = 1
+  rr(g, -lebarNama / 2 - 7, -40, lebarNama + 14, 17, 8.5)
+  g.stroke()
   g.textAlign = 'center'
-  g.textBaseline = 'bottom'
-  g.lineWidth = 3
-  g.strokeStyle = 'rgba(0,0,0,0.65)'
-  g.strokeText(n.nama, 0, -24)
+  g.textBaseline = 'middle'
   g.fillStyle = '#ffffff'
-  g.fillText(n.nama, 0, -24)
+  g.fillText(n.nama, 0, -31)
   // Tanda "!" di atas NPC yang punya misi tersedia.
   if (adaMisi) {
     g.fillStyle = '#ffd54a'
     g.beginPath()
-    g.arc(0, -42, 9, 0, Math.PI * 2)
+    g.arc(0, -52, 9, 0, Math.PI * 2)
     g.fill()
     g.strokeStyle = '#8d6e00'
     g.lineWidth = 1.5
@@ -1270,9 +1377,260 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
     g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText('!', 0, -42)
+    g.fillText('!', 0, -52)
   }
   g.restore()
+}
+
+
+/**
+ * Sekolah yang Hidup (D6): keadaan aspek lokasi ini terlihat dari
+ * ELEMEN di tanah peta, bukan tint menyeluruh + label di koordinat
+ * dunia yang bisa di luar kamera. Label kondisinya sendiri kini baris
+ * tetap di kartu HUD (hud-dunia.tsx), selalu terlihat.
+ *
+ * - kumuh: genangan keruh, sampah kertas/botol berserakan, bercak
+ *   tanah kering retak, tanaman layu cokelat.
+ * - biasa: sedikit bunga dan rumput segar, satu genangan bening kecil.
+ * - asri: petak bunga warna-warni di tepi, semak berbunga, kupu-kupu
+ *   beterbangan, kilau bintang, dan bendera segitiga warna-warni
+ *   membentang (di Kantin: pot tanaman + bendera di dalam ruang).
+ *
+ * Posisi acak-tapi-tetap per peta (benih dari id peta) dan digambar di
+ * bawah aktor/bak/NPC; pil label titik digambar sesudah aktor jadi
+ * tidak pernah tertutup elemen ini. Animasi ringan dan berhenti saat
+ * reduced motion.
+ */
+function gambarSekolahHidup(
+  g: CanvasRenderingContext2D,
+  peta: PetaDunia,
+  kondisi: 'kumuh' | 'biasa' | 'asri',
+  t: number,
+  reduced: boolean,
+) {
+  const benih = 20261214 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0)
+  const acak = mulberry32(benih)
+  const titikTanah = (margin: number) => ({
+    x: margin + acak() * (peta.lebar - margin * 2),
+    y: margin + acak() * (peta.tinggi - margin * 2),
+  })
+  const detik = t / 1000
+
+  if (kondisi === 'kumuh') {
+    // Bercak tanah kering retak.
+    for (let i = 0; i < 7; i++) {
+      const { x, y } = titikTanah(60)
+      g.fillStyle = 'rgba(141, 110, 80, 0.35)'
+      g.beginPath()
+      g.ellipse(x, y, 26 + acak() * 20, 11 + acak() * 7, acak() * 0.6, 0, Math.PI * 2)
+      g.fill()
+      g.strokeStyle = 'rgba(93, 64, 55, 0.55)'
+      g.lineWidth = 1.4
+      g.beginPath()
+      g.moveTo(x - 14, y)
+      g.lineTo(x - 4, y + 3)
+      g.lineTo(x + 5, y - 2)
+      g.lineTo(x + 15, y + 2)
+      g.stroke()
+    }
+    // Genangan keruh kecokelatan.
+    for (let i = 0; i < 4; i++) {
+      const { x, y } = titikTanah(80)
+      g.fillStyle = 'rgba(107, 93, 73, 0.55)'
+      g.beginPath()
+      g.ellipse(x, y, 30 + acak() * 16, 10 + acak() * 5, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = 'rgba(160, 140, 105, 0.5)'
+      g.beginPath()
+      g.ellipse(x - 8, y - 2, 12, 4, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+    // Sampah berserakan: kertas kusut, botol rebah, kaleng.
+    for (let i = 0; i < 12; i++) {
+      const { x, y } = titikTanah(46)
+      const jenis = i % 3
+      if (jenis === 0) {
+        g.fillStyle = '#e8e0cc'
+        g.strokeStyle = 'rgba(120,100,70,0.7)'
+        g.lineWidth = 1
+        g.beginPath()
+        g.arc(x, y, 5, 0, Math.PI * 2)
+        g.fill()
+        g.stroke()
+      } else if (jenis === 1) {
+        g.save()
+        g.translate(x, y)
+        g.rotate(acak() * Math.PI)
+        g.fillStyle = 'rgba(190, 220, 235, 0.9)'
+        rr(g, -8, -3, 16, 6, 3)
+        g.fill()
+        g.fillStyle = '#a13b3b'
+        g.fillRect(-2, -3, 4, 6)
+        g.restore()
+      } else {
+        g.fillStyle = '#90a4ae'
+        rr(g, x - 4, y - 5, 8, 10, 2)
+        g.fill()
+        g.fillStyle = '#607d8b'
+        g.fillRect(x - 4, y - 1, 8, 2)
+      }
+    }
+    // Tanaman layu cokelat di tepi.
+    for (let i = 0; i < 8; i++) {
+      const x = 36 + acak() * (peta.lebar - 72)
+      const y = i % 2 === 0 ? 34 + acak() * 22 : peta.tinggi - 34 - acak() * 22
+      g.strokeStyle = '#8d6e63'
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x - 6, y - 10, x - 11, y - 7)
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x + 2, y - 12, x + 8, y - 10)
+      g.stroke()
+    }
+    return
+  }
+
+  // biasa + asri berbagi bunga/rumput; asri jauh lebih ramai.
+  const jumlahBunga = kondisi === 'asri' ? 26 : 8
+  const warnaBunga = ['#ef6c9c', '#f2b705', '#ffffff', '#7ec8e8', '#c39bd3']
+  for (let i = 0; i < jumlahBunga; i++) {
+    const { x, y } = titikTanah(40)
+    g.strokeStyle = '#4d8a4f'
+    g.lineWidth = 1.6
+    g.beginPath()
+    g.moveTo(x, y + 5)
+    g.lineTo(x, y - 2)
+    g.stroke()
+    g.fillStyle = warnaBunga[i % warnaBunga.length]
+    for (const [dx, dy] of [[-3.4, 0], [3.4, 0], [0, -3.4], [0, 3.4]] as const) {
+      g.beginPath()
+      g.arc(x + dx, y - 4 + dy, 2.6, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.fillStyle = '#f2b705'
+    g.beginPath()
+    g.arc(x, y - 4, 2, 0, Math.PI * 2)
+    g.fill()
+  }
+  // Rumpun rumput segar.
+  g.strokeStyle = kondisi === 'asri' ? '#57a047' : '#7fb95c'
+  g.lineWidth = 2
+  for (let i = 0; i < (kondisi === 'asri' ? 22 : 10); i++) {
+    const { x, y } = titikTanah(36)
+    g.beginPath()
+    g.moveTo(x - 4, y)
+    g.quadraticCurveTo(x - 6, y - 8, x - 9, y - 10)
+    g.moveTo(x, y)
+    g.quadraticCurveTo(x, y - 9, x + 2, y - 12)
+    g.moveTo(x + 4, y)
+    g.quadraticCurveTo(x + 6, y - 8, x + 9, y - 10)
+    g.stroke()
+  }
+  if (kondisi === 'biasa') {
+    // Satu genangan bening kecil dengan riak.
+    const { x, y } = titikTanah(120)
+    g.fillStyle = 'rgba(126, 200, 232, 0.5)'
+    g.beginPath()
+    g.ellipse(x, y, 30, 10, 0, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.75)'
+    g.lineWidth = 1.6
+    const riak = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(detik * 2)
+    g.beginPath()
+    g.ellipse(x, y, 8 + riak * 10, 3 + riak * 3, 0, 0, Math.PI * 2)
+    g.stroke()
+    return
+  }
+
+  // ---- asri: semak berbunga di tepi, bendera, kupu-kupu, kilau ----
+  for (let i = 0; i < 7; i++) {
+    const x = 52 + i * ((peta.lebar - 104) / 6) + (acak() - 0.5) * 22
+    const y = i % 2 === 0 ? 40 : peta.tinggi - 40
+    gambarBayangan(g, x, y + 12, 22, 6)
+    g.fillStyle = '#3e7d3a'
+    g.beginPath()
+    g.arc(x - 13, y + 2, 14, 0, Math.PI * 2)
+    g.arc(x + 13, y + 2, 14, 0, Math.PI * 2)
+    g.arc(x, y - 7, 17, 0, Math.PI * 2)
+    g.fill()
+    g.fillStyle = '#57a047'
+    g.beginPath()
+    g.arc(x - 5, y - 10, 9, 0, Math.PI * 2)
+    g.fill()
+    for (let j = 0; j < 5; j++) {
+      g.fillStyle = warnaBunga[(i + j) % warnaBunga.length]
+      g.beginPath()
+      g.arc(x - 14 + acak() * 28, y - 14 + acak() * 20, 2.8, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
+  // Bendera segitiga warna-warni membentang di atas, bergoyang pelan.
+  const warnaBendera = ['#2e7fa8', '#f2b705', '#ef6c9c', '#4d8a4f', '#ee964b']
+  for (const yAtas of [64, peta.tinggi - 92]) {
+    g.strokeStyle = 'rgba(22, 50, 79, 0.55)'
+    g.lineWidth = 2
+    g.beginPath()
+    g.moveTo(28, yAtas)
+    g.quadraticCurveTo(peta.lebar / 2, yAtas + 34, peta.lebar - 28, yAtas)
+    g.stroke()
+    const jumlah = 13
+    for (let i = 0; i < jumlah; i++) {
+      const k = (i + 0.5) / jumlah
+      const x = 28 + k * (peta.lebar - 56)
+      const y = yAtas + 2 * (1 - k) * k * 34
+      const goyang = reduced ? 0 : Math.sin(detik * 2.4 + i * 0.9) * 2.4
+      g.fillStyle = warnaBendera[i % warnaBendera.length]
+      g.beginPath()
+      g.moveTo(x - 9, y)
+      g.lineTo(x + 9, y)
+      g.lineTo(x + goyang, y + 17)
+      g.closePath()
+      g.fill()
+    }
+  }
+  // Kupu-kupu: dua sayap mengepak, melayang mengelilingi bunga.
+  for (let i = 0; i < 3; i++) {
+    const pusatX = peta.lebar * (0.24 + i * 0.26)
+    const pusatY = peta.tinggi * (0.32 + (i % 2) * 0.3)
+    const x = pusatX + (reduced ? 0 : Math.sin(detik * 0.7 + i * 2.1) * 42)
+    const y = pusatY + (reduced ? 0 : Math.cos(detik * 1.1 + i * 1.7) * 20)
+    const kepak = reduced ? 0.7 : 0.45 + 0.55 * Math.abs(Math.sin(detik * 9 + i * 2))
+    g.fillStyle = warnaBunga[i % warnaBunga.length]
+    g.beginPath()
+    g.ellipse(x - 5 * kepak, y - 2, 6 * kepak, 4.4, -0.5, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.ellipse(x + 5 * kepak, y - 2, 6 * kepak, 4.4, 0.5, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = '#37474f'
+    g.lineWidth = 2
+    g.beginPath()
+    g.moveTo(x, y - 5)
+    g.lineTo(x, y + 5)
+    g.stroke()
+  }
+  // Kilau bintang sesekali di atas petak bunga.
+  if (!reduced) {
+    g.fillStyle = '#ffe89a'
+    for (let i = 0; i < 6; i++) {
+      const { x, y } = titikTanah(70)
+      const skala = 0.5 + 0.5 * Math.sin(detik * 3 + i * 1.9)
+      if (skala < 0.35) continue
+      const r = 3 + skala * 4
+      g.beginPath()
+      g.moveTo(x, y - r)
+      g.lineTo(x + r * 0.32, y - r * 0.32)
+      g.lineTo(x + r, y)
+      g.lineTo(x + r * 0.32, y + r * 0.32)
+      g.lineTo(x, y + r)
+      g.lineTo(x - r * 0.32, y + r * 0.32)
+      g.lineTo(x - r, y)
+      g.lineTo(x - r * 0.32, y - r * 0.32)
+      g.closePath()
+      g.fill()
+    }
+  }
 }
 
 // ---------------------------------------------------------------- komponen ----
@@ -1488,6 +1846,47 @@ export function Jelajah({
     const t = setTimeout(() => setKejadian(null), 30000)
     return () => clearTimeout(t)
   }, [kejadian, dialogNpc, dialogPilah, dialogBank])
+  // Fokus keyboard (D7): dialog modal di peta (NPC, pilah, Bank
+  // Sampah, panduan) menerima fokus saat dibuka — tombol pertamanya —
+  // dan fokus dikembalikan ke elemen sebelumnya saat dialog ditutup,
+  // supaya pemain keyboard tidak kehilangan tempat. Overlay jeda bab
+  // ada di berkas bab (di luar jalur ini); pola yang sama perlu
+  // diterapkan di sana oleh pemilik berkasnya.
+  const fokusSebelumDialogRef = useRef<HTMLElement | null>(null)
+  const adaDialogModal = !!(dialogNpc || dialogPilah || dialogBank || tampilPetunjuk)
+  const adaDialogModalRef = useRef(false)
+  useEffect(() => {
+    if (adaDialogModal && !adaDialogModalRef.current) {
+      fokusSebelumDialogRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const id = window.requestAnimationFrame(() => {
+        const dialog = document.querySelector<HTMLElement>('[data-dialog-peta]')
+        const tombol = dialog?.querySelector<HTMLElement>(
+          'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])',
+        )
+        ;(tombol ?? dialog)?.focus({ preventScroll: true })
+      })
+      adaDialogModalRef.current = true
+      return () => window.cancelAnimationFrame(id)
+    }
+    if (!adaDialogModal && adaDialogModalRef.current) {
+      adaDialogModalRef.current = false
+      const sebelum = fokusSebelumDialogRef.current
+      fokusSebelumDialogRef.current = null
+      if (sebelum && document.contains(sebelum)) {
+        sebelum.focus({ preventScroll: true })
+      } else if (sebelum && sebelum !== document.body) {
+        // Tombol asal (mis. Bicara) ikut unmount selama dialog terbuka:
+        // kembalikan fokus ke tombol aksi peta pertama yang tampil lagi.
+        const id = window.requestAnimationFrame(() => {
+          wrapRef.current
+            ?.querySelector<HTMLElement>('button:not([disabled])')
+            ?.focus({ preventScroll: true })
+        })
+        return () => window.cancelAnimationFrame(id)
+      }
+    }
+  }, [adaDialogModal])
   const trashRef = useRef<boolean[]>(peta.sampah.map(() => false))
   const popsRef = useRef<{ x: number; y: number; t: number; teks: string }[]>([])
   const rafRef = useRef(0)
@@ -2266,81 +2665,58 @@ export function Jelajah({
           ctx.fillText('Terkunci', z.x + z.w / 2, z.y + z.h / 2)
         }
       }
-      // Sekolah Hidup + titik cerita baru (Fase 3, hanya flag aktif):
-      // keadaan lokasi berubah mengikuti aspeknya (kumuh/biasa/asri),
-      // titik bab/misi/penilaian berdenyut dengan label, pin kenangan
-      // terlihat di tas avatar, dan Magi berubah mengikuti inovasi.
+      // Sekolah Hidup + titik cerita baru (hanya flag aktif).
+      // Keadaan lokasi digambar sebagai elemen tanah (gambarSekolahHidup:
+      // kumuh = genangan keruh + sampah berserakan + tanaman layu,
+      // asri = petak bunga + semak + bendera + kupu-kupu), BUKAN tint
+      // menyeluruh dan bukan label di koordinat dunia yang bisa berada
+      // di luar kamera (D6) — label kondisinya baris tetap di kartu HUD.
+      // Di sini hanya lingkaran tanah titik yang digambar (di bawah
+      // aktor); lencana + pil label titik digambar SESUDAH aktor dan
+      // bak supaya tidak pernah tertutup bak/banner/NPC (D1).
       if (titikBaruRef.current) {
         const cerita = saveRef.current.ceritaBaru
         const aspekId = ASPEK_PETA_BARU[peta.id]
         const infoAspek = INFO_ASPEK.find((a) => a.id === aspekId)
         if (infoAspek) {
-          const kondisi = kondisiAspek(cerita?.aspek[infoAspek.id] ?? 40)
-          if (kondisi !== 'biasa') {
-            ctx.fillStyle = kondisi === 'kumuh' ? 'rgba(107, 93, 73, 0.20)' : 'rgba(90, 180, 110, 0.16)'
-            ctx.fillRect(0, 0, peta.lebar, peta.tinggi)
-          }
-          const teksKondisi = `${infoAspek.lokasi}: ${kondisi}`
-          ctx.font = 'bold 12px system-ui, sans-serif'
-          const lebarKondisi = ctx.measureText(teksKondisi).width
-          ctx.fillStyle = 'rgba(10, 35, 55, 0.78)'
-          rr(ctx, 18, 52, lebarKondisi + 18, 22, 11)
-          ctx.fill()
-          ctx.fillStyle = '#ffffff'
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          ctx.fillText(teksKondisi, 27 + lebarKondisi / 2, 63)
+          gambarSekolahHidup(
+            ctx,
+            peta,
+            kondisiAspek(cerita?.aspek[infoAspek.id] ?? 40),
+            t,
+            reducedRef.current,
+          )
         }
         for (const titik of titikBaruDiPeta(peta.id, cerita)) {
-          const denyut = reducedRef.current ? 0 : Math.sin((t / 1000) * 3) * 3
+          const denyut = reducedRef.current ? 0 : Math.sin((t / 1000) * 3 + titik.x * 0.01) * 3
+          // Cincin luar berdenyut + piringan warna titik + cincin putih.
+          ctx.strokeStyle = titik.warna
+          ctx.globalAlpha = 0.55
+          ctx.lineWidth = 3
+          ctx.beginPath()
+          ctx.ellipse(titik.x, titik.y, 62 + denyut * 2, 23 + denyut, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.globalAlpha = 1
           ctx.fillStyle = titik.warna
-          ctx.globalAlpha = 0.75
+          ctx.globalAlpha = 0.82
           ctx.beginPath()
           ctx.ellipse(titik.x, titik.y, 52 + denyut, 18, 0, 0, Math.PI * 2)
           ctx.fill()
           ctx.globalAlpha = 1
-          ctx.strokeStyle = '#f2b705'
+          ctx.strokeStyle = '#ffffff'
           ctx.lineWidth = 3
+          ctx.beginPath()
+          ctx.ellipse(titik.x, titik.y, 52 + denyut, 18, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.strokeStyle = '#f2b705'
+          ctx.lineWidth = 2.5
+          ctx.setLineDash([9, 7])
+          ctx.lineDashOffset = reducedRef.current ? 0 : -(t / 60)
           ctx.beginPath()
           ctx.ellipse(titik.x, titik.y, 58 + denyut, 21, 0, 0, Math.PI * 2)
           ctx.stroke()
-          const ay = titik.y - 40 + (reducedRef.current ? 0 : Math.sin((t / 1000) * 4) * 4)
-          ctx.fillStyle = '#f2b705'
-          ctx.strokeStyle = '#8d6e00'
-          ctx.lineWidth = 2
-          ctx.beginPath()
-          ctx.arc(titik.x, ay, 13, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.stroke()
-          ctx.fillStyle = '#5a3d00'
-          ctx.font = 'bold 16px system-ui, sans-serif'
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          ctx.fillText('!', titik.x, ay + 1)
-          ctx.font = 'bold 12px system-ui, sans-serif'
-          const lebarLabel = ctx.measureText(titik.label).width
-          const labelX = Math.max(lebarLabel / 2 + 10, Math.min(peta.lebar - lebarLabel / 2 - 10, titik.x))
-          ctx.fillStyle = 'rgba(10, 35, 55, 0.82)'
-          rr(ctx, labelX - lebarLabel / 2 - 9, titik.y - 80, lebarLabel + 18, 22, 11)
-          ctx.fill()
-          ctx.fillStyle = '#ffffff'
-          ctx.fillText(titik.label, labelX, titik.y - 69)
-        }
-        // Magi berubah mengikuti aspek inovasi/kesehatan cerita.
-        if (peta.id === 'maggot') {
-          const magiNpc = npcsRef.current.find((n) => n.id === 'magi')
-          if (magiNpc) {
-            const labelMagi = keadaanMagi(cerita).label
-            ctx.font = 'bold 12px system-ui, sans-serif'
-            const lebarMagi = ctx.measureText(labelMagi).width
-            ctx.fillStyle = 'rgba(10, 35, 55, 0.82)'
-            rr(ctx, magiNpc.x - lebarMagi / 2 - 9, magiNpc.y - 64, lebarMagi + 18, 22, 11)
-            ctx.fill()
-            ctx.fillStyle = '#ffffff'
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'middle'
-            ctx.fillText(labelMagi, magiNpc.x, magiNpc.y - 53)
-          }
+          ctx.setLineDash([])
+          ctx.lineDashOffset = 0
         }
       }
       // Sampah liar berkilau: hanya N titik pertama yang tampil, N =
@@ -2459,7 +2835,23 @@ export function Jelajah({
           !saveSekarang.chapters[n.chapterId].done
         const adaMisiTugas = n.tugasId !== undefined && !saveSekarang.tugas[n.tugasId].done
         const adaMisi = adaMisiBab || adaMisiTugas
-        aktor.push({ y: n.y, gambar: () => gambarNpc(ctx, n, n.id === dekatId, reduced, adaMisi, sempit, n.id === dialogRef.current?.id) })
+        aktor.push({
+          y: n.y,
+          gambar: () =>
+            gambarNpc(
+              ctx,
+              n,
+              n.id === dekatId,
+              reduced,
+              adaMisi,
+              sempit,
+              n.id === dialogRef.current?.id,
+              // Gambar Magi mengikuti kondisi cerita baru (D5).
+              n.nama === 'Magi' && titikBaruRef.current
+                ? keadaanMagi(saveSekarang.ceritaBaru).tingkat
+                : null,
+            ),
+        })
       }
       aktor.push({
         y: p.y,
@@ -2482,24 +2874,159 @@ export function Jelajah({
       })
       aktor.sort((a, b) => a.y - b.y)
       for (const a of aktor) a.gambar()
-      // Pin kenangan di tas avatar (Fase 3, hanya flag aktif): satu
-      // titik emas per pin, berjajar di atas kepala pemain.
+      // Pin kenangan di tas avatar (hanya flag aktif): tas punggung
+      // navy di sisi avatar dengan pin emas berbingkai putih berjajar
+      // di tutupnya — terlihat sebagai benda yang dibawa, bukan titik
+      // melayang di atas kepala. Pin terakhir berkilau pelan.
       if (titikBaruRef.current) {
         const jumlahPin = saveRef.current.ceritaBaru?.pin.length ?? 0
-        for (let i = 0; i < jumlahPin; i++) {
-          const px = p.x + (i - (jumlahPin - 1) / 2) * 14
-          ctx.fillStyle = '#f2b705'
-          ctx.strokeStyle = '#16324f'
-          ctx.lineWidth = 2
-          ctx.beginPath()
-          ctx.arc(px, p.y - 52, 5, 0, Math.PI * 2)
+        if (jumlahPin > 0) {
+          const tasX = p.x + 13
+          const tasY = p.y - 6
+          gambarBayangan(ctx, tasX + 8, p.y + 16, 11, 4)
+          ctx.fillStyle = '#16324f'
+          rr(ctx, tasX, tasY, 17, 21, 6)
           ctx.fill()
+          ctx.strokeStyle = '#0d2038'
+          ctx.lineWidth = 2
+          rr(ctx, tasX, tasY, 17, 21, 6)
           ctx.stroke()
+          ctx.fillStyle = '#2e7fa8'
+          rr(ctx, tasX, tasY, 17, 8, 6)
+          ctx.fill()
+          ctx.fillStyle = '#f2b705'
+          rr(ctx, tasX + 6, tasY + 6, 5, 4, 1.5)
+          ctx.fill()
+          for (let i = 0; i < jumlahPin; i++) {
+            const px = tasX + 4.5 + (i % 3) * 4.5
+            const py = tasY + 13 + Math.floor(i / 3) * 5
+            ctx.fillStyle = '#f2b705'
+            ctx.strokeStyle = '#ffffff'
+            ctx.lineWidth = 1.2
+            ctx.beginPath()
+            ctx.arc(px, py, 2.6, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.stroke()
+          }
+          if (!reducedRef.current) {
+            const kilau = 0.5 + 0.5 * Math.sin((t / 1000) * 4)
+            ctx.globalAlpha = 0.35 + kilau * 0.65
+            ctx.fillStyle = '#ffe89a'
+            const kx = tasX + 15
+            const ky = tasY - 3
+            const r = 3 + kilau * 2.5
+            ctx.beginPath()
+            ctx.moveTo(kx, ky - r)
+            ctx.lineTo(kx + r * 0.32, ky - r * 0.32)
+            ctx.lineTo(kx + r, ky)
+            ctx.lineTo(kx + r * 0.32, ky + r * 0.32)
+            ctx.lineTo(kx, ky + r)
+            ctx.lineTo(kx - r * 0.32, ky + r * 0.32)
+            ctx.lineTo(kx - r, ky)
+            ctx.lineTo(kx - r * 0.32, ky - r * 0.32)
+            ctx.closePath()
+            ctx.fill()
+            ctx.globalAlpha = 1
+          }
         }
       }
       // Partikel + angka melayang (F1): koordinat dunia, di atas aktor,
       // mengikuti kamera (sudah di dalam translate ke koordinat dunia).
       gambarPartikel(ctx, partikelRef.current, jendelaX, jendelaY, vw, vh)
+      // Lencana + pil label titik cerita baru digambar paling akhir di
+      // ruang dunia: di atas bak pilah, banner zona, NPC, dan pemain,
+      // jadi tidak pernah tertutup (D1). Pil memakai labelPeta singkat
+      // dan labelDy per titik (diselang-seling di Gerbang supaya pil
+      // tidak bertumpuk di 360px), dihubungkan garis putus ke titiknya.
+      if (titikBaruRef.current) {
+        const cerita = saveRef.current.ceritaBaru
+        for (const titik of titikBaruDiPeta(peta.id, cerita)) {
+          const pantul = reducedRef.current
+            ? 0
+            : Math.sin((t / 1000) * 4 + titik.x * 0.02) * 3.5
+          const labelY = titik.y + titik.labelDy
+          ctx.font = sempit
+            ? 'bold 12.5px system-ui, sans-serif'
+            : 'bold 13px system-ui, sans-serif'
+          const lebarLabel = ctx.measureText(titik.labelPeta).width
+          // Pil dijepit ke jendela kamera juga, bukan hanya lebar dunia,
+          // supaya label titik di tepi kanan/kiri layar 360px tidak
+          // terpotong (D1).
+          const labelX = Math.max(
+            Math.max(lebarLabel / 2 + 12, jendelaX + lebarLabel / 2 + 14),
+            Math.min(
+              Math.min(peta.lebar - lebarLabel / 2 - 12, jendelaX + vw - lebarLabel / 2 - 14),
+              titik.x,
+            ),
+          )
+          // Garis penghubung pil ke titik.
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+          ctx.lineWidth = 2
+          ctx.setLineDash([4, 4])
+          ctx.beginPath()
+          ctx.moveTo(labelX, labelY + 13)
+          ctx.lineTo(titik.x, titik.y - 16)
+          ctx.stroke()
+          ctx.setLineDash([])
+          // Pil label navy berbingkai warna titik.
+          ctx.fillStyle = 'rgba(10, 35, 55, 0.92)'
+          rr(ctx, labelX - lebarLabel / 2 - 11, labelY - 13, lebarLabel + 22, 26, 13)
+          ctx.fill()
+          ctx.strokeStyle = titik.warna
+          ctx.lineWidth = 2.5
+          rr(ctx, labelX - lebarLabel / 2 - 11, labelY - 13, lebarLabel + 22, 26, 13)
+          ctx.stroke()
+          ctx.fillStyle = '#ffffff'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(titik.labelPeta, labelX, labelY + 1)
+          // Lencana melayang di atas titik: nomor bab, + untuk misi
+          // tambahan, bintang untuk Hari Penilaian.
+          const ay = titik.y - 38 + pantul
+          ctx.fillStyle = '#f2b705'
+          ctx.strokeStyle = '#8d6e00'
+          ctx.lineWidth = 2.5
+          ctx.beginPath()
+          ctx.arc(titik.x, ay, 14, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+          ctx.strokeStyle = '#ffffff'
+          ctx.lineWidth = 1.6
+          ctx.beginPath()
+          ctx.arc(titik.x, ay, 11, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.fillStyle = '#5a3d00'
+          ctx.font = 'bold 15px system-ui, sans-serif'
+          const tanda =
+            titik.jenis === 'bab'
+              ? String(titik.bab ?? '!')
+              : titik.jenis === 'penilaian'
+                ? '★'
+                : '+'
+          ctx.fillText(tanda, titik.x, ay + 1)
+        }
+        // Pil keadaan Magi di atas namanya (gambar Magi sendiri sudah
+        // berubah; pil ini penegas teksnya).
+        if (peta.id === 'maggot') {
+          const magiNpc = npcsRef.current.find((n) => n.id === 'magi')
+          if (magiNpc) {
+            const labelMagi = keadaanMagi(cerita).label
+            ctx.font = 'bold 12px system-ui, sans-serif'
+            const lebarMagi = ctx.measureText(labelMagi).width
+            ctx.fillStyle = 'rgba(10, 35, 55, 0.88)'
+            rr(ctx, magiNpc.x - lebarMagi / 2 - 10, magiNpc.y - 72, lebarMagi + 20, 23, 11.5)
+            ctx.fill()
+            ctx.strokeStyle = '#7cb342'
+            ctx.lineWidth = 2
+            rr(ctx, magiNpc.x - lebarMagi / 2 - 10, magiNpc.y - 72, lebarMagi + 20, 23, 11.5)
+            ctx.stroke()
+            ctx.fillStyle = '#ffffff'
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText(labelMagi, magiNpc.x, magiNpc.y - 60)
+          }
+        }
+      }
       ctx.restore()
 
       // Ruang layar (langit pagi + joystick) digambar tanpa zoom dunia:
@@ -3138,81 +3665,108 @@ export function Jelajah({
             role="status"
             style={{
               position: 'absolute',
-              left: 12,
-              bottom: 12,
+              top: 104,
+              left: '50%',
+              transform: 'translateX(-50%)',
               zIndex: 5,
-              maxWidth: 320,
-              background: 'rgba(10, 35, 55, 0.92)',
+              width: 'max-content',
+              maxWidth: 'calc(100% - 24px)',
+              background: 'rgba(10, 35, 55, 0.94)',
               color: '#fff',
+              border: '2px solid #4d8a4f',
               borderRadius: 16,
-              padding: '10px 12px',
-              fontSize: 14,
+              padding: '10px 14px',
+              fontSize: 15,
+              fontWeight: 600,
               lineHeight: 1.45,
+              textAlign: 'center',
+              boxSizing: 'border-box',
             }}
           >
             {pesanKejadian}
           </div>
         )}
 
-        {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru || kejadian) && !dialogNpc && !dialogPilah && !dialogBank && (
+        {/* Kartu kejadian dadakan terpisah di kanan atas (di bawah
+            tombol Menu runner) dengan z-index di bawah tumpukan tombol
+            aksi, supaya tidak pernah menutupi tombol masuk titik/NPC
+            di kanan bawah (D2). Lebarnya dibatasi layar 360px. */}
+        {kejadian && !dialogNpc && !dialogPilah && !dialogBank && (
+          <div
+            role="status"
+            style={{
+              position: 'absolute',
+              top: 64,
+              right: 12,
+              zIndex: 3,
+              width: 'min(300px, calc(100% - 24px))',
+              background: 'rgba(10, 35, 55, 0.94)',
+              color: '#fff',
+              border: '2px solid #f2b705',
+              borderRadius: 16,
+              padding: '10px 12px',
+              fontSize: 15,
+              lineHeight: 1.45,
+              boxSizing: 'border-box',
+              boxShadow: '0 6px 18px rgba(10, 35, 55, 0.35)',
+            }}
+          >
+            <strong>{kejadian.judul}</strong>
+            <div>{petunjukKejadian(kejadian, petaId, save.ceritaBaru)}</div>
+            <button
+              type="button"
+              className="aia-btn aia-btn-primary jz-btn"
+              style={{ minHeight: 48, marginTop: 8, fontSize: 16 }}
+              onClick={() => {
+                klik()
+                kejadianSelesaiRef.current.add(kejadian.id)
+                setPesanKejadian(selesaiKejadian(kejadian, petaId, save.ceritaBaru))
+                setKejadian(null)
+                window.setTimeout(() => setPesanKejadian(null), 6000)
+              }}
+            >
+              Bereskan sekarang
+            </button>
+          </div>
+        )}
+
+        {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru) && !dialogNpc && !dialogPilah && !dialogBank && (
           <div
             style={{
               position: 'absolute',
               right: 12,
               bottom: 12,
-              zIndex: 4,
+              zIndex: 6,
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
               alignItems: 'flex-end',
+              maxWidth: 'calc(100% - 24px)',
             }}
           >
             {dekatTitikBaru && (
               <button
                 type="button"
                 className="aia-btn aia-btn-primary jz-btn"
-                style={{ minHeight: 48 }}
+                style={{
+                  minHeight: 52,
+                  fontSize: 16,
+                  maxWidth: '100%',
+                  whiteSpace: 'normal',
+                  lineHeight: 1.25,
+                  textAlign: 'center',
+                }}
                 onClick={() => onMasukTitikBaru?.(dekatTitikBaru)}
                 aria-label={dekatTitikBaru.tombol}
               >
                 {dekatTitikBaru.tombol}
               </button>
             )}
-            {kejadian && (
-              <div
-                role="status"
-                style={{
-                  maxWidth: 320,
-                  background: 'rgba(10, 35, 55, 0.92)',
-                  color: '#fff',
-                  borderRadius: 16,
-                  padding: '10px 12px',
-                  fontSize: 14,
-                  lineHeight: 1.45,
-                }}
-              >
-                <strong>{kejadian.judul}</strong>
-                <div>{petunjukKejadian(kejadian, petaId, save.ceritaBaru)}</div>
-                <button
-                  type="button"
-                  className="aia-btn aia-btn-primary jz-btn"
-                  style={{ minHeight: 44, marginTop: 8 }}
-                  onClick={() => {
-                    klik()
-                    kejadianSelesaiRef.current.add(kejadian.id)
-                    setPesanKejadian(selesaiKejadian(kejadian, petaId, save.ceritaBaru))
-                    setKejadian(null)
-                    window.setTimeout(() => setPesanKejadian(null), 6000)
-                  }}
-                >
-                  Bereskan sekarang
-                </button>
-              </div>
-            )}
             {nearby && (
               <button
                 type="button"
                 className="aia-btn aia-btn-aksi jz-btn"
+                style={{ minHeight: 52, fontSize: 16 }}
                 onClick={() => bukaDialog(nearby)}
                 aria-label={`Bicara dengan ${nearby.nama}`}
               >
@@ -3223,6 +3777,7 @@ export function Jelajah({
               <button
                 type="button"
                 className="aia-btn aia-btn-aksi jz-btn"
+                style={{ minHeight: 52, fontSize: 16 }}
                 onClick={bukaPilah}
                 aria-label="Buka Tempat Sampah Terpilah"
               >
@@ -3233,6 +3788,7 @@ export function Jelajah({
               <button
                 type="button"
                 className="aia-btn aia-btn-aksi jz-btn"
+                style={{ minHeight: 52, fontSize: 16 }}
                 onClick={bukaBank}
                 aria-label="Buka Bank Sampah"
               >
@@ -3243,6 +3799,7 @@ export function Jelajah({
               <button
                 type="button"
                 className="aia-btn aia-btn-aksi jz-btn"
+                style={{ minHeight: 52, fontSize: 16 }}
                 onClick={bukaEco}
                 aria-label="Buka Booth Eco-Shop"
               >
@@ -3256,7 +3813,7 @@ export function Jelajah({
           <button
             type="button"
             className="aia-btn aia-btn-primary jz-btn jz-btn-portal"
-            style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 4 }}
+            style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 6, minHeight: 52, fontSize: 16, maxWidth: 'calc(100% - 24px)', whiteSpace: 'normal' }}
             onClick={() => pindahPortal(dekatPortal)}
             aria-label={dekatPortal.tujuan === 'rumah' ? 'Pulang ke rumah' : `Pindah ke ${dekatPortal.label}`}
           >
@@ -3268,6 +3825,8 @@ export function Jelajah({
           <div
             role="dialog"
             aria-modal="true"
+            data-dialog-peta=""
+            tabIndex={-1}
             aria-label={`Bicara dengan ${dialogNpc.nama}`}
             // Mode full-layar: bottom sheet di tengah bawah (maks. 720px),
             // bukan selebar peta — overlay di atas peta, tidak menggesernya.
@@ -3275,6 +3834,7 @@ export function Jelajah({
           >
             <section
               className="aia-card jz-kartu-dialog aia-dialog-npc"
+              style={{ fontSize: 16, lineHeight: 1.5 }}
               onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
             >
               <div className="aia-dialog-kepala">
@@ -3295,6 +3855,7 @@ export function Jelajah({
                 <button
                   type="button"
                   className="aia-icon-btn aia-dialog-x"
+                  style={{ minWidth: 44, minHeight: 44 }}
                   onClick={(e) => {
                     e.stopPropagation()
                     tutupDialog()
@@ -3476,6 +4037,8 @@ export function Jelajah({
           <div
             role="dialog"
             aria-modal="true"
+            data-dialog-peta=""
+            tabIndex={-1}
             aria-label="Tempat Sampah Terpilah"
             // Mode full-layar: dialog di tengah bawah (maks. 720px).
             style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
@@ -3529,7 +4092,7 @@ export function Jelajah({
                     Tempat Sampah Terpilah
                   </h3>
                 </div>
-                <button type="button" className="aia-icon-btn" onClick={tutupPilah} aria-label="Tutup dialog pilah">
+                <button type="button" className="aia-icon-btn" style={{ minWidth: 44, minHeight: 44 }} onClick={tutupPilah} aria-label="Tutup dialog pilah">
                   <X aria-hidden="true" />
                 </button>
               </div>
@@ -3631,6 +4194,8 @@ export function Jelajah({
           <div
             role="dialog"
             aria-modal="true"
+            data-dialog-peta=""
+            tabIndex={-1}
             aria-label="Bank Sampah"
             // Mode full-layar: dialog di tengah bawah (maks. 720px).
             style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
@@ -3643,7 +4208,7 @@ export function Jelajah({
                     Bank Sampah
                   </h3>
                 </div>
-                <button type="button" className="aia-icon-btn" onClick={tutupBank} aria-label="Tutup dialog Bank Sampah">
+                <button type="button" className="aia-icon-btn" style={{ minWidth: 44, minHeight: 44 }} onClick={tutupBank} aria-label="Tutup dialog Bank Sampah">
                   <X aria-hidden="true" />
                 </button>
               </div>
@@ -3686,6 +4251,8 @@ export function Jelajah({
         <div
           role="dialog"
           aria-modal="true"
+          data-dialog-peta=""
+          tabIndex={-1}
           aria-label="Panduan peta sekolah"
           className="pd-overlay"
           style={{
@@ -3702,7 +4269,7 @@ export function Jelajah({
           <section
             className="aia-card jz-kartu-dialog pd-kartu"
             aria-labelledby="aia-petunjuk-jelajah-title"
-            style={{ width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto' }}
+            style={{ width: '100%', maxWidth: 560, maxHeight: '85dvh', overflowY: 'auto', fontSize: 16, lineHeight: 1.55, boxSizing: 'border-box' }}
           >
             <div>
               <span className="aia-kicker">Panduan</span>
@@ -3722,10 +4289,10 @@ export function Jelajah({
               Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
             </p>
             <div className="aia-actions">
-              <button type="button" className="aia-btn aia-btn-aksi" onClick={tutupPetunjuk}>
+              <button type="button" className="aia-btn aia-btn-aksi" style={{ minHeight: 52, fontSize: 16 }} onClick={tutupPetunjuk}>
                 Mengerti
               </button>
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={bukaPanduanLengkap}>
+              <button type="button" className="aia-btn aia-btn-ghost" style={{ minHeight: 52, fontSize: 16 }} onClick={bukaPanduanLengkap}>
                 Panduan lengkap
               </button>
             </div>

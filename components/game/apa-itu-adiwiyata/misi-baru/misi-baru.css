@@ -891,3 +891,296 @@
     display: none;
   }
 }
+
+/* =====================================================================
+   Penyegaran tampilan (jalur A): tokoh lebih besar dan jelas, latar
+   adegan lebih hidup, umpan balik squash-and-stretch + partikel CSS
+   untuk aksi penting, guncangan hemat. Semua animasi di bawah mati
+   oleh .mb-reduced (opsi kurangi animasi) dan prefers-reduced-motion
+   di akhir berkas ini.
+   ===================================================================== */
+
+/* Tokoh dan avatar lebih besar: pemain adalah bintang adegannya. */
+.mb-tokoh-baris {
+  min-height: 198px;
+  gap: 10px;
+  padding: 0 12px 8px;
+}
+.mb-avatar-wadah {
+  width: 122px;
+  height: 156px;
+  filter: drop-shadow(0 6px 6px rgba(10, 35, 55, 0.35));
+  animation: mb-napas 3.4s ease-in-out infinite;
+}
+.mb-avatar-besar {
+  width: 168px;
+  height: 214px;
+}
+.mb-npc-wadah {
+  width: 98px;
+  height: 130px;
+  filter: drop-shadow(0 5px 5px rgba(10, 35, 55, 0.3));
+}
+.mb-tokoh-nama {
+  font-size: 13px;
+  padding: 3px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+}
+/* Bayangan tanah di bawah tiap tokoh supaya menapak, bukan melayang. */
+.mb-tokoh::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  width: 72%;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(10, 35, 55, 0.32), transparent 70%);
+  z-index: -1;
+}
+
+/* Fokus keyboard terlihat jelas di semua tombol adegan (D7). */
+.mb-root button:focus-visible,
+.mb-root [tabindex]:focus-visible {
+  outline: 3px solid var(--mb-kuning);
+  outline-offset: 2px;
+}
+
+/* Squash and stretch: tombol tertekan memampat lalu memantul. */
+.mb-btn-utama,
+.mb-btn-biru,
+.mb-btn-kecil,
+.mb-pilihan,
+.mb-hari,
+.mb-petunjuk {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+.mb-btn-utama:active,
+.mb-btn-biru:active {
+  transform: translateY(3px) scale(1.04, 0.92);
+}
+.mb-btn-kecil:active {
+  transform: scale(1.05, 0.9);
+}
+.mb-pilihan:active {
+  transform: scale(0.98, 0.94);
+}
+.mb-bak {
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.mb-bak:active {
+  transform: scale(1.08, 0.88);
+}
+.mb-ubin {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.2s ease;
+}
+.mb-ubin:active {
+  transform: scale(0.93);
+}
+
+/* Masuk layar: panel, dialog, dan pilihan muncul memantul halus. */
+@keyframes mb-masuk-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  60% { opacity: 1; transform: translateY(-3px) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.mb-panel,
+.mb-overlay-kartu {
+  animation: mb-masuk-pop 0.34s ease both;
+}
+.mb-dialog {
+  animation: mb-masuk-pop 0.28s ease both;
+}
+.mb-pilihan-baris .mb-pilihan {
+  animation: mb-masuk-pop 0.3s ease both;
+}
+.mb-pilihan-baris .mb-pilihan:nth-child(2) { animation-delay: 0.05s; }
+.mb-pilihan-baris .mb-pilihan:nth-child(3) { animation-delay: 0.1s; }
+.mb-pilihan-baris .mb-pilihan:nth-child(4) { animation-delay: 0.15s; }
+
+/* Partikel CSS perayaan di panel hasil: titik warna-warni melayang
+   naik dari tepi bawah panel (tanpa elemen tambahan di TSX). */
+.mb-panel::before,
+.mb-panel::after {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: mb-partikel-naik 2.6s ease-in infinite;
+}
+.mb-panel::before {
+  left: 12%;
+  background: #f2b705;
+  box-shadow:
+    42px 6px 0 -1px #2e7fa8,
+    96px -4px 0 -2px #ef6c9c,
+    150px 8px 0 -1px #4d8a4f,
+    204px 0 0 -2px #ee964b,
+    258px 6px 0 -1px #7ec8e8;
+}
+.mb-panel::after {
+  right: 12%;
+  background: #ef6c9c;
+  animation-delay: 1.3s;
+  box-shadow:
+    -48px 4px 0 -2px #f2b705,
+    -104px -2px 0 -1px #4d8a4f,
+    -162px 7px 0 -2px #2e7fa8,
+    -216px 1px 0 -1px #c39bd3;
+}
+@keyframes mb-partikel-naik {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  18% { opacity: 0.95; }
+  100% { transform: translateY(-120px) scale(0.55); opacity: 0; }
+}
+
+/* Latar Bab 1 lebih hidup: awan berlapis, genangan beriak berlapis,
+   gerbang berayun sangat pelan tertiup angin hujan. */
+.mb-awan::before,
+.mb-awan::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+.mb-awan::before {
+  width: 52px;
+  height: 52px;
+  left: 16px;
+  top: -24px;
+}
+.mb-awan::after {
+  width: 38px;
+  height: 38px;
+  right: 14px;
+  top: -16px;
+}
+.mb-matahari {
+  animation: mb-matahari-denyut 4s ease-in-out infinite;
+}
+@keyframes mb-matahari-denyut {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+.mb-genangan::before,
+.mb-genangan::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: mb-riak-cincin 2.8s ease-out infinite;
+}
+.mb-genangan::before {
+  width: 34%;
+  height: 46%;
+}
+.mb-genangan::after {
+  width: 20%;
+  height: 30%;
+  animation-delay: 1.4s;
+}
+.mb-genangan.mb-surut::before,
+.mb-genangan.mb-surut::after {
+  display: none;
+}
+@keyframes mb-riak-cincin {
+  0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+}
+.mb-gerbang {
+  animation: mb-gerbang-ayun 7s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+@keyframes mb-gerbang-ayun {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  50% { transform: translateX(-50%) rotate(0.45deg); }
+}
+/* Aliran air di ubin mini-game berkilau bergerak. */
+.mb-ubin.mb-ada-air::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: mb-air-mengalir 1.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes mb-air-mengalir {
+  from { background-position: 130% 0; }
+  to { background-position: -90% 0; }
+}
+/* Sumbatan yang disorot berdenyut memanggil perhatian. */
+.mb-sumbatan.mb-terang {
+  animation: mb-denyut 1.1s ease-in-out infinite;
+}
+
+/* Teks dialog dan umpan balik tidak di bawah 15-16px di HP. */
+.mb-dialog-teks {
+  font-size: 18px;
+}
+.mb-toast {
+  font-size: 16px;
+}
+.mb-mini-info {
+  font-size: 15px;
+}
+.mb-panel p {
+  font-size: 16px;
+}
+.mb-pilihan small {
+  font-size: 14px;
+}
+
+/* HP 360-390px: tokoh tetap besar tapi tidak meluber, panel dan
+   dialog memakai lebar penuh dengan margin aman. */
+@media (max-width: 400px) {
+  .mb-tokoh-baris {
+    min-height: 178px;
+    gap: 4px;
+    padding: 0 6px 6px;
+  }
+  .mb-avatar-wadah {
+    width: 110px;
+    height: 142px;
+  }
+  .mb-avatar-besar {
+    width: 146px;
+    height: 188px;
+  }
+  .mb-npc-wadah {
+    width: 88px;
+    height: 118px;
+  }
+  .mb-panel {
+    margin: auto 10px;
+    padding: 18px 14px;
+  }
+  .mb-dialog-wadah {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .mb-bak {
+    min-height: 68px;
+  }
+  .mb-sumber,
+  .mb-keluar {
+    flex-basis: 34px;
+  }
+  .mb-topbar-judul {
+    font-size: 14px;
+  }
+}
+
+/* Keyframes bersama lintas bab (bab45 tidak mengimpor bab23). */
+@keyframes mb-label-goyang {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(-0.5deg) translateY(-2px); }
+}

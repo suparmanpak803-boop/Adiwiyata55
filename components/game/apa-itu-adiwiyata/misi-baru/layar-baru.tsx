@@ -6,7 +6,17 @@
 // tanpa flag game live tidak berubah.
 
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
-import { MISI_TAMBAHAN_BARU, SEKUTU_BAB } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
+import {
+  HUBUNGAN_ASPEK_PILAR,
+  MISI_TAMBAHAN_BARU,
+  SEKUTU_BAB,
+  jurnalHidup,
+  lencanaKebiasaanHidup,
+  penjelasanKondisiHidup,
+  pesanSekutuHidup,
+  reaksiGrupKelasHidup,
+  ringkasanProgresHidup,
+} from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
 import {
   HUBUNGAN_PILAR_ASPEK,
   INFO_ASPEK,
@@ -14,12 +24,8 @@ import {
   TITIK_BAB_BARU,
   TITIK_PENILAIAN_BARU,
   TITIK_TAMBAHAN_BARU,
-  jurnalCerita,
   keadaanMagi,
   kondisiAspek,
-  lencanaKebiasaan,
-  pesanSekutu,
-  reaksiGrupKelas,
   type TitikBaru,
 } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { klik } from '../suara'
@@ -68,10 +74,22 @@ export function PetaBabBaru({
   const babSelesai = new Set(cerita?.babSelesai ?? [])
   const tambahanSelesai = new Set(cerita?.misiTambahanSelesai ?? [])
   const magi = keadaanMagi(cerita)
+  const ringkasan = ringkasanProgresHidup(cerita)
 
   return (
     <div className="mb-layar">
       <Kepala judul="Peta Bab" sub="Pekan Penilaian: enam bab, delapan misi tambahan, satu Hari Penilaian." onExit={onExit} />
+      <section className="mb-kartu" aria-label="Ringkasan progres">
+        <h3>Progresmu</h3>
+        {ringkasan.baris.map((baris) => (
+          <p key={baris} style={{ margin: '4px 0' }}>{baris}</p>
+        ))}
+        <p style={{ margin: '8px 0 0', fontWeight: 700 }}>{ringkasan.langkahBerikut}</p>
+        <p className="mb-baris-kecil">
+          Bab selesai bisa diulang lewat Galeri Ending. Mengulang tidak memberi hadiah dua
+          kali, tetapi pilihan barumu mengubah keadaan sekolah dan ending berikutnya.
+        </p>
+      </section>
       <section className="mb-kartu" aria-label="Bab utama">
         <h3>Bab utama</h3>
         {TITIK_BAB_BARU.map((titik) => {
@@ -94,6 +112,17 @@ export function PetaBabBaru({
                 </div>
                 {sekutuIkut && (
                   <div className="mb-baris-kecil">Bantuan di bab itu: {KEMAMPUAN_SEKUTU[SEKUTU_BAB[bab]]}</div>
+                )}
+                {!selesai && !berikut && (
+                  <div className="mb-baris-kecil">
+                    Terbuka sesudah Bab {bab - 1} selesai. {SEKUTU_BAB[bab]} bisa diajak di bab ini.
+                  </div>
+                )}
+                {berikut && (
+                  <div className="mb-baris-kecil">
+                    Ajak {SEKUTU_BAB[bab]} untuk bantuan di dalam bab, atau kerjakan sendiri
+                    untuk Koin Daun pada penyelesaian pertama.
+                  </div>
                 )}
               </div>
               {berikut ? (
@@ -197,11 +226,16 @@ export function PetaBabBaru({
 export function PapanKondisiBaru({ onExit }: { onExit: () => void }) {
   const { save } = useCampaign()
   const cerita = save.ceritaBaru
-  const lencana = lencanaKebiasaan(cerita)
+  const lencana = lencanaKebiasaanHidup(cerita)
   const magi = keadaanMagi(cerita)
   return (
     <div className="mb-layar">
       <Kepala judul="Papan Kondisi Sekolah" sub="Keadaan sekolah mengikuti pilihanmu. Bukan angka, bukan syarat." onExit={onExit} />
+      <p className="mb-baris-kecil" style={{ margin: '0 0 10px' }}>
+        Tiap tempat berubah mengikuti babnya: dibereskan sungguhan membuatnya asri,
+        jalan pintas memoles permukaannya, dan menunda membiarkannya kumuh. Misi
+        tambahan ikut membantu tempat terkait.
+      </p>
       <div className="mb-grid-aspek">
         {INFO_ASPEK.map((info) => {
           const kondisi = kondisiAspek(cerita?.aspek[info.id] ?? 40)
@@ -214,6 +248,7 @@ export function PapanKondisiBaru({ onExit }: { onExit: () => void }) {
               <div className="mb-baris-kecil">
                 Keadaan: <strong>{kondisi}</strong> · Bab {info.bab}
               </div>
+              <div className="mb-baris-kecil">{penjelasanKondisiHidup(info.id, kondisi, cerita)}</div>
               <div className="mb-baris-kecil">Kebiasaan nyata: {info.kebiasaan}</div>
             </article>
           )
@@ -225,19 +260,22 @@ export function PapanKondisiBaru({ onExit }: { onExit: () => void }) {
       </section>
       <section className="mb-kartu" aria-label="Lencana kebiasaan nyata">
         <h3>Lencana kebiasaan nyata</h3>
-        {lencana.length === 0 ? (
-          <p>Belum ada pin kenangan. Bereskan satu bab sungguhan untuk mendapat pin pertama di tasmu.</p>
-        ) : (
-          lencana.map((l) => (
-            <div className="mb-baris" key={l.id}>
-              <div className="mb-baris-isi">
-                <div className="mb-baris-judul">{l.judul}</div>
-                <div className="mb-baris-kecil">Coba di dunia nyata: {l.kebiasaan}</div>
-              </div>
-              <span className="mb-chip-status selesai">Didapat</span>
+        <p className="mb-baris-kecil" style={{ marginTop: 0 }}>
+          {lencana.filter((l) => l.didapat).length} dari {lencana.length} didapat. Pin
+          kenangan hanya didapat bila babnya dibereskan sungguhan.
+        </p>
+        {lencana.map((l) => (
+          <div className="mb-baris" key={l.id} style={l.didapat ? undefined : { opacity: 0.75 }}>
+            <div className="mb-baris-isi">
+              <div className="mb-baris-judul">{l.judul}</div>
+              <div className="mb-baris-kecil">{l.cara}</div>
+              <div className="mb-baris-kecil">Coba di dunia nyata: {l.kebiasaan}</div>
             </div>
-          ))
-        )}
+            <span className={`mb-chip-status ${l.didapat ? 'selesai' : 'terkunci'}`}>
+              {l.didapat ? 'Didapat' : 'Belum'}
+            </span>
+          </div>
+        ))}
       </section>
     </div>
   )
@@ -250,10 +288,10 @@ export function HpSiswaBaru({ onExit }: { onExit: () => void }) {
   const cerita = save.ceritaBaru
   return (
     <div className="mb-layar">
-      <Kepala judul="HP Siswa" sub="Grup kelas, pesan sekutu, dan jurnal misimu." onExit={onExit} />
+      <Kepala judul="HP Siswa" sub="Grup kelas bereaksi pilihanmu. Pesan sekutu dan jurnal misi juga di sini." onExit={onExit} />
       <section className="mb-kartu" aria-label="Grup kelas">
         <h3>Grup kelas</h3>
-        {reaksiGrupKelas(cerita).map((pesan, i) => (
+        {reaksiGrupKelasHidup(cerita).map((pesan, i) => (
           <div className="mb-gelembung" key={`${pesan.dari}-${i}`}>
             <strong>{pesan.dari}</strong>
             <p>{pesan.teks}</p>
@@ -262,20 +300,21 @@ export function HpSiswaBaru({ onExit }: { onExit: () => void }) {
       </section>
       <section className="mb-kartu" aria-label="Pesan sekutu">
         <h3>Pesan sekutu</h3>
-        {pesanSekutu(cerita).length === 0 ? (
+        {pesanSekutuHidup(cerita).length === 0 ? (
           <p>Belum ada sekutu. Ajak warga sekolah di bab berikutnya; mereka membantumu di dalam bab itu.</p>
         ) : (
-          pesanSekutu(cerita).map((pesan) => (
+          pesanSekutuHidup(cerita).map((pesan) => (
             <div className="mb-gelembung" key={pesan.dari}>
               <strong>{pesan.dari}</strong>
               <p>{pesan.teks}</p>
+              {pesan.bantuan && <p className="mb-baris-kecil">Bantuannya: {pesan.bantuan}</p>}
             </div>
           ))
         )}
       </section>
       <section className="mb-kartu" aria-label="Jurnal misi">
         <h3>Jurnal misi</h3>
-        {jurnalCerita(cerita).map((entri, i) => (
+        {jurnalHidup(cerita).map((entri, i) => (
           <div className="mb-baris" key={i}>
             <div className="mb-baris-isi">
               <div className="mb-baris-judul" style={{ fontWeight: 700 }}>{entri}</div>
@@ -295,26 +334,46 @@ export function EnsiklopediaAspekBaru() {
   // Ensiklopedia lama. Registri hadiahBab dipakai supaya kartu yang
   // sudah terbuka tidak terkunci lagi saat ulang dari bab.
   const babPernahDimainkan = new Set(save.ceritaBaru?.hadiahBab ?? [])
+  const jumlahTerbuka = INFO_ASPEK.filter((info) => babPernahDimainkan.has(info.bab)).length
+  const babBerikut = save.ceritaBaru?.babBerikut ?? 1
   return (
     <section aria-label="Enam aspek perilaku ramah lingkungan">
       <article className="aia-card">
         <strong>Enam aspek perilaku ramah lingkungan</strong>
         <p>
-          Cerita Pekan Penilaian mengikuti enam aspek ini, satu per bab. Kartu aspek
-          terbuka sesudah babnya kamu mainkan, sama seperti kartu lainnya di halaman
-          ini. Fakta dunia nyata di dalamnya dicek ke sumber resmi; yang belum
-          terverifikasi ditandai jelas.
+          {jumlahTerbuka} dari {INFO_ASPEK.length} kartu aspek terbuka. Cerita Pekan
+          Penilaian mengikuti enam aspek ini, satu per bab; kartu terbuka sesudah
+          babnya kamu mainkan, sama seperti kartu lainnya di halaman ini, dan tidak
+          terkunci lagi saat kamu mengulang bab.
         </p>
         <p>{HUBUNGAN_PILAR_ASPEK}</p>
+        <p>
+          Cara membacanya: kartu 4 Pilar Adiwiyata di bawah menjelaskan rangka
+          programnya, kartu enam aspek di sini menjelaskan perilaku sehari-hari yang
+          mengisi rangka itu. Tiap kartu aspek menyebut pilar yang paling terkait.
+          Fakta dunia nyata dicek ke sumber resmi; angka yang belum terverifikasi
+          ditandai jelas dan tidak diklaim sebagai fakta.
+        </p>
+        {jumlahTerbuka < INFO_ASPEK.length && babBerikut >= 1 && babBerikut <= 6 && (
+          <p>
+            <strong>Kartu berikutnya:</strong> selesaikan Bab {babBerikut} untuk membuka
+            kartu aspeknya.
+          </p>
+        )}
       </article>
       {INFO_ASPEK.map((info) => {
+        const hubungan = HUBUNGAN_ASPEK_PILAR[info.id]
         if (!babPernahDimainkan.has(info.bab)) {
           return (
             <article className="aia-card" key={info.id} aria-label={`${info.nama} (terkunci)`}>
               <strong>
                 Bab {info.bab} · {info.nama}
               </strong>
-              <p>Mainkan Bab {info.bab} cerita Pekan Penilaian untuk membuka kartu ini.</p>
+              <p>{hubungan.godaanTerkunci}</p>
+              <p>
+                Mainkan Bab {info.bab} cerita Pekan Penilaian di {info.lokasi} untuk
+                membuka kartu ini. Pilar terkaitnya: {hubungan.pilar}.
+              </p>
               <span className="aia-chip">Terkunci</span>
             </article>
           )
@@ -326,9 +385,19 @@ export function EnsiklopediaAspekBaru() {
             </strong>
             <p>{info.isi}</p>
             <p>
+              <strong>Hubungannya dengan 4 Pilar:</strong> {hubungan.pilar}.{' '}
+              {hubungan.penjelasan}
+            </p>
+            <p>
               <strong>Fakta:</strong> {info.fakta}
             </p>
-            {!info.terverifikasi && <span className="mb-belum">Belum terverifikasi</span>}
+            {!info.terverifikasi && (
+              <p>
+                <span className="mb-belum">Belum terverifikasi</span> Angka penghematan
+                pada kartu ini belum dicek ke sumber resmi, jadi jangan dipakai sebagai
+                klaim. Bagian aspeknya sendiri mengikuti kerangka resmi di sumber bawah.
+              </p>
+            )}
             <p className="mb-sumber">Sumber: {info.sumber}</p>
             <p>Kebiasaan nyata: {info.kebiasaan}</p>
           </article>

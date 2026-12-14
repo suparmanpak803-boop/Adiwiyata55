@@ -17,10 +17,321 @@ import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import { ENDING_BARU, HADIAH_KOIN_ENDING_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
 import { kondisiAspek, namaSekutuTampil } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
-import { klik, plop } from '../suara'
+import { klik, plop, benar, koin, lencana, naikLevel } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import './misi-baru.css'
 import './bab6-tambahan.css'
+
+// ---- umpan balik berlapis (perbaikan rasa main) ----
+// Squash and stretch, partikel, dan getar memakai Web Animations +
+// navigator.vibrate langsung, tanpa kelas CSS baru. Semua animasi
+// dimatikan bila pemain memilih kurangi animasi.
+
+function getarAman(pola: number | number[] = 25): void {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pola)
+  } catch {
+    // Perangkat tidak mendukung getar: diam saja.
+  }
+}
+
+function squashTombol(el: HTMLElement | null): void {
+  try {
+    el?.animate?.(
+      [
+        { transform: 'scale(1, 1)' },
+        { transform: 'scale(1.1, 0.88)', offset: 0.35 },
+        { transform: 'scale(0.97, 1.05)', offset: 0.7 },
+        { transform: 'scale(1, 1)' },
+      ],
+      { duration: 300, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan: animasi hanya pemanis.
+  }
+}
+
+function guncangAkar(): void {
+  try {
+    const akar = document.querySelector('.mb-root') as HTMLElement | null
+    akar?.animate?.(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-5px)' },
+        { transform: 'translateX(5px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 260, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan.
+  }
+}
+
+interface LedakanPartikel {
+  id: number
+  x: number
+  y: number
+  warna: string
+  label?: string
+}
+
+function LapisanPartikel({ ledakan }: { ledakan: LedakanPartikel[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 60 }}
+    >
+      {ledakan.map((l) => (
+        <span key={l.id} style={{ position: 'absolute', left: `${l.x}%`, top: `${l.y}%` }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const sudut = (i / 12) * Math.PI * 2
+            const jauh = 42 + (i % 4) * 16
+            return (
+              <span
+                key={i}
+                ref={(el) => {
+                  try {
+                    el?.animate?.(
+                      [
+                        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                        {
+                          transform: `translate(${Math.cos(sudut) * jauh}px, ${Math.sin(sudut) * jauh - 26}px) scale(0.3)`,
+                          opacity: 0,
+                        },
+                      ],
+                      { duration: 720, easing: 'cubic-bezier(.17,.67,.35,1)', fill: 'forwards' },
+                    )
+                  } catch {
+                    // Abaikan.
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  width: i % 3 === 0 ? 9 : 6,
+                  height: i % 3 === 0 ? 9 : 6,
+                  borderRadius: i % 2 === 0 ? '50%' : 2,
+                  background: i % 3 === 0 ? '#ffd75e' : l.warna,
+                }}
+              />
+            )
+          })}
+          {l.label && (
+            <span
+              ref={(el) => {
+                try {
+                  el?.animate?.(
+                    [
+                      { transform: 'translate(-50%, 0) scale(0.8)', opacity: 0 },
+                      { transform: 'translate(-50%, -34px) scale(1.08)', opacity: 1, offset: 0.3 },
+                      { transform: 'translate(-50%, -58px) scale(1)', opacity: 0 },
+                    ],
+                    { duration: 950, easing: 'ease-out', fill: 'forwards' },
+                  )
+                } catch {
+                  // Abaikan.
+                }
+              }}
+              style={{
+                position: 'absolute',
+                transform: 'translate(-50%, 0)',
+                whiteSpace: 'nowrap',
+                fontWeight: 900,
+                fontSize: 17,
+                color: '#16324f',
+                textShadow: '0 1px 0 #fdf6e3, 0 0 8px rgba(253,246,227,0.9)',
+              }}
+            >
+              {l.label}
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function useUmpanBalik(kurangiAnimasi: boolean) {
+  const [ledakan, setLedakan] = useState<LedakanPartikel[]>([])
+  const idBerikut = useRef(0)
+  const rayakan = useCallback(
+    (warna = '#7fb069', label?: string, x = 50, y = 42) => {
+      if (kurangiAnimasi) return
+      const id = ++idBerikut.current
+      setLedakan((s) => [...s.slice(-5), { id, x, y, warna, label }])
+      window.setTimeout(() => setLedakan((s) => s.filter((l) => l.id !== id)), 1000)
+    },
+    [kurangiAnimasi],
+  )
+  const ketukAksi = useCallback(
+    (e: React.PointerEvent) => {
+      if (kurangiAnimasi) return
+      const target = (e.target as HTMLElement | null)?.closest?.('button') as HTMLElement | null
+      if (target && !target.hasAttribute('disabled')) squashTombol(target)
+    },
+    [kurangiAnimasi],
+  )
+  return { ledakan, rayakan, ketukAksi }
+}
+
+type SuasanaNpc = 'senang' | 'sedih' | 'kaget' | 'biasa'
+
+/** Ciri khas per tokoh + ekspresi, digambar di atas badan chibi dasar. */
+function CiriTokoh({ tokoh, suasana = 'biasa' }: { tokoh?: string; suasana?: SuasanaNpc }) {
+  const mulut =
+    suasana === 'senang' ? (
+      <path d="M42 49 Q50 58 58 49 Q50 53 42 49 Z" fill="#8a5a3b" />
+    ) : suasana === 'sedih' ? (
+      <path d="M44 54 Q50 49 56 54" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    ) : suasana === 'kaget' ? (
+      <ellipse cx="50" cy="52" rx="4" ry="5" fill="#8a5a3b" />
+    ) : null
+  const alis =
+    suasana === 'sedih' ? (
+      <>
+        <path d="M36 33 L45 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M64 33 L55 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    ) : suasana === 'kaget' || suasana === 'senang' ? (
+      <>
+        <path d="M36 31 Q41 28 46 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M54 31 Q59 28 64 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>
+    ) : null
+  return (
+    <g aria-hidden="true">
+      {alis}
+      {mulut}
+      {tokoh === 'Ibu' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#4a3226" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#fdf6e3" opacity="0.92" />
+          <circle cx="43" cy="80" r="3.4" fill="#e76f51" />
+          <circle cx="57" cy="88" r="3.4" fill="#2e7fa8" />
+          <circle cx="50" cy="94" r="3" fill="#f2b705" />
+        </>
+      )}
+      {tokoh === 'Raka' && (
+        <g transform="rotate(-9 50 20)">
+          <path d="M26 24 Q50 4 74 24 L74 28 L26 28 Z" fill="#16324f" />
+          <rect x="66" y="24" width="22" height="6" rx="3" fill="#16324f" />
+        </g>
+      )}
+      {tokoh === 'Dimas' && (
+        <>
+          <path d="M30 60 L72 98" stroke="#8a5a3b" strokeWidth="6" strokeLinecap="round" />
+          <rect x="60" y="88" width="20" height="17" rx="4" fill="#2e7fa8" />
+          <ellipse cx="41" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+          <ellipse cx="59" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+        </>
+      )}
+      {(tokoh === 'Pak Kebun' || tokoh === 'Pak Plastik') && (
+        <path d="M36 48 Q50 72 64 48 Q60 66 50 68 Q40 66 36 48 Z" fill={tokoh === 'Pak Kebun' ? '#9a9a9a' : '#6b6b6b'} opacity="0.9" />
+      )}
+      {tokoh === 'Pak Kebun' && (
+        <>
+          <ellipse cx="50" cy="18" rx="34" ry="9" fill="#c98a2e" />
+          <path d="M34 18 Q50 -2 66 18 Z" fill="#e0aa4e" />
+          <path d="M78 78 L90 112" stroke="#8a5a3b" strokeWidth="5" strokeLinecap="round" />
+          <path d="M84 108 L97 108 L93 124 L86 124 Z" fill="#93a9b5" />
+        </>
+      )}
+      {tokoh === 'Pak Plastik' && (
+        <>
+          <path d="M27 22 Q50 6 73 22 L73 27 L27 27 Z" fill="#7a8a99" />
+          <g transform="translate(76 74) rotate(14)">
+            <rect x="-5" y="0" width="10" height="24" rx="4" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="1.6" />
+            <rect x="-3" y="-6" width="6" height="7" rx="2" fill="#2e7fa8" />
+            <rect x="-5" y="9" width="10" height="7" fill="#f2b705" opacity="0.85" />
+          </g>
+        </>
+      )}
+      {tokoh === 'Kang Kantin' && (
+        <>
+          <rect x="28" y="12" width="44" height="11" rx="5" fill="#a13b3b" />
+          <circle cx="72" cy="17" r="5" fill="#a13b3b" />
+          <rect x="80" y="70" width="17" height="5" rx="2.5" fill="#93a9b5" transform="rotate(24 80 70)" />
+        </>
+      )}
+      {tokoh === 'Mbak Rani' && (
+        <>
+          <circle cx="22" cy="94" r="7" fill="#f2b705" />
+          <circle cx="78" cy="94" r="7" fill="#f2b705" />
+          <path d="M38 78 Q50 70 62 78 L60 92 Q50 86 40 92 Z" fill="#7fb069" />
+        </>
+      )}
+      {tokoh === 'Sinta' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <path d="M50 40 L50 40" stroke="#16324f" strokeWidth="2.4" />
+          <rect x="66" y="76" width="19" height="25" rx="3" fill="#fdf6e3" stroke="#2e7fa8" strokeWidth="2" transform="rotate(7 75 88)" />
+          <path d="M70 84 L82 84 M70 90 L82 90" stroke="#2e7fa8" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Kak Naya' && (
+        <>
+          <path d="M23 34 Q20 78 30 92 L38 92 Q32 60 34 34 Z" fill="#26301f" />
+          <path d="M77 34 Q80 78 70 92 L62 92 Q68 60 66 34 Z" fill="#26301f" />
+          <rect x="76" y="80" width="9" height="18" rx="3" fill="#f2b705" transform="rotate(-16 80 89)" />
+          <circle cx="86" cy="78" r="5" fill="#ffe89a" />
+        </>
+      )}
+      {tokoh === 'Penilai' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="50" cy="8" r="8" fill="#3a3a3a" />
+          <rect x="64" y="72" width="22" height="30" rx="3" fill="#fdf6e3" stroke="#8a5a3b" strokeWidth="2.4" transform="rotate(6 75 87)" />
+          <path d="M69 82 L82 82 M69 89 L82 89 M69 96 L78 96" stroke="#93a9b5" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Bu Sari' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#26301f" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#2e7fa8" opacity="0.9" />
+          <circle cx="50" cy="82" r="5" fill="#ffd75e" />
+        </>
+      )}
+    </g>
+  )
+}
+
+/** Deretan pin kenangan di bawah avatar: pin yang sudah didapat terlihat. */
+function DeretPin({ jumlah }: { jumlah: number }) {
+  if (jumlah <= 0) return null
+  return (
+    <span
+      aria-label={`${jumlah} pin kenangan di tasmu`}
+      style={{ display: 'flex', gap: 3, marginTop: 3, justifyContent: 'center' }}
+    >
+      {Array.from({ length: Math.min(6, jumlah) }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          style={{
+            width: 15,
+            height: 15,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 35% 32%, #ffe89a, #f2b705 70%)',
+            border: '1.6px solid #a97b00',
+            color: '#6b4e00',
+            fontSize: 9,
+            fontWeight: 900,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 1px 3px rgba(22,50,79,0.35)',
+          }}
+        >
+          {i + 1}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 
 interface Baris {
   siapa: string
@@ -198,7 +509,7 @@ function epilogPlastik(hati: number, nama: string): Baris[] {
     return [
       { siapa: 'Pak Plastik', teks: 'Aku datang. Bukan buat penilai. Buat lihat sendiri.' },
       { siapa: nama, teks: 'Bapak kembali peduli?' },
-      { siapa: 'Pak Plastik', teks: 'Pelan-pelan. Kali ini aku tidak sendirian.' },
+      { siapa: 'Pak Plastik', teks: 'Pelan-pelan. Kali ini kalau ditertawakan, aku tidak sendirian.' },
     ]
   }
   if (hati >= 2) {
@@ -217,7 +528,7 @@ function epilogPlastik(hati: number, nama: string): Baris[] {
 
 // ------------------------------------------------------------ visual ----
 
-function NpcSvg({ baju, rambut, kulit = '#f2c79b' }: { baju: string; rambut: string; kulit?: string }) {
+function NpcSvg({ baju, rambut, kulit = '#f2c79b' , tokoh, suasana = 'biasa', hijab = false, celemek = false }: { baju: string; rambut: string; kulit?: string ; tokoh?: string; suasana?: SuasanaNpc; hijab?: boolean; celemek?: boolean }) {
   return (
     <svg viewBox="0 0 100 132" aria-hidden="true">
       <ellipse cx="50" cy="126" rx="26" ry="5" fill="rgba(20,40,25,0.18)" />
@@ -228,13 +539,19 @@ function NpcSvg({ baju, rambut, kulit = '#f2c79b' }: { baju: string; rambut: str
       <path d="M28 62 Q50 52 72 62 L76 100 Q50 108 24 100 Z" fill={baju} />
       <rect x="18" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(8 23 64)" />
       <rect x="71" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(-8 76 64)" />
+      {celemek && <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#fdf6e3" opacity="0.92" />}
       <circle cx="50" cy="38" r="27" fill={kulit} />
-      <path d="M23 38 Q24 10 50 10 Q76 10 77 38 Q64 22 50 24 Q36 22 23 38 Z" fill={rambut} />
+      {hijab ? (
+        <path d="M50 8 Q80 10 79 44 Q78 66 66 74 L34 74 Q22 66 21 44 Q20 10 50 8 Z M50 20 Q68 22 67 40 Q66 56 50 57 Q34 56 33 40 Q32 22 50 20 Z" fill={rambut} fillRule="evenodd" />
+      ) : (
+        <path d="M23 38 Q24 10 50 10 Q76 10 77 38 Q64 22 50 24 Q36 22 23 38 Z" fill={rambut} />
+      )}
       <circle cx="41" cy="40" r="3" fill="#26301f" />
       <circle cx="59" cy="40" r="3" fill="#26301f" />
       <path d="M44 50 Q50 55 56 50" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <circle cx="33" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
       <circle cx="67" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
+      <CiriTokoh tokoh={tokoh} suasana={suasana} />
     </svg>
   )
 }
@@ -303,7 +620,7 @@ const LOKASI: Lokasi[] = [
       if (t === 'kuat') {
         return [
           { siapa: 'Penilai', teks: 'Gerbangnya bersih, salurannya mengalir. Ada saringannya.' },
-          { siapa: 'Magi', teks: 'Dulu di sini banjir dan ada yang ditertawakan.' },
+          { siapa: 'Magi', teks: 'Dulu di sini banjir, sepatu jadi akuarium, dan ada yang ditertawakan.' },
           { siapa: nama, teks: 'Sekarang ada piket salurannya, Bu.' },
         ]
       }
@@ -341,7 +658,7 @@ const LOKASI: Lokasi[] = [
       }
       return [
         { siapa: 'Penilai', teks: 'Sampahnya masih banyak yang tercampur di kantin.' },
-        { siapa: 'Magi', teks: 'Jam istirahat memang chaos. Pelan-pelan bisa rapi.' },
+        { siapa: 'Magi', teks: 'Jam istirahat memang chaos. Gorengan beterbangan, baknya ikut bingung.' },
       ]
     },
   },
@@ -501,6 +818,13 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const [idx, setIdx] = useState(0)
   const [jeda, setJeda] = useState(false)
   const terkirim = useRef(false)
+  const [kurangiAnimasi] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const { ledakan, rayakan, ketukAksi } = useUmpanBalik(kurangiAnimasi)
+  const [lihatDekat, setLihatDekat] = useState<Set<string>>(new Set())
+  const [momenDiabadikan, setMomenDiabadikan] = useState(false)
+  const pernahPenilaian = cerita.endingDidapat.length > 0
 
   const avatarHtml = useMemo(
     () => svgAvatar(save.penampilan, save.jenisKelamin),
@@ -538,7 +862,13 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
     terkirim.current = true
     dispatch({ type: 'SELESAI_PENILAIAN_BARU' })
     plop()
-  }, [fase, dispatch])
+    lencana()
+    naikLevel()
+    getarAman([35, 50, 35, 80])
+    rayakan('#ffd75e', 'Ending ceritamu', 50, 30)
+    window.setTimeout(() => rayakan('#7fb069', undefined, 28, 42), 350)
+    window.setTimeout(() => rayakan('#7ec8e8', undefined, 72, 42), 650)
+  }, [fase, dispatch, rayakan])
 
   const lanjutDialog = useCallback(() => {
     if (!naskah) return
@@ -576,28 +906,55 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
 
   const avatarPemain = (besar = false) => (
     <div className="mb-tokoh">
-      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`}>
+      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
         {cerita.pin.length > 0 && (
           <span className="mb-pin-tas" aria-label={`${cerita.pin.length} pin kenangan`}>{cerita.pin.length}</span>
         )}
       </div>
       <span className="mb-tokoh-nama">{nama}</span>
+      <DeretPin jumlah={cerita.pin.length} />
     </div>
   )
 
-  const tokohBaris = (tampilPlastik: boolean) => (
+  const sekutuLokasi: Record<string, { nama: string; baju: string; rambut: string; hijab?: boolean; celemek?: boolean }> = {
+    gerbang: { nama: 'Dimas', baju: '#f2b705', rambut: '#26301f' },
+    kantin: { nama: 'Kang Kantin', baju: '#e76f51', rambut: '#26301f', celemek: true },
+    maggot: { nama: 'Mbak Rani', baju: '#2e7fa8', rambut: '#f6bd60', hijab: true },
+    kebun: { nama: 'Pak Kebun', baju: '#4d8a4f', rambut: '#6b6b6b' },
+    air: { nama: 'Sinta', baju: '#2e7fa8', rambut: '#7ec8e8', hijab: true },
+    energi: { nama: 'Kak Naya', baju: '#2e7fa8', rambut: '#26301f' },
+  }
+  const tokohBaris = (tampilPlastik: boolean) => {
+    const sekutu = fase === 'keliling' && lokasi ? sekutuLokasi[lokasi.id] : undefined
+    const sekutuTampil = sekutu && cerita.sekutu.includes(sekutu.nama) ? sekutu : undefined
+    return (
     <div className="mb-tokoh-baris">
       <div className="mb-tokoh">
         <div className="mb-npc-wadah">
-          <NpcSvg baju="#7a4a8c" rambut="#3a3a3a" />
+          <NpcSvg baju="#7a4a8c" rambut="#3a3a3a" tokoh="Penilai" suasana={barisKini?.siapa === 'Penilai' ? 'senang' : 'biasa'} />
         </div>
         <span className="mb-tokoh-nama">Penilai</span>
       </div>
+      {sekutuTampil && (
+        <div className="mb-tokoh">
+          <div className="mb-npc-wadah">
+            <NpcSvg
+              baju={sekutuTampil.baju}
+              rambut={sekutuTampil.rambut}
+              hijab={sekutuTampil.hijab}
+              celemek={sekutuTampil.celemek}
+              tokoh={sekutuTampil.nama}
+              suasana={barisKini?.siapa === sekutuTampil.nama ? 'senang' : 'biasa'}
+            />
+          </div>
+          <span className="mb-tokoh-nama">{sekutuTampil.nama}</span>
+        </div>
+      )}
       {tampilPlastik && cerita.hatiPlastik >= 4 && (
         <div className="mb-tokoh">
           <div className="mb-npc-wadah">
-            <NpcSvg baju="#5a7186" rambut="#3a3a3a" kulit="#d9a06b" />
+            <NpcSvg baju="#5a7186" rambut="#3a3a3a" kulit="#d9a06b" tokoh="Pak Plastik" suasana="senang" />
           </div>
           <span className="mb-tokoh-nama">Pak Plastik</span>
         </div>
@@ -610,10 +967,59 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
         <span className="mb-tokoh-nama">Magi</span>
       </div>
     </div>
-  )
+    )
+  }
+
+  // Momen ekstra per lokasi: akibat pilihan bab terkait, dilihat dari dekat.
+  const detailDekat = (id: string): string => {
+    const p = cerita.pilihan
+    switch (id) {
+      case 'gerbang':
+        return p['bab1-keputusan'] === 'beresin'
+          ? 'Saringan saluran bersih, jadwal piket ditempel di pos satpam. Sepatu Dimas kering hari ini.'
+          : p['bab1-keputusan'] === 'pintas'
+            ? 'Karpet gerbang masih lembap di tepinya. Di bawahnya air diam-diam menunggu.'
+            : 'Genangan kecil masih ada di sudut gerbang. Sepatu yang lewat harus melompat.'
+      case 'kantin':
+        return p['bab2-keputusan'] === 'beresin'
+          ? 'Dispenser isi ulang antre, tumbler warna-warni berjejer. Sedotan hanya keluar bila diminta.'
+          : p['bab2-keputusan'] === 'pintas'
+            ? 'Label baknya kinclong. Di dalam bak kertas, ada kertas berminyak yang nyasar.'
+            : 'Meja kantin mulai penuh lagi. Petugas kebersihan memilah sendirian di belakang.'
+      case 'maggot':
+        return p['bab3-keputusan'] === 'beresin'
+          ? 'Jadwal setor sisa organik ditempel, catatan panen kasgot terisi rapi tiap sore.'
+          : p['bab3-keputusan'] === 'pintas'
+            ? 'Bak pamerannya rapi, tapi maggot aslinya menunggu pakan yang rutin.'
+            : 'Sisa organik menumpuk di pojok. Baunya sampai ke koridor.'
+      case 'kebun':
+        return p['bab4-keputusan'] === 'beresin'
+          ? 'Papan jadwal rawat per kelas terisi tanda tangan. Petaknya hijau bergiliran disiram.'
+          : p['bab4-keputusan'] === 'pintas'
+            ? 'Pot-pot jadi masih rapi, tapi tanah petak aslinya kering dan menunggu dirawat.'
+            : 'Beberapa petak layu. Yang ditanam belum tentu yang dipanen.'
+      case 'air':
+        return p['bab5-keputusan'] === 'beresin'
+          ? 'Pipa belakang bak wudu kering, tong tampung penuh, jadwal cek keran Jumat ditempel Sinta.'
+          : p['bab5-keputusan'] === 'pintas'
+            ? 'Stiker Hemat Air menempel rapi. Di belakang bak, desis pelan masih terdengar.'
+            : 'Keran masih menetes. Ember di bawahnya hampir penuh, toren cepat kosong.'
+      case 'energi':
+        return p['bab6-keputusan'] === 'beresin'
+          ? 'Daftar piket energi ditempel di tiap kelas. Ruang kosong gelap dan tenang.'
+          : p['bab6-keputusan'] === 'pintas'
+            ? 'Lampu mati saat penilai lewat. Nanti malam, kita lihat menyala lagi atau tidak.'
+            : 'AC ruang kosong masih menyala. Yang memakai bumi, kita semua, kata Kak Naya.'
+      default:
+        return cerita.aksiWarga >= 3
+          ? 'Di gang sebelah, dua wadah pilah berdiri di depan rumah. Warung Bu Sari memajang tas kain.'
+          : 'Di luar gerbang, gang sebelah masih seperti biasa. Menunggu diajak, mungkin.'
+    }
+  }
 
   return (
-    <div className="mb-root">
+    <div className={`mb-root${kurangiAnimasi ? ' mb-reduced' : ''}`} onPointerDownCapture={ketukAksi}>
+      <LapisanPartikel ledakan={ledakan} />
       {fase !== 'sampul' && (
         <div className="mb-topbar">
           <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
@@ -656,6 +1062,15 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             >
               Sambut penilai
             </button>
+            {pernahPenilaian && (
+              <button
+                type="button"
+                className="mb-btn-biru"
+                onClick={() => { klik(); setIdx(0); setFase('epilog') }}
+              >
+                Lewati keliling (sudah pernah dibaca)
+              </button>
+            )}
             <button type="button" className="mb-btn-kecil" onClick={keluar}>
               Keluar
             </button>
@@ -683,6 +1098,39 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
               {fase === 'epilog' ? 'Di dekat gerbang' : `${lokasi?.nama ?? ''}${lokasi?.aspek ? ` · ${NAMA_ASPEK[lokasi.aspek]}: ${LABEL_KONDISI[kondisiAspek(cerita.aspek[lokasi.aspek])]}` : ''}`}
             </p>
             {tokohBaris(fase === 'epilog')}
+            {fase === 'keliling' && lokasi && (
+              <div style={{ position: 'relative', zIndex: 5, padding: '0 14px 10px', textAlign: 'center' }}>
+                {lihatDekat.has(lokasi.id) ? (
+                  <p
+                    role="status"
+                    style={{
+                      margin: 0,
+                      fontWeight: 700,
+                      fontSize: 13.5,
+                      color: '#16324f',
+                      background: 'rgba(253,246,227,0.92)',
+                      borderRadius: 12,
+                      padding: '8px 12px',
+                    }}
+                  >
+                    {detailDekat(lokasi.id)}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className="mb-btn-kecil"
+                    onClick={() => {
+                      benar(lihatDekat.size + 1)
+                      getarAman(25)
+                      rayakan('#7fb069', 'Dilihat dari dekat', 50, 55)
+                      setLihatDekat((s) => new Set(s).add(lokasi.id))
+                    }}
+                  >
+                    Lihat {lokasi.nama} lebih dekat
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <div className="mb-dialog-wadah">
             <button
@@ -763,6 +1211,19 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             <div className="mb-panel-aksi">
               <button
                 type="button"
+                className="mb-btn-biru"
+                disabled={momenDiabadikan}
+                onClick={() => {
+                  setMomenDiabadikan(true)
+                  koin()
+                  getarAman([25, 35, 25])
+                  rayakan('#ffd75e', 'Momen penilaian diabadikan')
+                }}
+              >
+                {momenDiabadikan ? 'Momen diabadikan: semua sekutu di gerbang' : 'Abadikan momen penilaian ini'}
+              </button>
+              <button
+                type="button"
                 className="mb-btn-utama"
                 onClick={() => { klik(); onSelesai() }}
               >
@@ -778,7 +1239,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
           <div className="mb-overlay-kartu">
             <h2>Jeda</h2>
             <div className="mb-overlay-aksi">
-              <button type="button" className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
                 Lanjut
               </button>
               <button type="button" className="mb-btn-biru" onClick={keluar}>
@@ -847,7 +1308,13 @@ export function GaleriEnding({
   }
 
   return (
-    <div className="mb-root">
+    <div
+      className="mb-root"
+      onPointerDownCapture={(e) => {
+        const target = (e.target as HTMLElement | null)?.closest?.('button') as HTMLElement | null
+        if (target && !target.hasAttribute('disabled')) squashTombol(target)
+      }}
+    >
       <div className="mb-topbar">
         <span className="mb-topbar-judul">Galeri Ending</span>
         <button type="button" className="mb-btn-kecil" onClick={() => { klik(); onExit() }}>

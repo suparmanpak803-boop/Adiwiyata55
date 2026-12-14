@@ -26,11 +26,18 @@ export function Ensiklopedia({ misiBaru = false }: { misiBaru?: boolean }) {
   return (
     <div className="aia-stack">
       <p className="aia-muted">
-        {jumlahTerbuka} dari {KARTU_ENSIKLOPEDIA.length} kartu terbuka. Mainkan bab terkait untuk membuka
-        kartu baru.
+        {misiBaru
+          ? `Dua kelompok kartu: enam aspek perilaku ramah lingkungan dari cerita Pekan Penilaian di atas, lalu ${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu pengetahuan Adiwiyata (termasuk 4 Pilar) di bawah. Keduanya terbuka dengan memainkan bab terkait.`
+          : `${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu terbuka. Mainkan bab terkait untuk membuka kartu baru.`}
       </p>
 
       {misiBaru && <EnsiklopediaAspekBaru />}
+      {misiBaru && (
+        <p className="aia-muted" style={{ margin: '4px 0 0' }}>
+          Kartu pengetahuan Adiwiyata, termasuk 4 Pilar yang menjadi rangka enam aspek
+          di atas:
+        </p>
+      )}
       {KARTU_ENSIKLOPEDIA.map((kartu) => {
         const terbuka = save.unlockedCards.includes(kartu.id)
         const sedangDibuka = terbukaId === kartu.id

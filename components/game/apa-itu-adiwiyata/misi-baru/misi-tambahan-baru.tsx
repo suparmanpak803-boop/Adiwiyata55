@@ -11,10 +11,321 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import { HADIAH_KOIN_MISI_TAMBAHAN_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
-import { klik, plop } from '../suara'
+import { klik, plop, benar as bunyiBenar, salah as bunyiSalah, koin, lencana } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import './misi-baru.css'
 import './bab6-tambahan.css'
+
+// ---- umpan balik berlapis (perbaikan rasa main) ----
+// Squash and stretch, partikel, dan getar memakai Web Animations +
+// navigator.vibrate langsung, tanpa kelas CSS baru. Semua animasi
+// dimatikan bila pemain memilih kurangi animasi.
+
+function getarAman(pola: number | number[] = 25): void {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pola)
+  } catch {
+    // Perangkat tidak mendukung getar: diam saja.
+  }
+}
+
+function squashTombol(el: HTMLElement | null): void {
+  try {
+    el?.animate?.(
+      [
+        { transform: 'scale(1, 1)' },
+        { transform: 'scale(1.1, 0.88)', offset: 0.35 },
+        { transform: 'scale(0.97, 1.05)', offset: 0.7 },
+        { transform: 'scale(1, 1)' },
+      ],
+      { duration: 300, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan: animasi hanya pemanis.
+  }
+}
+
+function guncangAkar(): void {
+  try {
+    const akar = document.querySelector('.mb-root') as HTMLElement | null
+    akar?.animate?.(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-5px)' },
+        { transform: 'translateX(5px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 260, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan.
+  }
+}
+
+interface LedakanPartikel {
+  id: number
+  x: number
+  y: number
+  warna: string
+  label?: string
+}
+
+function LapisanPartikel({ ledakan }: { ledakan: LedakanPartikel[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 60 }}
+    >
+      {ledakan.map((l) => (
+        <span key={l.id} style={{ position: 'absolute', left: `${l.x}%`, top: `${l.y}%` }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const sudut = (i / 12) * Math.PI * 2
+            const jauh = 42 + (i % 4) * 16
+            return (
+              <span
+                key={i}
+                ref={(el) => {
+                  try {
+                    el?.animate?.(
+                      [
+                        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                        {
+                          transform: `translate(${Math.cos(sudut) * jauh}px, ${Math.sin(sudut) * jauh - 26}px) scale(0.3)`,
+                          opacity: 0,
+                        },
+                      ],
+                      { duration: 720, easing: 'cubic-bezier(.17,.67,.35,1)', fill: 'forwards' },
+                    )
+                  } catch {
+                    // Abaikan.
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  width: i % 3 === 0 ? 9 : 6,
+                  height: i % 3 === 0 ? 9 : 6,
+                  borderRadius: i % 2 === 0 ? '50%' : 2,
+                  background: i % 3 === 0 ? '#ffd75e' : l.warna,
+                }}
+              />
+            )
+          })}
+          {l.label && (
+            <span
+              ref={(el) => {
+                try {
+                  el?.animate?.(
+                    [
+                      { transform: 'translate(-50%, 0) scale(0.8)', opacity: 0 },
+                      { transform: 'translate(-50%, -34px) scale(1.08)', opacity: 1, offset: 0.3 },
+                      { transform: 'translate(-50%, -58px) scale(1)', opacity: 0 },
+                    ],
+                    { duration: 950, easing: 'ease-out', fill: 'forwards' },
+                  )
+                } catch {
+                  // Abaikan.
+                }
+              }}
+              style={{
+                position: 'absolute',
+                transform: 'translate(-50%, 0)',
+                whiteSpace: 'nowrap',
+                fontWeight: 900,
+                fontSize: 17,
+                color: '#16324f',
+                textShadow: '0 1px 0 #fdf6e3, 0 0 8px rgba(253,246,227,0.9)',
+              }}
+            >
+              {l.label}
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function useUmpanBalik(kurangiAnimasi: boolean) {
+  const [ledakan, setLedakan] = useState<LedakanPartikel[]>([])
+  const idBerikut = useRef(0)
+  const rayakan = useCallback(
+    (warna = '#7fb069', label?: string, x = 50, y = 42) => {
+      if (kurangiAnimasi) return
+      const id = ++idBerikut.current
+      setLedakan((s) => [...s.slice(-5), { id, x, y, warna, label }])
+      window.setTimeout(() => setLedakan((s) => s.filter((l) => l.id !== id)), 1000)
+    },
+    [kurangiAnimasi],
+  )
+  const ketukAksi = useCallback(
+    (e: React.PointerEvent) => {
+      if (kurangiAnimasi) return
+      const target = (e.target as HTMLElement | null)?.closest?.('button') as HTMLElement | null
+      if (target && !target.hasAttribute('disabled')) squashTombol(target)
+    },
+    [kurangiAnimasi],
+  )
+  return { ledakan, rayakan, ketukAksi }
+}
+
+type SuasanaNpc = 'senang' | 'sedih' | 'kaget' | 'biasa'
+
+/** Ciri khas per tokoh + ekspresi, digambar di atas badan chibi dasar. */
+function CiriTokoh({ tokoh, suasana = 'biasa' }: { tokoh?: string; suasana?: SuasanaNpc }) {
+  const mulut =
+    suasana === 'senang' ? (
+      <path d="M42 49 Q50 58 58 49 Q50 53 42 49 Z" fill="#8a5a3b" />
+    ) : suasana === 'sedih' ? (
+      <path d="M44 54 Q50 49 56 54" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    ) : suasana === 'kaget' ? (
+      <ellipse cx="50" cy="52" rx="4" ry="5" fill="#8a5a3b" />
+    ) : null
+  const alis =
+    suasana === 'sedih' ? (
+      <>
+        <path d="M36 33 L45 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M64 33 L55 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    ) : suasana === 'kaget' || suasana === 'senang' ? (
+      <>
+        <path d="M36 31 Q41 28 46 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M54 31 Q59 28 64 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>
+    ) : null
+  return (
+    <g aria-hidden="true">
+      {alis}
+      {mulut}
+      {tokoh === 'Ibu' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#4a3226" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#fdf6e3" opacity="0.92" />
+          <circle cx="43" cy="80" r="3.4" fill="#e76f51" />
+          <circle cx="57" cy="88" r="3.4" fill="#2e7fa8" />
+          <circle cx="50" cy="94" r="3" fill="#f2b705" />
+        </>
+      )}
+      {tokoh === 'Raka' && (
+        <g transform="rotate(-9 50 20)">
+          <path d="M26 24 Q50 4 74 24 L74 28 L26 28 Z" fill="#16324f" />
+          <rect x="66" y="24" width="22" height="6" rx="3" fill="#16324f" />
+        </g>
+      )}
+      {tokoh === 'Dimas' && (
+        <>
+          <path d="M30 60 L72 98" stroke="#8a5a3b" strokeWidth="6" strokeLinecap="round" />
+          <rect x="60" y="88" width="20" height="17" rx="4" fill="#2e7fa8" />
+          <ellipse cx="41" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+          <ellipse cx="59" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+        </>
+      )}
+      {(tokoh === 'Pak Kebun' || tokoh === 'Pak Plastik') && (
+        <path d="M36 48 Q50 72 64 48 Q60 66 50 68 Q40 66 36 48 Z" fill={tokoh === 'Pak Kebun' ? '#9a9a9a' : '#6b6b6b'} opacity="0.9" />
+      )}
+      {tokoh === 'Pak Kebun' && (
+        <>
+          <ellipse cx="50" cy="18" rx="34" ry="9" fill="#c98a2e" />
+          <path d="M34 18 Q50 -2 66 18 Z" fill="#e0aa4e" />
+          <path d="M78 78 L90 112" stroke="#8a5a3b" strokeWidth="5" strokeLinecap="round" />
+          <path d="M84 108 L97 108 L93 124 L86 124 Z" fill="#93a9b5" />
+        </>
+      )}
+      {tokoh === 'Pak Plastik' && (
+        <>
+          <path d="M27 22 Q50 6 73 22 L73 27 L27 27 Z" fill="#7a8a99" />
+          <g transform="translate(76 74) rotate(14)">
+            <rect x="-5" y="0" width="10" height="24" rx="4" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="1.6" />
+            <rect x="-3" y="-6" width="6" height="7" rx="2" fill="#2e7fa8" />
+            <rect x="-5" y="9" width="10" height="7" fill="#f2b705" opacity="0.85" />
+          </g>
+        </>
+      )}
+      {tokoh === 'Kang Kantin' && (
+        <>
+          <rect x="28" y="12" width="44" height="11" rx="5" fill="#a13b3b" />
+          <circle cx="72" cy="17" r="5" fill="#a13b3b" />
+          <rect x="80" y="70" width="17" height="5" rx="2.5" fill="#93a9b5" transform="rotate(24 80 70)" />
+        </>
+      )}
+      {tokoh === 'Mbak Rani' && (
+        <>
+          <circle cx="22" cy="94" r="7" fill="#f2b705" />
+          <circle cx="78" cy="94" r="7" fill="#f2b705" />
+          <path d="M38 78 Q50 70 62 78 L60 92 Q50 86 40 92 Z" fill="#7fb069" />
+        </>
+      )}
+      {tokoh === 'Sinta' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <path d="M50 40 L50 40" stroke="#16324f" strokeWidth="2.4" />
+          <rect x="66" y="76" width="19" height="25" rx="3" fill="#fdf6e3" stroke="#2e7fa8" strokeWidth="2" transform="rotate(7 75 88)" />
+          <path d="M70 84 L82 84 M70 90 L82 90" stroke="#2e7fa8" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Kak Naya' && (
+        <>
+          <path d="M23 34 Q20 78 30 92 L38 92 Q32 60 34 34 Z" fill="#26301f" />
+          <path d="M77 34 Q80 78 70 92 L62 92 Q68 60 66 34 Z" fill="#26301f" />
+          <rect x="76" y="80" width="9" height="18" rx="3" fill="#f2b705" transform="rotate(-16 80 89)" />
+          <circle cx="86" cy="78" r="5" fill="#ffe89a" />
+        </>
+      )}
+      {tokoh === 'Penilai' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="50" cy="8" r="8" fill="#3a3a3a" />
+          <rect x="64" y="72" width="22" height="30" rx="3" fill="#fdf6e3" stroke="#8a5a3b" strokeWidth="2.4" transform="rotate(6 75 87)" />
+          <path d="M69 82 L82 82 M69 89 L82 89 M69 96 L78 96" stroke="#93a9b5" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Bu Sari' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#26301f" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#2e7fa8" opacity="0.9" />
+          <circle cx="50" cy="82" r="5" fill="#ffd75e" />
+        </>
+      )}
+    </g>
+  )
+}
+
+/** Deretan pin kenangan di bawah avatar: pin yang sudah didapat terlihat. */
+function DeretPin({ jumlah }: { jumlah: number }) {
+  if (jumlah <= 0) return null
+  return (
+    <span
+      aria-label={`${jumlah} pin kenangan di tasmu`}
+      style={{ display: 'flex', gap: 3, marginTop: 3, justifyContent: 'center' }}
+    >
+      {Array.from({ length: Math.min(6, jumlah) }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          style={{
+            width: 15,
+            height: 15,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 35% 32%, #ffe89a, #f2b705 70%)',
+            border: '1.6px solid #a97b00',
+            color: '#6b4e00',
+            fontSize: 9,
+            fontWeight: 900,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 1px 3px rgba(22,50,79,0.35)',
+          }}
+        >
+          {i + 1}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 
 export type MisiTambahanId =
   | 'pensi'
@@ -139,19 +450,59 @@ const INFO: Record<MisiTambahanId, InfoMisi> = {
 
 // ------------------------------------------------------------ visual ----
 
-function MagiSvg() {
+function MagiSvg({ kondisi = 'biasa' }: { kondisi?: 'biasa' | 'segar' | 'lemas' | 'mekar' }) {
+  const badan = kondisi === 'lemas' ? '#9db98a' : kondisi === 'biasa' ? '#7fb069' : '#a8d08d'
   return (
     <svg viewBox="0 0 100 110" aria-hidden="true">
       <ellipse cx="50" cy="102" rx="24" ry="5" fill="rgba(20,40,25,0.18)" />
-      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill="#7fb069" />
-      <path d="M50 14 Q44 2 32 0 Q38 14 50 14 Q56 0 68 0 Q62 14 50 14 Z" fill="#4d8a4f" />
+      {(kondisi === 'mekar' || kondisi === 'segar') && (
+        <circle cx="50" cy="58" r="42" fill="rgba(255,215,94,0.3)" />
+      )}
+      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} />
+      <path d="M50 14 Q44 2 32 0 Q38 14 50 14 Q56 0 68 0 Q62 14 50 14 Z" fill={kondisi === 'lemas' ? '#7a9a6a' : '#4d8a4f'} />
+      {kondisi === 'mekar' && (
+        <>
+          <circle cx="50" cy="9" r="6" fill="#f4a9a0" />
+          <circle cx="42" cy="13" r="5" fill="#f7c3bb" />
+          <circle cx="58" cy="13" r="5" fill="#f7c3bb" />
+          <circle cx="50" cy="11" r="3" fill="#ffd75e" />
+        </>
+      )}
+      {kondisi === 'segar' && <circle cx="50" cy="10" r="4" fill="#f7c3bb" />}
       <circle cx="39" cy="56" r="4.5" fill="#26301f" />
       <circle cx="61" cy="56" r="4.5" fill="#26301f" />
       <circle cx="40.5" cy="54.5" r="1.5" fill="#fff" />
       <circle cx="62.5" cy="54.5" r="1.5" fill="#fff" />
-      <path d="M42 70 Q50 77 58 70" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
-      <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
+      {kondisi === 'lemas' ? (
+        <path d="M42 74 Q50 68 58 74" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
+      ) : (
+        <path d="M42 70 Q50 77 58 70" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
+      )}
+      <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
+      <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
+    </svg>
+  )
+}
+
+function NpcSvg({ baju, rambut, tokoh, suasana = 'senang' }: { baju: string; rambut: string; tokoh: string; suasana?: SuasanaNpc }) {
+  return (
+    <svg viewBox="0 0 100 132" aria-hidden="true">
+      <ellipse cx="50" cy="126" rx="26" ry="5" fill="rgba(20,40,25,0.18)" />
+      <rect x="36" y="96" width="11" height="24" rx="5" fill="#33475e" />
+      <rect x="53" y="96" width="11" height="24" rx="5" fill="#33475e" />
+      <ellipse cx="41" cy="122" rx="9" ry="5" fill="#26301f" />
+      <ellipse cx="59" cy="122" rx="9" ry="5" fill="#26301f" />
+      <path d="M28 62 Q50 52 72 62 L76 100 Q50 108 24 100 Z" fill={baju} />
+      <rect x="18" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(8 23 64)" />
+      <rect x="71" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(-8 76 64)" />
+      <circle cx="50" cy="38" r="27" fill="#f2c79b" />
+      <path d="M23 38 Q24 10 50 10 Q76 10 77 38 Q64 22 50 24 Q36 22 23 38 Z" fill={rambut} />
+      <circle cx="41" cy="40" r="3" fill="#26301f" />
+      <circle cx="59" cy="40" r="3" fill="#26301f" />
+      <path d="M44 50 Q50 55 56 50" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <circle cx="33" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
+      <circle cx="67" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
+      <CiriTokoh tokoh={tokoh} suasana={suasana} />
     </svg>
   )
 }
@@ -184,11 +535,13 @@ const BEKAL_PENSI: { id: BekalPensi; nama: string; jumlah: number; guna: string 
 ]
 const GELOMBANG = [30, 45, 60]
 
-function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void }) {
+function MainPensi({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [bekalDipilih, setBekalDipilih] = useState<BekalPensi>('bak')
   const [tata, setTata] = useState<Record<string, BekalPensi[]>>({})
   const [gelombang, setGelombang] = useState(0)
   const [tertahan, setTertahan] = useState(0)
+  const [pindahSisa, setPindahSisa] = useState(0)
+  const [comboGelombang, setComboGelombang] = useState(0)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Pilih bekal di bawah, lalu ketuk titik untuk menaruhnya.',
@@ -202,10 +555,17 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
   const semuaTertata = BEKAL_PENSI.every((b) => sisaBekal(b.id) === 0)
 
   const ketukTitik = (titikId: string) => {
-    if (gelombang > 0) return
+    if (gelombang > 0 && pindahSisa <= 0) {
+      setToast({ siapa: 'Magi', teks: 'Bekalnya sudah terkunci untuk gelombang ini. Bertahan dulu.' })
+      return
+    }
     klik()
     const isi = tata[titikId] ?? []
     if (isi.includes(bekalDipilih)) {
+      if (gelombang > 0 && !semuaTertata) {
+        setToast({ siapa: 'Magi', teks: 'Taruh dulu bekal yang kamu angkat, baru boleh mengambil yang lain.' })
+        return
+      }
       setTata({ ...tata, [titikId]: isi.filter((b) => b !== bekalDipilih) })
       return
     }
@@ -214,6 +574,7 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
       return
     }
     setTata({ ...tata, [titikId]: [...isi, bekalDipilih] })
+    if (gelombang > 0) setPindahSisa((n) => n - 1)
   }
 
   const jalanGelombang = () => {
@@ -232,6 +593,18 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
     const totalTahan = tertahan + Math.round(tahan)
     setTertahan(totalTahan)
     setGelombang(g)
+    const persenGelombang = tahan / GELOMBANG[g - 1]
+    if (persenGelombang >= 0.75) {
+      const comboBaru = comboGelombang + 1
+      setComboGelombang(comboBaru)
+      bunyiBenar(comboBaru)
+      rayakan('#ffd75e', comboBaru >= 2 ? `Combo gelombang ${comboBaru}!` : 'Gelombang tertahan rapi', 50, 45)
+    } else {
+      setComboGelombang(0)
+      bunyiSalah()
+      guncangAkar()
+    }
+    if (g < GELOMBANG.length) setPindahSisa(1)
     if (g >= GELOMBANG.length) {
       const total = GELOMBANG.reduce((a, b) => a + b, 0)
       const persen = Math.round((totalTahan / total) * 100)
@@ -247,7 +620,10 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
     } else {
       setToast({
         siapa: 'Magi',
-        teks: `Gelombang ${g} lewat. Tertahan sejauh ini ${totalTahan} sampah. Penonton berikutnya datang.`,
+        teks:
+          g === 1
+            ? `Gelombang ${g} lewat, tertahan ${totalTahan}. Relawan mulai lelah: kamu boleh memindah satu bekal sebelum gelombang berikutnya.`
+            : `Gelombang ${g} lewat. Tertahan sejauh ini ${totalTahan} sampah. Penonton berikutnya lebih ramai, satu bekal boleh dipindah.`,
       })
     }
   }
@@ -277,8 +653,13 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
           )
         })}
       </div>
-      {gelombang === 0 ? (
+      {gelombang === 0 || pindahSisa > 0 ? (
         <>
+          {gelombang > 0 && (
+            <p className="mb-main-petunjuk">
+              Kesempatan memindah satu bekal. Pilih bekal, ketuk titik asal untuk mengambilnya, lalu ketuk titik tujuan.
+            </p>
+          )}
           <div className="mb-token-baris" role="group" aria-label="Bekal pertahanan">
             {BEKAL_PENSI.map((bekal) => (
               <button
@@ -298,7 +679,13 @@ function MainPensi({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasi
           </p>
           <div className="mb-aksi-baris">
             <button type="button" className="mb-btn-utama" disabled={!semuaTertata} onClick={jalanGelombang}>
-              {semuaTertata ? 'Mulai pensi, gelombang 1' : 'Tata semua bekal dulu'}
+              {gelombang === 0
+                ? semuaTertata
+                  ? 'Mulai pensi, gelombang 1'
+                  : 'Tata semua bekal dulu'
+                : semuaTertata
+                  ? `Gelombang ${gelombang + 1} datang`
+                  : 'Taruh bekal yang kamu angkat dulu'}
             </button>
           </div>
         </>
@@ -342,13 +729,16 @@ const SETORAN: Setoran[] = [
   { nama: 'Plastik kresek campur', bersih: false, kering: false, beratKg: 1, catatan: 'Ada sisa makanan di dalamnya.' },
   { nama: 'Majalah dinding lama', bersih: true, kering: true, beratKg: 3, catatan: 'Kering, tidak berjamur.' },
   { nama: 'Botol minyak jelantah', bersih: false, kering: true, beratKg: 2, catatan: 'Dinding botol berminyak tebal.' },
+  { nama: 'Botol plastik dibilas pagi ini', bersih: true, kering: false, beratKg: 2, catatan: 'Sudah bersih, tapi masih basah di dalam.' },
+  { nama: 'Kardus kering tanpa lakban', bersih: true, kering: true, beratKg: 3, catatan: 'Lakbannya sudah dilepas, kering dan rapi.' },
 ]
 
-function MainBankSampah({ onBeres }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void }) {
+function MainBankSampah({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [idx, setIdx] = useState(0)
   const [diperiksa, setDiperiksa] = useState(false)
   const [totalKg, setTotalKg] = useState(0)
   const [benar, setBenar] = useState(0)
+  const [streak, setStreak] = useState(0)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Periksa dulu setorannya. Yang diterima hanya yang bersih dan kering.',
@@ -361,9 +751,18 @@ function MainBankSampah({ onBeres }: { onBeres: (hasil: string, tingkat?: Tingka
     const tepat = terima === layak
     const kgBaru = terima && layak ? totalKg + kini.beratKg : totalKg
     const benarBaru = benar + (tepat ? 1 : 0)
-    if (tepat) plop(); else klik()
+    if (tepat) {
+      const streakBaru = streak + 1
+      setStreak(streakBaru)
+      bunyiBenar(streakBaru)
+      plop()
+      if (streakBaru === 3 || streakBaru === 6) rayakan('#7fb069', `Keputusan tepat ${streakBaru} beruntun!`, 50, 45)
+    } else {
+      setStreak(0)
+      bunyiSalah()
+    }
     if (idx >= SETORAN.length - 1) {
-      const tingkat: TingkatHasil = benarBaru >= 7 ? 'baik' : benarBaru >= 4 ? 'sedang' : 'buruk'
+      const tingkat: TingkatHasil = benarBaru >= 8 ? 'baik' : benarBaru >= 5 ? 'sedang' : 'buruk'
       const penutupHasil =
         tingkat === 'baik'
           ? 'Tabungan sampah kelas naik lagi.'
@@ -397,6 +796,8 @@ function MainBankSampah({ onBeres }: { onBeres: (hasil: string, tingkat?: Tingka
         <p className="mb-loket-nama">{kini.nama}</p>
         <p className="mb-loket-info">
           Setoran {idx + 1} dari {SETORAN.length} · Tertimbang sejauh ini {totalKg} kg
+          {idx >= 8 ? ' · Ronde sulit: periksa baik-baik' : ''}
+          {streak >= 3 ? ` · Tepat ${streak} beruntun` : ''}
         </p>
         {diperiksa ? (
           <p className="mb-loket-info">
@@ -445,6 +846,13 @@ const WARGA_GANG = [
     alasanLain: ['Pokoknya harus lima bak seperti di sekolah.', 'Kalau tidak memilah, gang kita kalah lomba.'],
   },
   {
+    id: 'lalat',
+    nama: 'Bu Haji Aminah',
+    keluhan: 'Lalat dari bak gang masuk ke dapur saya terus.',
+    alasanBenar: 'Sisa makanan tertutup rapat dan dijemput tiap sore, lalat kehilangan tempat makan.',
+    alasanLain: ['Semprot saja gangnya tiap hari.', 'Tutup jendela dapur Ibu saja terus.'],
+  },
+  {
     id: 'percuma',
     nama: 'Mas Dedi',
     keluhan: 'Percuma dipilah, ujungnya dicampur lagi di truk.',
@@ -453,7 +861,7 @@ const WARGA_GANG = [
   },
 ]
 
-function MainGang({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [idx, setIdx] = useState(0)
   const [salah, setSalah] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<Baris>({
@@ -471,14 +879,23 @@ function MainGang({ onBeres }: { onBeres: (hasil: string) => void }) {
   if (!warga) return null
   const pilih = (alasan: string) => {
     if (alasan !== warga.alasanBenar) {
-      klik()
-      setSalah(new Set(salah).add(alasan))
-      setToast({ siapa: warga.nama, teks: 'Alasan itu tidak menjawab keluhanku.' })
+      bunyiSalah()
+      const salahBaru = new Set(salah).add(alasan)
+      setSalah(salahBaru)
+      setToast({
+        siapa: salahBaru.size >= 2 ? 'Magi' : warga.nama,
+        teks:
+          salahBaru.size >= 2
+            ? 'Kesabarannya menipis. Dengarkan keluhannya sekali lagi, jawab persis masalah itu.'
+            : 'Alasan itu tidak menjawab keluhanku.',
+      })
       return
     }
+    bunyiBenar(idx + 1)
+    if (salah.size === 0) rayakan('#7fb069', 'Langsung nyambung!', 50, 45)
     plop()
     if (idx >= WARGA_GANG.length - 1) {
-      onBeres('Tiga warga gang mau mulai memilah. Masing-masing karena alasan yang nyambung dengan hidupnya.')
+      onBeres('Empat warga gang mau mulai memilah. Masing-masing karena alasan yang nyambung dengan hidupnya.')
       return
     }
     setIdx(idx + 1)
@@ -523,13 +940,16 @@ const OPSI_WARUNG = [
 ]
 const TARGET_PLASTIK = 80
 
-function MainWarung({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dipilih, setDipilih] = useState<Set<string>>(new Set())
+  const [bonusUntung, setBonusUntung] = useState(0)
+  const [protes, setProtes] = useState(false)
+  const protesSudah = useRef(false)
   const plastikMentah = OPSI_WARUNG.filter((o) => dipilih.has(o.id)).reduce((a, o) => a + o.plastik, 0)
   // Perubahan saling tumpang tindih (satu pembeli bisa kena beberapa
   // perubahan), jadi pengurangannya dijepit di 100 persen.
   const plastik = Math.min(100, plastikMentah)
-  const untung = OPSI_WARUNG.filter((o) => dipilih.has(o.id)).reduce((a, o) => a + o.untung, 0)
+  const untung = OPSI_WARUNG.filter((o) => dipilih.has(o.id)).reduce((a, o) => a + o.untung, 0) + bonusUntung
   const cukup = plastik >= TARGET_PLASTIK && untung >= 0
 
   const alih = (id: string) => {
@@ -537,6 +957,12 @@ function MainWarung({ onBeres }: { onBeres: (hasil: string) => void }) {
     const baru = new Set(dipilih)
     if (baru.has(id)) baru.delete(id); else baru.add(id)
     setDipilih(baru)
+    if (id === 'kresek' && baru.has('kresek') && !protesSudah.current) {
+      protesSudah.current = true
+      setProtes(true)
+      guncangAkar()
+      getarAman(40)
+    }
   }
 
   return (
@@ -563,6 +989,37 @@ function MainWarung({ onBeres }: { onBeres: (hasil: string) => void }) {
           />
         </div>
       </div>
+      {protes && (
+        <div className="mb-loket" role="status">
+          <p className="mb-loket-nama">Pembeli protes kresek berbayar</p>
+          <p className="mb-loket-info">Tangani dengan cara yang menjaga warung tetap dipercaya.</p>
+          <div className="mb-aksi-baris">
+            <button
+              type="button"
+              className="mb-btn-utama"
+              onClick={() => {
+                setProtes(false)
+                setBonusUntung((b) => b + 5)
+                bunyiBenar(2)
+                rayakan('#ffd75e', 'Pembeli paham, untung naik', 50, 45)
+              }}
+            >
+              Jelaskan pelan-pelan, beri tas kain contoh
+            </button>
+            <button
+              type="button"
+              className="mb-btn-biru"
+              onClick={() => {
+                setProtes(false)
+                setBonusUntung((b) => b - 5)
+                klik()
+              }}
+            >
+              Gratiskan kresek hari ini saja
+            </button>
+          </div>
+        </div>
+      )}
       <div className="mb-kartu-baris" role="group" aria-label="Pilihan perubahan warung">
         {OPSI_WARUNG.map((opsi) => (
           <button
@@ -589,7 +1046,13 @@ function MainWarung({ onBeres }: { onBeres: (hasil: string) => void }) {
             onBeres(`Kemasan plastik Warung Bu Sari berkurang ${plastik}% dan untungnya ${untung > 0 ? `naik Rp${untung} ribu per minggu` : 'tetap, tidak turun'}. Bu Sari mau melanjutkan.`)
           }}
         >
-          {cukup ? 'Terapkan di warung' : plastik < TARGET_PLASTIK ? 'Plastiknya belum cukup berkurang' : 'Warungnya masih rugi'}
+          {cukup
+            ? plastik >= 90 && untung >= 10
+              ? 'Terapkan di warung (target Warung Teladan tercapai)'
+              : 'Terapkan di warung'
+            : plastik < TARGET_PLASTIK
+              ? 'Plastiknya belum cukup berkurang'
+              : 'Warungnya masih rugi'}
         </button>
       </div>
     </>
@@ -605,6 +1068,8 @@ const ITEM_DAPUR = [
   { id: 'sachet', nama: 'Sachet bumbu', bak: 'Residu' },
   { id: 'baterai', nama: 'Baterai remot habis', bak: 'B3' },
   { id: 'ampas', nama: 'Ampas kopi', bak: 'Organik' },
+  { id: 'tisu-minyak', nama: 'Tisu bekas minyak goreng', bak: 'Residu' },
+  { id: 'kertas-bersih', nama: 'Kertas catatan bersih', bak: 'Kertas' },
 ]
 const BAK_DAPUR = ['Organik', 'Anorganik', 'Kertas', 'Residu', 'B3']
 const BOROS_AIR = [
@@ -616,11 +1081,13 @@ const BOROS_AIR = [
   { id: 'lap', nama: 'Lap kering di gantungan', boros: false },
 ]
 
-function MainDapur({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [tahap, setTahap] = useState<'pilah' | 'air'>('pilah')
   const [idx, setIdx] = useState(0)
   const [ketemu, setKetemu] = useState<Set<string>>(new Set())
   const [sudahDicek, setSudahDicek] = useState<Set<string>>(new Set())
+  const [comboDapur, setComboDapur] = useState(0)
+  const [tanyaIbuSisa, setTanyaIbuSisa] = useState(1)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Ibu',
     teks: 'Bantu Ibu memilah sampah dapur ini ya. Satu per satu.',
@@ -630,7 +1097,8 @@ function MainDapur({ onBeres }: { onBeres: (hasil: string) => void }) {
   const pilihBak = (bak: string) => {
     if (!item) return
     if (bak !== item.bak) {
-      klik()
+      bunyiSalah()
+      setComboDapur(0)
       setToast({
         siapa: 'Magi',
         teks:
@@ -640,6 +1108,10 @@ function MainDapur({ onBeres }: { onBeres: (hasil: string) => void }) {
       })
       return
     }
+    const comboBaru = comboDapur + 1
+    setComboDapur(comboBaru)
+    bunyiBenar(comboBaru)
+    if (comboBaru === 4 || comboBaru === 8) rayakan('#e76f51', `Combo dapur ${comboBaru}!`, 50, 45)
     plop()
     if (idx >= ITEM_DAPUR.length - 1) {
       setTahap('air')
@@ -674,8 +1146,34 @@ function MainDapur({ onBeres }: { onBeres: (hasil: string) => void }) {
         <Toast baris={toast} />
         <div className="mb-loket">
           <p className="mb-loket-nama">{item.nama}</p>
-          <p className="mb-loket-info">Item {idx + 1} dari {ITEM_DAPUR.length}. Masuk bak mana?</p>
+          <p className="mb-loket-info">
+            Item {idx + 1} dari {ITEM_DAPUR.length}. Masuk bak mana?
+            {comboDapur >= 3 ? ` Combo ${comboDapur}.` : ''}
+          </p>
         </div>
+        {tanyaIbuSisa > 0 && (
+          <div className="mb-aksi-baris">
+            <button
+              type="button"
+              className="mb-btn-biru"
+              onClick={() => {
+                setTanyaIbuSisa(0)
+                klik()
+                setToast({
+                  siapa: 'Ibu',
+                  teks:
+                    item.id === 'tisu-minyak'
+                      ? 'Tisu berminyak itu residu, Nak. Minyaknya merusak kertas bersih.'
+                      : item.id === 'sachet'
+                        ? 'Sachet itu residu. Kecil, tapi tidak bisa didaur ulang.'
+                        : `Yang ini masuk bak ${item.bak}. Sekali ini Ibu bantu, berikutnya kamu sendiri ya.`,
+                })
+              }}
+            >
+              Tanya Ibu sekali
+            </button>
+          </div>
+        )}
         <div className="mb-token-baris" role="group" aria-label="Pilih bak">
           {BAK_DAPUR.map((bak) => (
             <button key={bak} type="button" className="mb-token" onClick={() => pilihBak(bak)}>
@@ -750,9 +1248,12 @@ const JAWABAN_HOAKS = [
   },
 ]
 
-function MainHoaks({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dicek, setDicek] = useState<Set<string>>(new Set())
   const [salah, setSalah] = useState<Set<string>>(new Set())
+  const [ronde, setRonde] = useState(1)
+  const [dicek2, setDicek2] = useState<Set<string>>(new Set())
+  const [salah2, setSalah2] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Jangan langsung percaya, jangan langsung menolak. Cek dulu tiga hal ini.',
@@ -761,6 +1262,7 @@ function MainHoaks({ onBeres }: { onBeres: (hasil: string) => void }) {
 
   const cek = (sumber: (typeof SUMBER_HOAKS)[number]) => {
     if (dicek.has(sumber.id)) return
+    bunyiBenar(dicek.size + 1)
     klik()
     setDicek(new Set(dicek).add(sumber.id))
     setToast({ siapa: 'Hasil cek', teks: sumber.hasil })
@@ -768,13 +1270,106 @@ function MainHoaks({ onBeres }: { onBeres: (hasil: string) => void }) {
 
   const jawab = (jawaban: (typeof JAWABAN_HOAKS)[number]) => {
     if (!jawaban.benar) {
-      klik()
+      bunyiSalah()
       setSalah(new Set(salah).add(jawaban.id))
       setToast({ siapa: 'Magi', teks: jawaban.reaksi.replace('Magi: ', '') })
       return
     }
+    bunyiBenar(3)
+    rayakan('#7fb069', 'Jawaban jujur terkirim', 50, 45)
     plop()
-    onBeres('Grup kelas menerima jawaban jujur: foto itu lama, dan sampah terpilah memang bisa tercampur lagi. Sekarang mereka tahu cara mengecek.')
+    setRonde(2)
+    setToast({
+      siapa: 'Magi',
+      teks: 'Grup tenang sebentar. Eh, ada pesan berantai kedua masuk. Ronde dua, cek lagi.',
+    })
+  }
+
+  const SUMBER2 = [
+    { id: 'sumber2', nama: 'Cek siapa yang pertama menyebar', hasil: 'Akun anonim, baru dibuat kemarin.' },
+    { id: 'bukti2', nama: 'Minta bukti tanggal dan tempatnya', hasil: 'Tidak ada tanggal, tidak ada nama sekolahnya.' },
+  ]
+  const JAWABAN2 = [
+    { id: 'sebar2', teks: 'Teruskan saja, siapa tahu benar.', benar: false },
+    {
+      id: 'jujur2',
+      teks: 'Belum ada bukti tanggal dan tempatnya. Jangan disebar dulu, kita tanya guru piket.',
+      benar: true,
+    },
+    { id: 'ejek2', teks: 'Yang menyebar pasti bohong, ejek saja di grup.', benar: false },
+  ]
+
+  if (ronde === 2) {
+    const semuaDicek2 = dicek2.size >= SUMBER2.length
+    return (
+      <>
+        <div className="mb-chat" aria-label="Grup kelas ronde dua">
+          <div className="mb-chat-balon mb-terusan">
+            <b>Diteruskan berkali-kali</b>
+            SEKOLAH SEBELAH DAPAT HADIAH KARENA BAKNYA WARNA-WARNI!! Kita kalah kalau bak kita biasa saja!!
+          </div>
+          <div className="mb-chat-balon">
+            <b>Dimas</b>
+            Hah, serius? Kita ganti warna bak sekarang juga?
+          </div>
+        </div>
+        <Toast baris={toast} />
+        <div className="mb-kartu-baris" role="group" aria-label="Langkah cek fakta ronde dua">
+          {SUMBER2.map((sumber) => (
+            <button
+              key={sumber.id}
+              type="button"
+              className={`mb-kartu${dicek2.has(sumber.id) ? ' mb-benar' : ''}`}
+              disabled={dicek2.has(sumber.id)}
+              onClick={() => {
+                klik()
+                bunyiBenar(dicek2.size + 1)
+                setDicek2(new Set(dicek2).add(sumber.id))
+                setToast({ siapa: 'Hasil cek', teks: sumber.hasil })
+              }}
+            >
+              {dicek2.has(sumber.id) ? 'Sudah dicek: ' : ''}{sumber.nama}
+              {dicek2.has(sumber.id) && <small>{sumber.hasil}</small>}
+            </button>
+          ))}
+        </div>
+        {semuaDicek2 && (
+          <>
+            <p className="mb-main-petunjuk">Jawab pesan kedua ini dengan jujur, tanpa mengejek siapa pun.</p>
+            <div className="mb-kartu-baris" role="group" aria-label="Pilihan jawaban ronde dua">
+              {JAWABAN2.map((jawaban) => (
+                <button
+                  key={jawaban.id}
+                  type="button"
+                  className={`mb-kartu${salah2.has(jawaban.id) ? ' mb-salah-goyang' : ''}`}
+                  disabled={salah2.has(jawaban.id)}
+                  onClick={() => {
+                    if (!jawaban.benar) {
+                      bunyiSalah()
+                      setSalah2(new Set(salah2).add(jawaban.id))
+                      setToast({
+                        siapa: 'Magi',
+                        teks:
+                          jawaban.id === 'sebar2'
+                            ? 'Menyebar yang belum terbukti itu yang bikin hoaks hidup.'
+                            : 'Mengejek tidak membuat grup lebih pintar. Jawab faktanya saja.',
+                      })
+                      return
+                    }
+                    bunyiBenar(4)
+                    rayakan('#ffd75e', 'Dua hoaks beres!', 50, 45)
+                    plop()
+                    onBeres('Dua pesan berantai dicek dan dijawab jujur: foto lama tidak disebar, klaim tanpa bukti tidak diteruskan. Grup kelas belajar mengecek sebelum menyebar.')
+                  }}
+                >
+                  {jawaban.teks}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </>
+    )
   }
 
   return (
@@ -844,9 +1439,11 @@ const TEMPAT_CARI = [
   { id: 'parkir', nama: 'Pos parkir', isi: 'Tiket parkir lama', berbahaya: false },
 ]
 
-function MainBarangBerbahaya({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dibuka, setDibuka] = useState<Set<string>>(new Set())
   const [masukB3, setMasukB3] = useState<Set<string>>(new Set())
+  const [comboCari, setComboCari] = useState(0)
+  const [senter, setSenter] = useState(false)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Empat barang berbahaya tersembunyi. Ketuk tempat untuk mencari.',
@@ -857,6 +1454,18 @@ function MainBarangBerbahaya({ onBeres }: { onBeres: (hasil: string) => void }) 
   const ketuk = (tempat: (typeof TEMPAT_CARI)[number]) => {
     if (!dibuka.has(tempat.id)) {
       klik()
+      if (tempat.berbahaya) {
+        const comboBaru = comboCari + 1
+        setComboCari(comboBaru)
+        bunyiBenar(comboBaru)
+        if (comboBaru >= 2) rayakan('#a13b3b', `Ketemu ${comboBaru} beruntun!`, 50, 45)
+        if (comboBaru === 2 && !senter) {
+          setSenter(true)
+          guncangAkar()
+        }
+      } else {
+        setComboCari(0)
+      }
       setDibuka(new Set(dibuka).add(tempat.id))
       setToast(
         tempat.berbahaya
@@ -870,7 +1479,11 @@ function MainBarangBerbahaya({ onBeres }: { onBeres: (hasil: string) => void }) 
       const baru = new Set(masukB3).add(tempat.id)
       setMasukB3(baru)
       if (baru.size >= totalBerbahaya) {
-        onBeres('Baterai bekas, lampu neon bekas, obat kedaluwarsa, dan kaleng semprot kosong sudah masuk bak B3. Tidak ada yang tercampur sampah biasa.')
+        onBeres(
+        dibuka.size <= 6
+          ? 'Baterai bekas, lampu neon bekas, obat kedaluwarsa, dan kaleng semprot kosong sudah masuk bak B3. Target bonus Pencari Teliti tercapai: hanya membuka sedikit tempat.'
+          : 'Baterai bekas, lampu neon bekas, obat kedaluwarsa, dan kaleng semprot kosong sudah masuk bak B3. Tidak ada yang tercampur sampah biasa.',
+      )
         return
       }
       setToast({ siapa: 'Magi', teks: `${tempat.isi} masuk bak B3. Tinggal ${totalBerbahaya - baru.size} lagi.` })
@@ -882,7 +1495,25 @@ function MainBarangBerbahaya({ onBeres }: { onBeres: (hasil: string) => void }) 
       <Toast baris={toast} />
       <p className="mb-main-petunjuk">
         Ketemu {ketemu.length} dari {totalBerbahaya} · Sudah di bak B3: {masukB3.size}
+        {comboCari >= 2 ? ` · Combo cari ${comboCari}` : ''} · Target bonus: temukan semua dengan membuka paling banyak 6 tempat.
       </p>
+      {senter && (
+        <div className="mb-aksi-baris">
+          <button
+            type="button"
+            className="mb-btn-utama"
+            onClick={() => {
+              setSenter(false)
+              bunyiBenar(3)
+              getarAman(30)
+              rayakan('#ffd75e', 'Senter Magi menyala', 50, 45)
+              setToast({ siapa: 'Magi', teks: 'Lampu gudang mati, tapi senterku menyala. Barang berbahaya berikutnya di tempat yang jarang dibuka orang.' })
+            }}
+          >
+            Nyalakan senter Magi
+          </button>
+        </div>
+      )}
       <div className="mb-grid-2" role="group" aria-label="Tempat pencarian">
         {TEMPAT_CARI.map((tempat) => {
           const terbuka = dibuka.has(tempat.id)
@@ -929,11 +1560,14 @@ const NASIB_RESIDU = [
   'Plastiknya pecah jadi serpihan kecil bertahun-tahun.',
 ]
 
-function MainPerjalananBotol({ onBeres }: { onBeres: (hasil: string) => void }) {
+function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [tahap, setTahap] = useState<'pilih' | 'urut' | 'residu' | 'banding'>('pilih')
   const [pilihanAwal, setPilihanAwal] = useState<'anorganik' | 'residu'>('anorganik')
   const [terurut, setTerurut] = useState<string[]>([])
   const [salah, setSalah] = useState<string | null>(null)
+  const [comboUrut, setComboUrut] = useState(0)
+  const [botolJatuh, setBotolJatuh] = useState(false)
+  const botolSudahJatuh = useRef(false)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Satu botol, dua jalan. Bak pertama yang ia masuki menentukan nasibnya. Kamu yang memilih.',
@@ -945,14 +1579,25 @@ function MainPerjalananBotol({ onBeres }: { onBeres: (hasil: string) => void }) 
     if (terurut.includes(id)) return
     const seharusnya = LANGKAH_DAUR[terurut.length]
     if (!seharusnya || seharusnya.id !== id) {
-      klik()
+      bunyiSalah()
+      setComboUrut(0)
       setSalah(id)
       setToast({ siapa: 'Magi', teks: 'Belum sampai situ. Botolnya harus melewati langkah sebelumnya dulu.' })
       return
     }
+    const comboBaru = comboUrut + 1
+    setComboUrut(comboBaru)
+    bunyiBenar(comboBaru)
+    if (comboBaru === 3) rayakan('#2e7fa8', 'Urutan tepat 3 beruntun!', 50, 45)
     plop()
     setSalah(null)
     const baru = [...terurut, id]
+    if (baru.length === 2 && !botolSudahJatuh.current) {
+      botolSudahJatuh.current = true
+      setBotolJatuh(true)
+      guncangAkar()
+      getarAman(40)
+    }
     setTerurut(baru)
     if (baru.length >= LANGKAH_DAUR.length) {
       setTahap('banding')
@@ -997,7 +1642,25 @@ function MainPerjalananBotol({ onBeres }: { onBeres: (hasil: string) => void }) 
         <Toast baris={toast} />
         <p className="mb-main-petunjuk">
           Ketuk langkah perjalanan botol sesuai urutan. Sudah {terurut.length} dari {LANGKAH_DAUR.length}.
+          {comboUrut >= 2 ? ` Combo urut ${comboUrut}.` : ''}
         </p>
+        {botolJatuh && (
+          <div className="mb-aksi-baris">
+            <button
+              type="button"
+              className="mb-btn-utama"
+              onClick={() => {
+                setBotolJatuh(false)
+                bunyiBenar(comboUrut + 1)
+                getarAman(30)
+                rayakan('#2e7fa8', 'Botol tertangkap!', 50, 50)
+                setToast({ siapa: 'Magi', teks: 'Hampir masuk selokan. Untung tertangkap, perjalanannya lanjut.' })
+              }}
+            >
+              Tangkap botol yang hampir jatuh ke selokan
+            </button>
+          </div>
+        )}
         <div className="mb-langkah-jalur" role="group" aria-label="Langkah perjalanan botol">
           {tampil.map((langkah) => {
             const urutan = terurut.indexOf(langkah.id)
@@ -1107,6 +1770,11 @@ export function MisiTambahanBaru({
     () => (save.ceritaBaru?.misiTambahanSelesai ?? []).includes(misiId),
   )
   const terkirim = useRef(false)
+  const [kurangiAnimasi] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const { ledakan, rayakan, ketukAksi } = useUmpanBalik(kurangiAnimasi)
+  const [momenDiabadikan, setMomenDiabadikan] = useState(false)
 
   const avatarHtml = useMemo(
     () => svgAvatar(save.penampilan, save.jenisKelamin),
@@ -1123,11 +1791,14 @@ export function MisiTambahanBaru({
   )
 
   const beresMain = useCallback((teksHasil: string, tingkatHasil: TingkatHasil = 'baik') => {
+    lencana()
+    getarAman([30, 40, 60])
+    rayakan(tingkatHasil === 'baik' ? '#ffd75e' : '#7fb069', tingkatHasil === 'baik' ? 'Misi beres!' : 'Misi selesai')
     setHasil(teksHasil)
     setTingkat(tingkatHasil)
     setIdx(0)
     setFase('penutup')
-  }, [])
+  }, [rayakan])
 
   const lanjutDialog = useCallback(() => {
     klik()
@@ -1163,29 +1834,31 @@ export function MisiTambahanBaru({
 
   const avatarPemain = (besar = false) => (
     <div className="mb-tokoh">
-      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`}>
+      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
       </div>
       <span className="mb-tokoh-nama">{nama}</span>
+      <DeretPin jumlah={save.ceritaBaru?.pin.length ?? 0} />
     </div>
   )
 
   const isiMain = (() => {
     switch (misiId) {
-      case 'pensi': return <MainPensi onBeres={beresMain} />
-      case 'bank-sampah': return <MainBankSampah onBeres={beresMain} />
-      case 'gang': return <MainGang onBeres={beresMain} />
-      case 'warung': return <MainWarung onBeres={beresMain} />
-      case 'dapur': return <MainDapur onBeres={beresMain} />
-      case 'hoaks': return <MainHoaks onBeres={beresMain} />
-      case 'barang-berbahaya': return <MainBarangBerbahaya onBeres={beresMain} />
-      case 'perjalanan-botol': return <MainPerjalananBotol onBeres={beresMain} />
+      case 'pensi': return <MainPensi onBeres={beresMain} rayakan={rayakan} />
+      case 'bank-sampah': return <MainBankSampah onBeres={beresMain} rayakan={rayakan} />
+      case 'gang': return <MainGang onBeres={beresMain} rayakan={rayakan} />
+      case 'warung': return <MainWarung onBeres={beresMain} rayakan={rayakan} />
+      case 'dapur': return <MainDapur onBeres={beresMain} rayakan={rayakan} />
+      case 'hoaks': return <MainHoaks onBeres={beresMain} rayakan={rayakan} />
+      case 'barang-berbahaya': return <MainBarangBerbahaya onBeres={beresMain} rayakan={rayakan} />
+      case 'perjalanan-botol': return <MainPerjalananBotol onBeres={beresMain} rayakan={rayakan} />
       default: return null
     }
   })()
 
   return (
-    <div className="mb-root">
+    <div className={`mb-root${kurangiAnimasi ? ' mb-reduced' : ''}`} onPointerDownCapture={ketukAksi}>
+      <LapisanPartikel ledakan={ledakan} />
       {fase !== 'sampul' && (
         <div className="mb-topbar">
           <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
@@ -1209,11 +1882,16 @@ export function MisiTambahanBaru({
             <span className="mb-sampul-bab">Misi tambahan</span>
             <h1 className="mb-sampul-judul">{info.judul}</h1>
             <p className="mb-sampul-tugas">{info.tugas}</p>
+            {sudahPernahHadiah && (
+              <p style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 8px' }}>
+                Kamu sudah pernah menyelesaikan misi ini. Kejar hasil yang lebih baik kali ini.
+              </p>
+            )}
             <div className="mb-tokoh-baris" style={{ padding: 0 }}>
               {avatarPemain(true)}
               <div className="mb-tokoh">
                 <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
-                  <MagiSvg />
+                  <MagiSvg kondisi="biasa" />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>
               </div>
@@ -1241,10 +1919,22 @@ export function MisiTambahanBaru({
           <div className="mb-panggung mb-cerah">
             <div className="mb-tanah" aria-hidden="true" />
             <div className="mb-tokoh-baris">
+              {(barisKini.siapa === 'Ibu' || barisKini.siapa === 'Bu Sari') && (
+                <div className="mb-tokoh">
+                  <div className="mb-npc-wadah">
+                    <NpcSvg
+                      baju={barisKini.siapa === 'Ibu' ? '#c96f3b' : '#e76f51'}
+                      rambut={barisKini.siapa === 'Ibu' ? '#4a3226' : '#26301f'}
+                      tokoh={barisKini.siapa}
+                    />
+                  </div>
+                  <span className="mb-tokoh-nama">{barisKini.siapa}</span>
+                </div>
+              )}
               {avatarPemain()}
               <div className="mb-tokoh">
                 <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
-                  <MagiSvg />
+                  <MagiSvg kondisi={tingkat === 'baik' ? 'mekar' : tingkat === 'buruk' ? 'lemas' : 'segar'} />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>
               </div>
@@ -1264,6 +1954,15 @@ export function MisiTambahanBaru({
                 <span className="mb-dialog-panah" aria-hidden="true">▼</span>
               </span>
             </button>
+            {sudahPernahHadiah && idx < naskahPenutup.length - 1 && (
+              <button
+                type="button"
+                className="mb-lewati"
+                onClick={() => { klik(); setIdx(naskahPenutup.length - 1) }}
+              >
+                Lewati adegan (sudah pernah dibaca)
+              </button>
+            )}
           </div>
         </>
       )}
@@ -1284,6 +1983,19 @@ export function MisiTambahanBaru({
                 : `Hadiah misi: ${HADIAH_KOIN_MISI_TAMBAHAN_BARU} Koin Hijau.`}
             </div>
             <div className="mb-panel-aksi">
+              <button
+                type="button"
+                className="mb-btn-biru"
+                disabled={momenDiabadikan}
+                onClick={() => {
+                  setMomenDiabadikan(true)
+                  koin()
+                  getarAman([25, 35, 25])
+                  rayakan('#ffd75e', 'Momen misi diabadikan')
+                }}
+              >
+                {momenDiabadikan ? 'Momen diabadikan di tasmu' : 'Abadikan momen misi ini'}
+              </button>
               <button type="button" className="mb-btn-utama" onClick={selesaiMisi}>
                 Selesai
               </button>
@@ -1297,7 +2009,7 @@ export function MisiTambahanBaru({
           <div className="mb-overlay-kartu">
             <h2>Jeda</h2>
             <div className="mb-overlay-aksi">
-              <button type="button" className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
                 Lanjut
               </button>
               <button type="button" className="mb-btn-biru" onClick={keluar}>

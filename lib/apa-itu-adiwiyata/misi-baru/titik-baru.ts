@@ -27,8 +27,17 @@ export interface TitikBaru {
   peta: PetaId
   x: number
   y: number
-  /** Label pil di peta, mis. "Bab 2 · Istirahat Chaos". */
+  /** Label lengkap (Peta Bab, jurnal, HUD), mis. "Bab 2 · Istirahat Chaos". */
   label: string
+  /** Label singkat khusus pil di peta canvas: di layar 360px label
+   * lengkap titik-titik Gerbang saling bertumpuk (dugaan D1), jadi pil
+   * peta memakai bentuk pendek ini. Nama lengkap tetap ada di tombol
+   * masuk, Peta Bab, dan HUD. */
+  labelPeta: string
+  /** Geser vertikal pusat pil label dari titik (negatif = ke atas).
+   * Diatur per titik supaya pil tidak menutupi bak pilah, banner zona,
+   * NPC, dan pil titik lain yang berdekatan (D1). */
+  labelDy: number
   /** Teks tombol masuk saat pemain dekat. */
   tombol: string
   /** Warna penanda titik (bukan warna bak sampah). */
@@ -39,25 +48,39 @@ export interface TitikBaru {
  * titik banjir Fase 2 di celah gerbang; Bab 6 di plaza gerbang
  * (kelas malam dimulai dari sana), Hari Penilaian di plaza juga. */
 export const TITIK_BAB_BARU: TitikBaru[] = [
-  { jenis: 'bab', bab: 1, peta: 'gerbang', x: 445, y: 408, label: 'Bab 1 · Gerbang tergenang', tombol: 'Masuk Bab 1: Gerbang Tergenang', warna: '#3e7ca5' },
-  { jenis: 'bab', bab: 2, peta: 'kantin', x: 320, y: 345, label: 'Bab 2 · Istirahat Chaos', tombol: 'Masuk Bab 2: Istirahat Chaos', warna: '#ee964b' },
-  { jenis: 'bab', bab: 3, peta: 'maggot', x: 460, y: 345, label: 'Bab 3 · Rumah Magi', tombol: 'Masuk Bab 3: Rumah Magi', warna: '#4d8a4f' },
-  { jenis: 'bab', bab: 4, peta: 'kebun', x: 210, y: 265, label: 'Bab 4 · Yang Ditanam, Yang Dirawat', tombol: 'Masuk Bab 4: Yang Ditanam, Yang Dirawat', warna: '#6a994e' },
-  { jenis: 'bab', bab: 5, peta: 'taman', x: 450, y: 278, label: 'Bab 5 · Detektif Tetes', tombol: 'Masuk Bab 5: Detektif Tetes', warna: '#3b7ea1' },
-  { jenis: 'bab', bab: 6, peta: 'gerbang', x: 360, y: 245, label: 'Bab 6 · Patroli Lampu', tombol: 'Masuk Bab 6: Patroli Lampu', warna: '#5e35b1' },
+  // Bab 1: pil label di bawah barisan 5 bak (bak di y 301-334, papan
+  // namanya y 274-296) supaya tidak menutupi bak; titiknya di celah
+  // gerbang, jauh dari Pak Plastik (280,412) dan Bu Sari (600,400).
+  { jenis: 'bab', bab: 1, peta: 'gerbang', x: 445, y: 408, label: 'Bab 1 · Gerbang tergenang', labelPeta: 'Bab 1 · Gerbang', labelDy: -58, tombol: 'Masuk Bab 1: Gerbang Tergenang', warna: '#3e7ca5' },
+  { jenis: 'bab', bab: 2, peta: 'kantin', x: 320, y: 345, label: 'Bab 2 · Istirahat Chaos', labelPeta: 'Bab 2 · Istirahat Chaos', labelDy: -92, tombol: 'Masuk Bab 2: Istirahat Chaos', warna: '#ee964b' },
+  { jenis: 'bab', bab: 3, peta: 'maggot', x: 460, y: 345, label: 'Bab 3 · Rumah Magi', labelPeta: 'Bab 3 · Rumah Magi', labelDy: -78, tombol: 'Masuk Bab 3: Rumah Magi', warna: '#4d8a4f' },
+  { jenis: 'bab', bab: 4, peta: 'kebun', x: 210, y: 265, label: 'Bab 4 · Yang Ditanam, Yang Dirawat', labelPeta: 'Bab 4 · Kebun', labelDy: -78, tombol: 'Masuk Bab 4: Yang Ditanam, Yang Dirawat', warna: '#6a994e' },
+  { jenis: 'bab', bab: 5, peta: 'taman', x: 450, y: 278, label: 'Bab 5 · Detektif Tetes', labelPeta: 'Bab 5 · Detektif Tetes', labelDy: -78, tombol: 'Masuk Bab 5: Detektif Tetes', warna: '#3b7ea1' },
+  // Bab 6 digeser dari (360,245) yang persis rumah Dimas yang
+  // berkeliaran di plaza; pilnya lebih tinggi dari pil Pensi supaya
+  // dua pil di baris plaza yang sama tidak bertumpuk di 360px.
+  { jenis: 'bab', bab: 6, peta: 'gerbang', x: 445, y: 255, label: 'Bab 6 · Patroli Lampu', labelPeta: 'Bab 6 · Lampu', labelDy: -70, tombol: 'Masuk Bab 6: Patroli Lampu', warna: '#5e35b1' },
 ]
 
 /** Delapan misi tambahan: titik di peta terkait (juga bisa dibuka dari
  * layar Peta Bab). Urutan mengikuti MISI_TAMBAHAN_BARU. */
-const LOKASI_TAMBAHAN: Record<MisiTambahanBaruId, { peta: PetaId; x: number; y: number; warna: string }> = {
-  pensi: { peta: 'gerbang', x: 545, y: 245, warna: '#c2185b' },
-  'bank-sampah': { peta: 'kebun', x: 540, y: 165, warna: '#43a047' },
-  gang: { peta: 'gerbang', x: 130, y: 415, warna: '#00897b' },
-  warung: { peta: 'kantin', x: 525, y: 345, warna: '#f9a825' },
-  dapur: { peta: 'gerbang', x: 605, y: 415, warna: '#8d6e00' },
-  hoaks: { peta: 'taman', x: 610, y: 275, warna: '#1e88e5' },
-  'barang-berbahaya': { peta: 'maggot', x: 180, y: 435, warna: '#a13b3b' },
-  'perjalanan-botol': { peta: 'kebun', x: 540, y: 320, warna: '#3b7ea1' },
+const LOKASI_TAMBAHAN: Record<
+  MisiTambahanBaruId,
+  { peta: PetaId; x: number; y: number; warna: string; labelPeta: string; labelDy: number }
+> = {
+  // Gerbang sesudah Bab 6 bisa memuat penilaian + pensi + gang + dapur
+  // sekaligus: pil labelnya diselang-seling tingginya (D1).
+  pensi: { peta: 'gerbang', x: 565, y: 250, warna: '#c2185b', labelPeta: 'Pensi Hijau', labelDy: -60 },
+  // Menjauhi meja Bank Sampah (540,100), booth Eco-Shop (540,200),
+  // dan Kak Bimo (480,160).
+  'bank-sampah': { peta: 'kebun', x: 630, y: 165, warna: '#43a047', labelPeta: 'Bank Sampah Buka', labelDy: -78 },
+  gang: { peta: 'gerbang', x: 105, y: 430, warna: '#00897b', labelPeta: 'Gang Sebelah', labelDy: -92 },
+  warung: { peta: 'kantin', x: 525, y: 345, warna: '#f9a825', labelPeta: 'Warung Bu Sari', labelDy: -60 },
+  dapur: { peta: 'gerbang', x: 550, y: 425, warna: '#8d6e00', labelPeta: 'Dapur Ibu', labelDy: -110 },
+  hoaks: { peta: 'taman', x: 610, y: 275, warna: '#1e88e5', labelPeta: 'Hoaks Grup Kelas', labelDy: -60 },
+  'barang-berbahaya': { peta: 'maggot', x: 180, y: 435, warna: '#a13b3b', labelPeta: 'Barang Berbahaya', labelDy: -78 },
+  // Menjauhi Kak Naya (600,300) di Kebun.
+  'perjalanan-botol': { peta: 'kebun', x: 465, y: 350, warna: '#3b7ea1', labelPeta: 'Perjalanan Botol', labelDy: -78 },
 }
 
 export const TITIK_TAMBAHAN_BARU: TitikBaru[] = MISI_TAMBAHAN_BARU.map((m) => ({
@@ -75,6 +98,8 @@ export const TITIK_PENILAIAN_BARU: TitikBaru = {
   x: 245,
   y: 245,
   label: 'Hari Penilaian',
+  labelPeta: 'Hari Penilaian',
+  labelDy: -96,
   tombol: 'Masuk Hari Penilaian',
   warna: '#f2b705',
 }
@@ -417,11 +442,20 @@ export function lencanaKebiasaan(cerita: CeritaBaruSave | undefined): { id: stri
 }
 
 /** Keadaan Magi mengikuti aspek inovasi (kesehatan cerita). */
-export function keadaanMagi(cerita: CeritaBaruSave | undefined): { label: string; teks: string } {
+/** Tingkat visual Magi: gambarnya di peta berubah mengikuti ini
+ * (lemas = gepeng pucat, biasa = tunas kecil, sehat = gemuk berbunga),
+ * bukan hanya labelnya (dugaan D5 bagian peta). */
+export type TingkatMagi = 'lemas' | 'biasa' | 'sehat'
+
+export function keadaanMagi(
+  cerita: CeritaBaruSave | undefined,
+): { label: string; teks: string; tingkat: TingkatMagi } {
   const inovasi = cerita?.aspek.inovasi ?? 40
-  if (inovasi < 45) return { label: 'Magi lemas', teks: 'Magi lemas. Pos Maggot butuh pakan yang benar dan perawatan rutin.' }
-  if (inovasi < 70) return { label: 'Magi biasa saja', teks: 'Magi biasa saja. Ia menunggu sisa organik yang bersih dan kering.' }
-  return { label: 'Magi sehat dan gemuk', teks: 'Magi sehat dan gemuk. Kasgotnya menyuburkan kebun.' }
+  if (inovasi < 45)
+    return { label: 'Magi lemas', teks: 'Magi lemas. Pos Maggot butuh pakan yang benar dan perawatan rutin.', tingkat: 'lemas' }
+  if (inovasi < 70)
+    return { label: 'Magi biasa saja', teks: 'Magi biasa saja. Ia menunggu sisa organik yang bersih dan kering.', tingkat: 'biasa' }
+  return { label: 'Magi sehat dan gemuk', teks: 'Magi sehat dan gemuk. Kasgotnya menyuburkan kebun.', tingkat: 'sehat' }
 }
 
 export { ASPEK_BAB, SEKUTU_BAB }

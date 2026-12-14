@@ -552,3 +552,217 @@
   .mb-avatar-bergerak { width: 44px; height: 56px; }
   .mb-meter .mb-meter-label { flex-basis: 72px; }
 }
+
+/* =====================================================================
+   Penyegaran jalur A — Bab 2 kantin ramai + Bab 3 rumah Magi hidup.
+   Animasi mati oleh .mb-reduced / prefers-reduced-motion (misi-baru.css
+   dan blok di akhir berkas ini).
+   ===================================================================== */
+
+/* Kantin: spanduk bergoyang, lampu berayun, etalase berkilau,
+   antrean siswa bob bergantian, tumpukan sampah berdenyut pelan. */
+.mb-spanduk-kantin {
+  animation: mb-spanduk-ayun 5s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+@keyframes mb-spanduk-ayun {
+  0%, 100% { transform: translateX(-50%) rotate(-1.5deg); }
+  50% { transform: translateX(-50%) rotate(0.6deg); }
+}
+.mb-lampu-gantung {
+  animation: mb-lampu-ayun 3.6s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+@keyframes mb-lampu-ayun {
+  0%, 100% { transform: rotate(-2.4deg); }
+  50% { transform: rotate(2.4deg); }
+}
+.mb-etalase {
+  overflow: hidden;
+}
+.mb-etalase::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
+  background-size: 240% 100%;
+  animation: mb-air-mengalir 4.5s linear infinite;
+  pointer-events: none;
+}
+.mb-antrean .mb-siswa-mini:nth-child(2) { animation-delay: 0.35s; }
+.mb-antrean .mb-siswa-mini:nth-child(3) { animation-delay: 0.7s; }
+.mb-antrean .mb-siswa-mini:nth-child(4) { animation-delay: 1.05s; }
+.mb-antrean .mb-siswa-mini:nth-child(5) { animation-delay: 1.4s; }
+.mb-tumpukan {
+  animation: mb-tumpukan-napas 3s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes mb-tumpukan-napas {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 0.96); }
+}
+.mb-label-baru {
+  animation: mb-label-goyang 4s ease-in-out infinite;
+}
+@keyframes mb-label-goyang {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(-0.5deg) translateY(-2px); }
+}
+.mb-dispenser::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 7px;
+  height: 11px;
+  border-radius: 50% 50% 60% 60%;
+  background: #bfe3f2;
+  transform: translateX(-50%);
+  animation: mb-tetes-dispenser 2.2s ease-in infinite;
+}
+@keyframes mb-tetes-dispenser {
+  0% { transform: translate(-50%, 0); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(-50%, 34px); opacity: 0; }
+}
+
+/* Meja mini-game: squash saat diketuk, partikel hijau saat beres,
+   avatar bergerak memantul ringan mengikuti langkahnya. */
+.mb-meja {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.25s ease;
+  position: relative;
+  overflow: visible;
+}
+.mb-meja:active {
+  transform: scale(1.05, 0.9);
+}
+.mb-meja.mb-dipilih {
+  transform: translateY(-3px) scale(1.03);
+}
+.mb-meja.mb-beres::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4d8a4f;
+  box-shadow: -16px 4px 0 -2px #f2b705, -30px -2px 0 -3px #7ec8e8;
+  animation: mb-partikel-naik 1.8s ease-out infinite;
+  pointer-events: none;
+}
+.mb-avatar-bergerak {
+  animation: mb-langkah-pantul 0.55s ease-in-out infinite;
+}
+@keyframes mb-langkah-pantul {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -5px; }
+}
+.mb-item-chip {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.mb-item-chip:active {
+  transform: scale(1.06, 0.9);
+}
+.mb-combo {
+  animation: mb-denyut 1.2s ease-in-out infinite;
+}
+
+/* Pos Maggot: matahari sore berdenyut, bak maggot bergelembung,
+   kasgot dan papan pos hidup, Magi besar bernapas. */
+.mb-matahari-sore {
+  animation: mb-matahari-denyut 5s ease-in-out infinite;
+}
+.mb-pos-papan {
+  animation: mb-label-goyang 6s ease-in-out infinite;
+}
+.mb-bak-maggot-besar::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  bottom: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(191, 227, 242, 0.75);
+  box-shadow:
+    52px 10px 0 -2px rgba(191, 227, 242, 0.6),
+    118px 2px 0 -1px rgba(255, 255, 255, 0.55),
+    176px 14px 0 -3px rgba(191, 227, 242, 0.5);
+  animation: mb-gelembung-naik 3.2s ease-in infinite;
+  pointer-events: none;
+}
+@keyframes mb-gelembung-naik {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-46px); opacity: 0; }
+}
+.mb-kasgot-tumpuk {
+  animation: mb-tumpukan-napas 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.mb-magi-besar-wadah {
+  animation: mb-napas 3s ease-in-out infinite;
+}
+.mb-pilih-kecil {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.mb-pilih-kecil:active {
+  transform: scale(1.04, 0.92);
+}
+.mb-rawat-kartu {
+  animation: mb-masuk-pop 0.3s ease both;
+}
+
+/* HP sempit: etalase dan spanduk tidak meluber, meja tetap >=44px. */
+@media (max-width: 400px) {
+  .mb-spanduk-kantin {
+    max-width: calc(100% - 20px);
+    white-space: normal;
+    text-align: center;
+  }
+  .mb-etalase {
+    left: 3%;
+    right: 3%;
+    font-size: 22px;
+  }
+  .mb-tumpukan {
+    width: 78px;
+    height: 54px;
+  }
+  .mb-dispenser {
+    width: 50px;
+    height: 84px;
+  }
+  .mb-bak-maggot-besar {
+    width: min(82%, 300px);
+  }
+  .mb-meja {
+    min-height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-kantin *,
+  .mb-maggot *,
+  .mb-mini-kantin *,
+  .mb-mini-maggot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Napas Magi besar tidak boleh menimpa skala tumbuhnya: skala lewat
+   variabel, napas hanya menggeser Y. */
+.mb-magi-besar-wadah {
+  --mb-skala-magi: 1;
+  animation: mb-magi-napas 3s ease-in-out infinite;
+}
+.mb-magi-tumbuh-1 { --mb-skala-magi: 1.08; }
+.mb-magi-tumbuh-2 { --mb-skala-magi: 1.18; }
+.mb-magi-tumbuh-3 { --mb-skala-magi: 1.3; }
+@keyframes mb-magi-napas {
+  0%, 100% { transform: translateY(0) scale(var(--mb-skala-magi)); }
+  50% { transform: translateY(-3px) scale(var(--mb-skala-magi)); }
+}

@@ -606,3 +606,167 @@
   font-weight: 800;
   padding: 8px 2px;
 }
+
+/* =====================================================================
+   Penyegaran jalur A — Bab 6 malam hidup, misi tambahan, penilaian.
+   Animasi mati oleh .mb-reduced / prefers-reduced-motion. Guncangan
+   layar hemat: hanya kartu jawaban salah yang bergoyang sebentar.
+   ===================================================================== */
+
+/* Malam: bulan berdenyut lembut, bintang berkelip bergantian,
+   jendela menyala berpendar, senter menyapu pelan. */
+.mb-bulan {
+  animation: mb-bulan-denyut 5s ease-in-out infinite;
+}
+@keyframes mb-bulan-denyut {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 26px 8px rgba(255, 220, 130, 0.45); }
+  50% { transform: scale(1.06); box-shadow: 0 0 38px 13px rgba(255, 220, 130, 0.6); }
+}
+.mb-bintang {
+  animation: mb-bintang-kelip 2.6s ease-in-out infinite;
+}
+.mb-bintang:nth-child(2n) { animation-delay: 0.7s; }
+.mb-bintang:nth-child(3n) { animation-delay: 1.3s; }
+.mb-bintang:nth-child(4n) { animation-delay: 1.9s; }
+@keyframes mb-bintang-kelip {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+.mb-jendela.mb-nyala {
+  animation: mb-jendela-pendar 2.8s ease-in-out infinite;
+}
+@keyframes mb-jendela-pendar {
+  0%, 100% { box-shadow: 0 0 14px 3px rgba(255, 215, 94, 0.45); }
+  50% { box-shadow: 0 0 24px 7px rgba(255, 215, 94, 0.7); }
+}
+.mb-senter {
+  animation: mb-senter-sapu 7s ease-in-out infinite alternate;
+}
+@keyframes mb-senter-sapu {
+  from { transform: translateX(-4%); opacity: 0.85; }
+  to { transform: translateX(4%); opacity: 1; }
+}
+
+/* Ruang patroli dan perangkat: squash saat diketuk, ruang beres
+   berpartikel hijau, ruang yang sedang diperiksa berdenyut. */
+.mb-ruang,
+.mb-perangkat,
+.mb-kartu,
+.mb-titik,
+.mb-token,
+.mb-jalur-item {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.2s ease;
+  position: relative;
+}
+.mb-ruang:active,
+.mb-perangkat:active,
+.mb-kartu:active,
+.mb-token:active,
+.mb-jalur-item:active {
+  transform: scale(1.03, 0.93);
+}
+.mb-titik:active {
+  transform: scale(0.97, 0.94);
+}
+.mb-ruang.mb-sedang {
+  animation: mb-denyut 1.3s ease-in-out infinite;
+}
+.mb-ruang.mb-beres::after,
+.mb-kartu.mb-benar::after,
+.mb-jalur-item.mb-benar::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4d8a4f;
+  box-shadow: -16px 4px 0 -2px #f2b705, -31px -2px 0 -3px #7ec8e8;
+  animation: mb-partikel-naik 1.8s ease-out infinite;
+  pointer-events: none;
+}
+/* Guncangan hemat untuk jawaban salah: kartunya saja, 0,35 detik. */
+.mb-kartu.mb-salah-goyang {
+  animation: mb-goyang-salah 0.35s ease both;
+}
+@keyframes mb-goyang-salah {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+.mb-titik.mb-ketemu {
+  animation: mb-goyang-salah 0.35s ease both;
+}
+.mb-token.mb-dipilih {
+  transform: translateY(-3px) scale(1.05);
+}
+.mb-chat-balon {
+  animation: mb-masuk-pop 0.3s ease both;
+}
+.mb-loket {
+  animation: mb-masuk-pop 0.32s ease both;
+}
+
+/* Hari Penilaian dan galeri: titik lokasi kini berdenyut, ikon
+   ending berdenyut, kartu galeri squash saat diketuk bila tombol. */
+.mb-lokasi-titik.mb-kini {
+  animation: mb-denyut 1.3s ease-in-out infinite;
+}
+.mb-ending-ikon {
+  animation: mb-matahari-denyut 3.5s ease-in-out infinite;
+}
+.mb-ending-besar {
+  animation: mb-masuk-pop 0.4s ease both;
+}
+.mb-aspek-kartu {
+  animation: mb-masuk-pop 0.32s ease both;
+}
+.mb-aspek-grid .mb-aspek-kartu:nth-child(2) { animation-delay: 0.05s; }
+.mb-aspek-grid .mb-aspek-kartu:nth-child(3) { animation-delay: 0.1s; }
+.mb-aspek-grid .mb-aspek-kartu:nth-child(4) { animation-delay: 0.15s; }
+.mb-aspek-grid .mb-aspek-kartu:nth-child(5) { animation-delay: 0.2s; }
+.mb-aspek-grid .mb-aspek-kartu:nth-child(6) { animation-delay: 0.25s; }
+button.mb-galeri-kartu {
+  transition: transform 0.12s ease;
+  cursor: pointer;
+}
+button.mb-galeri-kartu:active {
+  transform: scale(1.03, 0.95);
+}
+.mb-siluet-ikon {
+  animation: mb-napas 3.6s ease-in-out infinite;
+}
+
+/* HP sempit: grid tetap dua kolom tanpa meluber, teks petunjuk 16px. */
+@media (max-width: 400px) {
+  .mb-ruang {
+    min-height: 88px;
+    font-size: 14px;
+    padding: 8px 5px;
+  }
+  .mb-denah {
+    gap: 7px;
+  }
+  .mb-main {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .mb-galeri-kartu {
+    min-height: 156px;
+    padding: 12px 9px;
+  }
+  .mb-ending-judul {
+    font-size: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-malam *,
+  .mb-main *,
+  .mb-denah-wadah * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

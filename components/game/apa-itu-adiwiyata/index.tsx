@@ -496,6 +496,10 @@ function Shell() {
       startMusic(MODE_BAB[babBaruAktif - 1] ?? 'bab1')
       return
     }
+    if (screen === 'penilaian-baru') {
+      startMusic('penilaian')
+      return
+    }
     if (screen === 'tamat') {
       startMusic('tamat')
       return

@@ -672,3 +672,175 @@
   opacity: 0.55;
   cursor: default;
 }
+
+/* =====================================================================
+   Penyegaran jalur A — Bab 4 kebun hidup + Bab 5 air bening.
+   Animasi mati oleh .mb-reduced / prefers-reduced-motion.
+   ===================================================================== */
+
+/* Kebun pagi: matahari berdenyut, pohon bergoyang tertiup angin,
+   pot-pot bob bergantian, papan kebun bergoyang pelan. */
+.mb-kebun-matahari {
+  animation: mb-matahari-denyut 4.5s ease-in-out infinite;
+}
+.mb-kebun-pohon {
+  animation: mb-pohon-ayun 6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes mb-pohon-ayun {
+  0%, 100% { transform: rotate(-0.8deg); }
+  50% { transform: rotate(0.8deg); }
+}
+.mb-kebun-pot {
+  animation: mb-napas 3.4s ease-in-out infinite;
+}
+.mb-kebun-pot:nth-child(2) { animation-delay: 0.4s; }
+.mb-kebun-pot:nth-child(3) { animation-delay: 0.8s; }
+.mb-kebun-pot:nth-child(4) { animation-delay: 1.2s; }
+.mb-kebun-pot:nth-child(5) { animation-delay: 1.6s; }
+.mb-kebun-papan {
+  animation: mb-label-goyang 5.5s ease-in-out infinite;
+}
+.mb-kebun-petak-latar::before {
+  content: '';
+  position: absolute;
+  inset: -14px 6px auto 6px;
+  height: 16px;
+  background:
+    radial-gradient(circle at 8% 70%, #57a047 0 6px, transparent 7px),
+    radial-gradient(circle at 30% 40%, #7cb342 0 7px, transparent 8px),
+    radial-gradient(circle at 52% 65%, #57a047 0 6px, transparent 7px),
+    radial-gradient(circle at 74% 40%, #7cb342 0 7px, transparent 8px),
+    radial-gradient(circle at 92% 65%, #57a047 0 6px, transparent 7px);
+  animation: mb-napas 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Bibit dan petak mini-game: squash saat diketuk, tunas memantul
+   saat tumbuh, chip haus tetap berdenyut memanggil. */
+.mb45-bibit,
+.mb45-petak,
+.mb45-alat,
+.mb45-waktu,
+.mb45-tab {
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.2s ease;
+}
+.mb45-bibit:active,
+.mb45-alat:active,
+.mb45-waktu:active,
+.mb45-tab:active {
+  transform: scale(1.04, 0.92);
+}
+.mb45-petak:active {
+  transform: scale(0.96, 0.92);
+}
+.mb45-bibit.mb-dipilih,
+.mb45-alat.mb-aktif,
+.mb45-waktu.mb-dipilih {
+  transform: translateY(-3px) scale(1.03);
+}
+.mb45-tunas {
+  animation: mb-tunas-tumbuh 0.6s ease both;
+  transform-origin: 50% 100%;
+}
+@keyframes mb-tunas-tumbuh {
+  0% { transform: scale(0.4, 0.2); }
+  60% { transform: scale(0.92, 1.14); }
+  100% { transform: scale(1, 1); }
+}
+.mb45-langkah-chip.mb-aktif {
+  animation: mb-denyut 1.4s ease-in-out infinite;
+}
+
+/* Air bening: genangan beriak berlapis, stiker bergoyang, tong
+   berdenyut pelan, semburan bocor lebih terasa. */
+.mb-air-genangan::before,
+.mb-air-genangan::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: mb-riak-cincin 2.6s ease-out infinite;
+}
+.mb-air-genangan::before {
+  width: 36%;
+  height: 52%;
+}
+.mb-air-genangan::after {
+  width: 20%;
+  height: 34%;
+  animation-delay: 1.3s;
+}
+.mb-air-stiker {
+  animation: mb-stiker-ayun 4.5s ease-in-out infinite;
+}
+@keyframes mb-stiker-ayun {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(-1deg) translateY(-3px); }
+}
+.mb-air-tong {
+  animation: mb-napas 4s ease-in-out infinite;
+}
+.mb45-titik {
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+.mb45-titik:active {
+  transform: translate(-50%, -50%) scale(1.1, 0.9);
+}
+.mb45-titik.mb-sudah::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7ec8e8;
+  box-shadow: -14px 3px 0 -2px #f2b705, -26px -3px 0 -3px #4d8a4f;
+  animation: mb-partikel-naik 1.8s ease-out infinite;
+  pointer-events: none;
+}
+.mb45-meteran-wadah {
+  animation: mb-masuk-pop 0.32s ease both;
+}
+.mb45-sembur {
+  animation: mb-sembur-denyut 0.8s ease-in-out infinite;
+}
+@keyframes mb-sembur-denyut {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+/* HP sempit: tab lokasi tetap terbaca, adegan tidak meluber. */
+@media (max-width: 400px) {
+  .mb45-tab {
+    font-size: 12px;
+    min-height: 50px;
+  }
+  .mb45-petak {
+    min-height: 80px;
+  }
+  .mb45-adegan {
+    max-height: 280px;
+  }
+  .mb-air-stiker {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .mb-kebun-pohon {
+    width: min(36%, 150px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-kebun-pagi *,
+  .mb-air-bening *,
+  .mb45-mini-hijau *,
+  .mb45-mini-biru * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

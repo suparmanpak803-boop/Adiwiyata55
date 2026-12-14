@@ -20,10 +20,321 @@ import {
   pratinjauHasilBab,
   teksHadiahBab,
 } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
-import { klik, plop } from '../suara'
+import { klik, plop, benar, salah, koin } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import './misi-baru.css'
 import './bab6-tambahan.css'
+
+// ---- umpan balik berlapis (perbaikan rasa main) ----
+// Squash and stretch, partikel, dan getar memakai Web Animations +
+// navigator.vibrate langsung, tanpa kelas CSS baru. Semua animasi
+// dimatikan bila pemain memilih kurangi animasi.
+
+function getarAman(pola: number | number[] = 25): void {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pola)
+  } catch {
+    // Perangkat tidak mendukung getar: diam saja.
+  }
+}
+
+function squashTombol(el: HTMLElement | null): void {
+  try {
+    el?.animate?.(
+      [
+        { transform: 'scale(1, 1)' },
+        { transform: 'scale(1.1, 0.88)', offset: 0.35 },
+        { transform: 'scale(0.97, 1.05)', offset: 0.7 },
+        { transform: 'scale(1, 1)' },
+      ],
+      { duration: 300, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan: animasi hanya pemanis.
+  }
+}
+
+function guncangAkar(): void {
+  try {
+    const akar = document.querySelector('.mb-root') as HTMLElement | null
+    akar?.animate?.(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-5px)' },
+        { transform: 'translateX(5px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 260, easing: 'ease-out' },
+    )
+  } catch {
+    // Abaikan.
+  }
+}
+
+interface LedakanPartikel {
+  id: number
+  x: number
+  y: number
+  warna: string
+  label?: string
+}
+
+function LapisanPartikel({ ledakan }: { ledakan: LedakanPartikel[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 60 }}
+    >
+      {ledakan.map((l) => (
+        <span key={l.id} style={{ position: 'absolute', left: `${l.x}%`, top: `${l.y}%` }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const sudut = (i / 12) * Math.PI * 2
+            const jauh = 42 + (i % 4) * 16
+            return (
+              <span
+                key={i}
+                ref={(el) => {
+                  try {
+                    el?.animate?.(
+                      [
+                        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                        {
+                          transform: `translate(${Math.cos(sudut) * jauh}px, ${Math.sin(sudut) * jauh - 26}px) scale(0.3)`,
+                          opacity: 0,
+                        },
+                      ],
+                      { duration: 720, easing: 'cubic-bezier(.17,.67,.35,1)', fill: 'forwards' },
+                    )
+                  } catch {
+                    // Abaikan.
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  width: i % 3 === 0 ? 9 : 6,
+                  height: i % 3 === 0 ? 9 : 6,
+                  borderRadius: i % 2 === 0 ? '50%' : 2,
+                  background: i % 3 === 0 ? '#ffd75e' : l.warna,
+                }}
+              />
+            )
+          })}
+          {l.label && (
+            <span
+              ref={(el) => {
+                try {
+                  el?.animate?.(
+                    [
+                      { transform: 'translate(-50%, 0) scale(0.8)', opacity: 0 },
+                      { transform: 'translate(-50%, -34px) scale(1.08)', opacity: 1, offset: 0.3 },
+                      { transform: 'translate(-50%, -58px) scale(1)', opacity: 0 },
+                    ],
+                    { duration: 950, easing: 'ease-out', fill: 'forwards' },
+                  )
+                } catch {
+                  // Abaikan.
+                }
+              }}
+              style={{
+                position: 'absolute',
+                transform: 'translate(-50%, 0)',
+                whiteSpace: 'nowrap',
+                fontWeight: 900,
+                fontSize: 17,
+                color: '#16324f',
+                textShadow: '0 1px 0 #fdf6e3, 0 0 8px rgba(253,246,227,0.9)',
+              }}
+            >
+              {l.label}
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function useUmpanBalik(kurangiAnimasi: boolean) {
+  const [ledakan, setLedakan] = useState<LedakanPartikel[]>([])
+  const idBerikut = useRef(0)
+  const rayakan = useCallback(
+    (warna = '#7fb069', label?: string, x = 50, y = 42) => {
+      if (kurangiAnimasi) return
+      const id = ++idBerikut.current
+      setLedakan((s) => [...s.slice(-5), { id, x, y, warna, label }])
+      window.setTimeout(() => setLedakan((s) => s.filter((l) => l.id !== id)), 1000)
+    },
+    [kurangiAnimasi],
+  )
+  const ketukAksi = useCallback(
+    (e: React.PointerEvent) => {
+      if (kurangiAnimasi) return
+      const target = (e.target as HTMLElement | null)?.closest?.('button') as HTMLElement | null
+      if (target && !target.hasAttribute('disabled')) squashTombol(target)
+    },
+    [kurangiAnimasi],
+  )
+  return { ledakan, rayakan, ketukAksi }
+}
+
+type SuasanaNpc = 'senang' | 'sedih' | 'kaget' | 'biasa'
+
+/** Ciri khas per tokoh + ekspresi, digambar di atas badan chibi dasar. */
+function CiriTokoh({ tokoh, suasana = 'biasa' }: { tokoh?: string; suasana?: SuasanaNpc }) {
+  const mulut =
+    suasana === 'senang' ? (
+      <path d="M42 49 Q50 58 58 49 Q50 53 42 49 Z" fill="#8a5a3b" />
+    ) : suasana === 'sedih' ? (
+      <path d="M44 54 Q50 49 56 54" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    ) : suasana === 'kaget' ? (
+      <ellipse cx="50" cy="52" rx="4" ry="5" fill="#8a5a3b" />
+    ) : null
+  const alis =
+    suasana === 'sedih' ? (
+      <>
+        <path d="M36 33 L45 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M64 33 L55 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    ) : suasana === 'kaget' || suasana === 'senang' ? (
+      <>
+        <path d="M36 31 Q41 28 46 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M54 31 Q59 28 64 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      </>
+    ) : null
+  return (
+    <g aria-hidden="true">
+      {alis}
+      {mulut}
+      {tokoh === 'Ibu' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#4a3226" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#fdf6e3" opacity="0.92" />
+          <circle cx="43" cy="80" r="3.4" fill="#e76f51" />
+          <circle cx="57" cy="88" r="3.4" fill="#2e7fa8" />
+          <circle cx="50" cy="94" r="3" fill="#f2b705" />
+        </>
+      )}
+      {tokoh === 'Raka' && (
+        <g transform="rotate(-9 50 20)">
+          <path d="M26 24 Q50 4 74 24 L74 28 L26 28 Z" fill="#16324f" />
+          <rect x="66" y="24" width="22" height="6" rx="3" fill="#16324f" />
+        </g>
+      )}
+      {tokoh === 'Dimas' && (
+        <>
+          <path d="M30 60 L72 98" stroke="#8a5a3b" strokeWidth="6" strokeLinecap="round" />
+          <rect x="60" y="88" width="20" height="17" rx="4" fill="#2e7fa8" />
+          <ellipse cx="41" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+          <ellipse cx="59" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
+        </>
+      )}
+      {(tokoh === 'Pak Kebun' || tokoh === 'Pak Plastik') && (
+        <path d="M36 48 Q50 72 64 48 Q60 66 50 68 Q40 66 36 48 Z" fill={tokoh === 'Pak Kebun' ? '#9a9a9a' : '#6b6b6b'} opacity="0.9" />
+      )}
+      {tokoh === 'Pak Kebun' && (
+        <>
+          <ellipse cx="50" cy="18" rx="34" ry="9" fill="#c98a2e" />
+          <path d="M34 18 Q50 -2 66 18 Z" fill="#e0aa4e" />
+          <path d="M78 78 L90 112" stroke="#8a5a3b" strokeWidth="5" strokeLinecap="round" />
+          <path d="M84 108 L97 108 L93 124 L86 124 Z" fill="#93a9b5" />
+        </>
+      )}
+      {tokoh === 'Pak Plastik' && (
+        <>
+          <path d="M27 22 Q50 6 73 22 L73 27 L27 27 Z" fill="#7a8a99" />
+          <g transform="translate(76 74) rotate(14)">
+            <rect x="-5" y="0" width="10" height="24" rx="4" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="1.6" />
+            <rect x="-3" y="-6" width="6" height="7" rx="2" fill="#2e7fa8" />
+            <rect x="-5" y="9" width="10" height="7" fill="#f2b705" opacity="0.85" />
+          </g>
+        </>
+      )}
+      {tokoh === 'Kang Kantin' && (
+        <>
+          <rect x="28" y="12" width="44" height="11" rx="5" fill="#a13b3b" />
+          <circle cx="72" cy="17" r="5" fill="#a13b3b" />
+          <rect x="80" y="70" width="17" height="5" rx="2.5" fill="#93a9b5" transform="rotate(24 80 70)" />
+        </>
+      )}
+      {tokoh === 'Mbak Rani' && (
+        <>
+          <circle cx="22" cy="94" r="7" fill="#f2b705" />
+          <circle cx="78" cy="94" r="7" fill="#f2b705" />
+          <path d="M38 78 Q50 70 62 78 L60 92 Q50 86 40 92 Z" fill="#7fb069" />
+        </>
+      )}
+      {tokoh === 'Sinta' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
+          <path d="M50 40 L50 40" stroke="#16324f" strokeWidth="2.4" />
+          <rect x="66" y="76" width="19" height="25" rx="3" fill="#fdf6e3" stroke="#2e7fa8" strokeWidth="2" transform="rotate(7 75 88)" />
+          <path d="M70 84 L82 84 M70 90 L82 90" stroke="#2e7fa8" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Kak Naya' && (
+        <>
+          <path d="M23 34 Q20 78 30 92 L38 92 Q32 60 34 34 Z" fill="#26301f" />
+          <path d="M77 34 Q80 78 70 92 L62 92 Q68 60 66 34 Z" fill="#26301f" />
+          <rect x="76" y="80" width="9" height="18" rx="3" fill="#f2b705" transform="rotate(-16 80 89)" />
+          <circle cx="86" cy="78" r="5" fill="#ffe89a" />
+        </>
+      )}
+      {tokoh === 'Penilai' && (
+        <>
+          <circle cx="41" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="59" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
+          <circle cx="50" cy="8" r="8" fill="#3a3a3a" />
+          <rect x="64" y="72" width="22" height="30" rx="3" fill="#fdf6e3" stroke="#8a5a3b" strokeWidth="2.4" transform="rotate(6 75 87)" />
+          <path d="M69 82 L82 82 M69 89 L82 89 M69 96 L78 96" stroke="#93a9b5" strokeWidth="2" />
+        </>
+      )}
+      {tokoh === 'Bu Sari' && (
+        <>
+          <circle cx="50" cy="8" r="9" fill="#26301f" />
+          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#2e7fa8" opacity="0.9" />
+          <circle cx="50" cy="82" r="5" fill="#ffd75e" />
+        </>
+      )}
+    </g>
+  )
+}
+
+/** Deretan pin kenangan di bawah avatar: pin yang sudah didapat terlihat. */
+function DeretPin({ jumlah }: { jumlah: number }) {
+  if (jumlah <= 0) return null
+  return (
+    <span
+      aria-label={`${jumlah} pin kenangan di tasmu`}
+      style={{ display: 'flex', gap: 3, marginTop: 3, justifyContent: 'center' }}
+    >
+      {Array.from({ length: Math.min(6, jumlah) }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          style={{
+            width: 15,
+            height: 15,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 35% 32%, #ffe89a, #f2b705 70%)',
+            border: '1.6px solid #a97b00',
+            color: '#6b4e00',
+            fontSize: 9,
+            fontWeight: 900,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 1px 3px rgba(22,50,79,0.35)',
+          }}
+        >
+          {i + 1}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 
 type Fase =
   | 'sampul'
@@ -55,7 +366,7 @@ type Plastik = 'dengar' | 'ceramah' | 'tawa'
 function naskahPembuka(nama: string, singgungan: string): Baris[] {
   return [
     { siapa: 'Magi', teks: singgungan },
-    { siapa: 'Magi', teks: 'Sekolah malam hari beda ya. Sepi, tapi lampunya ramai.' },
+    { siapa: 'Magi', teks: 'Sekolah malam hari beda ya. Sepi, tapi lampunya seperti lagi rapat sendiri.' },
     { siapa: nama, teks: 'Kelas kosong, AC menyala. Proyektor juga belum mati.' },
     { siapa: 'Magi', teks: 'Besok penilai datang. Malam ini kita patroli dulu.' },
     { siapa: 'Kak Naya', teks: 'Eh, kamu belum pulang? Aku lagi cek ruang OSIS.' },
@@ -66,14 +377,14 @@ function naskahPembuka(nama: string, singgungan: string): Baris[] {
 function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
   if (ajak === 'sekutu') {
     return [
-      { siapa: 'Kak Naya', teks: 'Siap. Aku tandai ruang yang masih dipakai orang.' },
+      { siapa: 'Kak Naya', teks: 'Siap. Ruang yang masih dipakai kutandai, charger tertinggal kumatikan sekalian.' },
       { siapa: 'Kak Naya', teks: 'Hemat itu bukan mematikan semua. Yang perlu, tetap menyala.' },
     ]
   }
   return [
     { siapa: nama, teks: 'Bisa sendiri kok. Kak Naya pulang saja.' },
     { siapa: 'Kak Naya', teks: 'Yakin? Hati-hati, ada ruang yang masih dipakai.' },
-    { siapa: 'Magi', teks: 'Sendiri lagi. Senter kita cuma satu, lho.' },
+    { siapa: 'Magi', teks: 'Sendiri lagi. Senter kita cuma satu, dan itu pun aku yang pegang.' },
   ]
 }
 
@@ -229,7 +540,7 @@ function skorMiniBab6(rute: number[], tepat: number, totalTepat: number, penalti
 
 // ------------------------------------------------------------ visual ----
 
-function NpcSvg({ baju, rambut, kulit = '#f2c79b' }: { baju: string; rambut: string; kulit?: string }) {
+function NpcSvg({ baju, rambut, kulit = '#f2c79b' , tokoh, suasana = 'biasa' }: { baju: string; rambut: string; kulit?: string ; tokoh?: string; suasana?: SuasanaNpc }) {
   return (
     <svg viewBox="0 0 100 132" aria-hidden="true">
       <ellipse cx="50" cy="126" rx="26" ry="5" fill="rgba(10,24,48,0.35)" />
@@ -247,24 +558,41 @@ function NpcSvg({ baju, rambut, kulit = '#f2c79b' }: { baju: string; rambut: str
       <path d="M44 50 Q50 55 56 50" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <circle cx="33" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
       <circle cx="67" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
+      <CiriTokoh tokoh={tokoh} suasana={suasana} />
     </svg>
   )
 }
 
-function MagiSvg({ berubah = false }: { berubah?: boolean }) {
+function MagiSvg({ kondisi = 'biasa' }: { kondisi?: 'biasa' | 'segar' | 'lemas' | 'mekar' }) {
+  const badan = kondisi === 'lemas' ? '#9db98a' : kondisi === 'biasa' ? '#7fb069' : '#a8d08d'
   return (
     <svg viewBox="0 0 100 110" aria-hidden="true">
-      <ellipse cx="50" cy="102" rx="24" ry="5" fill="rgba(10,24,48,0.35)" />
-      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={berubah ? '#a8d08d' : '#7fb069'} />
-      <path d="M50 14 Q44 2 32 0 Q38 14 50 14 Q56 0 68 0 Q62 14 50 14 Z" fill="#4d8a4f" />
-      {berubah && <circle cx="50" cy="34" r="7" fill="#ffd75e" />}
+      <ellipse cx="50" cy="102" rx="24" ry="5" fill="rgba(20,40,25,0.18)" />
+      {(kondisi === 'mekar' || kondisi === 'segar') && (
+        <circle cx="50" cy="58" r="42" fill="rgba(255,215,94,0.3)" />
+      )}
+      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} />
+      <path d="M50 14 Q44 2 32 0 Q38 14 50 14 Q56 0 68 0 Q62 14 50 14 Z" fill={kondisi === 'lemas' ? '#7a9a6a' : '#4d8a4f'} />
+      {kondisi === 'mekar' && (
+        <>
+          <circle cx="50" cy="9" r="6" fill="#f4a9a0" />
+          <circle cx="42" cy="13" r="5" fill="#f7c3bb" />
+          <circle cx="58" cy="13" r="5" fill="#f7c3bb" />
+          <circle cx="50" cy="11" r="3" fill="#ffd75e" />
+        </>
+      )}
+      {kondisi === 'segar' && <circle cx="50" cy="10" r="4" fill="#f7c3bb" />}
       <circle cx="39" cy="56" r="4.5" fill="#26301f" />
       <circle cx="61" cy="56" r="4.5" fill="#26301f" />
       <circle cx="40.5" cy="54.5" r="1.5" fill="#fff" />
       <circle cx="62.5" cy="54.5" r="1.5" fill="#fff" />
-      <path d="M42 70 Q50 77 58 70" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
-      <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
+      {kondisi === 'lemas' ? (
+        <path d="M42 74 Q50 68 58 74" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
+      ) : (
+        <path d="M42 70 Q50 77 58 70" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
+      )}
+      <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
+      <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
     </svg>
   )
 }
@@ -301,7 +629,14 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   const [kurangiAnimasi, setKurangiAnimasi] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
+  const { ledakan, rayakan, ketukAksi } = useUmpanBalik(kurangiAnimasi)
+  // Pemain ulang (termasuk ulang dari galeri): bab yang hadiahnya sudah
+  // pernah diterima berarti dialognya sudah pernah dibaca, jadi tombol
+  // lewati selalu tampil jelas sejak adegan pertama.
+  const pernahSelesaiBab =
+    (ceritaAwalBab?.babSelesai ?? []).includes(6) || (ceritaAwalBab?.hadiahBab ?? []).includes(6)
   const [riwayat, setRiwayat] = useState<Baris[]>([])
+  const sudahDibaca = useRef<Set<string>>(new Set())
 
   const [ajak, setAjak] = useState<Ajak>('sendiri')
   const [keputusan, setKeputusan] = useState<Keputusan>('nanti')
@@ -319,6 +654,11 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     teks: 'Susun rute patroli: ketuk ruang satu per satu, urutan kunjunganmu.',
   })
   const [skorTerbaik, setSkorTerbaik] = useState(0)
+  const [comboPatroli, setComboPatroli] = useState(0)
+  const [comboPatroliTerbaik, setComboPatroliTerbaik] = useState(0)
+  const [siswaKembali, setSiswaKembali] = useState(false)
+  const siswaSudahKembali = useRef(false)
+  const [momenDiabadikan, setMomenDiabadikan] = useState(false)
   const [skorPercobaan, setSkorPercobaan] = useState(0)
   const terkirim = useRef(false)
 
@@ -351,6 +691,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
 
   useEffect(() => {
     if (!naskah || !barisKini) return
+    sudahDibaca.current.add(`${fase}:${idx}`)
     setRiwayat((r) => (r[r.length - 1]?.teks === barisKini.teks ? r : [...r, barisKini]))
   }, [fase, idx, naskah, barisKini])
 
@@ -391,6 +732,17 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     return () => window.removeEventListener('keydown', onKey)
   }, [jeda, lihatRiwayat, naskah, lanjutDialog])
 
+  const sisaSudahDibaca = naskah
+    ? idx < naskah.length - 1 &&
+      (pernahSelesaiBab ||
+        naskah.slice(idx + 1).every((_, i) => sudahDibaca.current.has(`${fase}:${idx + 1 + i}`)))
+    : false
+  const lewatiDibaca = () => {
+    if (!naskah) return
+    klik()
+    setIdx(naskah.length - 1)
+  }
+
   // ------------------------------------------------------ mini-game ----
   const ruangKini = tahapMini === 'patroli' ? RUANG[rute[posisiRute]] : null
 
@@ -415,6 +767,12 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   const mulaiPatroli = () => {
     if (rute.length !== RUANG.length) return
     klik()
+    if (ajak === 'sekutu') {
+      const pertamaCek = RUANG[rute[0]]
+      if (pertamaCek.perangkat.includes('charger') && pertamaCek.dipakai !== 'charger') {
+        setMati((m) => new Set(m).add(`${pertamaCek.id}:charger`))
+      }
+    }
     setTahapMini('patroli')
     setPosisiRute(0)
     const pertama = RUANG[rute[0]]
@@ -422,7 +780,9 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
       siapa: 'Magi',
       teks: ajak === 'sekutu' && pertama.dipakai
         ? `${pertama.nama}: ${pertama.catatanDipakai} ${NAMA_PERANGKAT[pertama.dipakai]}nya biarkan menyala.`
-        : `Kita di ${pertama.nama}. Matikan yang tertinggal menyala.`,
+        : ajak === 'sekutu' && pertama.perangkat.includes('charger')
+          ? `Kita di ${pertama.nama}. Charger tertinggal sudah kumatikan, sisanya giliranmu.`
+          : `Kita di ${pertama.nama}. Matikan yang tertinggal menyala.`,
     })
   }
 
@@ -442,14 +802,31 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     baru.add(kunci)
     setMati(baru)
     if (ruangKini.dipakai === perangkat) {
+      salah()
+      setComboPatroli(0)
+      guncangAkar()
       setPenalti((p) => p + 1)
       setToast({
         siapa: 'Magi',
         teks: `Eh, ${ruangKini.catatanDipakai} ${NAMA_PERANGKAT[perangkat]}nya masih dipakai. Nyalakan lagi ya.`,
       })
     } else {
+      const comboBaru = comboPatroli + 1
+      setComboPatroli(comboBaru)
+      setComboPatroliTerbaik((c) => Math.max(c, comboBaru))
+      benar(comboBaru)
+      if (comboBaru === 4 || comboBaru === 8) {
+        rayakan('#ffd75e', `Combo patroli ${comboBaru}!`, 50, 45)
+        getarAman(35)
+      }
       plop()
-      setToast({ siapa: 'Magi', teks: `${NAMA_PERANGKAT[perangkat]} ${ruangKini.nama} mati. Hemat satu.` })
+      setToast({
+        siapa: comboBaru >= 4 ? 'Kak Naya' : 'Magi',
+        teks:
+          comboBaru >= 4
+            ? `Combo ${comboBaru}. Patroli kita seperti sudah hafal denah.`
+            : `${NAMA_PERANGKAT[perangkat]} ${ruangKini.nama} mati. Hemat satu.`,
+      })
     }
   }
 
@@ -459,6 +836,12 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     if (posisiRute < rute.length - 1) {
       const berikut = posisiRute + 1
       setPosisiRute(berikut)
+      if (berikut === 2 && !siswaSudahKembali.current) {
+        siswaSudahKembali.current = true
+        setSiswaKembali(true)
+        guncangAkar()
+        getarAman(40)
+      }
       const ruang = RUANG[rute[berikut]]
       setToast({
         siapa: ajak === 'sekutu' && ruang.dipakai ? 'Kak Naya' : 'Magi',
@@ -484,6 +867,9 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     setSkorTerbaik((s) => Math.max(s, skor))
     setTahapMini('selesai')
     plop()
+    koin()
+    getarAman([30, 40, 60])
+    rayakan('#ffd75e', 'Sekolah tidur tenang')
     setToast({ siapa: 'Magi', teks: 'Patroli selesai. Sekolahnya tidur dengan tenang.' })
   }
 
@@ -494,6 +880,9 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
     setPosisiRute(0)
     setMati(new Set())
     setPenalti(0)
+    setComboPatroli(0)
+    setSiswaKembali(false)
+    siswaSudahKembali.current = false
     setToast({ siapa: 'Magi', teks: 'Sekali lagi. Hasil terbaikmu yang dipakai.' })
   }
 
@@ -555,11 +944,12 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
 
   const avatarPemain = (besar = false) => (
     <div className="mb-tokoh">
-      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`}>
+      <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
         {pinTampil && <span className="mb-pin-tas" aria-label="Pin kenangan">{pratinjau.pinAkhir}</span>}
       </div>
       <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>{nama}</span>
+      <DeretPin jumlah={pinTampil ? pratinjau.pinAkhir : (ceritaAwalBab?.pin.length ?? 0)} />
     </div>
   )
 
@@ -585,6 +975,11 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           <p className="mb-sampul-tugas" style={{ color: '#ffe9a8' }}>
             Kelilingi sekolah malam ini, matikan yang sia-sia menyala.
           </p>
+          {pernahSelesaiBab && (
+            <p style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 8px' }}>
+              Kamu sudah pernah menyelesaikan bab ini. Dialog bisa dilewati, mini-game bisa dikejar skor terbaiknya.
+            </p>
+          )}
           {avatarPemain(true)}
           <button type="button" className="mb-btn-utama" onClick={() => { klik(); keFase('pembuka') }}>
             Mulai
@@ -638,6 +1033,27 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
             <span className="mb-ikon-bulat">K</span>
             {teksHadiahBab(pratinjau)}
           </div>
+          {keputusan === 'beresin' && (
+            <div className="mb-baris-hasil">
+              <span className="mb-ikon-bulat">L</span>
+              Lencana kebiasaan nyata terbuka: matikan satu lampu atau kipas yang tidak dipakai hari ini.
+            </div>
+          )}
+          <div className="mb-panel-aksi">
+            <button
+              type="button"
+              className="mb-btn-biru"
+              disabled={momenDiabadikan}
+              onClick={() => {
+                setMomenDiabadikan(true)
+                koin()
+                getarAman([25, 35, 25])
+                rayakan('#ffd75e', 'Momen patroli diabadikan')
+              }}
+            >
+              {momenDiabadikan ? 'Momen diabadikan: sekolah tidur dengan tenang' : 'Abadikan momen patroli ini'}
+            </button>
+          </div>
           <div className="mb-panel-aksi">
             <button type="button" className="mb-btn-utama" onClick={selesaiBab}>
               Selesai
@@ -649,7 +1065,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           {npcTampil.map((npc) => (
             <div className="mb-tokoh" key={npc.nama}>
               <div className="mb-npc-wadah">
-                <NpcSvg baju={npc.baju} rambut={npc.rambut} kulit={npc.kulit} />
+                <NpcSvg baju={npc.baju} rambut={npc.rambut} kulit={npc.kulit} tokoh={npc.nama} suasana={npc.nama === 'Pak Plastik' ? (plastik === 'dengar' ? 'senang' : 'sedih') : barisKini?.siapa === npc.nama ? 'senang' : 'biasa'} />
               </div>
               <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>{npc.nama}</span>
             </div>
@@ -657,7 +1073,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           {avatarPemain()}
           <div className="mb-tokoh">
             <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
-              <MagiSvg />
+              <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
             </div>
             <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>Magi</span>
           </div>
@@ -684,6 +1100,11 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
               <span className="mb-dialog-panah" aria-hidden="true">▼</span>
             </span>
           </button>
+          {sisaSudahDibaca && (
+            <button type="button" className="mb-lewati" onClick={lewatiDibaca}>
+              {pernahSelesaiBab ? 'Lewati adegan (sudah pernah dibaca)' : 'Lewati yang sudah dibaca'}
+            </button>
+          )}
         </div>
       )
     }
@@ -817,8 +1238,27 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
 
       {tahapMini === 'patroli' && ruangKini && (
         <>
+          {siswaKembali && (
+            <button
+              type="button"
+              className="mb-btn-utama"
+              onClick={() => {
+                setSiswaKembali(false)
+                benar(comboPatroli + 1)
+                getarAman(30)
+                rayakan('#ffd75e', 'Charger diambil pemiliknya', 50, 50)
+                setToast({
+                  siapa: 'Magi',
+                  teks: 'Siswa itu mengambil chargernya dan berjanji mematikan lampu kelasnya besok. Combo patroli lanjut.',
+                })
+              }}
+            >
+              Sambut siswa yang kembali mengambil charger
+            </button>
+          )}
           <p className="mb-main-petunjuk">
-            Ruang {posisiRute + 1} dari {rute.length}: {ruangKini.nama}. Ketuk perangkat
+            Ruang {posisiRute + 1} dari {rute.length}: {ruangKini.nama}
+            {comboPatroli >= 3 ? ` · Combo patroli ${comboPatroli}` : ''}. Ketuk perangkat
             untuk mematikan atau menyalakannya lagi.
             {ruangKini.dipakai && ajak !== 'sekutu' ? ' Perhatikan, mungkin ada orang di dalam.' : ''}
           </p>
@@ -856,6 +1296,10 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           <h2>Sekolahnya gelap dengan jujur</h2>
           <p>
             Skor patroli ini <b>{skorPercobaan}</b> dari 20. Skor terbaikmu <b>{pratinjau.skorMiniTerbaik}</b>.
+            Combo patroli terbaik {comboPatroliTerbaik}.
+            {rute.every((r, i) => i === 0 || bertetangga(rute[i - 1], r))
+              ? ' Target bonus tercapai: rute selalu ke ruang sebelah.'
+              : ' Target bonus: susun rute yang selalu pindah ke ruang sebelah.'}
           </p>
           <p>
             {penalti > 0
@@ -876,7 +1320,8 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   )
 
   return (
-    <div className={`mb-root${kurangiAnimasi ? ' mb-reduced' : ''}`}>
+    <div className={`mb-root${kurangiAnimasi ? ' mb-reduced' : ''}`} onPointerDownCapture={ketukAksi}>
+      <LapisanPartikel ledakan={ledakan} />
       {fase !== 'sampul' && (
         <div className="mb-topbar">
           <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
@@ -896,7 +1341,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           <div className="mb-overlay-kartu">
             <h2>Jeda</h2>
             <div className="mb-overlay-aksi">
-              <button type="button" className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setJeda(false) }}>
                 Lanjut
               </button>
               <button
