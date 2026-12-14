@@ -66,12 +66,30 @@ export function profilSuara(id: string): ProfilSuara {
   return PROFIL[nama] ?? PROFIL_BAWAAN
 }
 
-/** Id tokoh dialog pembuka misi -> id NPC berkas audio. */
+/** Nama tampil tokoh -> id NPC berkas audio. Dialog misi baru memakai
+ * nama tampil (mis. 'Ibu', 'Penilai', 'Grup kelas · Sinta'); berkas
+ * audionya memakai id kanonis yang sama dengan skrip pembuat audio. */
+const ID_KANONIS: Record<string, string> = {
+  Ibu: 'ibu',
+  Magi: 'magi',
+  'Pak Plastik': 'pak-plastik',
+  Dimas: 'dimas',
+  Sinta: 'sinta',
+  'Kang Kantin': 'kang-kantin',
+  'Mbak Rani': 'mbak-rani',
+  'Pak Kebun': 'pak-kebun',
+  'Bu Sari': 'bu-sari',
+  'Kak Naya': 'kak-naya',
+  Penilai: 'penilai',
+  Raka: 'raka',
+  'Teman Raka': 'teman-raka',
+  'Hasil cek': 'hasil-cek',
+  Narator: 'narator',
+}
+
 function normalisasiId(id: string): string {
-  if (id === 'Magi') return 'magi'
-  if (id === 'Pak Plastik') return 'pak-plastik'
-  if (id === 'Narator') return 'narator'
-  return id
+  const nama = id.startsWith('Grup kelas · ') ? id.slice('Grup kelas · '.length) : id
+  return ID_KANONIS[nama] ?? id
 }
 
 /** FNV-1a 64-bit atas 'npc|teks', 12 hex pertama. Harus sama persis
