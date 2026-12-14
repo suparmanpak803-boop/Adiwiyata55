@@ -1,0 +1,674 @@
+/* Bab 4 Kebun + Bab 5 Detektif Tetes (Fase 3 Bagian C).
+   Semua kelas berprefiks mb-, melengkapi misi-baru.css (impor keduanya).
+   Layar 360px dulu: grid minmax(0,1fr), tombol >= 44px, tanpa overflow. */
+
+/* ---------- panggung Bab 4: kebun pagi hijau ---------- */
+.mb-panggung.mb-kebun-pagi {
+  background: linear-gradient(180deg, #a8d8a8 0%, #cdeac0 42%, #e9f6d8 100%);
+}
+.mb-panggung.mb-kebun-pagi .mb-awan {
+  background: rgba(255, 255, 255, 0.85);
+}
+.mb-kebun-matahari {
+  position: absolute;
+  top: 18px;
+  left: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0 0 55%, #f2b705 100%);
+  box-shadow: 0 0 30px 10px rgba(242, 183, 5, 0.4);
+}
+.mb-kebun-pohon {
+  position: absolute;
+  right: 2%;
+  top: 4%;
+  width: min(42%, 190px);
+  z-index: 2;
+  pointer-events: none;
+}
+.mb-kebun-pohon svg {
+  width: 100%;
+  display: block;
+}
+.mb-kebun-tanah {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(180deg, #7a9a52, #4d7a3a);
+  z-index: 1;
+}
+.mb-kebun-petak-latar {
+  position: absolute;
+  left: 6%;
+  right: 34%;
+  bottom: 9%;
+  height: 17%;
+  border-radius: 10px;
+  background: repeating-linear-gradient(90deg, #6b4a2f 0 34px, #7d5836 34px 68px);
+  border: 3px solid #54381f;
+  z-index: 2;
+}
+.mb-kebun-petak-latar::after {
+  content: 'petak kebun';
+  position: absolute;
+  top: -20px;
+  left: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #2f5c33;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.mb-kebun-papan {
+  position: absolute;
+  left: 8%;
+  bottom: 30%;
+  z-index: 3;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fdf6e3;
+  border: 3px solid #8c5a3b;
+  color: #54381f;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(40, 60, 30, 0.3);
+}
+.mb-kebun-pot-baris {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 5%;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.mb-kebun-pot {
+  width: 15%;
+  max-width: 58px;
+}
+.mb-kebun-pot svg {
+  width: 100%;
+  display: block;
+}
+.mb-kebun-kering {
+  position: absolute;
+  left: 6%;
+  right: 34%;
+  bottom: 9%;
+  height: 17%;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 18px, rgba(84, 56, 31, 0.55) 18px 20px),
+    linear-gradient(180deg, #c9a877, #a9855a);
+  border: 3px solid #8c6a42;
+  z-index: 3;
+}
+.mb-kebun-kering::after {
+  content: 'tanah kering';
+  position: absolute;
+  top: -20px;
+  left: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6e452b;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- panggung Bab 5: biru muda bening ---------- */
+.mb-panggung.mb-air-bening {
+  background: linear-gradient(180deg, #cdeefb 0%, #e3f6fd 48%, #f2fbff 100%);
+}
+.mb-panggung.mb-air-bening .mb-awan {
+  background: rgba(255, 255, 255, 0.9);
+}
+.mb-air-lantai {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background:
+    repeating-linear-gradient(90deg, rgba(46, 127, 168, 0.22) 0 2px, transparent 2px 56px),
+    linear-gradient(180deg, #bfe3f2, #8fc7e2);
+  z-index: 1;
+}
+.mb-air-dinding {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 6%;
+  height: 52%;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(0deg, rgba(46, 127, 168, 0.16) 0 2px, transparent 2px 44px),
+    repeating-linear-gradient(90deg, rgba(46, 127, 168, 0.16) 0 2px, transparent 2px 44px),
+    rgba(255, 255, 255, 0.55);
+  border: 3px solid rgba(46, 127, 168, 0.35);
+  z-index: 1;
+}
+.mb-air-keran-latar {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  transform: translateX(-50%);
+  width: min(72%, 320px);
+  z-index: 2;
+  pointer-events: none;
+}
+.mb-air-keran-latar svg {
+  width: 100%;
+  display: block;
+}
+.mb-air-tetes-jatuh {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  border-radius: 50% 50% 60% 60%;
+  background: #2e7fa8;
+  z-index: 3;
+  animation: mb-air-netes 1.5s ease-in infinite;
+}
+@keyframes mb-air-netes {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(52px); opacity: 0; }
+}
+.mb-air-genangan {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 6%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #bfe3f2 0%, #7ec8e8 60%, #2e7fa8 100%);
+  z-index: 2;
+  animation: mb-riak 2.6s ease-in-out infinite;
+}
+.mb-air-genangan.mb-besar {
+  left: 4%;
+  right: 4%;
+  height: 16%;
+}
+.mb-air-stiker {
+  position: absolute;
+  left: 7%;
+  top: 14%;
+  z-index: 3;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f2b705;
+  border: 3px dashed #a97b00;
+  color: #4a3600;
+  font-size: 15px;
+  font-weight: 900;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow: 0 3px 8px rgba(22, 50, 79, 0.3);
+}
+.mb-air-tong {
+  position: absolute;
+  right: 5%;
+  bottom: 24%;
+  width: min(26%, 104px);
+  z-index: 3;
+  pointer-events: none;
+}
+.mb-air-tong svg {
+  width: 100%;
+  display: block;
+}
+.mb-air-kilas {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(201, 138, 46, 0.22), rgba(140, 90, 59, 0.28));
+}
+.mb-air-kilas-label {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(84, 56, 31, 0.88);
+  color: #fdf6e3;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ---------- mini-game bersama Bab 4-5 ---------- */
+.mb-mini.mb45-mini-hijau {
+  background: linear-gradient(180deg, #3d6b35, #24471f 75%);
+}
+.mb-mini.mb45-mini-biru {
+  background: linear-gradient(180deg, #2e7fa8, var(--mb-navy) 78%);
+}
+.mb45-langkah {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mb45-langkah-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #d9f1fc;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mb45-langkah-chip.mb-aktif {
+  background: var(--mb-kuning);
+  color: #4a3600;
+}
+.mb45-langkah-chip.mb-selesai {
+  background: #4d8a4f;
+  color: #fff;
+}
+.mb45-judul-langkah {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 900;
+  margin: 2px 0 0;
+}
+.mb45-petunjuk-teks {
+  color: #d9f1fc;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0;
+}
+.mb45-mini-hijau .mb45-petunjuk-teks {
+  color: #dff2d2;
+}
+
+/* baki bibit Bab 4 */
+.mb45-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mb45-bibit {
+  min-height: 58px;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  border-radius: 12px;
+  background: #fdf6e3;
+  color: #2f4a26;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.mb45-bibit small {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+}
+.mb45-bibit small.mb45-suka-teduh {
+  background: #33506e;
+  color: #d9f1fc;
+}
+.mb45-bibit small.mb45-suka-panas {
+  background: #f2b705;
+  color: #4a3600;
+}
+.mb45-bibit.mb-dipilih {
+  border-color: var(--mb-kuning);
+  box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.7);
+  background: #fff;
+}
+.mb45-bibit.mb-sudah-tanam {
+  opacity: 0.45;
+}
+
+/* petak kebun Bab 4 */
+.mb45-zona-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+.mb45-zona-label::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.mb45-petak-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mb45-petak {
+  position: relative;
+  min-height: 84px;
+  min-width: 0;
+  padding: 6px 4px 5px;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  overflow: hidden;
+}
+.mb45-petak.mb45-teduh {
+  background: linear-gradient(180deg, #4a6b4f 0 34%, #6b4a2f 34% 100%);
+}
+.mb45-petak.mb45-panas {
+  background: linear-gradient(180deg, #e8c96a 0 34%, #7d5836 34% 100%);
+  color: #3a2a12;
+}
+.mb45-petak.mb45-panas .mb45-petak-nama {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(58, 42, 18, 0.8);
+}
+.mb45-petak-kosong {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.mb45-tunas {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+.mb45-tunas.mb45-besar {
+  width: 52px;
+  height: 52px;
+}
+.mb45-tunas.mb45-sedang {
+  width: 42px;
+  height: 42px;
+}
+.mb45-tunas.mb45-kecil {
+  width: 26px;
+  height: 26px;
+  opacity: 0.85;
+}
+.mb45-petak-nama {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mb45-chip-baris {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mb45-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.mb45-chip.mb45-chip-kasgot {
+  background: #54381f;
+  color: #f3dfba;
+}
+.mb45-chip.mb45-chip-mulsa {
+  background: #c98a2e;
+  color: #fff7e0;
+}
+.mb45-chip.mb45-chip-haus {
+  background: #2e7fa8;
+  color: #fff;
+  animation: mb-denyut 1.2s ease-in-out infinite;
+}
+.mb45-chip.mb45-chip-status {
+  background: rgba(255, 255, 255, 0.9);
+  color: #2f4a26;
+}
+
+/* alat rawat + waktu siram Bab 4 */
+.mb45-alat-baris {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mb45-alat {
+  min-height: 56px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--mb-teks);
+  font-size: 15px;
+  font-weight: 900;
+  text-align: left;
+  cursor: pointer;
+}
+.mb45-alat small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5a7186;
+}
+.mb45-alat.mb-aktif {
+  border-color: var(--mb-kuning);
+  box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.7);
+  background: #fff7e0;
+}
+.mb45-waktu-baris {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mb45-waktu {
+  min-height: 72px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.mb45-waktu small {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.mb45-waktu.mb45-pagi {
+  background: linear-gradient(180deg, #ffd9a0, #fff3d6);
+  color: #6e452b;
+}
+.mb45-waktu.mb45-siang {
+  background: linear-gradient(180deg, #fff3b0, #ffe89a);
+  color: #6b4e00;
+}
+.mb45-waktu.mb45-sore {
+  background: linear-gradient(180deg, #c9b8e8, #f2d7e0);
+  color: #4a3260;
+}
+.mb45-waktu.mb-dipilih {
+  border-color: var(--mb-kuning);
+  box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.8);
+}
+
+/* tab lokasi + adegan interior Bab 5 */
+.mb45-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.mb45-tab {
+  min-height: 48px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.mb45-tab.mb-aktif {
+  background: #fff;
+  color: var(--mb-navy);
+  border-color: var(--mb-kuning);
+}
+.mb45-adegan {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 320px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  background: #e3f6fd;
+}
+.mb45-adegan > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mb45-titik {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  min-width: 52px;
+  min-height: 52px;
+  padding: 4px 6px;
+  border-radius: 16px;
+  border: 3px solid #fff;
+  background: rgba(242, 183, 5, 0.95);
+  color: #4a3600;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.15;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(13, 30, 48, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.mb45-titik small {
+  font-size: 10px;
+  font-weight: 900;
+  max-width: 84px;
+  overflow-wrap: anywhere;
+}
+.mb45-titik.mb-denyut {
+  animation: mb-denyut 1.3s ease-in-out infinite;
+}
+.mb45-titik.mb-sudah {
+  background: #4d8a4f;
+  color: #fff;
+  animation: none;
+}
+.mb45-ceklist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mb45-ceklist .mb45-cek-skor {
+  margin-left: auto;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  white-space: nowrap;
+}
+
+/* meteran Bab 5 */
+.mb45-meteran-wadah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 3px solid rgba(255, 255, 255, 0.45);
+}
+.mb45-meteran {
+  width: min(62vw, 210px);
+  height: auto;
+  display: block;
+}
+.mb45-jarum {
+  transform-origin: 100px 100px;
+}
+.mb45-jarum.mb45-jalan {
+  animation: mb45-jarum-putar 2.4s linear infinite;
+}
+@keyframes mb45-jarum-putar {
+  to { transform: rotate(360deg); }
+}
+.mb45-meteran-status {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.45;
+  margin: 0;
+}
+.mb45-sembur {
+  position: absolute;
+  z-index: 3;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7ec8e8;
+  box-shadow:
+    -18px -14px 0 -2px #bfe3f2,
+    16px -20px 0 -3px #7ec8e8,
+    -26px 6px 0 -3px #bfe3f2,
+    24px 4px 0 -2px #d9f1fc,
+    2px -30px 0 -3px #bfe3f2;
+  animation: mb-denyut 0.9s ease-in-out infinite;
+}
+
+/* tombol lanjut lebar di mini-game */
+.mb45-btn-lebar {
+  width: 100%;
+}
+.mb45-btn-lebar:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

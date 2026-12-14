@@ -22,7 +22,13 @@ import {
   type DuniaHidup,
   type PetakId,
 } from './dunia-hidup'
-import { freshSave, hasProgress } from './storage'
+import {
+  badgesDenganPerintis,
+  badgesSesudahMulaiBaru,
+  berhakLencanaPerintis,
+  freshSave,
+  hasProgress,
+} from './storage'
 import {
   bacaStatusSinkron,
   kirimSimpanan,
@@ -71,6 +77,16 @@ import { HADIAH_TEKA_TEKI } from './content/teka-teki'
 import { hitungSetoran } from './content/bank-sampah'
 import { HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG } from './content/bak'
 import { WASTE_ITEMS } from '@/lib/waste-items'
+import {
+  freshCeritaBaru,
+  terapkanBab1,
+  terapkanBabUmum,
+  terapkanMisiTambahan,
+  terapkanPenilaianBaru,
+  ulangDariBab,
+  type PilihanBab1,
+  type PilihanBabUmum,
+} from './misi-baru/cerita-baru'
 import type { CampaignSave, Carryover, ChapterId, JenisKelamin, PakPlastikStatus, Penampilan, PetaAktif, Report, StageProgress, TongSampah, TugasKaderId } from './types'
 
 /** Jeda minum dari kulkas: 30 menit waktu nyata antar tegukan. Dipakai
@@ -206,6 +222,32 @@ export type CampaignAction =
   | { type: 'KLAIM_HADIAH_LEVEL'; level: number }
   /** Selesaikan satu level Teka-Teki Bak (hadiah Koin Hijau sekali). */
   | { type: 'SELESAI_TEKA_TEKI'; id: string }
+  /** Selesaikan Bab 1 cerita baru rombak misi (atomik): pilihan + skor
+   * mini diterapkan ke ceritaBaru, hadiah Koin Hijau sekali per bab dan
+   * Koin Daun penyelesaian pertama sendiri ditambahkan di sini.
+   * Mengulang Bab 1 mengganti efek pilihan lama dari cuplikan awal bab,
+   * tanpa hadiah lagi (lihat misi-baru/cerita-baru.ts). */
+  | { type: 'SELESAI_BAB_BARU_1'; pilihan: PilihanBab1 }
+  /** Selesaikan Bab 2-6 cerita baru (atomik, kontrak Fase 3): bab
+   * hanya bisa selesai berurutan mengikuti babBerikut; ulangan bab
+   * yang sudah selesai berarti ulang dari bab itu, dihitung ulang
+   * dari cuplikan awal bab, tanpa hadiah lagi. Hadiah Koin Hijau
+   * sekali per bab dan Koin Daun penyelesaian pertama sendiri
+   * ditambahkan di sini (lihat misi-baru/cerita-baru.ts). */
+  | { type: 'SELESAI_BAB_BARU'; bab: 2 | 3 | 4 | 5 | 6; pilihan: PilihanBabUmum }
+  /** Selesaikan satu misi tambahan baru (atomik): +8 aspek sekali,
+   * aksiWarga untuk gang/warung/dapur, hadiah koin sekali per misi. */
+  | {
+      type: 'SELESAI_MISI_TAMBAHAN_BARU'
+      misi: 'pensi' | 'bank-sampah' | 'gang' | 'warung' | 'dapur' | 'hoaks' | 'barang-berbahaya' | 'perjalanan-botol'
+    }
+  /** Hari Penilaian sesudah Bab 6: ending ditentukan dari keadaan,
+   * dicatat ke galeri, hadiah ending sekali per ending. */
+  | { type: 'SELESAI_PENILAIAN_BARU' }
+  /** Ulang dari satu bab: cuplikan keadaan cerita awal bab itu saja
+   * yang dipulihkan; ekonomi, galeri, dan registri hadiah tidak ikut
+   * mundur. */
+  | { type: 'ULANG_DARI_BAB_BARU'; bab: number }
 
 function touch(save: CampaignSave, patch: Partial<CampaignSave> = {}): CampaignSave {
   return { ...save, ...patch, updatedAt: new Date().toISOString() }
@@ -276,6 +318,11 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
     case 'START_NEW': {
       // Progres baru, tapi nama panggilan, karakter, dan pengaturan (suara
       // + mode satu-ketukan) dipertahankan — termasuk kedua volume (C-20).
+      // Sejak rilis Fase 4 ceritaBaru dan lencana Perintis juga
+      // dipertahankan melewati START_NEW sebagai kenangan akun (galeri
+      // ending di dalam ceritaBaru ikut bertahan). Selain itu,
+      // menghapus ceritaBaru di sini membuka farming hadiah bab lewat
+      // reset. Lencana lain tetap direset seperti sebelumnya.
       const fresh = freshSave(save.nickname)
       return touch(fresh, {
         muted: save.muted,
@@ -283,6 +330,8 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
         volumeEfek: save.volumeEfek,
         modeSatuKetukan: save.modeSatuKetukan,
         jenisKelamin: save.jenisKelamin ?? null,
+        badges: badgesSesudahMulaiBaru(save),
+        ...(save.ceritaBaru ? { ceritaBaru: save.ceritaBaru } : {}),
       })
     }
     case 'COMPLETE_STAGE': {
@@ -321,9 +370,20 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       // Skor Adiwiyata +5 HANYA saat pertama kali selesai: chapter.done
       // masih false di sini; ulangan (done sudah true) tidak menambah skor.
       const skorBaru = chapter.done ? 0 : SKOR_MISI_PERTAMA
+      const chaptersBaru = {
+        ...save.chapters,
+        [action.chapterId]: { ...chapter, done: true, badgeEarned: true },
+      }
       return touch(save, {
-        chapters: { ...save.chapters, [action.chapterId]: { ...chapter, done: true, badgeEarned: true } },
+        chapters: chaptersBaru,
         skorAdiwiyata: (save.skorAdiwiyata ?? 0) + skorBaru,
+        // Bab lama terakhir yang selesai langsung membuka Perintis di
+        // sesi ini juga (idempoten, tanpa koin); jalur malasnya tetap
+        // normalisasiSave saat simpanan dimuat.
+        badges: badgesDenganPerintis(
+          save.badges,
+          berhakLencanaPerintis({ chapters: chaptersBaru, completedAt: save.completedAt }),
+        ),
       })
     }
     case 'COMPLETE_TUGAS_STAGE': {
@@ -420,6 +480,60 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
         coins: save.coins + hadiah,
       })
     }
+    case 'SELESAI_BAB_BARU_1': {
+      // Satu aksi atomik: terapkan pilihan Bab 1 ke ceritaBaru (atau
+      // keadaan awal bila belum mulai) dan tambahkan hadiahnya dalam
+      // langkah yang sama. Hadiah hanya pada penyelesaian pertama;
+      // ulangan dihitung ulang dari cuplikan awal bab.
+      const hasil = terapkanBab1(save.ceritaBaru ?? freshCeritaBaru(), action.pilihan)
+      return touch(save, {
+        ceritaBaru: hasil.cerita,
+        coins: save.coins + hasil.hadiahKoin,
+        koinDaun: (save.koinDaun ?? 0) + hasil.hadiahDaun,
+      })
+    }
+    case 'SELESAI_BAB_BARU': {
+      // Bab 2-6, atomik seperti Bab 1. Bab yang belum gilirannya
+      // (tidak berurutan) ditolak logika cerita: save tidak berubah.
+      if (!save.ceritaBaru) return save
+      const hasil = terapkanBabUmum(save.ceritaBaru, action.bab, action.pilihan)
+      if (!hasil.diterima) return save
+      return touch(save, {
+        ceritaBaru: hasil.cerita,
+        coins: save.coins + hasil.hadiahKoin,
+        koinDaun: (save.koinDaun ?? 0) + hasil.hadiahDaun,
+      })
+    }
+    case 'SELESAI_MISI_TAMBAHAN_BARU': {
+      // Misi tambahan sekali saja; ulangan ditolak logika cerita.
+      // Boleh sebelum Bab 1: keadaan cerita awal dibuat di sini.
+      const hasil = terapkanMisiTambahan(save.ceritaBaru ?? freshCeritaBaru(), action.misi)
+      if (!hasil.diterima) return save
+      return touch(save, {
+        ceritaBaru: hasil.cerita,
+        coins: save.coins + hasil.hadiahKoin,
+      })
+    }
+    case 'SELESAI_PENILAIAN_BARU': {
+      // Hari Penilaian: ending dari keadaan, galeri dicatat, hadiah
+      // sekali per ending. Bab 6 belum selesai -> tidak berubah.
+      if (!save.ceritaBaru) return save
+      const hasil = terapkanPenilaianBaru(save.ceritaBaru)
+      if (!hasil.diterima) return save
+      return touch(save, {
+        ceritaBaru: hasil.cerita,
+        coins: save.coins + hasil.hadiahKoin,
+      })
+    }
+    case 'ULANG_DARI_BAB_BARU': {
+      // Hanya cuplikan keadaan cerita yang dipulihkan; koin, galeri,
+      // dan registri hadiah tidak ikut mundur. Bab tanpa cuplikan
+      // atau belum gilirannya: save tidak berubah.
+      if (!save.ceritaBaru) return save
+      const cerita = ulangDariBab(save.ceritaBaru, action.bab)
+      if (cerita === save.ceritaBaru) return save
+      return touch(save, { ceritaBaru: cerita })
+    }
     case 'SET_VOLUME_MUSIK':
       return touch(save, { volumeMusik: clamp01(action.value) })
     case 'SET_VOLUME_EFEK':
@@ -441,7 +555,11 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       })
     }
     case 'FINISH_CAMPAIGN':
-      return touch(save, { completedAt: new Date().toISOString() })
+      // Tamat kampanye lama membuka Perintis (idempoten, tanpa koin).
+      return touch(save, {
+        completedAt: new Date().toISOString(),
+        badges: badgesDenganPerintis(save.badges, true),
+      })
     case 'MAJUKAN_DUNIA': {
       // majukanDunia murni: 0 hari berlalu mengembalikan referensi dunia
       // yang sama, dan reducer tidak menulis save dalam kasus itu.
@@ -953,6 +1071,11 @@ const AKSI_TONGGAK = new Set<CampaignAction['type']>([
   'PILAH_SAMPAH',
   'SETOR_BANK_SAMPAH',
   'SELESAI_TEKA_TEKI',
+  'SELESAI_BAB_BARU_1',
+  'SELESAI_BAB_BARU',
+  'SELESAI_MISI_TAMBAHAN_BARU',
+  'SELESAI_PENILAIAN_BARU',
+  'ULANG_DARI_BAB_BARU',
   'PILIH_DIALOG_NPC',
   'PILIH_CERITA',
   'TERIMA_UANG_SAKU',

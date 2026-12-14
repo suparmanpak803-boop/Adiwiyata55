@@ -21,6 +21,7 @@ import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER, CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { LOKASI_PEMBERI, jumlahTugasSelesai, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
 import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
+import { TITIK_BAB_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 
 const AMBANG_RENDAH = 25
 
@@ -222,6 +223,7 @@ export function HudPeta({
   lokasi,
   onKeKantin,
   pesanMisi,
+  misiBaru = false,
 }: {
   /** Nama peta aktif saat ini (Rumah / Gerbang / Kantin / Kebun / Pos Maggot / Taman). */
   lokasi: string
@@ -230,6 +232,8 @@ export function HudPeta({
   /** Kabar sesaat dari runner (null = tidak ada): tampil di baris
    * ringkasan misi menggantikan ringkasan. */
   pesanMisi: string | null
+  /** Cerita baru aktif: ringkasan mengarah ke bab berikutnya, bukan misi lama. */
+  misiBaru?: boolean
 }) {
   const { save } = useCampaign()
   const lapar = save.lapar ?? 100
@@ -237,8 +241,18 @@ export function HudPeta({
   const misiAktif = misiSaatIni(save)
   const pemberiAktif = misiAktif ? pemberiMisi(misiAktif) : undefined
   const kaderSelesai = jumlahTugasSelesai(save)
+  const babBerikutBaru = save.ceritaBaru?.babBerikut ?? 1
+  const titikBabBerikut = TITIK_BAB_BARU.find((t) => t.bab === babBerikutBaru)
+  const ringkasanCeritaBaru = !misiBaru
+    ? null
+    : titikBabBerikut
+      ? `Cerita Pekan Penilaian · ${titikBabBerikut.label}: ke titiknya di peta`
+      : !save.ceritaBaru?.endingTerakhir
+        ? 'Cerita Pekan Penilaian · Hari Penilaian di plaza Gerbang'
+        : null
   const ringkasanMisi =
     pesanMisi ??
+    ringkasanCeritaBaru ??
     (misiAktif
       ? pemberiAktif
         ? `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6 · ${LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}: Temui ${pemberiAktif.nama}`

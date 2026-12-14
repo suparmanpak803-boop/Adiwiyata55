@@ -22,7 +22,7 @@ import {
   statusTugas,
 } from '@/lib/apa-itu-adiwiyata/misi'
 
-export function Misi() {
+export function Misi({ misiBaru = false }: { misiBaru?: boolean }) {
   const { save, hydrated } = useCampaign()
 
   if (!hydrated) {
@@ -55,6 +55,9 @@ export function Misi() {
           Misi Sekolah Adiwiyata
         </h2>
         <p className="aia-muted">
+          {misiBaru
+            ? 'Ini misi versi lama. Jalan utama sekarang adalah cerita Pekan Penilaian dari titik berdenyut di peta dan Menu > Pekan Penilaian (Peta Bab). Misi lama ini tetap bisa dimainkan selama masa peralihan, dan menyelesaikan enam misi utamanya memberi lencana Perintis. '
+            : ''}
           Jelajahi sekolah, temui pemberi misi, dan selesaikan 6 misi utama untuk menjadikan sekolahmu
           Adiwiyata Mandiri — plus 8 Misi Tambahan dari tim-tim yang lain. Misi tidak bisa dimulai dari
           daftar ini — temui langsung pemberi misinya di dunia.

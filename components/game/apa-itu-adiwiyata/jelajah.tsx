@@ -52,6 +52,17 @@ import { PilihanCerita } from './pilihan-cerita'
 import { npcPunyaPilihan, pecahBarisDialog, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
+import {
+  INFO_ASPEK,
+  KEJADIAN_DADAKAN,
+  keadaanMagi,
+  petunjukKejadian,
+  selesaiKejadian,
+  kondisiAspek,
+  titikBaruDiPeta,
+  type KejadianDadakan,
+  type TitikBaru,
+} from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
 const KECEPATAN = 160 // unit dunia per detik
@@ -1266,6 +1277,16 @@ function gambarNpc(g: CanvasRenderingContext2D, n: NpcJalan, disorot: boolean, r
 
 // ---------------------------------------------------------------- komponen ----
 
+/** Sekolah Hidup (Fase 3, hanya flag misi baru): aspek yang keadaan
+ * visualnya mengikuti lokasi peta ini. */
+const ASPEK_PETA_BARU: Partial<Record<PetaId, (typeof INFO_ASPEK)[number]['id']>> = {
+  gerbang: 'bersih',
+  kantin: 'sampah',
+  maggot: 'inovasi',
+  kebun: 'hijau',
+  taman: 'air',
+}
+
 export function Jelajah({
   petaId,
   masuk,
@@ -1280,6 +1301,8 @@ export function Jelajah({
   onOpenToko,
   onOpenEcoShop,
   onPulang,
+  titikBaru = false,
+  onMasukTitikBaru,
 }: {
   /** Peta canvas yang sedang dibuka (bukan 'rumah'). */
   petaId: PetaId
@@ -1307,6 +1330,14 @@ export function Jelajah({
   onOpenEcoShop: () => void
   /** Kembali ke Rumah lewat portal Jalan Pulang. */
   onPulang: () => void
+  /** Rombak misi Fase 3: tampilkan titik bab/misi tambahan/Hari
+   * Penilaian cerita baru di peta (hanya bila feature flag misi baru
+   * aktif; aktif secara bawaan sejak rilis Fase 4, dan saat rollback
+   * ?misi-baru=0 / env NEXT_PUBLIC_MISI_BARU=0 titiknya tidak tampil
+   * sama sekali). */
+  titikBaru?: boolean
+  /** Masuk bab/misi tambahan/Hari Penilaian dari titiknya di peta. */
+  onMasukTitikBaru?: (titik: TitikBaru) => void
 }) {
   const { save, dispatch } = useCampaign()
   /** Peta aktif dari registry; petaRef dipakai loop utama (efek []) supaya
@@ -1348,6 +1379,19 @@ export function Jelajah({
   const [dekatBank, setDekatBank] = useState(false)
   /** true bila pemain berdiri dekat Booth Eco-Shop di Kebun. */
   const [dekatEco, setDekatEco] = useState(false)
+  /** Titik cerita baru yang sedang dekat dengan pemain (flag aktif). */
+  const [dekatTitikBaru, setDekatTitikBaru] = useState<TitikBaru | null>(null)
+  /** Kejadian dadakan 30 detik yang sedang tampil (flag aktif, tanpa
+   * hadiah). Null bila tidak ada. */
+  const [kejadian, setKejadian] = useState<KejadianDadakan | null>(null)
+  const [pesanKejadian, setPesanKejadian] = useState<string | null>(null)
+  /** Kejadian yang sudah diselesaikan di kunjungan peta ini: tidak
+   * muncul lagi mengganggu tanpa perubahan keadaan. */
+  const kejadianSelesaiRef = useRef<Set<string>>(new Set())
+  const kejadianRef = useRef<KejadianDadakan | null>(null)
+  kejadianRef.current = kejadian
+  const dialogTerbukaRef = useRef(false)
+  dialogTerbukaRef.current = !!(dialogNpc || dialogPilah || dialogBank)
 
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -1409,6 +1453,41 @@ export function Jelajah({
   useEffect(() => {
     if (mintaPanduanPeta > 0) setTampilPetunjuk(true)
   }, [mintaPanduanPeta])
+  // Kejadian dadakan (Fase 3, hanya flag misi baru): muncul pertama
+  // sesudah 15 detik di peta, tampil untuk diselesaikan satu ketuk,
+  // lalu kejadian lain tiap 90 detik. Kejadian yang sudah
+  // diselesaikan tidak muncul lagi di kunjungan peta ini, dan tidak
+  // muncul selagi dialog menutupi tombolnya. Tanpa hadiah koin apa
+  // pun, jadi tidak bisa dipakai farming.
+  useEffect(() => {
+    if (!titikBaru) return
+    let hidup = true
+    kejadianSelesaiRef.current = new Set()
+    const tampilkan = () => {
+      if (!hidup || dialogTerbukaRef.current || kejadianRef.current) return
+      const cocok = KEJADIAN_DADAKAN.filter(
+        (k) => k.peta.includes(petaId) && !kejadianSelesaiRef.current.has(k.id),
+      )
+      if (cocok.length === 0) return
+      setKejadian(cocok[0])
+    }
+    const pertama = setTimeout(tampilkan, 15000)
+    const berkala = setInterval(tampilkan, 90000)
+    return () => {
+      hidup = false
+      clearTimeout(pertama)
+      clearInterval(berkala)
+      setKejadian(null)
+      setPesanKejadian(null)
+    }
+  }, [titikBaru, petaId])
+  // Batas tampil 30 detik hanya berjalan selagi tidak ada dialog yang
+  // menutupi tombol kejadian; dialog terbuka membekukan hitungannya.
+  useEffect(() => {
+    if (!kejadian || dialogNpc || dialogPilah || dialogBank) return
+    const t = setTimeout(() => setKejadian(null), 30000)
+    return () => clearTimeout(t)
+  }, [kejadian, dialogNpc, dialogPilah, dialogBank])
   const trashRef = useRef<boolean[]>(peta.sampah.map(() => false))
   const popsRef = useRef<{ x: number; y: number; t: number; teks: string }[]>([])
   const rafRef = useRef(0)
@@ -1448,6 +1527,12 @@ export function Jelajah({
   const bankDekatRef = useRef(false)
   /** true bila pemain berdiri dekat Booth Eco-Shop (cermin dekatEco). */
   const ecoDekatRef = useRef(false)
+  /** Cermin titik cerita baru terdekat + prop flag untuk loop utama. */
+  const titikDekatRef = useRef<TitikBaru | null>(null)
+  const titikBaruRef = useRef(titikBaru)
+  titikBaruRef.current = titikBaru
+  const masukTitikBaruRef = useRef(onMasukTitikBaru)
+  masukTitikBaruRef.current = onMasukTitikBaru
   const zoneRef = useRef<string | null>(null)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducedRef = useRef(false)
@@ -1794,6 +1879,8 @@ export function Jelajah({
     setDekatBank(false)
     ecoDekatRef.current = false
     setDekatEco(false)
+    titikDekatRef.current = null
+    setDekatTitikBaru(null)
     zoneRef.current = null
     dialogRef.current = null
     setDialogNpc(null)
@@ -2095,6 +2182,23 @@ export function Jelajah({
         setDekatEco(diEco)
       }
 
+      // Titik cerita baru (hanya flag aktif): bab berikutnya, misi
+      // tambahan belum selesai, dan Hari Penilaian sesudah Bab 6.
+      // Pemain dalam radius 76 -> tombol masuk tampil.
+      const titikDekat = titikBaruRef.current
+        ? (titikBaruDiPeta(peta.id, saveRef.current.ceritaBaru).find(
+            (t) => Math.hypot(p.x - t.x, p.y - t.y) <= 76,
+          ) ?? null)
+        : null
+      const kunciDekat = titikDekat ? `${titikDekat.jenis}-${titikDekat.bab ?? titikDekat.misiId ?? ''}` : null
+      const kunciLama = titikDekatRef.current
+        ? `${titikDekatRef.current.jenis}-${titikDekatRef.current.bab ?? titikDekatRef.current.misiId ?? ''}`
+        : null
+      if (kunciDekat !== kunciLama) {
+        titikDekatRef.current = titikDekat
+        setDekatTitikBaru(titikDekat)
+      }
+
       // Toast saat masuk zona baru.
       const zona = peta.zona.find((z) => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h)
       const zonaId = zona ? zona.id : null
@@ -2160,6 +2264,83 @@ export function Jelajah({
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText('Terkunci', z.x + z.w / 2, z.y + z.h / 2)
+        }
+      }
+      // Sekolah Hidup + titik cerita baru (Fase 3, hanya flag aktif):
+      // keadaan lokasi berubah mengikuti aspeknya (kumuh/biasa/asri),
+      // titik bab/misi/penilaian berdenyut dengan label, pin kenangan
+      // terlihat di tas avatar, dan Magi berubah mengikuti inovasi.
+      if (titikBaruRef.current) {
+        const cerita = saveRef.current.ceritaBaru
+        const aspekId = ASPEK_PETA_BARU[peta.id]
+        const infoAspek = INFO_ASPEK.find((a) => a.id === aspekId)
+        if (infoAspek) {
+          const kondisi = kondisiAspek(cerita?.aspek[infoAspek.id] ?? 40)
+          if (kondisi !== 'biasa') {
+            ctx.fillStyle = kondisi === 'kumuh' ? 'rgba(107, 93, 73, 0.20)' : 'rgba(90, 180, 110, 0.16)'
+            ctx.fillRect(0, 0, peta.lebar, peta.tinggi)
+          }
+          const teksKondisi = `${infoAspek.lokasi}: ${kondisi}`
+          ctx.font = 'bold 12px system-ui, sans-serif'
+          const lebarKondisi = ctx.measureText(teksKondisi).width
+          ctx.fillStyle = 'rgba(10, 35, 55, 0.78)'
+          rr(ctx, 18, 52, lebarKondisi + 18, 22, 11)
+          ctx.fill()
+          ctx.fillStyle = '#ffffff'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(teksKondisi, 27 + lebarKondisi / 2, 63)
+        }
+        for (const titik of titikBaruDiPeta(peta.id, cerita)) {
+          const denyut = reducedRef.current ? 0 : Math.sin((t / 1000) * 3) * 3
+          ctx.fillStyle = titik.warna
+          ctx.globalAlpha = 0.75
+          ctx.beginPath()
+          ctx.ellipse(titik.x, titik.y, 52 + denyut, 18, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.globalAlpha = 1
+          ctx.strokeStyle = '#f2b705'
+          ctx.lineWidth = 3
+          ctx.beginPath()
+          ctx.ellipse(titik.x, titik.y, 58 + denyut, 21, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          const ay = titik.y - 40 + (reducedRef.current ? 0 : Math.sin((t / 1000) * 4) * 4)
+          ctx.fillStyle = '#f2b705'
+          ctx.strokeStyle = '#8d6e00'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(titik.x, ay, 13, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+          ctx.fillStyle = '#5a3d00'
+          ctx.font = 'bold 16px system-ui, sans-serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText('!', titik.x, ay + 1)
+          ctx.font = 'bold 12px system-ui, sans-serif'
+          const lebarLabel = ctx.measureText(titik.label).width
+          const labelX = Math.max(lebarLabel / 2 + 10, Math.min(peta.lebar - lebarLabel / 2 - 10, titik.x))
+          ctx.fillStyle = 'rgba(10, 35, 55, 0.82)'
+          rr(ctx, labelX - lebarLabel / 2 - 9, titik.y - 80, lebarLabel + 18, 22, 11)
+          ctx.fill()
+          ctx.fillStyle = '#ffffff'
+          ctx.fillText(titik.label, labelX, titik.y - 69)
+        }
+        // Magi berubah mengikuti aspek inovasi/kesehatan cerita.
+        if (peta.id === 'maggot') {
+          const magiNpc = npcsRef.current.find((n) => n.id === 'magi')
+          if (magiNpc) {
+            const labelMagi = keadaanMagi(cerita).label
+            ctx.font = 'bold 12px system-ui, sans-serif'
+            const lebarMagi = ctx.measureText(labelMagi).width
+            ctx.fillStyle = 'rgba(10, 35, 55, 0.82)'
+            rr(ctx, magiNpc.x - lebarMagi / 2 - 9, magiNpc.y - 64, lebarMagi + 18, 22, 11)
+            ctx.fill()
+            ctx.fillStyle = '#ffffff'
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText(labelMagi, magiNpc.x, magiNpc.y - 53)
+          }
         }
       }
       // Sampah liar berkilau: hanya N titik pertama yang tampil, N =
@@ -2301,6 +2482,21 @@ export function Jelajah({
       })
       aktor.sort((a, b) => a.y - b.y)
       for (const a of aktor) a.gambar()
+      // Pin kenangan di tas avatar (Fase 3, hanya flag aktif): satu
+      // titik emas per pin, berjajar di atas kepala pemain.
+      if (titikBaruRef.current) {
+        const jumlahPin = saveRef.current.ceritaBaru?.pin.length ?? 0
+        for (let i = 0; i < jumlahPin; i++) {
+          const px = p.x + (i - (jumlahPin - 1) / 2) * 14
+          ctx.fillStyle = '#f2b705'
+          ctx.strokeStyle = '#16324f'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(px, p.y - 52, 5, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+      }
       // Partikel + angka melayang (F1): koordinat dunia, di atas aktor,
       // mengikuti kamera (sudah di dalam translate ke koordinat dunia).
       gambarPartikel(ctx, partikelRef.current, jendelaX, jendelaY, vw, vh)
@@ -2400,7 +2596,8 @@ export function Jelajah({
         if (pilahRef.current) return
         if (bankRef.current) return
         const dekat = npcsRef.current.find((n) => n.id === nearbyRef.current)
-        if (dekat) bukaDialogRef.current(dekat)
+        if (titikDekatRef.current && masukTitikBaruRef.current) masukTitikBaruRef.current(titikDekatRef.current)
+        else if (dekat) bukaDialogRef.current(dekat)
         else if (pilahDekatRef.current) bukaPilahRef.current()
         else if (bankDekatRef.current) bukaBankRef.current()
         else if (ecoDekatRef.current) bukaEcoRef.current()
@@ -2420,7 +2617,8 @@ export function Jelajah({
       if (bankRef.current) return
       if (key === 'e' || key === 'enter') {
         const dekat = npcsRef.current.find((n) => n.id === nearbyRef.current)
-        if (dekat) bukaDialogRef.current(dekat)
+        if (titikDekatRef.current && masukTitikBaruRef.current) masukTitikBaruRef.current(titikDekatRef.current)
+        else if (dekat) bukaDialogRef.current(dekat)
         else if (pilahDekatRef.current) bukaPilahRef.current()
         else if (bankDekatRef.current) bukaBankRef.current()
         else if (ecoDekatRef.current) bukaEcoRef.current()
@@ -2574,6 +2772,27 @@ export function Jelajah({
     const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi)
     const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, peta.lebar) + camX
     const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, peta.tinggi) + camY
+    // Titik cerita baru: ketuk titik untuk masuk bila sudah dekat;
+    // ketuk dari jauh berjalan mendekat dulu.
+    if (titikBaru) {
+      const titikKetuk = titikBaruDiPeta(peta.id, save.ceritaBaru).find(
+        (t) => Math.hypot(t.x - wx, t.y - wy) < 70,
+      )
+      if (titikKetuk) {
+        if (Math.hypot(titikKetuk.x - p.x, titikKetuk.y - p.y) <= 76) {
+          onMasukTitikBaru?.(titikKetuk)
+        } else {
+          tujuanRef.current = {
+            x: titikKetuk.x,
+            y: titikKetuk.y + 34,
+            macet: 0,
+            terakhirX: p.x,
+            terakhirY: p.y,
+          }
+        }
+        return
+      }
+    }
     const npc = npcsRef.current.find((n) => Math.hypot(n.x - wx, n.y - wy) < 46)
     if (npc) {
       if (Math.hypot(npc.x - p.x, npc.y - p.y) <= JARAK_BICARA) bukaDialog(npc)
@@ -2895,7 +3114,9 @@ export function Jelajah({
 
         {tampilkanPanduan && (
           <div className="aia-panduan-pemula jz-panduan" role="status">
-            Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!
+            {titikBaru
+            ? 'Magi: ikuti titik berdenyut di peta untuk bab berikutnya, atau buka Peta Bab dari menu.'
+            : 'Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!'}
           </div>
         )}
 
@@ -2912,7 +3133,28 @@ export function Jelajah({
           </div>
         )}
 
-        {(nearby || dekatPilah || dekatBank || dekatEco) && !dialogNpc && !dialogPilah && !dialogBank && (
+        {pesanKejadian && (
+          <div
+            role="status"
+            style={{
+              position: 'absolute',
+              left: 12,
+              bottom: 12,
+              zIndex: 5,
+              maxWidth: 320,
+              background: 'rgba(10, 35, 55, 0.92)',
+              color: '#fff',
+              borderRadius: 16,
+              padding: '10px 12px',
+              fontSize: 14,
+              lineHeight: 1.45,
+            }}
+          >
+            {pesanKejadian}
+          </div>
+        )}
+
+        {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru || kejadian) && !dialogNpc && !dialogPilah && !dialogBank && (
           <div
             style={{
               position: 'absolute',
@@ -2925,6 +3167,48 @@ export function Jelajah({
               alignItems: 'flex-end',
             }}
           >
+            {dekatTitikBaru && (
+              <button
+                type="button"
+                className="aia-btn aia-btn-primary jz-btn"
+                style={{ minHeight: 48 }}
+                onClick={() => onMasukTitikBaru?.(dekatTitikBaru)}
+                aria-label={dekatTitikBaru.tombol}
+              >
+                {dekatTitikBaru.tombol}
+              </button>
+            )}
+            {kejadian && (
+              <div
+                role="status"
+                style={{
+                  maxWidth: 320,
+                  background: 'rgba(10, 35, 55, 0.92)',
+                  color: '#fff',
+                  borderRadius: 16,
+                  padding: '10px 12px',
+                  fontSize: 14,
+                  lineHeight: 1.45,
+                }}
+              >
+                <strong>{kejadian.judul}</strong>
+                <div>{petunjukKejadian(kejadian, petaId, save.ceritaBaru)}</div>
+                <button
+                  type="button"
+                  className="aia-btn aia-btn-primary jz-btn"
+                  style={{ minHeight: 44, marginTop: 8 }}
+                  onClick={() => {
+                    klik()
+                    kejadianSelesaiRef.current.add(kejadian.id)
+                    setPesanKejadian(selesaiKejadian(kejadian, petaId, save.ceritaBaru))
+                    setKejadian(null)
+                    window.setTimeout(() => setPesanKejadian(null), 6000)
+                  }}
+                >
+                  Bereskan sekarang
+                </button>
+              </div>
+            )}
             {nearby && (
               <button
                 type="button"

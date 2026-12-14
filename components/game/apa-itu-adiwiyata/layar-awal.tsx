@@ -353,7 +353,14 @@ export function LayarAwal({
             <h3 className="aia-section-title" style={{ marginTop: 0 }}>
               Mulai dari awal?
             </h3>
-            <p className="aia-muted">Mulai dari awal akan menghapus progresmu yang tersimpan. Yakin?</p>
+            <p className="aia-muted">
+              Mulai dari awal menghapus progres misi lama, koin, dan inventarismu.
+              Cerita baru Pekan Penilaian, galeri ending, dan lencana Perintis tetap
+              tersimpan di akunmu, jadi cerita itu tidak ikut tereset. Mau mengulang
+              cerita dari Bab 1? Pakai Galeri Ending &gt; Ulang dari Bab 1 di dalam
+              game; koin dan galerimu tetap, hadiah tidak diberikan dua kali. Yakin
+              mulai dari awal?
+            </p>
             <div className="aia-actions">
               <button
                 type="button"

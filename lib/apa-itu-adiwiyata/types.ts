@@ -2,6 +2,7 @@
 // Nama field TIDAK BOLEH diubah: dipakai agen mini-game dan sistem pendukung.
 
 import type { DuniaHidup } from './dunia-hidup'
+import type { CeritaBaruSave } from './misi-baru/cerita-baru'
 
 export type ChapterId = 'gerbang' | 'kantin' | 'maggot' | 'kompos' | 'air-energi' | 'biodiversitas'
 export type TongSampah = 'organik' | 'anorganik' | 'kertas' | 'residu' | 'b3'
@@ -165,6 +166,11 @@ export interface CampaignSave {
   cerita: Record<string, string>
   /** Status Pak Plastik dalam alur Cerita Bercabang. */
   pakPlastik: PakPlastikStatus
+  /** Keadaan cerita baru rombak misi (Fase 2-3, lihat misi-baru/cerita-baru.ts).
+   * Field aditif opsional: simpanan lama tanpa field ini berarti cerita
+   * baru belum dimulai; versi simpanan tetap 1 dan field lama tidak
+   * dihapus. */
+  ceritaBaru?: CeritaBaruSave
   /** Skor terbaik tiga game arkade di dunia (Tangkap Sampah, Kuis Adiwiyata, Trashketball). */
   arkade: { tangkap: number; kuis: number; trashketball: number }
   /** Batas harian arkade (F13): tanggal lokal (YYYY-MM-DD) terakhir koin

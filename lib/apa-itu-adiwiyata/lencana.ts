@@ -3,7 +3,14 @@
 // lencana tugas diberikan saat Misi Kader selesai (COMPLETE_TUGAS +
 // EARN_BADGE); 'kader-lengkap' diberikan saat kedelapan Misi Kader selesai;
 // 'streak-5-hari' diberikan saat streak harian mencapai 5 hari.
+// 'perintis' (Fase 4 rilis rombak misi) diberikan malas dan idempoten
+// saat simpanan dinormalisasi/dimuat kepada akun yang menyelesaikan
+// enam bab utama lama atau sudah tamat (completedAt terisi), tanpa
+// koin hadiah migrasi; lihat berhakLencanaPerintis di storage.ts.
 import type { ChapterId, TugasKaderId } from './types'
+
+/** Id lencana Perintis untuk pemain yang menamatkan misi lama. */
+export const ID_LENCANA_PERINTIS = 'perintis'
 
 export interface Lencana {
   id: string
@@ -13,6 +20,13 @@ export interface Lencana {
 }
 
 export const LENCANA: Lencana[] = [
+  {
+    id: ID_LENCANA_PERINTIS,
+    nama: 'Perintis',
+    deskripsi:
+      'Kamu menyelesaikan enam misi utama versi lama. Kenangan itu tetap milikmu selama masa peralihan, dan cerita Pekan Penilaian menunggumu dari Bab 1.',
+    syarat: 'Selesaikan enam misi utama lama',
+  },
   {
     id: 'pejuang-tumbler',
     nama: 'Pejuang Tumbler',

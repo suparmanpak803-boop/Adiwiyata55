@@ -3,13 +3,21 @@
 // Ensiklopedia Adiwiyata: kartu info yang terbuka setelah topiknya dimainkan.
 // Kartu terkunci menampilkan gembok dan bab yang membukanya.
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { BookOpen, ChevronDown, ChevronUp, Lock } from 'lucide-react'
 import { CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { KARTU_ENSIKLOPEDIA } from '@/lib/apa-itu-adiwiyata/content/ensiklopedia'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { klik } from './suara'
 
-export function Ensiklopedia() {
+/** Seksi enam aspek cerita baru, dimuat malas dan hanya dirender bila
+ * feature flag misi baru aktif. Kartu 4 Pilar lama tidak dihapus. */
+const EnsiklopediaAspekBaru = dynamic(
+  () => import('./misi-baru/layar-baru').then((m) => m.EnsiklopediaAspekBaru),
+  { ssr: false },
+)
+
+export function Ensiklopedia({ misiBaru = false }: { misiBaru?: boolean }) {
   const { save } = useCampaign()
   const [terbukaId, setTerbukaId] = useState<string | null>(null)
 
@@ -22,6 +30,7 @@ export function Ensiklopedia() {
         kartu baru.
       </p>
 
+      {misiBaru && <EnsiklopediaAspekBaru />}
       {KARTU_ENSIKLOPEDIA.map((kartu) => {
         const terbuka = save.unlockedCards.includes(kartu.id)
         const sedangDibuka = terbukaId === kartu.id

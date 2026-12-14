@@ -10,6 +10,9 @@
 // musik babnya, tamat memakai 'tamat'.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { misiBaruAktif, type MisiTambahanBaruId } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
+import { TITIK_BAB_BARU, type TitikBaru } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { useRouter } from 'next/navigation'
 import { BookOpen, Compass, Flag, HelpCircle, Keyboard, LogOut, Map, Maximize, Menu, MessageSquare, Minimize, Puzzle, Trophy, User, Volume2, VolumeX, X } from 'lucide-react'
 import { CampaignProvider, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
@@ -49,6 +52,46 @@ import './apa-itu-adiwiyata.css'
 import '../game.css'
 
 const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
+
+/** Bab 1 rombak misi (Fase 2): dimuat malas dan hanya bisa dibuka bila
+ * feature flag misi baru aktif. Sejak rilis Fase 4 flag itu aktif
+ * secara bawaan; rollback ke misi lama lewat parameter ?misi-baru=0
+ * atau env NEXT_PUBLIC_MISI_BARU=0, dan ?misi-baru=1 mengaktifkan
+ * lagi. Saat flag mati misi lama tetap jalan seperti biasa. */
+const Bab1Gerbang = dynamic(
+  () => import('./misi-baru/bab1-gerbang').then((m) => m.Bab1Gerbang),
+  { ssr: false },
+)
+
+/** Fase 3: Bab 2-6, misi tambahan, Hari Penilaian, Galeri Ending, dan
+ * layar baru (Peta Bab, Papan Kondisi, HP Siswa) dimuat malas per bab
+ * dan hanya bisa dibuka bila flag misi baru aktif. */
+const Bab2Kantin = dynamic(() => import('./misi-baru/bab2-kantin').then((m) => m.Bab2Kantin), { ssr: false })
+const Bab3Magi = dynamic(() => import('./misi-baru/bab3-magi').then((m) => m.Bab3Magi), { ssr: false })
+const Bab4Kebun = dynamic(() => import('./misi-baru/bab4-kebun').then((m) => m.Bab4Kebun), { ssr: false })
+const Bab5Air = dynamic(() => import('./misi-baru/bab5-air').then((m) => m.Bab5Air), { ssr: false })
+const Bab6Lampu = dynamic(() => import('./misi-baru/bab6-lampu').then((m) => m.Bab6Lampu), { ssr: false })
+const MisiTambahanBaru = dynamic(
+  () => import('./misi-baru/misi-tambahan-baru').then((m) => m.MisiTambahanBaru),
+  { ssr: false },
+)
+const HariPenilaian = dynamic(
+  () => import('./misi-baru/hari-penilaian').then((m) => m.HariPenilaian),
+  { ssr: false },
+)
+const GaleriEnding = dynamic(
+  () => import('./misi-baru/hari-penilaian').then((m) => m.GaleriEnding),
+  { ssr: false },
+)
+const PetaBabBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.PetaBabBaru), { ssr: false })
+const PapanKondisiBaru = dynamic(
+  () => import('./misi-baru/layar-baru').then((m) => m.PapanKondisiBaru),
+  { ssr: false },
+)
+const HpSiswaBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.HpSiswaBaru), { ssr: false })
+
+/** Layar cerita baru di balik flag misi baru. */
+type LayarBaru = 'peta-bab-baru' | 'papan-baru' | 'hp-baru' | 'galeri-baru'
 
 /** Judul panel slide-in kanan di layar peta (mode full-layar). */
 const LABEL_PANEL: Record<Exclude<AiaTab, 'peta'>, string> = {
@@ -101,6 +144,8 @@ function MenuPeta({
   layarPenuh,
   onToggleLayarPenuh,
   onKeluar,
+  flagMisiBaru,
+  onBukaLayarBaru,
 }: {
   /** Dropdown sedang terbuka. */
   terbuka: boolean
@@ -130,6 +175,10 @@ function MenuPeta({
   onToggleLayarPenuh: () => void
   /** Buka dialog konfirmasi Keluar (bukan langsung keluar). */
   onKeluar: () => void
+  /** Feature flag rombak misi aktif: tampilkan layar cerita baru. */
+  flagMisiBaru?: boolean
+  /** Buka layar cerita baru (Peta Bab/Papan/HP/Galeri). */
+  onBukaLayarBaru?: (layar: LayarBaru) => void
 }) {
   const tabAktif: AiaTab = panelKanan ?? 'peta'
   return (
@@ -155,7 +204,11 @@ function MenuPeta({
                 dropdown yang melekat di bawah, selalu terlihat walau
                 daftar 12 item lebih tinggi dari ruangnya (audit A4). */}
             <div className="aia-menu-peta-gulir">
-              {ITEM_TAB_MENU.map(({ id, label, Icon }) => (
+              {/* Selama cerita baru aktif, misi lama dilabeli apa adanya
+                  supaya jalan utama dan masa peralihan jelas. */}
+              {ITEM_TAB_MENU.map(({ id, label: labelAsli, Icon }) => {
+                const label = flagMisiBaru && id === 'misi' ? 'Misi lama' : labelAsli
+                return (
                 <button
                   key={id}
                   type="button"
@@ -170,7 +223,28 @@ function MenuPeta({
                   <Icon aria-hidden="true" />
                   <span>{label}</span>
                 </button>
-              ))}
+                )
+              })}
+              {flagMisiBaru && (
+                <>
+                  <div className="aia-menu-peta-pemisah" role="separator" />
+                  {/* Satu item kelompok: Peta Bab membuka Papan Kondisi,
+                      HP Siswa, dan Galeri Ending dari dalamnya, supaya
+                      menu HP tidak kepanjangan. */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="aia-menu-peta-item"
+                    onClick={() => {
+                      onBukaLayarBaru?.('peta-bab-baru')
+                      onTutup()
+                    }}
+                  >
+                    <Flag aria-hidden="true" />
+                    <span>Pekan Penilaian (Peta Bab)</span>
+                  </button>
+                </>
+              )}
               <div className="aia-menu-peta-pemisah" role="separator" />
               <button
                 type="button"
@@ -264,7 +338,7 @@ function MenuPeta({
 /** Pill petunjuk keyboard memudar sendiri setelah 8 detik. */
 const PILL_TAMPIL_MS = 8000
 
-type Screen = 'awal' | 'peta' | 'misi' | 'teka-teki' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko'
+type Screen = 'awal' | 'peta' | 'misi' | 'teka-teki' | 'ensiklopedia' | 'peringkat' | 'profil' | 'bab' | 'tugas' | 'tamat' | 'tangkap' | 'kuis' | 'trashketball' | 'toko' | 'bab-baru' | 'tambahan-baru' | 'penilaian-baru' | LayarBaru
 
 export function ApaItuAdiwiyata() {
   return (
@@ -311,6 +385,21 @@ function Shell() {
   /** Bila true, layar toko dibuka dari Booth Eco-Shop dan langsung
    * menggulir ke seksi Eco-Shop. */
   const [tokoFokusEco, setTokoFokusEco] = useState(false)
+  /** Feature flag rombak misi: aktif secara bawaan sejak rilis
+   * Fase 4. Nilai awal false hanya sampai efek di bawah membaca URL
+   * (menghindari beda render server/klien); sesudah itu mengikuti
+   * misiBaruAktif: ?misi-baru=0 atau env NEXT_PUBLIC_MISI_BARU=0
+   * mematikan (rollback ke misi lama), ?misi-baru=1 mengaktifkan. */
+  const [flagMisiBaru, setFlagMisiBaru] = useState(false)
+  /** Bab cerita baru yang sedang dimainkan (1-6). */
+  const [babBaruAktif, setBabBaruAktif] = useState(1)
+  /** Misi tambahan cerita baru yang sedang dimainkan. */
+  const [tambahanBaruAktif, setTambahanBaruAktif] = useState<MisiTambahanBaruId>('pensi')
+  /** Layar asal Papan/HP/Galeri: kembali ke sana, bukan selalu Peta Bab/peta. */
+  const [asalLayarBaru, setAsalLayarBaru] = useState<'peta' | 'peta-bab-baru'>('peta')
+  useEffect(() => {
+    setFlagMisiBaru(misiBaruAktif(window.location.search))
+  }, [])
   /** Titik masuk Jelajah di peta aktif (dari portal tujuan); null = spawn
    * peta. Diatur saat pindah portal / berangkat dari Rumah. */
   const [titikMasuk, setTitikMasuk] = useState<{ x: number; y: number } | null>(null)
@@ -403,12 +492,16 @@ function Shell() {
       startMusic(MODE_BAB[CHAPTER_ORDER.indexOf(activeChapter)])
       return
     }
+    if (screen === 'bab-baru') {
+      startMusic(MODE_BAB[babBaruAktif - 1] ?? 'bab1')
+      return
+    }
     if (screen === 'tamat') {
       startMusic('tamat')
       return
     }
     startMusic('menu')
-  }, [screen, activeChapter, hydrated])
+  }, [screen, activeChapter, babBaruAktif, hydrated])
 
   useEffect(() => stopMusic, [])
 
@@ -680,7 +773,15 @@ function Shell() {
   // saat motivasi tinggi) — bukan daftar panjang.
   const masukDunia = () => {
     klik()
-    if (hasProgress(save)) {
+    if (flagMisiBaru) {
+      const babBerikut = save.ceritaBaru?.babBerikut ?? 1
+      const titik = TITIK_BAB_BARU.find((t) => t.bab === babBerikut)
+      setPesanMisi(
+        titik
+          ? `Cerita utama Pekan Penilaian: lanjutkan ${titik.label} dari titiknya di peta. Misi lama tetap bisa dimainkan selama masa peralihan.`
+          : 'Cerita utama Pekan Penilaian: Hari Penilaian menunggu di plaza Gerbang. Misi lama tetap bisa dimainkan selama masa peralihan.',
+      )
+    } else if (hasProgress(save)) {
       const berikut = misiSaatIni(save)
       if (berikut) {
         const pemberi = pemberiMisi(berikut)
@@ -736,6 +837,63 @@ function Shell() {
   const pindahPeta = (peta: PetaId, masuk: { x: number; y: number }) => {
     setTitikMasuk(masuk)
     dispatch({ type: 'SET_PETA_AKTIF', peta })
+  }
+
+  // Masuk cerita baru dari titiknya di peta (Fase 3). Dari Jelajah:
+  // langsung adegan. Dari Peta Bab: bab dan Hari Penilaian diarahkan
+  // dulu ke titiknya di peta sekolah (pola Bab 1), misi tambahan
+  // boleh langsung mulai dari Peta Bab.
+  const masukTitikBaru = (titik: TitikBaru, dariPetaBab = false) => {
+    if (!flagMisiBaru) return
+    klik()
+    setPanelKanan(null)
+    setPesanMisi(null)
+    dispatch({ type: 'SET_PETA_AKTIF', peta: titik.peta })
+    setTitikMasuk({ x: titik.x, y: Math.min(titik.y + 44, 440) })
+    if (titik.jenis === 'bab' && titik.bab) {
+      setBabBaruAktif(titik.bab)
+      if (dariPetaBab) {
+        setPesanMisi(`Berjalanlah ke titik ${titik.label} di peta, lalu ketuk titiknya.`)
+        setScreen('peta')
+      } else {
+        setScreen('bab-baru')
+      }
+      return
+    }
+    if (titik.jenis === 'tambahan' && titik.misiId) {
+      setTambahanBaruAktif(titik.misiId)
+      setScreen('tambahan-baru')
+      return
+    }
+    if (dariPetaBab) {
+      setPesanMisi('Berjalanlah ke titik Hari Penilaian di plaza Gerbang, lalu ketuk titiknya.')
+      setScreen('peta')
+    } else {
+      setScreen('penilaian-baru')
+    }
+  }
+
+  // Selesai/keluar cerita baru: kembali ke peta lokasi titiknya.
+  const kembaliDariBaru = (peta: PetaId, pesan: string | null) => {
+    if (pesan) setPesanMisi(pesan)
+    dispatch({ type: 'SET_PETA_AKTIF', peta })
+    setScreen('peta')
+  }
+
+  // Ulang dari Bab dari Galeri Ending: pulihkan cuplikan awal bab itu
+  // (ekonomi dan galeri tidak ikut mundur), lalu arahkan pemain ke
+  // titik bab itu di peta sekolah.
+  const ulangDariBabBaru = (bab: number) => {
+    if (!flagMisiBaru) return
+    klik()
+    dispatch({ type: 'ULANG_DARI_BAB_BARU', bab })
+    const titik = TITIK_BAB_BARU.find((t) => t.bab === bab)
+    if (titik) {
+      dispatch({ type: 'SET_PETA_AKTIF', peta: titik.peta })
+      setTitikMasuk({ x: titik.x, y: Math.min(titik.y + 44, 440) })
+      setPesanMisi(`Ulang dari ${titik.label}. Berjalanlah ke titiknya di peta. Koin dan galerimu tetap.`)
+    }
+    setScreen('peta')
   }
 
   // Keluar dari bab: kembali ke dunia, kecuali tamat (ke layar tamat).
@@ -842,6 +1000,7 @@ function Shell() {
               lokasi={save.petaAktif === 'rumah' ? 'Rumah' : PETA[save.petaAktif].nama}
               onKeKantin={keKantinDariHud}
               pesanMisi={pesanMisi}
+              misiBaru={flagMisiBaru}
             />
             <PenandaSinkron />
             {/* Laporan Pagi (sekali per sesi, hanya bila ada peristiwa):
@@ -868,6 +1027,12 @@ function Shell() {
             layarPenuh={layarPenuh}
             onToggleLayarPenuh={toggleLayarPenuh}
             onKeluar={bukaDialogKeluar}
+            flagMisiBaru={flagMisiBaru}
+            onBukaLayarBaru={(layar) => {
+              setPanelKanan(null)
+              setAsalLayarBaru('peta')
+              setScreen(layar)
+            }}
           />
           <p className={`aia-pill-keyboard${pillTerlihat ? '' : ' pudar'}`} role="note">
             WASD / panah gerak · E bicara · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
@@ -885,7 +1050,7 @@ function Shell() {
           {panelKanan && (
             <aside className="aia-panel-kanan" role="dialog" aria-modal="false" aria-label={LABEL_PANEL[panelKanan]}>
               <div className="aia-panel-kanan-kepala">
-                <h2 className="aia-panel-kanan-judul">{LABEL_PANEL[panelKanan]}</h2>
+                <h2 className="aia-panel-kanan-judul">{panelKanan === 'misi' && flagMisiBaru ? 'Misi lama' : LABEL_PANEL[panelKanan]}</h2>
                 <button
                   type="button"
                   className="aia-icon-btn"
@@ -896,9 +1061,9 @@ function Shell() {
                 </button>
               </div>
               <div className="aia-panel-kanan-isi">
-                {panelKanan === 'misi' && <Misi />}
+                {panelKanan === 'misi' && <Misi misiBaru={flagMisiBaru} />}
                 {panelKanan === 'teka-teki' && <TekaTeki />}
-                {panelKanan === 'ensiklopedia' && <Ensiklopedia />}
+                {panelKanan === 'ensiklopedia' && <Ensiklopedia misiBaru={flagMisiBaru} />}
                 {panelKanan === 'peringkat' && <Leaderboard />}
                 {panelKanan === 'profil' && (
                   <Profil
@@ -981,7 +1146,7 @@ function Shell() {
           </section>
         </div>
       )}
-      {panduanTerbuka && <CaraBermain onTutup={() => setPanduanTerbuka(false)} />}
+      {panduanTerbuka && <CaraBermain onTutup={() => setPanduanTerbuka(false)} misiBaru={flagMisiBaru} />}
       {screen === 'awal' && (
         <LayarAwal onLanjutkan={masukDunia} onMulaiBaru={mulaiBaru} onBukaPanduan={bukaPanduan} />
       )}
@@ -1009,11 +1174,13 @@ function Shell() {
             setScreen('toko')
           }}
           onPulang={pulangKeRumah}
+          titikBaru={flagMisiBaru}
+          onMasukTitikBaru={(titik) => masukTitikBaru(titik)}
         />
       )}
-      {screen === 'misi' && <Misi />}
+      {screen === 'misi' && <Misi misiBaru={flagMisiBaru} />}
       {screen === 'teka-teki' && <TekaTeki />}
-      {screen === 'ensiklopedia' && <Ensiklopedia />}
+      {screen === 'ensiklopedia' && <Ensiklopedia misiBaru={flagMisiBaru} />}
       {screen === 'peringkat' && <Leaderboard />}
       {screen === 'profil' && <Profil onOpenPanduan={bukaPanduan} onOpenToko={() => { setTokoFokusEco(false); setScreen('toko') }} />}
       {screen === 'toko' && (
@@ -1049,6 +1216,73 @@ function Shell() {
           panduanTerbuka={panduanTerbuka}
         />
       )}
+      {screen === 'bab-baru' && flagMisiBaru && (() => {
+        const titik = TITIK_BAB_BARU.find((t) => t.bab === babBaruAktif) ?? TITIK_BAB_BARU[0]
+        const props = {
+          onExit: () =>
+            kembaliDariBaru(
+              titik.peta,
+              `Kembali ke peta. Progres di dalam ${titik.label} tidak tersimpan; masuk lagi berarti bab dimulai dari awal adegan.`,
+            ),
+          onSelesai: () =>
+            kembaliDariBaru(
+              titik.peta,
+              babBaruAktif >= 6
+                ? `Bab 6 selesai. Titik Hari Penilaian muncul di plaza Gerbang.${statusSinkron === 'tersimpan' ? ' Pilihanmu tersimpan di akun.' : ' Pilihanmu sedang disimpan; perhatikan pil status simpanan.'}`
+                : `${titik.label} selesai dan titik bab berikutnya sudah muncul di petanya.${statusSinkron === 'tersimpan' ? ' Pilihanmu tersimpan di akun.' : ' Pilihanmu sedang disimpan; perhatikan pil status simpanan.'}`,
+            ),
+        }
+        switch (babBaruAktif) {
+          case 2: return <Bab2Kantin {...props} />
+          case 3: return <Bab3Magi {...props} />
+          case 4: return <Bab4Kebun {...props} />
+          case 5: return <Bab5Air {...props} />
+          case 6: return <Bab6Lampu {...props} />
+          default: return <Bab1Gerbang {...props} />
+        }
+      })()}
+      {screen === 'tambahan-baru' && flagMisiBaru && (
+        <MisiTambahanBaru
+          misiId={tambahanBaruAktif}
+          onExit={() =>
+            kembaliDariBaru(
+              save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif,
+              'Kembali ke peta. Progres di dalam misi tambahan tidak tersimpan; masuk lagi berarti mulai dari sampulnya.',
+            )
+          }
+          onSelesai={() =>
+            kembaliDariBaru(
+              save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif,
+              `Misi tambahan selesai. Keadaan sekolah berubah sedikit karenanya.${statusSinkron === 'tersimpan' ? ' Tersimpan di akunmu.' : ' Sedang disimpan; perhatikan pil status simpanan.'}`,
+            )
+          }
+        />
+      )}
+      {screen === 'penilaian-baru' && flagMisiBaru && (
+        <HariPenilaian
+          onExit={() =>
+            kembaliDariBaru(
+              'gerbang',
+              'Kembali ke plaza Gerbang. Keliling penilaian yang belum selesai tidak tersimpan; masuk lagi berarti mulai dari sampul Hari Penilaian.',
+            )
+          }
+          onSelesai={() => { setAsalLayarBaru('peta'); setScreen('galeri-baru') }}
+        />
+      )}
+      {screen === 'peta-bab-baru' && flagMisiBaru && (
+        <PetaBabBaru
+          onExit={() => setScreen('peta')}
+          onMasukTitik={(titik) => masukTitikBaru(titik, true)}
+          onBukaGaleri={() => { setAsalLayarBaru('peta-bab-baru'); setScreen('galeri-baru') }}
+          onBukaPapan={() => { setAsalLayarBaru('peta-bab-baru'); setScreen('papan-baru') }}
+          onBukaHp={() => { setAsalLayarBaru('peta-bab-baru'); setScreen('hp-baru') }}
+        />
+      )}
+      {screen === 'papan-baru' && flagMisiBaru && <PapanKondisiBaru onExit={() => setScreen(asalLayarBaru)} />}
+      {screen === 'hp-baru' && flagMisiBaru && <HpSiswaBaru onExit={() => setScreen(asalLayarBaru)} />}
+      {screen === 'galeri-baru' && flagMisiBaru && (
+        <GaleriEnding onExit={() => setScreen(asalLayarBaru)} onUlangDariBab={ulangDariBabBaru} />
+      )}
       {screen === 'tamat' && <Tamat onExit={() => setScreen('peta')} />}
       {screen === 'tangkap' && (
         <TangkapSampah onExit={() => setScreen('peta')} onFinished={selesaiTangkap} />
@@ -1070,6 +1304,13 @@ function Shell() {
         screen !== 'kuis' &&
         screen !== 'trashketball' &&
         screen !== 'toko' &&
+        screen !== 'bab-baru' &&
+        screen !== 'tambahan-baru' &&
+        screen !== 'penilaian-baru' &&
+        screen !== 'peta-bab-baru' &&
+        screen !== 'papan-baru' &&
+        screen !== 'hp-baru' &&
+        screen !== 'galeri-baru' &&
         screen !== 'awal' &&
         <BottomNav tab={screen} onChange={gantiTab} />}
     </div>

@@ -13,6 +13,13 @@
 import type { CampaignSave } from './apa-itu-adiwiyata/types'
 import { totalHadiahLevelKoin } from './apa-itu-adiwiyata/rpg'
 import { HADIAH_TEKA_TEKI } from './apa-itu-adiwiyata/content/teka-teki'
+import {
+  ENDING_BARU,
+  HADIAH_KOIN_BAB_BARU,
+  HADIAH_KOIN_ENDING_BARU,
+  HADIAH_KOIN_MISI_TAMBAHAN_BARU,
+  MISI_TAMBAHAN_BARU,
+} from './apa-itu-adiwiyata/misi-baru/cerita-baru'
 
 export const SAVE_VERSION = 1 as const
 
@@ -212,6 +219,94 @@ function isPenampilanValid(value: unknown): boolean {
   )
 }
 
+const ASPEK_BARU_IDS = ['bersih', 'sampah', 'hijau', 'air', 'energi', 'inovasi'] as const
+
+/** Enam aspek cerita baru, masing-masing bilangan bulat 0-100. */
+function isAspekBaruValid(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  if (Object.keys(value).length > ASPEK_BARU_IDS.length) return false
+  return ASPEK_BARU_IDS.every((id) => isInt(value[id], 0, 100))
+}
+
+/** Array nomor bab cerita baru (1-6), jumlah terbatas. */
+function isBabArrayValid(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= 6 && value.every((n) => isInt(n, 1, 6))
+}
+
+/** Satu cuplikan awal bab: hanya keadaan cerita, rentang sama seperti
+ * keadaan utamanya. Ukuran dibatasi lewat batas entri pilihan dan
+ * batas total cuplikan di isCeritaBaruValid. */
+function isCuplikanCeritaValid(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  if (!isAspekBaruValid(value.aspek)) return false
+  if (!isStringArray(value.sekutu, 6, 50)) return false
+  if (!isInt(value.hatiPlastik, 0, 6)) return false
+  if (!isInt(value.jalanPintas, 0, 6)) return false
+  if (!isInt(value.aksiWarga, 0, 3)) return false
+  if (!isStringArray(value.pin, 20, 50)) return false
+  if (!isStringRecord(value.pilihan, 50, 100)) return false
+  // Fase 3: daftar misi tambahan saat cuplikan diambil; cuplikan lama
+  // tanpa field ini tetap sah.
+  if (value.misiTambahanSelesai !== undefined && !isStringArray(value.misiTambahanSelesai, 8, 50)) {
+    return false
+  }
+  return true
+}
+
+/**
+ * Bentuk field ceritaBaru rombak misi (Fase 2). Field boleh tidak ada
+ * (simpanan lama / cerita baru belum dimulai); bila ada, seluruh
+ * bentuknya harus benar dan angkanya dalam rentang desain: aspek
+ * 0-100, hatiPlastik 0-6, jalanPintas 0-6, aksiWarga 0-3. Cuplikan
+ * hanya kunci bab 1-6 dan ukuran totalnya dibatasi supaya simpanan
+ * tidak membengkak. Validasi ini tidak bergantung pada saklar misi
+ * baru: rollback saklar tidak boleh menolak simpanan yang sudah
+ * berisi cerita baru.
+ */
+function isCeritaBaruValid(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  if (typeof value.mulai !== 'boolean') return false
+  if (!isInt(value.babBerikut, 1, 7)) return false
+  if (!isAspekBaruValid(value.aspek)) return false
+  if (!isStringArray(value.sekutu, 6, 50)) return false
+  if (!isInt(value.hatiPlastik, 0, 6)) return false
+  if (!isInt(value.jalanPintas, 0, 6)) return false
+  if (!isInt(value.aksiWarga, 0, 3)) return false
+  if (!isStringArray(value.pin, 20, 50)) return false
+  if (!isStringRecord(value.pilihan, 100, 100)) return false
+  if (!isBabArrayValid(value.babSelesai)) return false
+  if (!isNumberRecord(value.miniTerbaik, 20, 0, 20)) return false
+  if (!isBabArrayValid(value.hadiahBab)) return false
+  if (!isRecord(value.cuplikan)) return false
+  const entriCuplikan = Object.entries(value.cuplikan)
+  if (entriCuplikan.length > 6) return false
+  for (const [kunci, isi] of entriCuplikan) {
+    if (!['1', '2', '3', '4', '5', '6'].includes(kunci)) return false
+    if (!isCuplikanCeritaValid(isi)) return false
+  }
+  // Batas ukuran cuplikan keseluruhan (byte JSON): enam cuplikan ramping
+  // jauh di bawah ini; yang menembusnya pasti bukan cuplikan sah.
+  if (JSON.stringify(value.cuplikan).length > 12_000) return false
+  // Field aditif Fase 3 (misi tambahan, galeri ending, registri
+  // hadiah ending, lencana cerita): boleh tidak ada di simpanan lama;
+  // bila ada, bentuknya harus benar. Id tidak dikenal diterima di
+  // sini (rollback/versi campuran tidak boleh mengunci simpanan),
+  // tetapi plafon koin hanya menghitung id yang dikenal.
+  if (value.misiTambahanSelesai !== undefined && !isStringArray(value.misiTambahanSelesai, 8, 50)) {
+    return false
+  }
+  if (value.endingDidapat !== undefined && !isStringArray(value.endingDidapat, 20, 80)) return false
+  if (
+    value.endingTerakhir !== undefined &&
+    (typeof value.endingTerakhir !== 'string' || value.endingTerakhir.length > 80)
+  ) {
+    return false
+  }
+  if (value.hadiahEnding !== undefined && !isStringArray(value.hadiahEnding, 20, 80)) return false
+  if (value.lencanaCerita !== undefined && !isStringArray(value.lencanaCerita, 50, 80)) return false
+  return true
+}
+
 export function isGameSaveValid(value: unknown, now = new Date()): value is CampaignSave {
   if (!isRecord(value)) return false
   const v = value as Partial<CampaignSave> & Record<string, unknown>
@@ -309,6 +404,11 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
     return false
   }
   if (v.tekaTekiSelesai !== undefined && !isStringArray(v.tekaTekiSelesai, 50, 50)) return false
+  // Cerita baru rombak misi (Fase 2): field aditif opsional, boleh
+  // tidak ada (simpanan lama / belum mulai); bila ada bentuk dan
+  // rentangnya dijaga (lihat isCeritaBaruValid). Apa pun keadaan
+  // saklar misi baru, simpanan berisi cerita baru tetap diterima.
+  if (v.ceritaBaru !== undefined && !isCeritaBaruValid(v.ceritaBaru)) return false
   if (v.completedAt !== null && typeof v.completedAt !== 'string') return false
   if (typeof v.updatedAt !== 'string') return false
   const updatedMs = Date.parse(v.updatedAt)
@@ -347,6 +447,17 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
 //   menjadi 42 x (100 x 2 + 5) = 8.610.
 // - Epilog cerita bercabang: 15/30 koin per bab, sekali per bab,
 //   maks 6 x 30 = 180.
+// - Bab cerita baru rombak misi: HADIAH_KOIN_BAB_BARU (60) sekali per
+//   bab, tercatat di ceritaBaru.hadiahBab (Bab 1-6, maks 360).
+// - Misi tambahan baru: HADIAH_KOIN_MISI_TAMBAHAN_BARU (30, usulan
+//   sementara Fase 3) sekali per misi, tercatat di
+//   ceritaBaru.misiTambahanSelesai (8 misi, maks 240).
+// - Ending Hari Penilaian: HADIAH_KOIN_ENDING_BARU (100, usulan
+//   sementara Fase 3) sekali per ending, tercatat di
+//   ceritaBaru.hadiahEnding (6 ending, maks 600).
+//   Tanpa ketiganya, hadiah cerita baru yang sah membuat simpanan
+//   pemain ditolak 409 berulang. Id/nomor tidak dikenal diabaikan
+//   supaya plafon tidak bisa dinaikkan dengan mengarang registri.
 //
 // Aturan: kenaikan <= (plafon sekali-jalan baru - plafon lama) +
 // BATAS_KOIN_HARIAN x hari-sejak-simpanan-terakhir (dijepit 1..30
@@ -412,6 +523,34 @@ export function plafonKoinSekali(save: unknown): number {
   const teka = Array.isArray(save.tekaTekiSelesai) ? save.tekaTekiSelesai : []
   for (const id of new Set(teka)) {
     if (typeof id === 'string') plafon += HADIAH_TEKA_TEKI[id] ?? 0
+  }
+  // Hadiah cerita baru rombak misi, dibaca dari registri di simpanan
+  // itu sendiri: bab sekali per bab unik 1-6, misi tambahan sekali
+  // per id misi yang dikenal, ending sekali per id ending yang
+  // dikenal. Nomor/id karangan diabaikan supaya plafon tidak bisa
+  // dinaikkan dengan mengarang registri.
+  const ceritaBaru = isRecord(save.ceritaBaru) ? save.ceritaBaru : {}
+  const hadiahBab = Array.isArray(ceritaBaru.hadiahBab) ? ceritaBaru.hadiahBab : []
+  for (const bab of new Set(hadiahBab)) {
+    if (typeof bab === 'number' && Number.isInteger(bab) && bab >= 1 && bab <= 6) {
+      plafon += HADIAH_KOIN_BAB_BARU
+    }
+  }
+  const idMisiDikenal = new Set<string>(MISI_TAMBAHAN_BARU.map((m) => m.id))
+  const misiSelesai = Array.isArray(ceritaBaru.misiTambahanSelesai)
+    ? ceritaBaru.misiTambahanSelesai
+    : []
+  for (const id of new Set(misiSelesai)) {
+    if (typeof id === 'string' && idMisiDikenal.has(id)) {
+      plafon += HADIAH_KOIN_MISI_TAMBAHAN_BARU
+    }
+  }
+  const idEndingDikenal = new Set<string>(ENDING_BARU.map((e) => e.id))
+  const hadiahEnding = Array.isArray(ceritaBaru.hadiahEnding) ? ceritaBaru.hadiahEnding : []
+  for (const id of new Set(hadiahEnding)) {
+    if (typeof id === 'string' && idEndingDikenal.has(id)) {
+      plafon += HADIAH_KOIN_ENDING_BARU
+    }
   }
   return plafon
 }

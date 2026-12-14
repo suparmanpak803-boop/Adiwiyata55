@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bug,
   Droplets,
+  Flag,
   Flame,
   GlassWater,
   Lock,
@@ -25,6 +26,7 @@ import { KartuBagikan } from './kartu-bagikan'
 import { klik } from './suara'
 
 const IKON_LENCANA: Record<string, LucideIcon> = {
+  perintis: Flag,
   'pejuang-tumbler': GlassWater,
   'master-pilah': Recycle,
   'juragan-maggot': Bug,
@@ -48,7 +50,7 @@ export function Lencana() {
           {diperoleh} dari {LENCANA.length} lencana
         </strong>{' '}
         diperoleh. Lencana bab terbuka saat bab selesai; Streak 5 Hari terbuka saat kamu bermain lima hari
-        berturut-turut.
+        berturut-turut; Perintis untuk pemain yang menyelesaikan enam misi utama lama.
       </p>
 
       <div className="aia-koleksi-grid">

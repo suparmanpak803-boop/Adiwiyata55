@@ -27,7 +27,7 @@ const CARA_MISI: { judul: string; cara: string }[] = [
   { judul: 'Jejaring Hijau', cara: 'Balas cepat: ketuk balasan terbaik sebelum waktu habis.' },
 ]
 
-export function CaraBermain({ onTutup }: { onTutup: () => void }) {
+export function CaraBermain({ onTutup, misiBaru = false }: { onTutup: () => void; misiBaru?: boolean }) {
   const tutup = () => {
     klik()
     onTutup()
@@ -68,9 +68,37 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
         </div>
         <p className="aia-muted">
           Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,
-          dan selesaikan 6 misi utama + 8 Misi Tambahan bersama Magi si larva maggot. Tidak ada yang benar-benar
+          dan selesaikan ceritanya bersama Magi si larva maggot. Tidak ada yang benar-benar
           sampah. Panduan ini bisa dibuka kapan saja dari tombol &quot;?&quot; — tidak perlu dihafal sebelum main.
         </p>
+
+        {misiBaru && (
+          <>
+            <h3 className="aia-section-title">Cerita utama: Pekan Penilaian</h3>
+            <p className="aia-muted" style={{ marginTop: 0 }}>
+              Jalan utama game ini sekarang adalah cerita baru Pekan Penilaian: enam bab
+              berurutan yang dimulai dari titik berdenyut di peta sekolah (Bab 1 di
+              genangan gerbang), delapan misi tambahan, lalu Hari Penilaian dengan enam
+              ending yang bisa dikumpulkan di Galeri Ending. Pilihanmu di tiap bab —
+              mengajak sekutu atau mengerjakan sendiri, membereskan sungguhan, mengambil
+              jalan pintas, atau menunda — mengubah keadaan sekolah dan endingmu.
+              Menu &gt; Peta Bab menunjukkan bab berikutnya; Papan Kondisi Sekolah dan
+              HP Siswa menunjukkan akibat pilihanmu.
+            </p>
+            <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+              <li>Hadiah cerita baru: 60 Koin Hijau sekali per bab, 30 sekali per misi tambahan, dan 100 sekali per ending yang didapat. Mengulang bab tidak memberi hadiah dua kali.</li>
+              <li>Mengerjakan bab sendiri memberi +10 Koin Daun pada penyelesaian pertama bab itu. Mengajak sekutu memberi bantuan di dalam bab itu.</li>
+              <li>Keluar di tengah bab berarti bab itu dimulai lagi dari awal adegan saat kamu masuk lagi; pilihan di dalam bab belum tersimpan sebelum bab selesai.</li>
+              <li>
+                Misi lama (6 misi utama + 8 Misi Tambahan dari NPC bertanda &quot;!&quot;)
+                tetap bisa dimainkan selama masa peralihan ini, dengan hadiahnya sendiri.
+                Menyelesaikan enam misi utama lama memberi lencana Perintis, kapan pun
+                kamu menyelesaikannya. Petunjuk di layar peta mengarah ke bab cerita baru
+                berikutnya; misi lama tetap ada di Menu &gt; Misi dan di NPC pemberinya.
+              </li>
+            </ul>
+          </>
+        )}
 
         <h3 className="aia-section-title">Bergerak</h3>
         <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
@@ -114,8 +142,11 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
           <li>Meja makan hanya untuk dilihat — tidak ada mekaniknya.</li>
         </ul>
 
-        <h3 className="aia-section-title">Misi</h3>
+        <h3 className="aia-section-title">{misiBaru ? 'Misi lama (masa peralihan)' : 'Misi'}</h3>
         <p className="aia-muted" style={{ marginTop: 0 }}>
+          {misiBaru
+            ? 'Misi versi lama tetap bisa dimainkan selama masa peralihan, berdampingan dengan cerita Pekan Penilaian di atas. '
+            : ''}
           Misi utama berurutan: misi berikutnya terbuka setelah misi sebelumnya selesai. Misi Tambahan selalu tersedia
           sejak awal. Tiap misi 3 tahap — selesaikan ketiganya, lalu ketuk &quot;Selesaikan Misi&quot; di Pos Hijau.
           Cara main tiap misi beda:

@@ -45,12 +45,25 @@ const PROFIL: Record<string, ProfilSuara> = {
   Magi: { pitch: 1.35, rate: 1.08 },
   'Pak Plastik': { pitch: 0.75, rate: 0.92 },
   Narator: { pitch: 0.95, rate: 0.97 },
+  // Nama tampil tokoh cerita baru (bab, misi tambahan, Hari Penilaian).
+  Ibu: { pitch: 1.05, rate: 0.95 },
+  Dimas: { pitch: 1.2, rate: 1.05 },
+  'Kang Kantin': { pitch: 0.85, rate: 1.0 },
+  'Mbak Rani': { pitch: 1.15, rate: 1.0 },
+  'Pak Kebun': { pitch: 0.8, rate: 0.88 },
+  Sinta: { pitch: 1.3, rate: 1.05 },
+  'Kak Naya': { pitch: 1.25, rate: 1.03 },
+  'Bu Sari': { pitch: 1.0, rate: 0.92 },
+  Penilai: { pitch: 1.0, rate: 0.94 },
+  Raka: { pitch: 1.15, rate: 1.05 },
 }
 
 const PROFIL_BAWAAN: ProfilSuara = { pitch: 1.0, rate: 1.0 }
 
 export function profilSuara(id: string): ProfilSuara {
-  return PROFIL[id] ?? PROFIL_BAWAAN
+  // Baris grup kelas tampil sebagai "Grup kelas · Nama".
+  const nama = id.startsWith('Grup kelas · ') ? id.slice('Grup kelas · '.length) : id
+  return PROFIL[nama] ?? PROFIL_BAWAAN
 }
 
 /** Id tokoh dialog pembuka misi -> id NPC berkas audio. */

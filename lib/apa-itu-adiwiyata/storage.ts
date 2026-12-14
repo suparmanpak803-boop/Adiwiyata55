@@ -9,6 +9,8 @@ import { BINS, WASTE_ITEMS } from '@/lib/waste-items'
 import { CHAPTER_ORDER } from './chapters'
 import { normalisasiPenampilan, PENAMPILAN_BAWAAN } from './content/penampilan'
 import { freshDunia, type DuniaHidup } from './dunia-hidup'
+import { ID_LENCANA_PERINTIS } from './lencana'
+import { normalisasiCeritaBaru } from './misi-baru/cerita-baru'
 import { TUGAS_ORDER } from './types'
 import type { CampaignSave, Carryover, ChapterId, ChapterProgress, StageProgress, TugasKaderId, TugasProgress } from './types'
 
@@ -141,6 +143,7 @@ export function hasProgress(save: CampaignSave): boolean {
   if ((save.hadiahTerakhir ?? null) !== null) return true
   if (save.completedAt !== null) return true
   if (Object.keys(save.cerita ?? {}).length > 0 || save.pakPlastik !== 'netral') return true
+  if (save.ceritaBaru?.mulai) return true
   if (Object.keys(save.pilihanNpc ?? {}).length > 0) return true
   if ((save.tekaTekiSelesai?.length ?? 0) > 0) return true
   const dunia = save.dunia
@@ -150,6 +153,47 @@ export function hasProgress(save: CampaignSave): boolean {
     if (dunia.sampahLiar !== 3) return true
   }
   return false
+}
+
+/**
+ * Berhak atas lencana Perintis (Fase 4 rilis rombak misi)? Ya bila
+ * enam bab utama lama semuanya selesai, atau kampanye lama sudah
+ * tamat (completedAt terisi). Misi tambahan lama tidak disyaratkan.
+ * Pemain yang masih di tengah misi lama belum berhak.
+ */
+export function berhakLencanaPerintis(
+  save: Pick<CampaignSave, 'chapters' | 'completedAt'>,
+): boolean {
+  if (typeof save.completedAt === 'string' && save.completedAt.length > 0) return true
+  return CHAPTER_ORDER.every((id) => save.chapters?.[id]?.done === true)
+}
+
+/**
+ * Daftar lencana sesudah pemberian Perintis yang malas dan idempoten:
+ * entri bukan string dan duplikat dibuang, Perintis ditambahkan tepat
+ * sekali bila berhak dan belum punya. Tanpa koin hadiah migrasi dan
+ * tanpa menghapus lencana lain.
+ */
+export function badgesDenganPerintis(badges: string[], berhak: boolean): string[] {
+  const bersih = [...new Set((Array.isArray(badges) ? badges : []).filter((b) => typeof b === 'string'))]
+  if (berhak && !bersih.includes(ID_LENCANA_PERINTIS)) bersih.push(ID_LENCANA_PERINTIS)
+  return bersih
+}
+
+/**
+ * Lencana yang bertahan melewati Mulai dari Awal (START_NEW): hanya
+ * Perintis, sebagai kenangan akun bersama ceritaBaru. Akun yang sudah
+ * berhak tetapi belum sempat menerima Perintis (mis. baru menamatkan
+ * misi lama) tetap membawanya, supaya kenangan itu tidak hilang oleh
+ * reset. Lencana lain tetap direset seperti sebelumnya.
+ */
+export function badgesSesudahMulaiBaru(
+  save: Pick<CampaignSave, 'badges' | 'chapters' | 'completedAt'>,
+): string[] {
+  const punyaAtauBerhak =
+    (Array.isArray(save.badges) && save.badges.includes(ID_LENCANA_PERINTIS)) ||
+    berhakLencanaPerintis(save)
+  return punyaAtauBerhak ? [ID_LENCANA_PERINTIS] : []
 }
 
 /** Cek bentuk save secara longgar; data yang gagal cek dianggap rusak. */
@@ -456,6 +500,18 @@ export function normalisasiSave(value: unknown): CampaignSave {
     merged.tekaTekiSelesai = Array.isArray(tekaTersimpan)
       ? [...new Set(tekaTersimpan.filter((id) => typeof id === 'string' && id.length <= 50))]
       : []
+    // Pengaman cerita baru rombak misi (Fase 2): field aditif opsional.
+    // Simpanan lama tanpa field ini -> undefined (belum mulai, dibedakan
+    // dari sudah mulai); bentuk rusak berat juga undefined, sisa progres
+    // tetap utuh. freshSave sengaja tidak memuat field ini, dan migrasi
+    // Fase 4 tidak menginisialisasinya paksa: cerita baru mulai dari
+    // Bab 1 saat pemain sendiri masuk titiknya.
+    merged.ceritaBaru = normalisasiCeritaBaru(parsed.ceritaBaru)
+    // Migrasi lencana Perintis (Fase 4): pemberian malas saat simpanan
+    // dinormalisasi/dimuat, idempoten, tanpa koin hadiah migrasi, tanpa
+    // menghapus field lama, versi simpanan tetap 1. Pemain di tengah
+    // misi lama tidak kehilangan apa pun dan belum mendapat Perintis.
+    merged.badges = badgesDenganPerintis(merged.badges, berhakLencanaPerintis(merged))
     return merged
   } catch {
     // Data rusak atau bentuk tak terduga: mulai dari permainan segar.
