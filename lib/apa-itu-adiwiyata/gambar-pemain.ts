@@ -271,27 +271,54 @@ function gambarRambut(g: CanvasRenderingContext2D, gaya: string, warna: string) 
 /** Hijab di ukuran peta: drape ramping sampai dada atas, tidak full.
  * Digambar dua tahap: bentuk luar di belakang kepala, lalu bingkai
  * wajah di depan. */
-function gambarHijabLuar(g: CanvasRenderingContext2D, warna: string) {
+function gambarHijabLuar(g: CanvasRenderingContext2D, warna: string, model = 'segi-empat') {
   g.fillStyle = warna
   g.beginPath()
   g.moveTo(-11, -8)
   g.quadraticCurveTo(-12, -24, 0, -24.5)
   g.quadraticCurveTo(12, -24, 11, -8)
-  g.quadraticCurveTo(12, 2, 9, 5)
-  g.quadraticCurveTo(0, 8, -9, 5)
-  g.quadraticCurveTo(-12, 2, -11, -8)
+  if (model === 'pashmina') {
+    // Pashmina: drape diagonal, sisi kanan menjuntai lebih panjang.
+    g.quadraticCurveTo(12.5, 3, 10, 7)
+    g.quadraticCurveTo(2, 4, -9, 3)
+    g.quadraticCurveTo(-12, 0, -11, -8)
+  } else if (model === 'instan') {
+    // Instan: lebih pendek dan membulat, berhenti di bahu.
+    g.quadraticCurveTo(11.5, 0, 8.5, 2.5)
+    g.quadraticCurveTo(0, 5, -8.5, 2.5)
+    g.quadraticCurveTo(-11.5, 0, -11, -8)
+  } else {
+    // Segi empat: ramping mengikuti bahu, berhenti di dada atas.
+    g.quadraticCurveTo(12, 2, 9, 5)
+    g.quadraticCurveTo(0, 8, -9, 5)
+    g.quadraticCurveTo(-12, 2, -11, -8)
+  }
   g.fill()
   g.strokeStyle = 'rgba(38,48,31,0.2)'
   g.lineWidth = 1
   g.stroke()
+  if (model === 'pashmina') {
+    garis(g, [[-10, -2], [10.5, 4.5]], 'rgba(38,48,31,0.28)', 1.2)
+  } else if (model === 'instan') {
+    g.strokeStyle = 'rgba(38,48,31,0.28)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    g.arc(0, -4, 9.5, Math.PI * 0.2, Math.PI * 0.8)
+    g.stroke()
+  }
 }
 
-function gambarHijabBingkai(g: CanvasRenderingContext2D, warna: string) {
+function gambarHijabBingkai(g: CanvasRenderingContext2D, warna: string, model = 'segi-empat') {
   g.strokeStyle = warna
-  g.lineWidth = 3.4
+  g.lineWidth = model === 'instan' ? 4 : 3.4
   g.beginPath()
   g.arc(0, -13, 9.2, Math.PI * 0.95, Math.PI * 2.05)
   g.stroke()
+  if (model === 'pashmina') {
+    // Lipatan diagonal pashmina melintasi dada.
+    garis(g, [[-9.5, -3.5], [10, 3.5]], warna, 2.6)
+    garis(g, [[-9.5, -3.5], [10, 3.5]], 'rgba(38,48,31,0.25)', 0.9)
+  }
 }
 
 /** Mata + alis + ekspresi sederhana di ukuran peta. */
@@ -302,6 +329,7 @@ function gambarWajah(
   alis: string,
   warnaRambut: string,
   ex: number,
+  siswi = false,
 ) {
   const gelap = '#2b1d12'
   // Alis (mata tegas menggambar alisnya sendiri).
@@ -398,6 +426,17 @@ function gambarWajah(
     g.fill()
   } else if (ekspresi === 'cemberut') {
     garis(g, [[0.4 + ex, -7.8], [3 + ex, -8.6]], '#8d5a44', 1.2)
+  } else if (siswi) {
+    // Bibir lembut siswi, sama seperti pratinjau SVG; siswa senyum
+    // sederhana satu garis.
+    g.fillStyle = '#d98a7d'
+    g.beginPath()
+    g.moveTo(-2.4 + ex, -8.2)
+    g.quadraticCurveTo(-1.2 + ex, -9.2, ex, -8.4)
+    g.quadraticCurveTo(1.2 + ex, -9.2, 2.4 + ex, -8.2)
+    g.quadraticCurveTo(1.2 + ex, -6.4, ex, -6.4)
+    g.quadraticCurveTo(-1.2 + ex, -6.4, -2.4 + ex, -8.2)
+    g.fill()
   } else {
     g.beginPath()
     g.arc(ex, -8.8, 2.5, Math.PI * 0.15, Math.PI * 0.85)
@@ -534,7 +573,7 @@ function gambarAksesorisBelakang(g: CanvasRenderingContext2D, idMentah: string, 
 
 /** Aksesoris slot depan (pinggang/depan/leher/bahu/wajah/kepala):
  * digambar setelah badan + kepala + rambut + wajah. */
-function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
+function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string, dariBelakang = false) {
   const id = idBaru(idMentah)
   if (id === 'topi-osis') {
     g.fillStyle = '#f5f5f0'
@@ -544,8 +583,15 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     g.strokeStyle = 'rgba(38,48,31,0.3)'
     g.lineWidth = 1
     g.stroke()
-    elips(g, 0, -15, 13, 2.8, '#78909c')
-    daunKecil(g, 0, -20, 2.6, '#2e7d32')
+    if (dariBelakang) {
+      // Tampak belakang: tali pengatur, tanpa lidah dan lambang depan.
+      g.fillStyle = '#78909c'
+      rr(g, -6, -16.5, 12, 3, 1.5)
+      g.fill()
+    } else {
+      elips(g, 0, -15, 13, 2.8, '#78909c')
+      daunKecil(g, 0, -20, 2.6, '#2e7d32')
+    }
   } else if (id === 'peci-hitam') {
     g.fillStyle = '#212121'
     g.beginPath()
@@ -555,7 +601,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     g.lineTo(8.5, -16)
     g.quadraticCurveTo(0, -14.2, -8.5, -16)
     g.fill()
-    garis(g, [[-8.2, -17.4], [0, -15.8], [8.2, -17.4]], '#ffd54a', 1.2)
+    if (!dariBelakang) garis(g, [[-8.2, -17.4], [0, -15.8], [8.2, -17.4]], '#ffd54a', 1.2)
   } else if (id === 'caping-petani') {
     g.fillStyle = '#d7b98a'
     g.strokeStyle = '#b08d57'
@@ -569,11 +615,13 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     g.stroke()
     garis(g, [[0, -27], [-8, -13.6]], '#b08d57', 1)
     garis(g, [[0, -27], [8, -13.6]], '#b08d57', 1)
-    g.strokeStyle = '#c62828'
-    g.lineWidth = 1.2
-    g.beginPath()
-    g.arc(0, -14, 8.5, Math.PI * 0.1, Math.PI * 0.9)
-    g.stroke()
+    if (!dariBelakang) {
+      g.strokeStyle = '#c62828'
+      g.lineWidth = 1.2
+      g.beginPath()
+      g.arc(0, -14, 8.5, Math.PI * 0.1, Math.PI * 0.9)
+      g.stroke()
+    }
   } else if (id === 'helm-sepeda') {
     g.fillStyle = '#76ff03'
     g.beginPath()
@@ -587,11 +635,17 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
       rr(g, x - 0.9, -23.5, 1.8, 5.5, 0.9)
       g.fill()
     }
-    garis(g, [[-9, -14.5], [-3.5, -6.5]], '#37474f', 1.2)
-    garis(g, [[9, -14.5], [3.5, -6.5]], '#37474f', 1.2)
-    g.fillStyle = '#90a4ae'
-    rr(g, -2, -7.4, 4, 2.4, 1)
-    g.fill()
+    if (dariBelakang) {
+      g.fillStyle = '#cfd8dc'
+      rr(g, -5, -16, 10, 2.2, 1.1)
+      g.fill()
+    } else {
+      garis(g, [[-9, -14.5], [-3.5, -6.5]], '#37474f', 1.2)
+      garis(g, [[9, -14.5], [3.5, -6.5]], '#37474f', 1.2)
+      g.fillStyle = '#90a4ae'
+      rr(g, -2, -7.4, 4, 2.4, 1)
+      g.fill()
+    }
   } else if (id === 'telinga-kucing') {
     garis(g, [[-9, -18], [0, -23.5], [9, -18]], '#5d4037', 2)
     for (const s of [-1, 1]) {
@@ -602,6 +656,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
       g.lineTo(s * 3.5, -22)
       g.closePath()
       g.fill()
+      if (dariBelakang) continue
       g.fillStyle = '#f8bbd0'
       g.beginPath()
       g.moveTo(s * 8.4, -19.5)
@@ -614,7 +669,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     garis(g, [[-9, -18], [0, -23.5], [9, -18]], '#b0bec5', 2)
     for (const s of [-1, 1]) {
       elips(g, s * 6.5, -28, 3, 8.5, '#ffffff', s * 0.12)
-      elips(g, s * 6.5, -28, 1.5, 6, '#f8bbd0', s * 0.12)
+      if (!dariBelakang) elips(g, s * 6.5, -28, 1.5, 6, '#f8bbd0', s * 0.12)
     }
   } else if (id === 'tanduk-rusa-berdaun') {
     for (const s of [-1, 1]) {
@@ -627,7 +682,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
       const rad = (a * Math.PI) / 180
       elips(g, Math.sin(rad) * 9.5, -19 - Math.cos(rad) * 4.5, 1.9, 3.6, '#ffd54a', rad)
     }
-    lingkaran(g, 0, -21.5, 2, '#2e7d32')
+    if (!dariBelakang) lingkaran(g, 0, -21.5, 2, '#2e7d32')
   } else if (id === 'kacamata-bulat') {
     g.strokeStyle = '#212121'
     g.lineWidth = 1.5
@@ -821,15 +876,17 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     const y = -9
     elips(g, x, y, 4.5, 3.6, '#9ccc65', -0.4)
     lingkaran(g, x + 3.4, y - 3, 2.8, '#aed581')
-    lingkaran(g, x + 4, y - 3.6, 1.2, '#ffffff')
-    lingkaran(g, x + 4.2, y - 3.6, 0.65, '#212121')
-    g.fillStyle = '#ffb300'
-    g.beginPath()
-    g.moveTo(x + 5.8, y - 3.4)
-    g.lineTo(x + 8.4, y - 2.4)
-    g.lineTo(x + 5.8, y - 1.4)
-    g.closePath()
-    g.fill()
+    if (!dariBelakang) {
+      lingkaran(g, x + 4, y - 3.6, 1.2, '#ffffff')
+      lingkaran(g, x + 4.2, y - 3.6, 0.65, '#212121')
+      g.fillStyle = '#ffb300'
+      g.beginPath()
+      g.moveTo(x + 5.8, y - 3.4)
+      g.lineTo(x + 8.4, y - 2.4)
+      g.lineTo(x + 5.8, y - 1.4)
+      g.closePath()
+      g.fill()
+    }
     g.fillStyle = '#7cb342'
     g.beginPath()
     g.moveTo(x - 3.4, y + 1)
@@ -849,11 +906,13 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
       g.closePath()
       g.fill()
     }
-    g.strokeStyle = '#6d4c00'
-    g.lineWidth = 1
-    g.beginPath()
-    g.arc(-16.5, -7.4, 1.4, Math.PI * 0.15, Math.PI * 0.85)
-    g.stroke()
+    if (!dariBelakang) {
+      g.strokeStyle = '#6d4c00'
+      g.lineWidth = 1
+      g.beginPath()
+      g.arc(-16.5, -7.4, 1.4, Math.PI * 0.15, Math.PI * 0.85)
+      g.stroke()
+    }
     g.strokeStyle = '#fb8c00'
     g.lineWidth = 2
     g.beginPath()
@@ -868,8 +927,10 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     lingkaran(g, x, y, 4.2, '#a1887f')
     elips(g, x, y + 5.4, 3.8, 4.2, '#a1887f')
     elips(g, x, y + 5.8, 2.1, 2.6, '#d7ccc8')
-    lingkaran(g, x - 1.5, y - 0.6, 0.8, '#212121')
-    lingkaran(g, x + 1.5, y - 0.6, 0.8, '#212121')
+    if (!dariBelakang) {
+      lingkaran(g, x - 1.5, y - 0.6, 0.8, '#212121')
+      lingkaran(g, x + 1.5, y - 0.6, 0.8, '#212121')
+    }
     g.fillStyle = '#ffcc80'
     rr(g, x + 1.8, y + 0.8, 3, 2.4, 0.8)
     g.fill()
@@ -898,7 +959,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     g.closePath()
     g.fill()
     g.stroke()
-    daunKecil(g, 14.5, 4.6, 2.6, '#43a047')
+    if (!dariBelakang) daunKecil(g, 14.5, 4.6, 2.6, '#43a047')
   } else if (id === 'bibit-mini') {
     g.fillStyle = 'rgba(179,229,252,0.9)'
     g.beginPath()
@@ -920,17 +981,19 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
     daunKecil(g, 16.4, -8.6, 2.4, '#43a047')
   } else if (id === 'burung-hantu-mini') {
     elips(g, 13.5, -8, 4.6, 5.4, '#efebe9')
-    lingkaran(g, 11.8, -9.4, 1.9, '#ffffff')
-    lingkaran(g, 15.2, -9.4, 1.9, '#ffffff')
-    lingkaran(g, 11.8, -9.4, 0.9, '#212121')
-    lingkaran(g, 15.2, -9.4, 0.9, '#212121')
-    g.fillStyle = '#ffb300'
-    g.beginPath()
-    g.moveTo(12.6, -7)
-    g.lineTo(14.4, -7)
-    g.lineTo(13.5, -5.6)
-    g.closePath()
-    g.fill()
+    if (!dariBelakang) {
+      lingkaran(g, 11.8, -9.4, 1.9, '#ffffff')
+      lingkaran(g, 15.2, -9.4, 1.9, '#ffffff')
+      lingkaran(g, 11.8, -9.4, 0.9, '#212121')
+      lingkaran(g, 15.2, -9.4, 0.9, '#212121')
+      g.fillStyle = '#ffb300'
+      g.beginPath()
+      g.moveTo(12.6, -7)
+      g.lineTo(14.4, -7)
+      g.lineTo(13.5, -5.6)
+      g.closePath()
+      g.fill()
+    }
   } else if (id === 'epaulet-emas') {
     for (const s of [-1, 1]) {
       elips(g, s * 10.5, -3.4, 4.6, 2.2, '#ffd54a', s * 0.25)
@@ -1027,10 +1090,12 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
   } else if (id === 'ikat-pinggang-sekolah' || id === 'tumbler-gantung') {
     g.fillStyle = '#212121'
     g.fillRect(-10, 7.5, 20, 3.4)
-    g.strokeStyle = '#cfd8dc'
-    g.lineWidth = 1.2
-    rr(g, -2.6, 7.7, 5.2, 3, 0.8)
-    g.stroke()
+    if (!dariBelakang) {
+      g.strokeStyle = '#cfd8dc'
+      g.lineWidth = 1.2
+      rr(g, -2.6, 7.7, 5.2, 3, 0.8)
+      g.stroke()
+    }
     if (id === 'tumbler-gantung') {
       g.fillStyle = '#2e7d32'
       rr(g, 10.5, 11, 5, 9, 2)
@@ -1049,10 +1114,12 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string) {
   } else if (id === 'tas-pinggang') {
     g.fillStyle = '#37474f'
     g.fillRect(-10, 7.5, 20, 3)
-    g.fillStyle = '#2e7d32'
-    rr(g, -6, 9.6, 12, 6.4, 2.6)
-    g.fill()
-    daunKecil(g, 0, 13, 1.9, '#c8e6c9')
+    if (!dariBelakang) {
+      g.fillStyle = '#2e7d32'
+      rr(g, -6, 9.6, 12, 6.4, 2.6)
+      g.fill()
+      daunKecil(g, 0, 13, 1.9, '#c8e6c9')
+    }
   } else if (id === 'sabuk-perkakas-kebun') {
     g.fillStyle = '#6d4c41'
     g.fillRect(-10.5, 7.2, 21, 3.6)
@@ -1314,7 +1381,7 @@ export function gambarPemain(
     gambarAksesorisBelakang(g, idBelakang, true)
   }
   // Kepala + hijab/rambut.
-  if (penampilan?.hijab) gambarHijabLuar(g, penampilan.hijab.warna)
+  if (penampilan?.hijab) gambarHijabLuar(g, penampilan.hijab.warna, penampilan.hijab.model)
   lingkaran(g, 0, -13, 10, warnaKulit)
   g.strokeStyle = 'rgba(38,48,31,0.25)'
   g.lineWidth = 1.2
@@ -1323,7 +1390,7 @@ export function gambarPemain(
   g.stroke()
   if (dariBelakang) {
     if (penampilan?.hijab) {
-      gambarHijabLuar(g, penampilan.hijab.warna)
+      gambarHijabLuar(g, penampilan.hijab.warna, penampilan.hijab.model)
     } else if (penampilan?.rambut !== 'botak') {
       lingkaran(g, 0, -13.4, 10.4, warnaRambut)
       if (siswi && ['panjang', 'poni', 'bergelombang', 'kepang'].includes(penampilan?.rambut ?? '')) {
@@ -1345,21 +1412,47 @@ export function gambarPemain(
       penampilan?.alis ?? 'natural',
       warnaRambut,
       ex,
+      siswi,
     )
-    if (penampilan?.hijab) gambarHijabBingkai(g, penampilan.hijab.warna)
+    if (penampilan?.hijab) gambarHijabBingkai(g, penampilan.hijab.warna, penampilan.hijab.model)
   }
   // Aksesoris depan berurutan lapisan: pinggang, depan, leher, bahu,
   // wajah (tidak tampil dari belakang), kepala (di atas hijab/rambut).
   if (penampilan) {
     const aks = penampilan.aksesoris
-    if (aks.pinggang) gambarAksesorisDepan(g, aks.pinggang)
+    if (aks.pinggang) gambarAksesorisDepan(g, aks.pinggang, dariBelakang)
     if (!dariBelakang) {
       if (aks.depan) gambarAksesorisDepan(g, aks.depan)
       if (aks.leher) gambarAksesorisDepan(g, aks.leher)
     }
-    if (aks.bahu) gambarAksesorisDepan(g, aks.bahu)
+    if (aks.bahu) gambarAksesorisDepan(g, aks.bahu, dariBelakang)
     if (aks.wajah && !dariBelakang) gambarAksesorisDepan(g, aks.wajah)
-    if (aks.kepala) gambarAksesorisDepan(g, aks.kepala)
+    if (aks.kepala) gambarAksesorisDepan(g, aks.kepala, dariBelakang)
+  }
+  // Partikel set bonus di peta: kilau emas sederhana mengelilingi
+  // tokoh bila 3+ item satu set dipakai bersamaan.
+  if (penampilan?.partikelSet) {
+    const kilau: [number, number, number][] = [
+      [-19, -18, 2.6],
+      [19, -22, 3],
+      [-22, 2, 2.2],
+      [22, 6, 2.6],
+      [0, -30, 2.2],
+    ]
+    g.fillStyle = '#ffd54a'
+    for (const [x, y, r] of kilau) {
+      g.beginPath()
+      g.moveTo(x, y - r)
+      g.lineTo(x + r * 0.35, y - r * 0.35)
+      g.lineTo(x + r, y)
+      g.lineTo(x + r * 0.35, y + r * 0.35)
+      g.lineTo(x, y + r)
+      g.lineTo(x - r * 0.35, y + r * 0.35)
+      g.lineTo(x - r, y)
+      g.lineTo(x - r * 0.35, y - r * 0.35)
+      g.closePath()
+      g.fill()
+    }
   }
   g.restore()
 }

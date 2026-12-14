@@ -296,8 +296,19 @@ function hijabSvg(model: string, warna: string): string {
     <path d="M54 104 C58 126 56 142 52 152 M146 104 C142 126 144 142 148 152 M74 156 q26 7 52 0" stroke="${gel}" stroke-width="3.4" fill="none"/>`
 }
 
-function hijabBelakangSvg(warna: string): string {
+function hijabBelakangSvg(model: string, warna: string): string {
   const gel = gelap(warna === '#f5f5f0' ? '#d8d8ce' : warna, 0.82)
+  if (model === 'pashmina') {
+    // Pashmina: drape diagonal, satu sisi menjuntai lebih panjang.
+    return `<path d="M100 2 C60 2 45 32 46 68 C47 96 45 118 42 136 C60 150 92 158 118 156 L152 140 C155 118 153 94 154 68 C155 32 140 2 100 2 Z" fill="${warna}" stroke="rgba(38,48,31,0.18)" stroke-width="1.6"/>
+      <path d="M52 96 C84 122 122 132 152 128 M58 78 C88 104 124 114 150 110" stroke="${gel}" stroke-width="3.4" fill="none" opacity="0.8"/>`
+  }
+  if (model === 'instan') {
+    // Instan: lebih pendek dan membulat, berhenti di bahu.
+    return `<path d="M100 2 C62 2 47 30 48 64 C49 90 48 112 46 128 C62 140 138 140 154 128 C152 112 151 90 152 64 C153 30 138 2 100 2 Z" fill="${warna}" stroke="rgba(38,48,31,0.18)" stroke-width="1.6"/>
+      <path d="M64 128 q36 9 72 0" stroke="${gel}" stroke-width="3.4" fill="none" opacity="0.8"/>`
+  }
+  // Segi empat: ramping mengikuti bahu, berhenti di dada atas.
   return `<path d="M100 2 C60 2 45 32 46 68 C47 96 45 120 42 140 C56 154 78 162 100 164 C122 162 144 154 158 140 C155 120 153 96 154 68 C155 32 140 2 100 2 Z" fill="${warna}" stroke="rgba(38,48,31,0.18)" stroke-width="1.6"/>
     <path d="M64 40 C58 84 58 124 64 152 M136 40 C142 84 142 124 136 152" stroke="${gel}" stroke-width="3.4" fill="none" opacity="0.8"/>`
 }
@@ -462,7 +473,7 @@ function aksesorisSvg(id: string): string {
         <path d="M110 138 q-6 -8 2 -13 M138 138 q6 -8 -2 -13" stroke="#43a047" stroke-width="3.4" fill="none"/>`
     case 'selempang-diagonal':
       return `<path d="M122 116 L142 125 L88 182 L66 172 Z" fill="#2e7d32" stroke="#ffd54a" stroke-width="2.8"/>
-        <text x="104" y="152" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle" transform="rotate(56 104 152)">Siswa Teladan</text>`
+        <text x="104" y="152" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle" transform="rotate(56 104 152)">Pilah Sampah</text>`
     case 'tali-id-card':
       return `<path d="M86 114 L100 156 L114 114" stroke="#2e7d32" stroke-width="5" fill="none"/>
         <rect x="86" y="156" width="28" height="38" rx="4" fill="#ffffff" stroke="rgba(38,48,31,.35)"/>
@@ -559,6 +570,76 @@ function aksesorisBelakangSvg(id: string, dariBelakang: boolean): string {
         <path d="M112 160 q8 8 0 16 q-8 -8 0 -16" fill="#66bb6a"/>`
     default:
       return ''
+  }
+}
+
+/** Versi tampak belakang sederhana untuk slot Kepala/Bahu/Pinggang:
+ * tanpa logo, wajah hewan, gesper, atau tas yang menggantung di
+ * depan. Null berarti gambar depan cukup sama dari belakang. */
+function aksesorisTampakBelakangSvg(id: string): string | null {
+  switch (id) {
+    case 'topi-osis':
+      return `<path d="M44 54 C44 14 70 2 100 2 C130 2 156 14 156 54 L156 58 L44 58 Z" fill="#f5f5f0" stroke="rgba(38,48,31,.3)" stroke-width="2"/>
+        <path d="M100 4 L100 56 M66 14 C74 30 76 44 76 56 M134 14 C126 30 124 44 124 56" stroke="rgba(38,48,31,.16)" stroke-width="2.4" fill="none"/>
+        <rect x="76" y="52" width="48" height="12" rx="5" fill="#78909c"/>
+        <rect x="93" y="55" width="14" height="6" rx="3" fill="#546e7a"/>`
+    case 'peci-hitam':
+      return `<path d="M54 52 L60 14 C80 6 120 6 140 14 L146 52 C118 60 82 60 54 52 Z" fill="#212121"/>`
+    case 'caping-petani':
+      return `<path d="M100 -6 L178 46 C136 60 64 60 22 46 Z" fill="#d7b98a" stroke="#b08d57" stroke-width="2"/>
+        <path d="M100 -6 L142 52 M100 -6 L58 52 M100 -6 L100 54" stroke="#b08d57" stroke-width="2.4"/>`
+    case 'helm-sepeda':
+      return `<path d="M46 56 C46 16 72 2 100 2 C128 2 154 16 154 56 L146 60 C120 50 80 50 54 60 Z" fill="#76ff03" stroke="#33691e" stroke-width="2"/>
+        ${[-36, -18, 0, 18, 36].map((x) => `<rect x="${100 + x - 4}" y="16" width="8" height="26" rx="4" fill="#33691e"/>`).join('')}
+        <rect x="82" y="50" width="36" height="8" rx="4" fill="#cfd8dc"/>`
+    case 'telinga-kucing':
+      return `<path d="M52 52 C62 16 138 16 148 52" stroke="#5d4037" stroke-width="7" fill="none"/>
+        <path d="M56 40 L46 4 L84 26 Z" fill="#8d6e63"/>
+        <path d="M144 40 L154 4 L116 26 Z" fill="#8d6e63"/>`
+    case 'telinga-kelinci':
+      return `<path d="M62 40 C50 2 58 -34 72 -36 C84 -34 84 6 78 38 Z" fill="#ffffff" stroke="rgba(38,48,31,.25)"/>
+        <path d="M138 40 C150 2 142 -34 128 -36 C116 -34 116 6 122 38 Z" fill="#ffffff" stroke="rgba(38,48,31,.25)"/>
+        <path d="M54 50 C66 22 134 22 146 50" stroke="#b0bec5" stroke-width="6" fill="none"/>`
+    case 'mahkota-daun-emas':
+      return `<path d="M50 50 C62 18 138 18 150 50" stroke="#c49002" stroke-width="5" fill="none"/>
+        ${[-54, -36, -18, 0, 18, 36, 54]
+          .map((a) => {
+            const cx = 100 + Math.sin((a * Math.PI) / 180) * 49
+            const cy = 48 - Math.cos((a * Math.PI) / 180) * 25
+            return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="7" ry="13" fill="#ffd54a" stroke="#c49002" transform="rotate(${a} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`
+          })
+          .join('')}`
+    case 'burung-pleci':
+      return `<ellipse cx="148" cy="112" rx="14" ry="11" fill="#9ccc65"/>
+        <circle cx="158" cy="102" r="9" fill="#aed581"/>
+        <path d="M137 115 q-15 5 -20 18 q13 2 23 -8 Z" fill="#7cb342"/>`
+    case 'kucing-tidur':
+      return `<ellipse cx="50" cy="118" rx="21" ry="12" fill="#fb8c00"/>
+        <circle cx="36" cy="112" r="10.5" fill="#ffa726"/>
+        <path d="M29 105 l-2.6 -9 l9 5 Z M43 104 l2.6 -9 l6.4 7.6 Z" fill="#fb8c00"/>
+        <path d="M68 122 q12 10 7 25" stroke="#fb8c00" stroke-width="6" fill="none" stroke-linecap="round"/>`
+    case 'beruang-mini':
+      return `<circle cx="48" cy="104" r="13" fill="#a1887f"/><circle cx="38" cy="94" r="6" fill="#a1887f"/><circle cx="58" cy="94" r="6" fill="#a1887f"/>
+        <ellipse cx="48" cy="124" rx="13" ry="15" fill="#a1887f"/>`
+    case 'burung-hantu-mini':
+      return `<ellipse cx="148" cy="106" rx="16" ry="18" fill="#efebe9"/>
+        <path d="M134 96 q4 -8 10 -8 M162 96 q-4 -8 -10 -8" stroke="#d7ccc8" stroke-width="4" fill="none"/>`
+    case 'tote-bag-daur-ulang':
+      return `<path d="M128 128 C140 108 158 108 166 128" stroke="#8d6e63" stroke-width="4" fill="none"/>
+        <path d="M122 128 L172 128 L166 182 L128 182 Z" fill="#efe3c8" stroke="rgba(38,48,31,.3)"/>`
+    case 'ikat-pinggang-sekolah':
+    case 'tumbler-gantung':
+      return `<rect x="64" y="170" width="72" height="12" rx="3" fill="#212121"/>${
+        id === 'tumbler-gantung'
+          ? `<rect x="128" y="192" width="19" height="38" rx="7" fill="#2e7d32"/>
+        <rect x="130.4" y="185" width="14" height="9" rx="3.4" fill="#1b5e20"/>`
+          : ''
+      }`
+    case 'tas-pinggang':
+      // Kantongnya di depan; dari belakang hanya talinya yang terlihat.
+      return `<rect x="64" y="170" width="72" height="10" rx="3" fill="#37474f"/>`
+    default:
+      return null
   }
 }
 
@@ -701,18 +782,18 @@ export function svgAvatar(
   // tidak tertutup rambut panjang siswi.)
 
   // Lapisan tengah: pinggang, leher, depan, bahu.
-  if (aks.pinggang) L.push(aksesorisSvg(aks.pinggang))
+  if (aks.pinggang) L.push((belakang && aksesorisTampakBelakangSvg(aks.pinggang)) || aksesorisSvg(aks.pinggang))
   if (!belakang) {
     if (aks.leher) L.push(aksesorisSvg(aks.leher))
     if (aks.depan) L.push(aksesorisSvg(aks.depan))
   }
-  if (aks.bahu) L.push(aksesorisSvg(aks.bahu))
+  if (aks.bahu) L.push((belakang && aksesorisTampakBelakangSvg(aks.bahu)) || aksesorisSvg(aks.bahu))
 
   // Leher + kepala besar.
   L.push(`<rect x="91" y="104" width="18" height="16" rx="6" fill="${kulitGelap}"/>`)
   if (belakang) {
     if (gaya.hijab) {
-      L.push(hijabBelakangSvg(gaya.hijab.warna))
+      L.push(hijabBelakangSvg(gaya.hijab.model, gaya.hijab.warna))
     } else if (gaya.rambut === 'botak') {
       L.push(`<ellipse cx="100" cy="63" rx="52" ry="50" fill="${kulit}" stroke="${GARIS}" stroke-width="1.5"/>
         <ellipse cx="82" cy="30" rx="17" ry="8" fill="rgba(255,255,255,0.55)" transform="rotate(-18 82 30)"/>`)
@@ -750,7 +831,7 @@ export function svgAvatar(
     L.push(aksesorisBelakangSvg(aks.belakang, true))
   }
 
-  if (aks.kepala) L.push(aksesorisSvg(aks.kepala))
+  if (aks.kepala) L.push((belakang && aksesorisTampakBelakangSvg(aks.kepala)) || aksesorisSvg(aks.kepala))
 
   // Partikel set bonus (3+ item satu tema).
   if (setAktif(p).length > 0) {

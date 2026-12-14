@@ -9,6 +9,8 @@ import { Award, Banknote, BookOpen, Coins, Flame, Footprints, Leaf, Store, Sun, 
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { ECO_SHOP, GEAR, KOSTUM, SKOR_MISI_PERTAMA, SKOR_PANEL_SURYA, SKOR_POHON, teksSisaBuff } from '@/lib/apa-itu-adiwiyata/content/toko'
+import { setAktif } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { HadiahHarian } from './hadiah-harian'
 import { KoleksiSpesies } from './koleksi-spesies'
 import { Lencana } from './lencana'
@@ -37,6 +39,10 @@ export function Profil({
   }, [])
 
   const inventaris = save.inventaris ?? []
+  // Gelar set Ruang Ganti yang sedang aktif (3+ item satu set dipakai).
+  const gelarSetAktif = setAktif(
+    normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
+  )
   const gearDimiliki = GEAR.filter((g) => inventaris.includes(g.id))
   const kostumDimiliki = KOSTUM.filter((k) => inventaris.includes(k.id))
   /** Rincian Skor Adiwiyata (bisa dihitung dari save): pohon ×5, panel +20,
@@ -64,6 +70,11 @@ export function Profil({
           <Flame aria-hidden="true" /> Streak {save.streak.count} hari
         </span>
         {save.streak.multiplierActive && <span className="aia-chip done">Pengali x2 aktif</span>}
+        {gelarSetAktif.map(({ set, jumlah }) => (
+          <span key={set.id} className="aia-chip done">
+            Gelar set: {set.gelar} ({set.nama}, {jumlah} item dipakai)
+          </span>
+        ))}
       </div>
 
       <section className="aia-card">

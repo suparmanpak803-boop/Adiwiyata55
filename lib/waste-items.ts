@@ -40,22 +40,26 @@ export const WASTE_ITEMS: { name: string; bin: Bin; icon: string }[] = [
   { name: 'Kaleng penyok', bin: 'anorganik', icon: 'kaleng-penyok' },
   { name: 'Kaleng minuman', bin: 'anorganik', icon: 'kaleng-minuman' },
   { name: 'Botol sampo', bin: 'anorganik', icon: 'botol-sampo' },
-  { name: 'Sedotan plastik', bin: 'anorganik', icon: 'sedotan' },
   { name: 'Sendok garpu plastik', bin: 'anorganik', icon: 'sendok-garpu' },
   { name: 'Bungkus cokelat', bin: 'anorganik', icon: 'bungkus-cokelat' },
   { name: 'Kotak makan plastik', bin: 'anorganik', icon: 'kotak-makan' },
-  // Kertas (10)
+  // Sama dengan content/sampah.ts: kotak susu yang sudah dibilas dan
+  // dikeringkan bisa didaur ulang, jadi masuk Anorganik (bukan Kertas).
+  { name: 'Kotak susu bekas yang sudah dibilas', bin: 'anorganik', icon: 'kotak-susu' },
+  // Kertas (9)
   { name: 'Kertas remuk', bin: 'kertas', icon: 'kertas-remuk' },
   { name: 'Kertas bekas', bin: 'kertas', icon: 'kertas-baris' },
   { name: 'Kardus', bin: 'kertas', icon: 'kardus' },
-  { name: 'Kotak susu', bin: 'kertas', icon: 'kotak-susu' },
   { name: 'Kantong kertas', bin: 'kertas', icon: 'kantong-kertas' },
   { name: 'Koran bekas', bin: 'kertas', icon: 'koran' },
   { name: 'Kotak kemasan', bin: 'kertas', icon: 'kotak-kecil' },
   { name: 'Gelas kopi kertas', bin: 'kertas', icon: 'gelas-kopi' },
   { name: 'Gulungan tisu', bin: 'kertas', icon: 'gulungan-tisu' },
   { name: 'Buku tulis bekas', bin: 'kertas', icon: 'buku-terbuka' },
-  // Residu (10)
+  // Residu (11)
+  // Sama dengan content/sampah.ts: sedotan terlalu kecil untuk mesin
+  // daur ulang, jadi masuk Residu (bukan Anorganik).
+  { name: 'Sedotan plastik', bin: 'residu', icon: 'sedotan' },
   { name: 'Masker bekas', bin: 'residu', icon: 'masker' },
   { name: 'Styrofoam', bin: 'residu', icon: 'styrofoam' },
   { name: 'Tisu bekas', bin: 'residu', icon: 'tisu' },

@@ -1,8 +1,10 @@
 'use client'
 
 // Leaderboard kampanye — peringkat BERSAMA dari server (Fase 4).
-// Data diambil dari GET /api/game/leaderboard (Koin Hijau dari
-// game_saves + nama panggilan game; hideName -> "Anonim").
+// Data diambil dari GET /api/game/leaderboard (SALDO Koin Hijau saat
+// ini dari game_saves + nama panggilan game; hideName -> "Anonim").
+// Bukan total yang pernah dikumpulkan: belanja menurunkan saldo dan
+// bisa menurunkan peringkat, dan teks di bawah menyatakannya (C11).
 // TANPA data dummy: bila server tidak terjangkau / belum masuk,
 // yang tampil hanya skor pemain sendiri dari simpanan di memori,
 // dengan keterangan jujur — bukan peringkat palsu.
@@ -71,9 +73,11 @@ export function Leaderboard() {
     <div className="aia-stack">
       <h3 className="aia-section-title">Peringkat individu</h3>
       <p className="aia-muted">
-        Peringkat Koin Hijau kampanye &ldquo;Apa itu Adiwiyata&rdquo; — dari simpanan game semua pemain
-        yang sudah masuk. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan
-        namanya tampil sebagai &ldquo;Anonim&rdquo;.
+        Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game semua pemain yang sudah
+        masuk — bukan total yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang
+        Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama
+        mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang
+        menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;.
       </p>
       <button
         type="button"
@@ -95,8 +99,8 @@ export function Leaderboard() {
         <>
           {data.rows.length === 0 ? (
             <p className="aia-muted">
-              Belum ada skor di peringkat bersama. Mainkan misi untuk mengumpulkan Koin Hijau dan
-              jadilah yang pertama.
+              Belum ada saldo Koin Hijau di peringkat bersama. Mainkan misi untuk mengumpulkan
+              Koin Hijau dan jadilah yang pertama.
             </p>
           ) : (
             <ol className="aia-peringkat-daftar">
@@ -116,7 +120,7 @@ export function Leaderboard() {
                     </strong>
                     {baris.kodeKelas ? <small className="aia-muted">{baris.kodeKelas}</small> : null}
                   </span>
-                  <span className="aia-peringkat-koin">{baris.koin} Koin Hijau</span>
+                  <span className="aia-peringkat-koin">{baris.koin} saldo Koin Hijau</span>
                 </li>
               ))}
             </ol>
@@ -124,7 +128,7 @@ export function Leaderboard() {
           {data.peringkatSaya != null && (
             <p className="aia-muted">
               Peringkatmu: #{data.peringkatSaya}
-              {data.koinSaya != null ? ` · ${data.koinSaya} Koin Hijau` : ''}
+              {data.koinSaya != null ? ` · saldo ${data.koinSaya} Koin Hijau` : ''}
             </p>
           )}
         </>
@@ -142,7 +146,7 @@ export function Leaderboard() {
               </span>
               <div className="aia-bab-body">
                 <strong>{sembunyikanNama ? 'Anonim' : namaSaya} (kamu)</strong>
-                <p>{save.coins} Koin Hijau</p>
+                <p>Saldo {save.coins} Koin Hijau</p>
               </div>
             </div>
           </article>
@@ -150,8 +154,8 @@ export function Leaderboard() {
       )}
 
       <p className="aia-muted">
-        Mainkan misi untuk mengumpulkan Koin Hijau. Skormu naik ke peringkat setelah simpananmu
-        tersimpan di akunmu.
+        Mainkan misi untuk mengumpulkan Koin Hijau. Saldo terbarumu masuk peringkat setelah
+        simpananmu tersimpan di akunmu.
       </p>
     </div>
   )

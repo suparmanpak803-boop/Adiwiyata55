@@ -19,13 +19,19 @@
 // masuk peringkat (bukan error). Pengguna yang diblokir
 // (diblokir_leaderboard = true) juga tidak masuk.
 //
-// Urutan: koin DESC; seri (koin sama) -> disimpan_pada ASC (yang duluan
-// mencapai koin itu lebih dulu). Batasi 50 teratas. Peringkat sendiri
-// dihitung dari query yang sama (jadi benar walau di luar 50 besar);
-// bila pengguna tidak punya simpanan valid / diblokir, keduanya null.
-// Peringkat dihitung tanpa window function: nomor urut dari posisi
-// baris (50 besar), peringkat sendiri = 1 + jumlah baris yang
-// "lebih baik" (koin lebih besar, atau koin sama tapi disimpan dulu).
+// Nilai yang diperingkat adalah SALDO Koin Hijau saat ini (kolom coins
+// di simpanan), bukan total yang pernah dikumpulkan: membelanjakan
+// Koin Hijau menurunkan saldo dan bisa menurunkan peringkat. Label di
+// UI menyatakan itu apa adanya (C11); ekonominya tidak diubah di sini.
+//
+// Urutan: koin DESC. Seri (saldo sama) mendapat peringkat yang SAMA
+// (dense rank, sama seperti arsip leaderboard yang memakai
+// DENSE_RANK). Urutan tampil antarbaris seri memakai penanda akun
+// internal yang stabil dan tidak ditampilkan, BUKAN waktu simpan
+// terakhir — simpanan ulang tidak lagi menggeser urutan seri (C11).
+// Batasi 50 teratas. Peringkat sendiri dihitung dari himpunan yang
+// sama (jadi benar walau di luar 50 besar); bila pengguna tidak punya
+// simpanan valid / diblokir, keduanya null.
 import { pool } from '@/lib/db'
 
 export type BarisPeringkatKampanye = {
@@ -58,7 +64,6 @@ export function isUndefinedTable(cause: unknown): boolean {
 const CTE_LAYAK = `
   WITH layak AS (
     SELECT gs.user_id::text AS user_id,
-           gs.disimpan_pada AS disimpan_pada,
            r.class_name AS kode_kelas,
            CASE WHEN ("save"->>'hideName') = 'true' THEN 'Anonim'
                 ELSE COALESCE(NULLIF(LEFT(TRIM("save"->>'nickname'), 20), ''), 'Pemain')
@@ -76,9 +81,10 @@ const CTE_LAYAK = `
 // atas — simpanan berisi koin bukan-angka — tersaring di sini).
 const KOIN_LAYAK = `koin BETWEEN 0 AND ${KOIN_HIJAU_MAKS}`
 
-// Urutan peringkat: koin DESC, seri -> disimpan_pada ASC (yang duluan
-// mencapai lebih dulu).
-const URUTAN = `koin DESC, disimpan_pada ASC`
+// Urutan peringkat: koin DESC; seri diurutkan tampil dengan penanda
+// akun internal yang stabil (tidak ditampilkan ke pemain) supaya
+// simpanan ulang tidak menggeser urutan seri.
+const URUTAN = `koin DESC, user_id ASC`
 
 /**
  * Baca peringkat kampanye. `grade` = 'X' | 'XI' | 'XII' untuk filter
@@ -105,9 +111,9 @@ export async function bacaPeringkatKampanye(
         LIMIT ${PERINGKAT_BATAS}`,
       [userId, grade],
     ),
-    pool.query<{ koin: number; disimpan_pada: Date | string }>(
+    pool.query<{ koin: number }>(
       `${CTE_LAYAK}
-       SELECT koin, disimpan_pada
+       SELECT koin
          FROM layak
         WHERE ${KOIN_LAYAK} AND user_id = $1`,
       [userId, grade],
@@ -116,26 +122,38 @@ export async function bacaPeringkatKampanye(
   const barisSaya = saya.rows[0]
   let peringkatSaya: number | null = null
   if (barisSaya) {
-    // Baris yang "lebih baik" dari saya: koin lebih besar, atau koin
-    // sama tapi simpanan lebih dulu mencapai koin itu.
+    // Dense rank: peringkat saya = 1 + jumlah NILAI saldo berbeda yang
+    // lebih besar dari saldo saya. Saldo sama = peringkat sama,
+    // berapa pun urutan tampilnya.
     const lebihBaik = await pool.query<{ lebih_baik: string }>(
       `${CTE_LAYAK}
-       SELECT COUNT(*)::int AS lebih_baik
+       SELECT COUNT(DISTINCT koin)::int AS lebih_baik
          FROM layak
         WHERE ${KOIN_LAYAK}
-          AND (koin > $3 OR (koin = $3 AND disimpan_pada < $4))`,
-      [userId, grade, barisSaya.koin, barisSaya.disimpan_pada],
+          AND koin > $3`,
+      [userId, grade, barisSaya.koin],
     )
     peringkatSaya = Number(lebihBaik.rows[0]?.lebih_baik ?? 0) + 1
   }
-  return {
-    rows: atas.rows.map((row, index) => ({
+  // Dense rank untuk 50 besar: peringkat hanya naik saat saldo turun.
+  let peringkatTerakhir = 0
+  let koinTerakhir: number | null = null
+  const rows = atas.rows.map((row) => {
+    const koin = Number(row.koin ?? 0)
+    if (koinTerakhir === null || koin !== koinTerakhir) {
+      peringkatTerakhir += 1
+      koinTerakhir = koin
+    }
+    return {
       userId: row.user_id,
-      peringkat: index + 1,
+      peringkat: peringkatTerakhir,
       namaTampil: row.nama_tampil,
-      koin: Number(row.koin ?? 0),
+      koin,
       kodeKelas: row.kode_kelas,
-    })),
+    }
+  })
+  return {
+    rows,
     peringkatSaya,
     koinSaya: barisSaya ? Number(barisSaya.koin ?? 0) : null,
   }

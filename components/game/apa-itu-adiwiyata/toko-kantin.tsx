@@ -225,7 +225,9 @@ export function TokoKantin({
         </h2>
         <p className="aia-muted" style={{ marginTop: 0 }}>
           Beli makanan dan minuman pakai uang, gear dan kostum pakai Koin Daun, dan item Eco-Shop pakai Koin Hijau.
-          Uang, Koin Daun, dan Koin Hijau didapat dari menyelesaikan misi.
+          Koin Hijau didapat dari tahap dan epilog misi, merawat dunia, memilah dan menyetor sampah, game
+          arkade, Teka-Teki Bak, hadiah harian, dan klaim hadiah naik level di jurnal misi. Uang dan Koin Daun
+          didapat antara lain dari menyelesaikan misi dan hadiah harian.
           {punyaPinDuta && !lemas && ' Kamu punya Pin Duta — harga kantin diskon 25%.'}
           {punyaPinDuta && lemas && ' Kamu lemas — diskon Duta tidak berlaku sampai lapar dan hausmu pulih.'}
           {pinDutaKedaluwarsa && ' Pin Dutamu sudah kedaluwarsa — beli lagi di Eco-Shop supaya diskon 25% aktif 10 menit.'}

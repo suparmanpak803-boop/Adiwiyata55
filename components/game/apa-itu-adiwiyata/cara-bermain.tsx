@@ -82,6 +82,12 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
         <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
           <li>Dekati NPC, lalu ketuk tombol &quot;Bicara&quot; (atau tekan E di laptop).</li>
           <li>NPC dengan tanda &quot;!&quot; emas punya misi untukmu. Di akhir dialog ada tombol &quot;Mulai misi&quot; (atau &quot;Main lagi&quot; bila sudah selesai).</li>
+          <li>
+            Warga sekolah juga bisa memberimu pertanyaan dengan pilihan jawaban. Jawabanmu diingat dan
+            kedekatanmu dengan mereka bertambah sekali per orang — dari &quot;Baru kenal&quot; menjadi
+            &quot;Mulai akrab&quot; atau &quot;Akrab&quot;. Tidak ada jawaban yang salah, dan pilihan ini tidak
+            pernah mengunci misi.
+          </li>
         </ul>
 
         {/* Hanya tampil di desktop (laptop) — disembunyikan di HP lewat
@@ -120,6 +126,60 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
               <strong>{m.judul}</strong> — {m.cara}
             </li>
           ))}
+        </ul>
+
+        <h3 className="aia-section-title">Level, Jurnal &amp; Klaim Hadiah</h3>
+        <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+          <li>
+            Kamu punya level 1 sampai 10 dengan gelar yang berubah tiap naik level. Pengalaman (XP) bertambah
+            dari tahap dan misi yang selesai, lencana, spesies yang ditemukan, skor terbaik game arkade, pohon
+            yang ditanam, pilihan cerita, jawaban dialog warga sekolah, dan Teka-Teki Bak.
+          </li>
+          <li>
+            Jurnal misi ada di Menu &gt; Misi: di sana terlihat level, gelar, bilah XP menuju level berikut, dan
+            daftar misi yang Sedang berjalan, Tersedia, Sudah selesai, dan Belum terbuka.
+          </li>
+          <li>
+            Hadiah naik level tidak masuk sendiri. Buka jurnal misi, lalu ketuk tombol &quot;Klaim hadiah
+            level&quot; untuk menerima Koin Hijau dan Koin Daunnya. Hadiah hanya bisa diklaim sekali per level,
+            dan yang belum diklaim tetap menunggu di jurnal — tidak hangus.
+          </li>
+        </ul>
+
+        <h3 className="aia-section-title">Teka-Teki Bak</h3>
+        <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+          <li>
+            Buka Menu &gt; Teka-Teki. Ada 3 level logika: baca petunjuknya, lalu tempatkan 4, 5, atau 6 barang
+            ke bak yang benar di antara 5 bak kita.
+          </li>
+          <li>
+            Menyelesaikan satu level pertama kali memberi hadiah 20, 30, atau 40 Koin Hijau (sesuai levelnya)
+            dan pengalaman tambahan. Level yang sudah selesai boleh dimainkan lagi, tetapi hadiahnya tidak
+            diberikan dua kali.
+          </li>
+        </ul>
+
+        <h3 className="aia-section-title">Game Arkade</h3>
+        <p className="aia-muted" style={{ marginTop: 0 }}>
+          Tiga game arkade dibuka lewat penjaganya di Gerbang. Skornya diubah menjadi Koin Hijau, rekor
+          terbaikmu tersimpan, dan gabungan Koin Hijau dari ketiga game dibatasi maksimal 150 per hari.
+        </p>
+        <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+          <li>
+            <strong>Tangkap Sampah</strong> (Kak Yoga) — 60 detik, 3 nyawa. Geser keranjang untuk menangkap jenis
+            sampah yang diminta di keranjang; tangkapan yang benar mulai 10 poin dan tangkapan beruntun
+            menaikkannya sampai 20 poin. Maksimal 30 Koin Hijau per main.
+          </li>
+          <li>
+            <strong>Kuis Adiwiyata</strong> (Kak Dara) — 12 soal, 20 detik per soal. Setiap jawaban benar
+            memberi 3 Koin Hijau, maksimal 36 per main, dan setiap soal ada penjelasannya.
+          </li>
+          <li>
+            <strong>Trashketball</strong> (Kak Bimo) — 10 ronde. Jawab dulu sampah itu masuk bak apa (benar: 10
+            poin), lalu lempar sampahnya ke bak itu dengan cara ketapel: seret ke belakang, lalu lepas. Garis
+            Dekat, Sedang, dan Jauh memberi 10, 20, atau 30 poin bila sampahnya masuk. Maksimal 30 Koin Hijau
+            per main.
+          </li>
         </ul>
 
         <h3 className="aia-section-title">Puzzle geser</h3>
@@ -185,8 +245,19 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
         </p>
 
         <h3 className="aia-section-title">Koin Hijau &amp; streak</h3>
+        <p className="aia-muted" style={{ marginTop: 0 }}>Koin Hijau didapat dari:</p>
         <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
-          <li>Koin didapat dari menyelesaikan tahap misi, merawat dunia, memilah sampah liar di Tempat Sampah Terpilah, dan menyetor sampah ke Bank Sampah.</li>
+          <li>
+            Menyelesaikan tahap misi, dari skor tahapmu. Mengulang tahap hanya memberi selisih di atas skor
+            terbaikmu sebelumnya.
+          </li>
+          <li>Bonus epilog saat misi utama pertama kali selesai (diterima saat mengetuk &quot;Selesaikan Misi&quot; di Pos Hijau).</li>
+          <li>Merawat dunia: menyiram tanaman, memberi makan maggot, memanen, dan membersihkan sampah liar.</li>
+          <li>Memilah sampah liar di Tempat Sampah Terpilah dan menyetor sampah ke Bank Sampah.</li>
+          <li>Tiga game arkade di Gerbang (Tangkap Sampah, Kuis Adiwiyata, Trashketball), gabungan maksimal 150 Koin Hijau per hari.</li>
+          <li>Teka-Teki Bak, sekali per level.</li>
+          <li>Hadiah harian, pada hari yang hadiahnya Koin Hijau.</li>
+          <li>Klaim hadiah naik level di jurnal misi (Menu &gt; Misi), sekali per level.</li>
           <li>Main 5 hari berturut-turut: Koin Hijau dari tahap misi jadi 2× lipat.</li>
         </ul>
 
@@ -235,7 +306,8 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
 
         <h3 className="aia-section-title">Keluar dari game</h3>
         <p className="aia-muted" style={{ marginTop: 0 }}>
-          Tombol &quot;Keluar&quot; ada di atas layar. Progresmu tersimpan otomatis — lanjutkan lagi kapan saja dari
+          Tombol &quot;Keluar&quot; ada di Menu. Saat keluar, game menyimpan progresmu dulu ke akun selama ada
+          internet; perhatikan pil status di layar bila simpanan belum terkirim. Lanjutkan lagi kapan saja dari
           Layar Awal.
         </p>
 

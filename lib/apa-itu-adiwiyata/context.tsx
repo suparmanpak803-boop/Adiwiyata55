@@ -22,13 +22,14 @@ import {
   type DuniaHidup,
   type PetakId,
 } from './dunia-hidup'
-import { freshSave } from './storage'
+import { freshSave, hasProgress } from './storage'
 import {
   bacaStatusSinkron,
   kirimSimpanan,
   langgananStatusSinkron,
   muatSimpananAwal,
   setPemasokSimpanan,
+  tandaiBelumTersimpan,
   type StatusSinkron,
 } from './sync'
 import {
@@ -909,17 +910,26 @@ interface CampaignContextValue {
   gate: { alasan: 'offline' | 'tidak-tersedia' | 'belum-login' } | null
   /** Coba lagi memuat simpanan server (tombol "Coba lagi" di gate). */
   muatUlang: () => void
+  /** Kirim simpanan terkini sekarang juga (flush) dan tunggu hasilnya —
+   * dipakai dialog Keluar supaya kiriman terakhir selesai sebelum
+   * navigasi (audit A2). Mengembalikan status sinkron sesudahnya. */
+  simpanSekarang: () => Promise<StatusSinkron>
 }
 
 /**
- * Aksi yang memicu kirim ke server (Fase 2) — momen penting saja, BUKAN
- * tiap state berubah: tahap/misi selesai, hadiah harian diklaim, barang
- * dibeli (termasuk Eco-Shop + tanam pohon), koin arkade, pilah/setor
- * sampah, tamat, dan mulai dari awal. Pembelian makanan/minuman yang
- * tidak mengubah inventaris ikut terkirim lewat interval 60 detik /
- * sembunyikan tab. START_NEW memakai `paksa` supaya reset juga naik ke
- * server (kalau tidak, server menyimpan progres lama dan Fase 3 bisa
- * mengembalikannya).
+ * Aksi yang memicu kirim cepat ke server — momen penting saja, BUKAN
+ * tiap state berubah: tahap/misi selesai, hadiah diklaim (harian dan
+ * naik level), barang dibeli (kantin, Eco-Shop, tanam pohon, dan
+ * penampilan Ruang Ganti termasuk pakai set berbayar), koin arkade,
+ * pilah/setor/pungut sampah, perawatan dunia berkoin, selesai
+ * Teka-Teki Bak, pilihan dialog NPC, pilihan cerita, uang saku Ibu,
+ * preset outfit disimpan, tamat, dan mulai dari awal. Aksi ekonomi
+ * dan pilihan yang tidak bisa diulang ini masuk tonggak supaya tidak
+ * menunggu interval 60 detik di memori (audit A1). Pengaturan dan
+ * ganti penampilan gratis tetap lewat interval 60 detik / sembunyikan
+ * tab, tetapi pil statusnya tetap berubah segera saat dispatch.
+ * START_NEW memakai `paksa` supaya reset juga naik ke server (kalau
+ * tidak, server menyimpan progres lama dan bisa mengembalikannya).
  */
 const AKSI_TONGGAK = new Set<CampaignAction['type']>([
   'COMPLETE_STAGE',
@@ -927,12 +937,28 @@ const AKSI_TONGGAK = new Set<CampaignAction['type']>([
   'COMPLETE_TUGAS_STAGE',
   'COMPLETE_TUGAS',
   'KLAIM_HADIAH_HARIAN',
+  'KLAIM_HADIAH_LEVEL',
   'BELI',
   'BELI_ECO',
+  'BELI_PENAMPILAN',
+  'PAKAI_SET_PENAMPILAN',
+  'SIMPAN_PRESET_OUTFIT',
   'TANAM_POHON',
   'ARKADE_KOIN',
+  'EARN_COINS',
+  'EARN_UANG',
+  'EARN_KOIN_DAUN',
+  'PERAWATAN_DUNIA',
+  'PUNGUT_SAMPAH',
   'PILAH_SAMPAH',
   'SETOR_BANK_SAMPAH',
+  'SELESAI_TEKA_TEKI',
+  'PILIH_DIALOG_NPC',
+  'PILIH_CERITA',
+  'TERIMA_UANG_SAKU',
+  'EARN_BADGE',
+  'UNLOCK_CARD',
+  'ADD_SPECIES',
   'FINISH_CAMPAIGN',
   'START_NEW',
 ])
@@ -955,15 +981,52 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   useEffect(() => langgananStatusSinkron(setStatusSinkron), [])
   const mintaKirimRef = useRef<{ paksa: boolean } | null>(null)
   const timerKirimRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Reset "Mulai dari Awal" yang belum dikonfirmasi server: kiriman
+   * berikutnya (tonggak, interval, sembunyikan tab, flush Keluar)
+   * wajib memakai `paksa`, kalau tidak simpanan segar tanpa progres
+   * tidak pernah naik dan progres lama kembali. Dibersihkan hanya
+   * setelah server mengonfirmasi kiriman paksa itu. */
+  const paksaBelumTerkirimRef = useRef(false)
   const dispatch = useCallback(
     (action: CampaignAction) => {
       if (AKSI_TONGGAK.has(action.type)) {
         mintaKirimRef.current = { paksa: action.type === 'START_NEW' }
+        if (action.type === 'START_NEW') paksaBelumTerkirimRef.current = true
+      }
+      // Audit A1: pil status berubah jadi belum tersimpan SEGERA saat
+      // dispatch, bukan menunggu kiriman tonggak (jeda 2 detik) atau
+      // interval 60 detik. LOAD dikecualikan (itu simpanan server yang
+      // baru dimuat). Aksi pengaturan pada simpanan yang masih kosong
+      // tanpa progres tidak ditandai: belum ada baris server dan
+      // keadaan kosong memang keadaan tersimpan yang dirancang.
+      if (
+        action.type !== 'LOAD' &&
+        (AKSI_TONGGAK.has(action.type) || hasProgress(saveRef.current))
+      ) {
+        tandaiBelumTersimpan()
       }
       dispatchAsli(action)
     },
     [dispatchAsli],
   )
+
+  // Flush simpanan terkini sekarang juga (dialog Keluar, audit A2):
+  // batalkan timer tonggak yang menunggu, kirim versi terbaru, dan
+  // kembalikan status sesudahnya. Pemanggil membatasi waktu tunggunya
+  // sendiri supaya pemain tidak terkunci bila jaringan menggantung.
+  const simpanSekarang = useCallback(async (): Promise<StatusSinkron> => {
+    if (timerKirimRef.current !== null) {
+      clearTimeout(timerKirimRef.current)
+      timerKirimRef.current = null
+    }
+    mintaKirimRef.current = null
+    const paksa = paksaBelumTerkirimRef.current
+    const hasil = await kirimSimpanan(saveRef.current, { paksa })
+    if (paksa && (hasil.hasil === 'tersimpan' || hasil.hasil === 'sudah-terkini')) {
+      paksaBelumTerkirimRef.current = false
+    }
+    return bacaStatusSinkron()
+  }, [])
 
   // Kirim yang dijadwalkan aksi tonggak: dijeda 2 detik (supaya beberapa
   // aksi berurutan — mis. pilah beberapa sampah — jadi satu kiriman) dan
@@ -975,7 +1038,15 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     if (timerKirimRef.current !== null) return
     timerKirimRef.current = setTimeout(() => {
       timerKirimRef.current = null
-      void kirimSimpanan(saveRef.current, { paksa })
+      // Baca penanda paksa saat timer berbunyi, bukan saat dijadwalkan:
+      // START_NEW bisa datang selagi timer tonggak lama menunggu, dan
+      // kiriman ini tetap wajib paksa.
+      const paksaKirim = paksa || paksaBelumTerkirimRef.current
+      void kirimSimpanan(saveRef.current, { paksa: paksaKirim }).then((hasil) => {
+        if (paksaKirim && (hasil.hasil === 'tersimpan' || hasil.hasil === 'sudah-terkini')) {
+          paksaBelumTerkirimRef.current = false
+        }
+      })
     }, 2_000)
   }, [save, hydrated])
 
@@ -1017,7 +1088,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   // berubah — jadi interval ini murah).
   useEffect(() => {
     const interval = setInterval(() => {
-      void kirimSimpanan(saveRef.current)
+      const paksa = paksaBelumTerkirimRef.current
+      void kirimSimpanan(saveRef.current, { paksa }).then((hasil) => {
+        if (paksa && (hasil.hasil === 'tersimpan' || hasil.hasil === 'sudah-terkini')) {
+          paksaBelumTerkirimRef.current = false
+        }
+      })
     }, 60_000)
     return () => clearInterval(interval)
   }, [])
@@ -1051,7 +1127,10 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   // belum tersimpan hilang (konsekuensi yang sudah disetujui user).
   useEffect(() => {
     const kirimSegera = () => {
-      void kirimSimpanan(saveRef.current, { segera: true })
+      void kirimSimpanan(saveRef.current, {
+        segera: true,
+        paksa: paksaBelumTerkirimRef.current,
+      })
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -1059,7 +1138,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       }
     }
     const onOnline = () => {
-      void kirimSimpanan(saveRef.current)
+      const paksa = paksaBelumTerkirimRef.current
+      void kirimSimpanan(saveRef.current, { paksa }).then((hasil) => {
+        if (paksa && (hasil.hasil === 'tersimpan' || hasil.hasil === 'sudah-terkini')) {
+          paksaBelumTerkirimRef.current = false
+        }
+      })
     }
     window.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', kirimSegera)
@@ -1071,7 +1155,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron, gate, muatUlang }}>{children}</CampaignContext.Provider>
+  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron, gate, muatUlang, simpanSekarang }}>{children}</CampaignContext.Provider>
 }
 
 export function useCampaign(): CampaignContextValue {

@@ -836,12 +836,13 @@ export function MisiShell({
           {kind === 'bab' && chapterId ? (
             <>
               <p>
-                Ketiga tahap selesai! Di Pos Hijau progresmu disimpan, rapor sekolah diperbarui, dan kamu mendapat
-                lencana misi ini.
+                {pertamaKali
+                  ? 'Ketiga tahap selesai! Ketuk Selesaikan Misi di bawah untuk mencatat misi ini selesai, memperbarui rapor sekolah, dan menerima lencana misi ini. Kalau kamu kembali ke dunia sebelum mengetuknya, misi ini belum tercatat selesai dan misi berikutnya belum terbuka.'
+                  : 'Ketiga tahap selesai lagi! Misi ini sudah tercatat selesai dari penyelesaian pertamamu. Ketuk Selesaikan Misi di bawah untuk kembali ke dunia.'}
               </p>
               {pertamaKali ? (
                 <p className="aia-muted">
-                  Hadiah misi ini: +Rp
+                  Hadiah yang akan kamu terima saat mengetuk Selesaikan Misi: +Rp
                   <AngkaAnimasi nilai={5000} dariNol /> dan +
                   <AngkaAnimasi nilai={20} dariNol /> Koin Daun.
                 </p>
@@ -861,7 +862,7 @@ export function MisiShell({
                   </p>
                   <p className="aia-muted">
                     {pertamaKali
-                      ? `+${epilog.bonus} Koin Hijau dari epilog ini.`
+                      ? `+${epilog.bonus} Koin Hijau dari epilog ini akan kamu terima saat mengetuk Selesaikan Misi.`
                       : `Bonus epilog (+${epilog.bonus} Koin Hijau) sudah kamu terima saat pertama menyelesaikan misi ini.`}
                   </p>
                 </>
@@ -873,12 +874,17 @@ export function MisiShell({
           ) : (
             <>
               <p>
-                Ketiga tahap selesai! Kamu mendapat lencana {namaLencanaTugas}.
-                {lengkapiKader ? ' Ini misi tambahan terakhir — kamu juga mendapat lencana Tim Lengkap!' : ''}
+                {pertamaKali
+                  ? `Ketiga tahap selesai! Ketuk Selesaikan Misi di bawah untuk mencatat misi ini selesai dan menerima lencana ${namaLencanaTugas}.` +
+                    (lengkapiKader
+                      ? ' Ini misi tambahan terakhir — kamu juga akan menerima lencana Tim Lengkap!'
+                      : '') +
+                    ' Kalau kamu kembali ke dunia sebelum mengetuknya, misi ini belum tercatat selesai.'
+                  : `Ketiga tahap selesai lagi! Misi ini sudah tercatat selesai dari penyelesaian pertamamu, dan lencana ${namaLencanaTugas} sudah kamu punya. Ketuk Selesaikan Misi di bawah untuk kembali ke dunia.`}
               </p>
               {pertamaKali ? (
                 <p className="aia-muted">
-                  Hadiah misi ini: +Rp
+                  Hadiah yang akan kamu terima saat mengetuk Selesaikan Misi: +Rp
                   <AngkaAnimasi nilai={5000} dariNol /> dan +
                   <AngkaAnimasi nilai={20} dariNol /> Koin Daun.
                 </p>
@@ -914,6 +920,11 @@ export function MisiShell({
           </div>
           {tampilkanBagikan && (
             <div style={{ marginTop: 12 }}>
+              {pertamaKali && (
+                <p className="aia-muted">
+                  Kartu ini baru tercatat sebagai pencapaian setelah kamu mengetuk Selesaikan Misi.
+                </p>
+              )}
               <KartuBagikan
                 nickname={save.nickname}
                 coins={save.coins}

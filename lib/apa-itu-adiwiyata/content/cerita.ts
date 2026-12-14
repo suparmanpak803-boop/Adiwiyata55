@@ -27,10 +27,12 @@
 //   * HANYA opsi di titik 1 (dialog NPC) yang membawa field `pakPlastik`;
 //     titik 2 tidak mengubah status.
 // - EPILOG: tiap misi punya satu epilog (`EPILOG_MISI`) yang dikunci ke SATU
-//   titik pilihan (`kunci`) dan satu opsi "baik" (`opsiBaik`). Bila pilihan
-//   tersimpan di kunci itu == opsiBaik, tampilkan `teksBaik` + `bonusBaik`
-//   (30 koin); bila tidak (pilihan lain, atau belum memilih), tampilkan
-//   `teksLain` + `bonusLain` (15 koin). Pakai helper `pilihEpilog()` —
+//   titik pilihan (`kunci`) dan opsi "baik" (`opsiBaik`, satu id atau
+//   beberapa id bila lebih dari satu pilihan sama-sama baik). Bila pilihan
+//   tersimpan di kunci itu termasuk opsiBaik, tampilkan `teksBaik` +
+//   `bonusBaik` (30 koin); bila tidak (pilihan lain, atau belum memilih),
+//   tampilkan `teksLain` + `bonusLain` (15 koin). Pakai helper
+//   `pilihEpilog()` —
 //   jangan membandingkan manual. Bonus diberikan sekali oleh UI (Gelombang B)
 //   lewat `EARN_COINS` saat Pos Hijau; file ini tidak mengubah save.
 // - VARIAN DIALOG INGATAN: `DIALOG_PAK_PLASTIK` berisi sapaan + baris dialog
@@ -335,9 +337,13 @@ export const PILIHAN_CERITA: Record<ChapterId, [TitikPilihan, TitikPilihan]> = {
 export interface EpilogMisi {
   /** Kunci pilihan yang menentukan epilog (mis. 'gerbang:titik-1'). */
   kunci: string
-  /** Id opsi "baik" di titik itu; bila pilihan tersimpan == ini, epilog baik. */
-  opsiBaik: string
-  /** 1-2 kalimat bila pilihan tersimpan == opsiBaik. */
+  /**
+   * Id opsi "baik" di titik itu (satu id, atau beberapa id bila lebih dari
+   * satu pilihan sama-sama baik); bila pilihan tersimpan termasuk di
+   * dalamnya, epilog baik.
+   */
+  opsiBaik: string | readonly string[]
+  /** 1-2 kalimat bila pilihan tersimpan termasuk opsiBaik. */
   teksBaik: string
   /** 1-2 kalimat bila pilihan tersimpan berbeda / belum memilih. */
   teksLain: string
@@ -391,9 +397,15 @@ export const EPILOG_MISI: Record<ChapterId, EpilogMisi> = {
   },
   biodiversitas: {
     kunci: 'biodiversitas:titik-1',
-    opsiBaik: 'cek-taman',
-    teksBaik: 'Tim inspeksi tersenyum melihat taman yang terawat. Kamu bicara di depan semua orang, dan Bu Sari bangga.',
-    teksLain: 'Inspeksi berjalan lancar, tapi lain kali siapkan semuanya lebih awal.',
+    // Kedua opsi sama-sama baik: mengecek taman sekali lagi dan
+    // menyiapkan cerita jujur untuk tim inspeksi. Berani bicara di depan
+    // semua orang adalah inti premis game, jadi opsi cerita tidak
+    // dihukum bonus lebih kecil atau epilog yang menyangkal persiapannya.
+    opsiBaik: ['cek-taman', 'siapkan-cerita'],
+    teksBaik:
+      'Tim inspeksi tersenyum melihat taman yang terawat dan mendengar ceritamu yang jujur. Kamu bicara di depan semua orang, dan Bu Sari bangga.',
+    teksLain:
+      'Inspeksi berjalan lancar. Lain kali, siapkan taman dan ceritamu lebih awal supaya kamu lebih tenang bicara di depan semua orang.',
     bonusBaik: BONUS_EPILOG_BAIK,
     bonusLain: BONUS_EPILOG_LAIN,
   },
@@ -402,7 +414,8 @@ export const EPILOG_MISI: Record<ChapterId, EpilogMisi> = {
 /** Tentukan epilog misi dari pilihan yang tersimpan (sekali per misi, di Pos Hijau). */
 export function pilihEpilog(misi: ChapterId, cerita: Record<string, string>): { teks: string; bonus: number } {
   const epilog = EPILOG_MISI[misi]
-  if (cerita[epilog.kunci] === epilog.opsiBaik) {
+  const opsiBaik = Array.isArray(epilog.opsiBaik) ? epilog.opsiBaik : [epilog.opsiBaik]
+  if (opsiBaik.includes(cerita[epilog.kunci])) {
     return { teks: epilog.teksBaik, bonus: epilog.bonusBaik }
   }
   return { teks: epilog.teksLain, bonus: epilog.bonusLain }

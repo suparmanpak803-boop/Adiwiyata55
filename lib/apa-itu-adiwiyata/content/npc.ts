@@ -95,14 +95,18 @@ export const DIALOG_NPC: Record<string, DialogNpc> = {
     tips: 'Sedotan plastik sekali pakai itu gampang banget diganti: bawa sedotan sendiri atau minum langsung.',
   },
   // Penjaga dua game arkade di dunia.
+  // Catatan B6: baris dan tips Kak Yoga di bawah diubah agar cocok dengan
+  // mekanik Tangkap Sampah (tidak ada lemparan; poin beruntun naik).
+  // Audio dialog untuk baris/tips yang berubah perlu dibuat ulang agar
+  // suara sama persis dengan teksnya.
   'npc-tangkap-sampah': {
     sapaan: 'Halo, aku Kak Yoga!',
     baris: [
-      'Ini arena Tangkap Sampah. Sampah berjatuhan dari langit, tangkap yang benar lalu lempar ke bak yang tepat.',
+      'Ini arena Tangkap Sampah. Sampah berjatuhan dari langit — geser keranjangmu untuk menangkap jenis sampah yang diminta di keranjang.',
       'Satu menit, tiga nyawa. Tangkap beruntun biar skor makin besar.',
       'Hati-hati, ada sampah nyasar yang bukan sampah sekolah. Yang itu jangan ditangkap!',
     ],
-    tips: 'Ingat lima bak kita: Organik, Anorganik, Kertas, Residu, dan B3. Satu bak benar, sepuluh poin.',
+    tips: 'Ingat lima bak kita: Organik, Anorganik, Kertas, Residu, dan B3. Tangkapan yang benar mulai sepuluh poin, dan tangkapan beruntun menaikkannya sampai dua puluh poin.',
   },
   'npc-kuis': {
     sapaan: 'Kak Dara di sini!',
@@ -114,14 +118,18 @@ export const DIALOG_NPC: Record<string, DialogNpc> = {
     tips: 'Kamu bisa main kuis berkali-kali. Rekor terbaikmu tersimpan, jadi coba kalahkan skor sendiri!',
   },
   // Penjaga game arkade ketiga di dunia.
+  // Catatan B6: baris dan tips Kak Bimo di bawah diubah agar cocok dengan
+  // mekanik Trashketball (yang dilempar sampah ronde itu dengan cara
+  // ketapel, bukan bola kertas). Audio dialog untuk baris/tips yang
+  // berubah perlu dibuat ulang agar suara sama persis dengan teksnya.
   'npc-trashketball': {
     sapaan: 'Halo, aku Kak Bimo!',
     baris: [
-      'Ini lapangan Trashketball. Jawab dulu sampah itu masuk bak apa, baru lempar bola kertasnya ke bak itu.',
+      'Ini lapangan Trashketball. Jawab dulu sampah itu masuk bak apa, baru lempar sampahnya ke bak itu.',
       'Sepuluh ronde. Jawaban benar sepuluh poin, lemparan masuk tambah sepuluh, dua puluh, atau tiga puluh — makin jauh garisnya, makin besar.',
-      'Seret bola ke belakang, lepas untuk melempar. Titik-titiknya menunjukkan arah lemparanmu.',
+      'Seret sampahnya ke belakang, lepas untuk melempar. Titik-titiknya menunjukkan arah lemparanmu.',
     ],
-    tips: 'Garis Jauh memang menggoda, tapi bola yang masuk dari Dekat tetap sepuluh poin. Pilih yang paling kamu yakin.',
+    tips: 'Garis Jauh memang menggoda, tapi sampah yang masuk dari Dekat tetap sepuluh poin. Pilih yang paling kamu yakin.',
   },
   // Pemberi Misi Kader (dialog dari DIALOG_TUGAS, lihat atas).
   ...DIALOG_TUGAS_NPC,

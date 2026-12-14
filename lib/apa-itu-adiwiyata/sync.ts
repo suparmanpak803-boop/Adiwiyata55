@@ -46,6 +46,13 @@ export type StatusSinkron =
   | 'offline'
   | 'belum-tersimpan'
   | 'server-lebih-baru'
+  /** 401: sesi masuk habis. Percobaan ulang otomatis tidak akan berhasil
+   * sebelum pemain masuk lagi, jadi labelnya harus menyebut jalan keluar
+   * itu — bukan "akan dicoba lagi" (audit A3). */
+  | 'sesi-habis'
+  /** 400/413 atau simpanan tidak valid: server menolak isi simpanan ini.
+   * Mengirim ulang isi yang sama tidak akan lolos (audit A3). */
+  | 'ditolak'
 
 /** Kunci localStorage game yang dihapus setelah migrasi satu kali
  * berhasil. Dibaca SEKALI di `muatSimpananAwal`, tidak pernah lagi. */
@@ -139,6 +146,38 @@ let serverLebihBaru = false
 let pemasokSimpanan: (() => CampaignSave | null) | null = null
 let timerUlang: ReturnType<typeof setTimeout> | null = null
 let percobaanUlang = 0
+/** Penghitung generasi perubahan (audit A1): tiap dispatch yang mengubah
+ * simpanan menaikkan `generasiPerubahan` lewat `tandaiBelumTersimpan`;
+ * kiriman yang dikonfirmasi server mencatat generasi yang ikut terkirim
+ * di `generasiTerkirim`. Status hanya boleh kembali 'tersimpan' bila
+ * keduanya sama — kiriman lama yang selesai setelah ada perubahan baru
+ * tidak boleh menyatakan perubahan baru itu sudah tersimpan. */
+let generasiPerubahan = 0
+let generasiTerkirim = 0
+
+/**
+ * Tandai ada perubahan simpanan yang belum terkirim ke server. Dipanggil
+ * provider SEGERA saat dispatch (sebelum jeda kirim tonggak 2 detik /
+ * interval 60 detik), supaya pil tidak lagi menyatakan "Tersimpan di
+ * akunmu" selama perubahan masih di memori (audit A1).
+ * Label penyebab yang lebih khusus (offline, sesi habis, ditolak,
+ * bentrok, memuat) dipertahankan: label itu sudah jujur dan menyebut
+ * jalan keluarnya; yang diganti hanya 'tersimpan'/'mengirim'.
+ */
+export function tandaiBelumTersimpan(): void {
+  generasiPerubahan += 1
+  if (status === 'tersimpan' || status === 'mengirim') {
+    ubahStatus('belum-tersimpan')
+  }
+}
+
+/** Catat generasi yang baru dikonfirmasi server lalu perbarui status:
+ * 'tersimpan' hanya bila tidak ada perubahan yang lebih baru dari yang
+ * terkirim; selain itu tetap 'belum-tersimpan' sampai kiriman berikutnya. */
+function catatTerkirim(generasi: number): void {
+  generasiTerkirim = Math.max(generasiTerkirim, generasi)
+  ubahStatus(generasiTerkirim >= generasiPerubahan ? 'tersimpan' : 'belum-tersimpan')
+}
 
 export function setPemasokSimpanan(fn: () => CampaignSave | null): void {
   pemasokSimpanan = fn
@@ -152,6 +191,8 @@ export function __resetSyncUntukTes(): void {
   }
   percobaanUlang = 0
   terkirim = null
+  generasiPerubahan = 0
+  generasiTerkirim = 0
   serverLebihBaru = false
   pemasokSimpanan = null
   status = 'memuat'
@@ -335,7 +376,8 @@ export async function ambilSimpananServer(opsi?: { timeoutMs?: number }): Promis
  * lewat event `online` + interval 60 detik). 429 / 5xx / 503 -> coba lagi
  * dengan backoff (maks 5 kali, status 'mengirim' selama itu, lalu
  * 'belum-tersimpan' — perubahan TIDAK dibuang, hanya menunggu giliran
- * berikutnya). 400/413 (simpanan tidak valid) -> TIDAK dicoba ulang.
+ * berikutnya). 401 -> status 'sesi-habis' (masuk lagi dulu). 400/413
+ * (simpanan ditolak) -> status 'ditolak', TIDAK dicoba ulang.
  * 409 bentrok -> hentikan pengiriman state basi itu. 409 K-3 (koin) ->
  * bukan bentrok: status 'belum-tersimpan', interval mencoba lagi nanti.
  */
@@ -344,17 +386,27 @@ export async function kirimSimpanan(
   opsi?: { paksa?: boolean; segera?: boolean; serverDiketahui?: HasilAmbil },
 ): Promise<HasilKirim> {
   if (!isSaveValid(save)) {
-    ubahStatus('belum-tersimpan')
+    // Isi simpanan tidak valid: mengirim ulang tidak akan lolos.
+    ubahStatus('ditolak')
     return { hasil: 'tidak-tersedia' }
   }
+  // Generasi perubahan yang ikut dalam kiriman ini; perubahan yang
+  // datang selama kiriman berjalan menaikkan generasi dan tidak boleh
+  // ikut dinyatakan tersimpan saat kiriman ini selesai (audit A1).
+  const generasiKirim = generasiPerubahan
   // Tidak ada progres yang layak dikirim (kecuali reset/migrasi paksa):
   // jangan panggil server sama sekali — game baru yang kosong tidak
-  // perlu baris.
-  if (!opsi?.paksa && !hasProgress(save)) return { hasil: 'sudah-terkini' }
+  // perlu baris. Keadaan kosong ini memang keadaan "tersimpan" yang
+  // dirancang (sama seperti simpanan segar hasil pemuatan awal), jadi
+  // penanda kotor dari aksi tanpa progres dibersihkan di sini.
+  if (!opsi?.paksa && !hasProgress(save)) {
+    catatTerkirim(generasiKirim)
+    return { hasil: 'sudah-terkini' }
+  }
   // Sudah terkirim dan belum berubah sejak itu: tidak ada yang perlu
   // dikirim (tanpa panggil jaringan).
   if (terkirim && terkirim.updatedAt === save.updatedAt) {
-    ubahStatus('tersimpan')
+    catatTerkirim(generasiKirim)
     return { hasil: 'sudah-terkini' }
   }
   // Server terbukti lebih baru: JANGAN kirim state basi ini — dan jangan
@@ -380,8 +432,10 @@ export async function kirimSimpanan(
     : (opsi?.serverDiketahui ?? (await ambilSimpananServer()))
   if (ambil !== null) {
     if (ambil.hasil === 'belum-login') {
+      // Sesi habis: coba ulang otomatis tidak akan berhasil sebelum
+      // pemain masuk lagi — label menyebut jalan keluarnya (A3).
       batalkanUlang()
-      ubahStatus('belum-tersimpan')
+      ubahStatus('sesi-habis')
       return { hasil: 'belum-login' }
     }
     if (ambil.hasil === 'offline') {
@@ -398,7 +452,9 @@ export async function kirimSimpanan(
         terkirim = { updatedAt: save.updatedAt, disimpanPada: ambil.disimpanPada }
         batalkanUlang()
         percobaanUlang = 0
-        ubahStatus('tersimpan')
+        // Isi sama persis dengan server: semua generasi yang ada di
+        // simpanan ini memang sudah tersimpan.
+        catatTerkirim(generasiPerubahan)
         return { hasil: 'sudah-terkini' }
       }
       // Hanya simpanan yang JELAS lebih baru yang boleh menimpa server.
@@ -435,14 +491,15 @@ export async function kirimSimpanan(
   }
   if (res.status === 401) {
     batalkanUlang()
-    ubahStatus('belum-tersimpan')
+    ubahStatus('sesi-habis')
     return { hasil: 'belum-login' }
   }
   if (res.status === 400 || res.status === 413) {
     // Simpanan ditolak sebagai tidak valid: jangan coba ulang (tidak akan
     // lolos bila dikirim ulang), simpanan server yang bagus tetap utuh.
+    // Label 'ditolak' membedakannya dari gagal sementara (A3).
     batalkanUlang()
-    ubahStatus('belum-tersimpan')
+    ubahStatus('ditolak')
     return { hasil: 'tidak-tersedia' }
   }
   if (res.status === 503) {
@@ -493,7 +550,10 @@ export async function kirimSimpanan(
   terkirim = { updatedAt: save.updatedAt, disimpanPada }
   batalkanUlang()
   percobaanUlang = 0
-  ubahStatus('tersimpan')
+  // Hanya generasi yang ikut kiriman ini yang dinyatakan tersimpan;
+  // perubahan yang datang selama kiriman berjalan tetap belum
+  // tersimpan sampai kiriman berikutnya (A1).
+  catatTerkirim(generasiKirim)
   return { hasil: 'tersimpan', disimpanPada }
 }
 
@@ -542,7 +602,7 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
   if (ambil.hasil === 'tidak-ada') {
     if (lokal === null || !adaIsiLokal(lokal)) {
       hapusKunciLokalGame()
-      ubahStatus('tersimpan')
+      catatTerkirim(generasiPerubahan)
       return { hasil: 'ok', save: freshSave() }
     }
     const kirim = await kirimSimpanan(lokal, { paksa: true, serverDiketahui: ambil })
@@ -570,7 +630,7 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
         terkirim = { updatedAt: serverBaru.updatedAt, disimpanPada: ulang.disimpanPada }
         serverLebihBaru = false
         hapusKunciLokalGame()
-        ubahStatus('tersimpan')
+        catatTerkirim(generasiPerubahan)
         return { hasil: 'ok', save: serverBaru }
       }
     }
@@ -579,6 +639,6 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
   terkirim = { updatedAt: server.updatedAt, disimpanPada: ambil.disimpanPada }
   serverLebihBaru = false
   hapusKunciLokalGame()
-  ubahStatus('tersimpan')
+  catatTerkirim(generasiPerubahan)
   return { hasil: 'ok', save: server }
 }

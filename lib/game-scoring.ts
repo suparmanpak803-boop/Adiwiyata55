@@ -73,6 +73,12 @@ function kuisScore(log: GameAction[]): { skor: number; level: number; mencurigak
   return { skor, level: levelFromScore(skor), mencurigakan: suspicious }
 }
 
+// Trashketball dimainkan di dunia game dan memberi Koin Hijau ke
+// simpanan, tetapi SENGAJA tidak ada di GAME_RULES/GAME_KEYS: belum ada
+// log permainan terverifikasi server untuknya, jadi tidak ada penulis
+// skor papan arsip yang dikarang di sini (C9). Papan Per Game hanya
+// membacanya sebagai arsip kosong sampai ada keputusan pengguna.
+//
 // Game lain (pilah_sampah, memory_daur_ulang, kebun_virtual,
 // lama_terurai) tidak punya UI/log di repo: tidak ada permainan yang
 // bisa diverifikasi dari sisi server, jadi log klien adalah

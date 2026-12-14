@@ -82,13 +82,21 @@ export function AngkaAnimasi({
  * #F7F4D5 — 12,48:1 di mode terang MAUPUN gelap (warna chip tetap di
  * kedua mode, jadi tidak tergantung latar game yang ramai di belakangnya).
  */
+// Label per penyebab (audit A3): gagal yang tidak sembuh sendiri
+// (sesi habis, ditolak, bentrok) menyebut jalan keluarnya, bukan
+// janji "akan dicoba lagi" yang tidak akan pernah berhasil.
 const LABEL_SINKRON: Record<StatusSinkron, string> = {
   memuat: 'Memuat simpanan…',
   tersimpan: 'Tersimpan di akunmu',
   mengirim: 'Menyimpan…',
-  offline: 'Butuh internet untuk menyimpan',
+  offline: 'Belum tersimpan — butuh internet untuk menyimpan',
   'belum-tersimpan': 'Belum tersimpan — akan dicoba lagi',
-  'server-lebih-baru': 'Ada simpanan lebih baru di akunmu',
+  'server-lebih-baru':
+    'Ada simpanan lebih baru di akunmu — buka ulang game untuk memakainya. Perubahan di layar ini tidak akan terkirim.',
+  'sesi-habis':
+    'Sesi masuk habis — perubahan belum tersimpan. Masuk lagi di tab lain, jangan tutup tab ini.',
+  ditolak:
+    'Simpanan ditolak server — perubahan terakhir belum tersimpan. Buka ulang game untuk memakai simpanan akun terakhir.',
 }
 
 export function PenandaSinkron() {
@@ -102,6 +110,8 @@ export function PenandaSinkron() {
       <CloudOff aria-hidden="true" />
     ) : statusSinkron === 'server-lebih-baru' ? (
       <CloudDownload aria-hidden="true" />
+    ) : statusSinkron === 'sesi-habis' || statusSinkron === 'ditolak' ? (
+      <AlertTriangle aria-hidden="true" />
     ) : (
       <Clock aria-hidden="true" />
     )
@@ -198,11 +208,15 @@ export function PeringatanKebutuhan({
  * var(--foreground) supaya kontras ≥4,5:1 di mode terang dan gelap.
  *
  * Ringkasan misi (HUD minimalis, Des 2026): misi utama berikutnya
- * ("Misi n/6: Temui X di Y"), bila misi utama sudah selesai tapi Misi
- * Tambahan belum ("Misi Tambahan: x/8 selesai"), dan sembunyi bila
- * semua misi selesai. Kabar sesaat (pesanMisi: "Misi selesai…", hasil
- * arkade) tampil di baris ini menggantikan ringkasan — satu baris,
- * dipotong rapi dengan ellipsis, teks lengkap di title.
+ * dengan LOKASI TUJUAN di depan ("Misi n/6 · Y: Temui X") supaya
+ * tujuan tetap terlihat di HP walau nama pemberi panjang, bila misi
+ * utama sudah selesai tapi Misi Tambahan belum ("Misi Tambahan: x/8
+ * selesai"), dan sembunyi bila semua misi selesai. Kabar sesaat
+ * (pesanMisi: "Misi selesai…", hasil arkade) tampil di baris ini
+ * menggantikan ringkasan. Keduanya membungkus sampai dua baris atau
+ * lebih (kabar sesaat utuh) — tidak lagi dipotong ellipsis satu
+ * baris dengan teks lengkap hanya di title yang tidak bisa diketuk
+ * di HP (audit A5).
  */
 export function HudPeta({
   lokasi,
@@ -227,7 +241,7 @@ export function HudPeta({
     pesanMisi ??
     (misiAktif
       ? pemberiAktif
-        ? `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: Temui ${pemberiAktif.nama} di ${LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}`
+        ? `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6 · ${LOKASI_PEMBERI[pemberiAktif.id] ?? 'sekolah'}: Temui ${pemberiAktif.nama}`
         : `Misi ${CHAPTER_ORDER.indexOf(misiAktif) + 1}/6: ${CHAPTERS[misiAktif].judul}`
       : kaderSelesai < 8
         ? `Misi Tambahan: ${kaderSelesai}/8 selesai`
@@ -246,7 +260,10 @@ export function HudPeta({
       <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
       <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
       {ringkasanMisi && (
-        <span className="aia-hud-peta-baris aia-hud-peta-baris-misi" role="status" title={ringkasanMisi}>
+        <span
+          className={`aia-hud-peta-baris aia-hud-peta-baris-misi${pesanMisi ? ' aia-hud-peta-baris-kabar' : ''}`}
+          role="status"
+        >
           <Flag aria-hidden="true" />
           <span className="aia-hud-peta-teks-misi">{ringkasanMisi}</span>
         </span>

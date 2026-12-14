@@ -3473,26 +3473,46 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   flex-wrap: wrap;
 }
 
-/* Baris ringkasan misi (HUD minimalis, Des 2026): satu baris, teks
-   dipotong rapi dengan ellipsis bila terlalu panjang (teks lengkap di
-   title). Lebar dibatasi supaya baris ini tidak melebarkan kartu sampai
-   menabrak tombol Menu kanan atas: 230px di layar lebar, 176px di HP
-   (kartu jadi ~200px, tombol Menu mulai ~x 243 di 360px). */
+/* Baris ringkasan misi (HUD minimalis, Des 2026; audit A5): lokasi
+   tujuan ditulis di depan teks dan barisnya membungkus sampai dua
+   baris, jadi tujuan tidak lagi hilang terpotong ellipsis satu baris
+   di HP dan teks lengkap tidak hanya bersembunyi di title. Lebar
+   dibatasi supaya baris ini tidak melebarkan kartu sampai menabrak
+   tombol Menu kanan atas: 260px di layar lebar, 192px di HP (kartu
+   jadi ~214px, tombol Menu mulai ~x 243 di 360px). */
 .aia-hud-peta-baris-misi {
-  max-width: 230px;
+  max-width: 260px;
+  align-items: flex-start;
+}
+
+.aia-hud-peta-baris-misi > svg {
+  margin-top: 2px;
 }
 
 .aia-hud-peta-teks-misi {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Kabar sesaat (hasil arkade, misi selesai) tampil utuh membungkus
+   berapa baris pun selama 20 detik, bukan terpotong hilang: isinya
+   hasil yang baru didapat pemain dan tidak bisa dibaca ulang. */
+.aia-hud-peta-baris-kabar .aia-hud-peta-teks-misi {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 @media (max-width: 480px) {
   .aia-hud-peta-baris-misi {
-    max-width: 176px;
+    max-width: 192px;
   }
 }
 
@@ -3534,8 +3554,13 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   z-index: 0;
 }
 
-/* Daftar dropdown: turun dari tombol, rata kanan, bisa di-scroll bila
-   tinggi. Item ≥44px; status toggle (Nyala/Mati) rata kanan. */
+/* Daftar dropdown: turun dari tombol, rata kanan. Item ≥44px; status
+   toggle (Nyala/Mati) rata kanan. Daftar 12 item (~580px) lebih
+   tinggi dari ruang di HP, jadi item selain Keluar berada di area
+   gulir (.aia-menu-peta-gulir) dan Keluar melekat di kaki dropdown
+   (.aia-menu-peta-kaki) — selalu terlihat, tidak tergulir tersembunyi
+   (audit A4). Kaki tanpa latar sendiri: transparan penuh dipertahankan,
+   pemisah di atasnya yang menandai batasnya. */
 /* Daftar dropdown: kaca cair seperti tombolnya. TRANSPARAN PENUH
    (9 Des, keputusan user): fill var(--aia-kaca-kuat) kini transparan
    seperti elemen lain — item tanpa latar sendiri duduk langsung di
@@ -3551,8 +3576,14 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   flex-direction: column;
   gap: 2px;
   width: min(320px, calc(100vw - 24px));
-  max-height: min(80dvh, 560px);
-  overflow-y: auto;
+  /* 588px = seluruh 12 item muat tanpa gulir di layar tinggi; di layar
+     pendek batasnya tinggi viewport dikurangi tombol Menu + jarak,
+     dan area gulir yang menyusut, bukan kaki Keluar. */
+  max-height: min(
+    calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    588px
+  );
+  overflow: hidden;
   padding: 6px;
   border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 14px;
@@ -3563,10 +3594,26 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   text-shadow: var(--aia-halo-teks);
 }
 
+.aia-menu-peta-gulir {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.aia-menu-peta-kaki {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+}
+
 .aia-menu-peta-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: none;
   min-height: 44px;
   padding: 10px 12px;
   border: 0;

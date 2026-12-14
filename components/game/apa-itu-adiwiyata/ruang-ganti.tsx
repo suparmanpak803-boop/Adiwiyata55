@@ -11,8 +11,11 @@
 // coba dulu, baru bayar — ketuk item = pratinjau mencobanya, lalu
 // Bayar (Koin Hijau, atomik di reducer BELI_PENAMPILAN) atau Batal;
 // tombol Bandingkan menukar pratinjau sebelum/sesudah. Koin kurang
-// -> pesan jujur kebutuhan vs saldo. Item eksklusif tidak dijual,
-// syarat bukanya ditampilkan. Penampilan + preset ikut simpanan akun.
+// -> pesan jujur kebutuhan vs saldo. Item eksklusif tidak dijual dan
+// saat ini belum bisa dibuka; syarat rencananya tampil di kartu dan
+// itemnya boleh dicoba di pratinjau. Memakai set hanya menagih item
+// yang terpakai bersamaan (satu per slot). Penampilan + preset ikut
+// simpanan akun.
 
 import { useEffect, useMemo, useState } from 'react'
 import { Coins, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react'
@@ -21,6 +24,7 @@ import { setAktif, svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import {
   dimilikiItem,
   gayaRambutUntuk,
+  itemSetTerpakai,
   KATALOG_PENAMPILAN,
   LABEL_RARITY,
   LABEL_SLOT,
@@ -156,16 +160,15 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     if (coba) return { ...penampilan, [coba.kategori]: coba.item.id }
     if (cobaSet) {
       const hasil = { ...penampilan }
-      for (const it of cobaSet.item) {
-        const slot = SLOT_AKSESORIS.find((s) => it.inventarisId.startsWith(`${s}:`))
-        if (slot) hasil[slot] = it.id
+      for (const { slot, item } of itemSetTerpakai(cobaSet, penampilan, inventaris).terpakai) {
+        hasil[slot] = item.id
       }
       return hasil
     }
     return penampilan
     // penampilan adalah objek baru tiap render; kunci pada isinya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(penampilan), coba, cobaSet, bandingkan])
+  }, [JSON.stringify(penampilan), inventaris.join(','), coba, cobaSet, bandingkan])
 
   const htmlPratinjau = useMemo(
     () => svgAvatar(penampilanPratinjau, jenisKelamin, { belakang, kedip, kelas: 'rg-svg-besar' }),
@@ -196,9 +199,14 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
       return
     }
     if (item.harga === null) {
-      salah()
+      // Eksklusif: boleh dicoba di pratinjau, tetapi belum bisa dibuka
+      // atau dimiliki saat ini — tidak ada tombol Bayar untuknya.
+      klik()
+      setCobaSet(null)
+      setBandingkan(false)
+      setCoba({ kategori, item })
       setPesan(
-        `${item.nama} adalah item eksklusif, tidak dijual. Cara membukanya: ${item.syaratBuka ?? 'selesaikan aktivitas khusus'}.`,
+        `Kamu sedang mencoba ${item.nama} di pratinjau. Item eksklusif ini belum bisa dibuka atau dimiliki saat ini. ${item.syaratBuka ?? ''}`,
       )
       return
     }
@@ -215,7 +223,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     if (koinHijau < coba.item.harga) {
       salah()
       setPesan(
-        `Koin Hijaumu belum cukup untuk ${coba.item.nama}. Butuh ${coba.item.harga} Koin Hijau, kamu punya ${koinHijau}. Kumpulkan lagi dari misi dan Bank Sampah, ya.`,
+        `Koin Hijaumu belum cukup untuk ${coba.item.nama}. Butuh ${coba.item.harga} Koin Hijau, kamu punya ${koinHijau}. Kumpulkan lagi dari misi, arkade, Teka-Teki Bak, hadiah harian, klaim naik level, dan Bank Sampah, ya.`,
       )
       return
     }
@@ -235,7 +243,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
   const labelStatus = (kategori: KategoriPenampilan, item: ItemPenampilan): string => {
     if (penampilan[kategori] === item.id) return 'Dipakai'
     if (coba?.item.id === item.id && coba.kategori === kategori) return 'Dicoba'
-    if (item.harga === null) return 'Eksklusif'
+    if (item.harga === null) return 'Eksklusif · Belum bisa dibuka'
     if (item.harga === 0) return 'Gratis'
     if (dimilikiItem(inventaris, item)) return 'Sudah punya'
     return `${item.harga} Koin Hijau`
@@ -310,9 +318,17 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                         : undefined
                   }
                 >
-                  {item.rarity && item.rarity !== 'gratis' ? `${LABEL_RARITY[item.rarity]} · ` : ''}
+                  {item.rarity && item.rarity !== 'gratis' && item.rarity !== 'eksklusif'
+                    ? `${LABEL_RARITY[item.rarity]} · `
+                    : ''}
                   {labelStatus(kategori, item)}
                 </small>
+                {item.harga === null && item.syaratBuka && <small>{item.syaratBuka}</small>}
+                {item.hargaKoinDaun !== undefined && !dimilikiItem(inventaris, item) && (
+                  <small>
+                    {item.harga} Koin Hijau di sini · {item.hargaKoinDaun} Koin Daun di Toko Kantin
+                  </small>
+                )}
               </button>
             )
           })}
@@ -321,9 +337,13 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     )
   }
 
+  const tabAksesoris = SLOT_AKSESORIS.includes(tab as SlotAksesoris)
+  const filterTampil = tabAksesoris
+    ? FILTER
+    : FILTER.filter((f) => f.id === 'semua' || f.id === 'baru' || f.id === 'dimiliki')
   const barisFilter = (
     <div className="rg-filter" role="group" aria-label="Filter item">
-      {FILTER.map((f) => (
+      {filterTampil.map((f) => (
         <button
           key={f.id}
           type="button"
@@ -341,32 +361,69 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
   )
 
   const pakaiSet = (set: SetBonus) => {
-    const belumPunya = set.item.filter((i) => !dimilikiItem(inventaris, i))
-    const eksklusif = belumPunya.find((i) => i.harga === null)
+    // Hanya item yang terpakai bersamaan (satu per slot) yang dibeli
+    // dan dipakai; item se-slot lain tidak ikut ditagih.
+    const { terpakai, tidakIkut } = itemSetTerpakai(set, penampilan, inventaris)
+    const belumPunya = terpakai.filter(({ item }) => !dimilikiItem(inventaris, item))
+    const eksklusif = belumPunya.find(({ item }) => item.harga === null)
     if (eksklusif) {
       salah()
       setPesan(
-        `${set.nama} belum bisa dipakai lengkap: ${eksklusif.nama} adalah item eksklusif. Cara membukanya: ${eksklusif.syaratBuka ?? 'selesaikan aktivitas khusus'}.`,
+        `${set.nama} belum bisa dipakai: ${eksklusif.item.nama} adalah item eksklusif yang belum bisa dibuka saat ini. ${eksklusif.item.syaratBuka ?? ''}`,
       )
       return
     }
-    const total = belumPunya.reduce((n, i) => n + (i.harga ?? 0), 0)
+    const total = belumPunya.reduce((n, { item }) => n + (item.harga ?? 0), 0)
     if (koinHijau < total) {
       salah()
       setPesan(
-        `Koin Hijaumu belum cukup untuk ${set.nama}. Butuh ${total} Koin Hijau untuk item yang belum kamu punya, kamu punya ${koinHijau}.`,
+        `Koin Hijaumu belum cukup untuk ${set.nama}. Butuh ${total} Koin Hijau untuk item terpakai yang belum kamu punya (${belumPunya.map(({ item }) => item.nama).join(', ')}), kamu punya ${koinHijau}.`,
       )
       return
     }
     koin()
     setCoba(null)
     setCobaSet(null)
-    dispatch({ type: 'PAKAI_SET_PENAMPILAN', setId: set.id })
+    for (const { slot, item } of terpakai) {
+      if (dimilikiItem(inventaris, item)) {
+        dispatch({ type: 'PAKAI_PENAMPILAN', kategori: slot, id: item.id })
+      } else {
+        dispatch({ type: 'BELI_PENAMPILAN', kategori: slot, id: item.id })
+      }
+    }
+    const catatanTidakIkut =
+      tidakIkut.length > 0
+        ? ` Item se-slot lain (${tidakIkut.map((i) => i.nama).join(', ')}) tidak ikut dibeli atau dipakai; bisa dibeli terpisah di tab slotnya lalu diganti.`
+        : ''
     setPesan(
-      total > 0
-        ? `Kamu memakai ${set.nama} lengkap (${total} Koin Hijau). Gelar ${set.gelar} aktif.`
-        : `Kamu memakai ${set.nama} lengkap. Gelar ${set.gelar} aktif.`,
+      (total > 0
+        ? `Kamu memakai ${terpakai.length} item ${set.nama} yang terpakai bersamaan (${total} Koin Hijau): ${terpakai.map(({ item }) => item.nama).join(', ')}. Gelar ${set.gelar} aktif.`
+        : `Kamu memakai ${terpakai.length} item ${set.nama} yang terpakai bersamaan: ${terpakai.map(({ item }) => item.nama).join(', ')}. Gelar ${set.gelar} aktif.`) +
+        catatanTidakIkut,
     )
+  }
+
+  const itemPresetTidakDiterapkan = (preset: (typeof penampilan.presetOutfit)[number]): string[] => {
+    const kategori: KategoriPenampilan[] = [
+      'rambut', 'warnaRambut', 'mata', 'ekspresi', 'alis', 'baju', 'bawah', 'sepatu',
+      ...SLOT_AKSESORIS,
+    ]
+    const nama: string[] = []
+    for (const k of kategori) {
+      const id = preset.pilihan[k]
+      if (!id) continue
+      const it = KATALOG_PENAMPILAN[k].find((i) => i.id === id)
+      if (!it) continue
+      if (!dimilikiItem(inventaris, it)) nama.push(it.nama)
+      else if (
+        k === 'rambut' &&
+        jenisKelamin &&
+        !gayaRambutUntuk(jenisKelamin).some((i) => i.id === it.id)
+      ) {
+        nama.push(`${it.nama} (rambut karakter lain)`)
+      }
+    }
+    return nama
   }
 
   const simpanPreset = () => {
@@ -382,7 +439,11 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
     klik()
     dispatch({ type: 'SIMPAN_PRESET_OUTFIT', nama })
     setNamaPreset('')
-    setPesan(`Preset "${nama}" disimpan. Preset ikut simpanan akunmu.`)
+    setPesan(
+      coba || cobaSet
+        ? `Preset "${nama}" disimpan dari penampilan aslimu. Item atau set yang sedang kamu coba di pratinjau tidak ikut tersimpan. Preset ikut simpanan akunmu.`
+        : `Preset "${nama}" disimpan. Preset ikut simpanan akunmu.`,
+    )
   }
 
   return (
@@ -471,13 +532,25 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                   {coba.item.rarity ? ` (${LABEL_RARITY[coba.item.rarity]})` : ''}
                 </strong>
                 {coba.item.deskripsi && <small>{coba.item.deskripsi}</small>}
-                <small>
-                  Harga {coba.item.harga} Koin Hijau · Saldo kamu {koinHijau} Koin Hijau
-                </small>
+                {coba.item.harga === null ? (
+                  <small>
+                    Item eksklusif ini belum bisa dibuka atau dimiliki saat ini. Kamu hanya
+                    mencobanya di pratinjau. {coba.item.syaratBuka ?? ''}
+                  </small>
+                ) : (
+                  <small>
+                    Harga {coba.item.harga} Koin Hijau di Ruang Ganti · Saldo kamu {koinHijau} Koin
+                    Hijau
+                    {coba.item.hargaKoinDaun !== undefined &&
+                      ` · Kostum lama ini juga dijual di Toko Kantin seharga ${coba.item.hargaKoinDaun} Koin Daun; membeli di salah satu tempat membuatnya dimiliki di keduanya`}
+                  </small>
+                )}
                 <div className="rg-coba-tombol">
-                  <button type="button" className="aia-btn aia-btn-aksi rg-bayar" onClick={bayarCoba}>
-                    Bayar {coba.item.harga} Koin Hijau
-                  </button>
+                  {coba.item.harga !== null && (
+                    <button type="button" className="aia-btn aia-btn-aksi rg-bayar" onClick={bayarCoba}>
+                      Bayar {coba.item.harga} Koin Hijau
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="rg-kecil-btn"
@@ -504,6 +577,31 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                 </div>
               </div>
             )}
+            {cobaSet && (
+              <div className="rg-coba" role="group" aria-label={`Mencoba set ${cobaSet.nama}`}>
+                <strong>Mencoba set: {cobaSet.nama}</strong>
+                <small>
+                  Ini hanya pratinjau{' '}
+                  {itemSetTerpakai(cobaSet, penampilan, inventaris).terpakai.length} item yang
+                  terpakai bersamaan; belum dibeli dan belum dipakai. Gelar {cobaSet.gelar} baru
+                  aktif setelah set dipakai.
+                </small>
+                <div className="rg-coba-tombol">
+                  <button
+                    type="button"
+                    className="rg-kecil-btn"
+                    onClick={() => {
+                      klik()
+                      setCobaSet(null)
+                      setBandingkan(false)
+                      setPesan('Batal mencoba set. Penampilanmu tidak berubah.')
+                    }}
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="rg-kanan">
@@ -518,6 +616,11 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                   onClick={() => {
                     klik()
                     setTab(t.id)
+                    if (!SLOT_AKSESORIS.includes(t.id as SlotAksesoris)) {
+                      setFilter((f) =>
+                        f === 'semua' || f === 'baru' || f === 'dimiliki' ? f : 'semua',
+                      )
+                    }
                   }}
                 >
                   {t.label}
@@ -727,23 +830,26 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
             {tab === 'set' && (
               <>
                 <p className="aia-muted" style={{ marginTop: 0 }}>
-                  Memakai 3 item atau lebih dari satu set mengaktifkan partikel dan gelar khusus.
-                  Ketuk kartu untuk melihat pratinjaunya.
+                  Memakai 3 item atau lebih dari satu set bersamaan mengaktifkan partikel di
+                  pratinjau ini dan di peta, serta gelar set di sini dan di Profil. Satu slot
+                  hanya bisa memakai satu item, jadi memakai set hanya membeli item yang terpakai
+                  bersamaan; item se-slot lain tidak ikut ditagih. Ketuk kartu untuk melihat
+                  pratinjaunya.
                 </p>
                 <div className="rg-grid rg-grid--lebar">
                   {SET_BONUS.map((set) => {
+                    const { terpakai, tidakIkut } = itemSetTerpakai(set, penampilan, inventaris)
                     const dimiliki = set.item.filter((i) => dimilikiItem(inventaris, i)).length
-                    const belumPunya = set.item.filter((i) => !dimilikiItem(inventaris, i))
-                    const total = belumPunya.reduce((n, i) => n + (i.harga ?? 0), 0)
-                    const adaEksklusif = belumPunya.some((i) => i.harga === null)
-                    const aktif = setBerjalan.some((x) => x.set.id === set.id)
+                    const belumPunya = terpakai.filter(({ item }) => !dimilikiItem(inventaris, item))
+                    const total = belumPunya.reduce((n, { item }) => n + (item.harga ?? 0), 0)
+                    const adaEksklusif = belumPunya.some(({ item }) => item.harga === null)
+                    const sudahDipakaiSemua = terpakai.every(
+                      ({ slot, item }) => penampilan[slot] === item.id,
+                    )
                     const pratinjauSet = { ...penampilan }
-                    for (const it of set.item) {
-                      const slot = SLOT_AKSESORIS.find((s) => it.inventarisId.startsWith(`${s}:`))
-                      if (slot) pratinjauSet[slot] = it.id
-                    }
+                    for (const { slot, item } of terpakai) pratinjauSet[slot] = item.id
                     return (
-                      <div key={set.id} className={aktif ? 'rg-item rg-item--dipakai' : 'rg-item'}>
+                      <div key={set.id} className={sudahDipakaiSemua ? 'rg-item rg-item--dipakai' : 'rg-item'}>
                         <button
                           type="button"
                           className="rg-set-pratinjau"
@@ -760,20 +866,30 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                           <small>
                             Gelar {set.gelar} · {dimiliki}/{set.item.length} item dimiliki
                           </small>
-                          <small>{set.item.map((i) => i.nama).join(', ')}</small>
+                          <small>
+                            Terpakai bersamaan: {terpakai.map(({ item }) => item.nama).join(', ')}
+                          </small>
+                          {tidakIkut.length > 0 && (
+                            <small>
+                              Tidak ikut dibeli atau dipakai (se-slot):{' '}
+                              {tidakIkut.map((i) => i.nama).join(', ')}. Bisa dibeli terpisah di
+                              tab slotnya lalu diganti.
+                            </small>
+                          )}
                         </button>
                         <button
                           type="button"
                           className="aia-btn aia-btn-aksi rg-set-tombol"
+                          disabled={sudahDipakaiSemua}
                           onClick={() => pakaiSet(set)}
                         >
-                          {aktif
-                            ? 'Set Aktif'
+                          {sudahDipakaiSemua
+                            ? 'Set Aktif — Sudah Dipakai'
                             : adaEksklusif
-                              ? 'Ada Item Eksklusif'
+                              ? 'Ada Item Eksklusif Belum Bisa Dibuka'
                               : total > 0
-                                ? `Pakai Set Lengkap (${total} Koin Hijau)`
-                                : 'Pakai Set Lengkap'}
+                                ? `Pakai ${terpakai.length} Item Set (${total} Koin Hijau)`
+                                : `Pakai ${terpakai.length} Item Set`}
                         </button>
                       </div>
                     )
@@ -786,8 +902,15 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
               <>
                 <p className="aia-muted" style={{ marginTop: 0 }}>
                   Simpan penampilan sekarang sebagai preset (maks 5). Preset ikut simpanan akun.
-                  Saat dimuat, hanya item yang gratis atau sudah kamu miliki yang diterapkan.
+                  Saat dimuat, hanya item yang gratis atau sudah kamu miliki yang diterapkan;
+                  item lain akan disebut namanya dan tidak diterapkan.
                 </p>
+                {(coba || cobaSet) && (
+                  <p className="aia-muted" role="status">
+                    Kamu sedang mencoba {coba ? coba.item.nama : cobaSet?.nama} di pratinjau.
+                    Menyimpan preset akan menyimpan penampilan aslimu, bukan yang sedang dicoba.
+                  </p>
+                )}
                 <div className="rg-preset-form">
                   <label htmlFor="rg-nama-preset">Nama preset</label>
                   <input
@@ -821,8 +944,13 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                             klik()
                             setCoba(null)
                             setCobaSet(null)
+                            const tidakDiterapkan = itemPresetTidakDiterapkan(preset)
                             dispatch({ type: 'MUAT_PRESET_OUTFIT', indeks: i })
-                            setPesan(`Preset "${preset.nama}" dimuat.`)
+                            setPesan(
+                              tidakDiterapkan.length > 0
+                                ? `Preset "${preset.nama}" dimuat, kecuali ${tidakDiterapkan.join(', ')} yang belum kamu miliki sehingga tidak diterapkan.`
+                                : `Preset "${preset.nama}" dimuat.`,
+                            )
                           }}
                         >
                           Muat
@@ -852,6 +980,18 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
               tab !== 'preset' && (
                 <>
                   {barisFilter}
+                  {tab === 'mata' && (
+                    <p className="aia-muted" style={{ marginTop: 0 }}>
+                      Catatan: Mata Tegas menggambar alis tegasnya sendiri. Selama Mata Tegas
+                      dipakai, pilihan alis di tab Alis tidak tampil.
+                    </p>
+                  )}
+                  {tab === 'alis' && penampilan.mata === 'tegas' && (
+                    <p className="aia-muted" style={{ marginTop: 0 }}>
+                      Kamu sedang memakai Mata Tegas, jadi alis mengikuti Mata Tegas dan pilihan
+                      alis di sini belum tampil. Ganti mata dulu bila ingin alis pilihanmu terlihat.
+                    </p>
+                  )}
                   {gridKategori(tab)}
                 </>
               )}

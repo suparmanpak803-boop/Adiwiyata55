@@ -23,7 +23,7 @@ export function JurnalMisi() {
     if (!(save.hadiahLevel ?? []).includes(l)) belumKlaim.push(l)
   }
 
-  const misiAktif = [
+  const misiTersedia = [
     ...CHAPTER_ORDER.filter((id) => statusMisi(save, id) === 'tersedia').map((id) => ({
       kunci: `bab-${id}`,
       judul: CHAPTERS[id].judul,
@@ -35,6 +35,11 @@ export function JurnalMisi() {
       tahap: save.tugas[id].stages.filter((s) => s.status === 'done').length,
     })),
   ]
+  // B3: misi yang belum dimulai (0 tahap selesai) bukan "sedang berjalan".
+  // Misi Tambahan selalu tersedia sejak awal, jadi tanpa pemisahan ini
+  // pemain baru melihat sembilan misi seolah sedang dikerjakan.
+  const misiBerjalan = misiTersedia.filter((misi) => misi.tahap > 0)
+  const misiBelumDimulai = misiTersedia.filter((misi) => misi.tahap === 0)
   const misiSelesai = [
     ...CHAPTER_ORDER.filter((id) => statusMisi(save, id) === 'selesai').map((id) => CHAPTERS[id].judul),
     ...TUGAS_ORDER.filter((id) => statusTugas(save, id) === 'selesai').map((id) => TUGAS[id].judul),
@@ -97,16 +102,34 @@ export function JurnalMisi() {
       )}
 
       <h3 className="aia-jurnal-judul">
-        <Flag aria-hidden="true" /> Sedang berjalan ({misiAktif.length})
+        <Flag aria-hidden="true" /> Sedang berjalan ({misiBerjalan.length})
       </h3>
-      {misiAktif.length === 0 ? (
-        <p className="aia-muted">Tidak ada misi yang sedang berjalan. Semua sudah beres.</p>
+      {misiBerjalan.length === 0 ? (
+        <p className="aia-muted">
+          Belum ada misi yang sedang berjalan. Pilih satu dari daftar Tersedia di bawah untuk mulai.
+        </p>
       ) : (
         <ul className="aia-jurnal-daftar">
-          {misiAktif.map((misi) => (
+          {misiBerjalan.map((misi) => (
             <li key={misi.kunci}>
               <span>{misi.judul}</span>
               <span className="aia-chip open">Tahap {misi.tahap}/3</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3 className="aia-jurnal-judul">
+        <Flag aria-hidden="true" /> Tersedia ({misiBelumDimulai.length})
+      </h3>
+      {misiBelumDimulai.length === 0 ? (
+        <p className="aia-muted">Tidak ada misi baru yang tersedia saat ini.</p>
+      ) : (
+        <ul className="aia-jurnal-daftar">
+          {misiBelumDimulai.map((misi) => (
+            <li key={misi.kunci}>
+              <span>{misi.judul}</span>
+              <span className="aia-chip open">Belum dimulai</span>
             </li>
           ))}
         </ul>

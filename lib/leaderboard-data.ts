@@ -23,6 +23,32 @@ export const GAME_KEYS = [
 
 export type GameKey = (typeof GAME_KEYS)[number]
 
+// C9: Trashketball benar-benar dimainkan di dunia, jadi papan Per Game
+// boleh membacanya. Kunci ini SENGAJA tidak masuk GAME_KEYS: GAME_KEYS
+// juga dipakai jalur sesi/pengiriman skor, dan menambahkan Trashketball
+// ke sana akan membuka penulis skor baru tanpa keputusan pengguna.
+// Di sini ia hanya kunci baca papan arsip (hasilnya kosong sampai ada
+// keputusan soal pencatatan skornya).
+export const PAPAN_GAME_BACA = [...GAME_KEYS, 'trashketball'] as const
+
+// C12: nilai yang sama mendapat peringkat yang sama (dense rank:
+// 1, 2, 2, 3 — sama seperti DENSE_RANK pada arsip reset di bawah).
+// Baris harus sudah terurut dari nilai terbaik ke terburuk; urutan
+// tampil antarbaris seri ditentukan pemanggil dengan penanda stabil.
+function beriPeringkatSeri<T extends object>(rows: T[], nilai: (row: T) => number): T[] {
+  let peringkat = 0
+  let nilaiTerakhir: number | null = null
+  for (const row of rows) {
+    const v = nilai(row)
+    if (nilaiTerakhir === null || v !== nilaiTerakhir) {
+      peringkat += 1
+      nilaiTerakhir = v
+    }
+    ;(row as { peringkat: number }).peringkat = peringkat
+  }
+  return rows
+}
+
 export type LeaderboardPayload = {
   tab: string
   state: { reset_berikutnya: string | null; mulai: string }
@@ -209,7 +235,7 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
   if (!user) throw new Error('UNAUTHORIZED')
   const tab = ['pengguna', 'kelas', 'game', 'sampah', 'riwayat', 'kampanye'].includes(searchParams.get('tab') ?? '')
     ? (searchParams.get('tab') as string)
-    : 'pengguna'
+    : 'kampanye'
   const grade = searchParams.get('grade') ?? 'all'
   const { settings, periodId, periodMulai } = await ensureSettingsAndPeriod()
 
@@ -237,7 +263,7 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
          FROM public.leaderboard_archive a
          LEFT JOIN neon_auth."user" u ON u.id = a.user_id
          LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = a.user_id
-        ORDER BY a.created_at DESC, a.papan, a.peringkat ASC
+        ORDER BY a.created_at DESC, a.papan, a.peringkat ASC, a.skor DESC, a.kode_kelas ASC NULLS LAST
         LIMIT 200`,
     )
     base.rows = result.rows.map((row) => ({
@@ -357,11 +383,11 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     if (sort === 'tersedikit' && waste?.tampil_tersedikit === false && waste?.tampil_terbanyak !== false) effectiveSort = 'terbanyak'
     qualified.sort((a, b) => {
       const diff = Number(b[metricKey] ?? 0) - Number(a[metricKey] ?? 0)
-      return effectiveSort === 'tersedikit' ? -diff : diff
+      if (diff !== 0) return effectiveSort === 'tersedikit' ? -diff : diff
+      // Seri: urutan tampil stabil menurut nama kelas.
+      return a.class_name.localeCompare(b.class_name)
     })
-    qualified.forEach((row, index) => {
-      row.peringkat = index + 1
-    })
+    beriPeringkatSeri(qualified, (row) => Number(row[metricKey] ?? 0))
     base.rows = qualified
     base.insufficient = insufficient.map((row) => ({
       class_name: row.class_name,
@@ -385,10 +411,12 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     return base
   }
 
-  // Tab "Kampanye": peringkat Koin Hijau kampanye "Apa itu Adiwiyata"
-  // dari game_saves (Fase 4) — memakai fungsi baca yang SAMA dengan
-  // GET /api/game/leaderboard supaya kedua peringkat tidak pernah
-  // berbeda logika. Skor di sini adalah Koin Hijau (bukan "Poin").
+  // Tab "Kampanye": peringkat SALDO Koin Hijau saat ini kampanye
+  // "Apa itu Adiwiyata" dari game_saves (Fase 4) — memakai fungsi baca
+  // yang SAMA dengan GET /api/game/leaderboard supaya kedua peringkat
+  // tidak pernah berbeda logika. Skor di sini adalah saldo Koin Hijau
+  // saat ini (bukan "Poin", bukan total yang pernah dikumpulkan):
+  // belanja menurunkan saldo dan bisa menurunkan peringkat (C11).
   // Nama tampil = nama panggilan game; hideName -> "Anonim".
   // tampil_inisial TIDAK diterapkan ke nama panggilan (itu sudah nama
   // samaran); yang berlaku hanya hideName + diblokir_leaderboard.
@@ -416,9 +444,13 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     return base
   }
 
-  // Tab pengguna / kelas / game: dari game_scores periode aktif.
+  // Tab pengguna / kelas / game: papan ARSIP dari game_scores periode
+  // lama (C9). Tidak ada permainan saat ini yang menulis skor baru ke
+  // sini; tabnya dipertahankan berlabel arsip supaya data lama tidak
+  // hilang. Trashketball boleh dibaca sebagai papan (PAPAN_GAME_BACA)
+  // tanpa membuka jalur pengiriman skor untuknya.
   const gameKey = tab === 'game' ? (searchParams.get('game') ?? 'tangkap_sampah') : null
-  if (gameKey && !(GAME_KEYS as readonly string[]).includes(gameKey)) {
+  if (gameKey && !(PAPAN_GAME_BACA as readonly string[]).includes(gameKey)) {
     throw new Error('Game tidak dikenal.')
   }
   const userRows = await pool.query<{
@@ -438,13 +470,13 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
         AND COALESCE(r.diblokir_leaderboard, false) = false
         AND ($2::text IS NULL OR gs.game_key = $2)
       GROUP BY gs.user_id, u.name, r.class_name, r.tampil_inisial
-      ORDER BY ${gameKey ? 'COALESCE(MAX(gs.skor), 0)' : 'COALESCE(SUM(gs.poin_didapat), 0)'} DESC`,
+      ORDER BY ${gameKey ? 'COALESCE(MAX(gs.skor), 0)' : 'COALESCE(SUM(gs.poin_didapat), 0)'} DESC, gs.user_id ASC`,
     [periodId, gameKey],
   )
   let rows: Record<string, unknown>[] = userRows.rows
     .filter((row) => !grade || grade === 'all' || gradeOf(row.kode_kelas) === grade)
-    .map((row, index) => ({
-      peringkat: index + 1,
+    .map((row) => ({
+      peringkat: 0,
       user_id: row.user_id,
       // H-01: nama lengkap hanya untuk baris sendiri / admin.
       ...(row.user_id === user.id || user.role === 'admin' ? { nama: row.nama } : {}),
@@ -464,6 +496,10 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
       current.count += 1
       byClass.set(code, current)
     }
+    // C12: skor kelas = rata-rata poin arsip HANYA dari pemain kelas
+    // itu yang punya skor arsip (bukan seluruh siswa kelas). Nilai
+    // dibulatkan ke satu desimal di sini supaya angka podium, angka
+    // tabel, dan penentuan seri selalu memakai nilai yang sama.
     rows = [...byClass.entries()]
       .map(([code, value]) => ({
         peringkat: 0,
@@ -471,13 +507,12 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
         kode_kelas: code,
         nama_tampil: code,
         nama: code,
-        skor: value.count ? value.total / value.count : 0,
+        skor: value.count ? Math.round((value.total / value.count) * 10) / 10 : 0,
+        jumlah_pemain_berskor: value.count,
         lencana: [] as unknown[],
       }))
-      .sort((a, b) => Number(b.skor) - Number(a.skor))
-    rows.forEach((row, index) => {
-      row.peringkat = index + 1
-    })
+      .sort((a, b) => Number(b.skor) - Number(a.skor) || String(a.kode_kelas).localeCompare(String(b.kode_kelas)))
+    beriPeringkatSeri(rows, (row) => Number(row.skor ?? 0))
   } else {
     // Lencana pengguna (opsional — tabel bisa kosong).
     const badgeRows = await pool.query<{ user_id: string; badge_key: string; nama: string }>(
@@ -492,6 +527,9 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     for (const row of rows) {
       row.lencana = badgeMap.get(String(row.user_id)) ?? []
     }
+    // Seri mendapat peringkat yang sama (urutan tampil antarseri sudah
+    // stabil dari ORDER BY skor DESC, user_id ASC di query di atas).
+    beriPeringkatSeri(rows, (row) => Number(row.skor ?? 0))
     const own = rows.find((row) => row.user_id === user.id)
     base.currentRank = own ? Number(own.peringkat ?? 0) || null : null
     // UUID tidak keluar ke klien (K-4/N-11, audit 7 Des 2026): lepas

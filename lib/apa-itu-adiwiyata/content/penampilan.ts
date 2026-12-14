@@ -93,6 +93,10 @@ export interface ItemPenampilan {
   syaratBuka?: string | null
   /** True bila item baru pada upgrade ini (filter "Baru"). */
   baru?: boolean
+  /** Kostum lama Toko Kantin: harga jalur Koin Daun di Toko Kantin.
+   * Di Ruang Ganti kostum yang sama dijual Koin Hijau (harga) dengan
+   * angka sama — dua jalur harga ini ditampilkan eksplisit di panel. */
+  hargaKoinDaun?: number
 }
 
 const item = (
@@ -234,10 +238,15 @@ export const BAJU: ItemPenampilan[] = [
     warna: WARNA_BAJU_BIASA.baju,
     kerah: WARNA_BAJU_BIASA.kerah,
   }),
+  // Kostum lama: angka harga sama di dua mata uang — Koin Hijau di
+  // Ruang Ganti, Koin Daun di Toko Kantin. Kepemilikan satu jalur
+  // berlaku di jalur lain (inventarisId sama).
   ...KOSTUM.map((k) => ({
     id: k.id,
     nama: k.nama,
     harga: k.hargaKoinDaun,
+    hargaKoinDaun: k.hargaKoinDaun,
+    deskripsi: k.deskripsi,
     inventarisId: k.id,
     warna: k.baju,
     kerah: k.kerah,
@@ -333,6 +342,46 @@ export const SET_BONUS: SetBonus[] = Object.entries(
     item: SLOT_AKSESORIS.flatMap((slot) => AKSESORIS[slot]).filter((i) => i.tagSet === id),
   }))
   .filter((set) => set.item.length >= 3)
+
+/** Slot aksesoris sebuah item katalog (dari awalan inventarisId). */
+export function slotDariItem(it: ItemPenampilan): SlotAksesoris | null {
+  return SLOT_AKSESORIS.find((slot) => it.inventarisId.startsWith(`${slot}:`)) ?? null
+}
+
+/**
+ * Item set yang benar-benar terpakai bersamaan: model penampilan
+ * hanya satu item per slot, jadi set yang punya item se-slot tidak
+ * bisa memakai semuanya sekaligus. Per slot dipilih yang sudah
+ * dipakai, lalu yang sudah dimiliki, lalu yang termurah — supaya
+ * memakai set tidak pernah menagih item yang langsung tertimpa.
+ * Item se-slot lain dikembalikan sebagai tidakIkut (tidak dibeli,
+ * tidak dipakai; bisa dibeli terpisah di tab slotnya).
+ */
+export function itemSetTerpakai(
+  set: SetBonus,
+  penampilan: Penampilan,
+  inventaris: string[] | null | undefined,
+): { terpakai: { slot: SlotAksesoris; item: ItemPenampilan }[]; tidakIkut: ItemPenampilan[] } {
+  const perSlot = new Map<SlotAksesoris, ItemPenampilan[]>()
+  for (const it of set.item) {
+    const slot = slotDariItem(it)
+    if (!slot) continue
+    perSlot.set(slot, [...(perSlot.get(slot) ?? []), it])
+  }
+  const terpakai: { slot: SlotAksesoris; item: ItemPenampilan }[] = []
+  const tidakIkut: ItemPenampilan[] = []
+  for (const slot of SLOT_AKSESORIS) {
+    const kandidat = perSlot.get(slot)
+    if (!kandidat || kandidat.length === 0) continue
+    const dipilih =
+      kandidat.find((i) => penampilan[slot] === i.id) ??
+      kandidat.find((i) => dimilikiItem(inventaris, i)) ??
+      [...kandidat].sort((a, b) => (a.harga ?? Infinity) - (b.harga ?? Infinity))[0]
+    terpakai.push({ slot, item: dipilih })
+    tidakIkut.push(...kandidat.filter((i) => i !== dipilih))
+  }
+  return { terpakai, tidakIkut }
+}
 
 export const KATALOG_PENAMPILAN: Record<KategoriPenampilan, ItemPenampilan[]> = {
   rambut: GAYA_RAMBUT,
@@ -529,6 +578,10 @@ export interface GayaGambar {
   sepatu: string
   tanpaDasi: boolean
   aksesoris: Record<SlotAksesoris, string | null>
+  /** True bila 3+ item satu set dipakai bersamaan (partikel di peta). */
+  partikelSet: boolean
+  /** Gelar set yang aktif (juga tampil di Profil). */
+  gelarSet: string[]
 }
 
 /**
@@ -575,5 +628,12 @@ export function gayaGambarPenampilan(
       belakang: p.belakang,
       pinggang: p.pinggang,
     },
+    ...(() => {
+      const dipakai = new Set(SLOT_AKSESORIS.map((slot) => p[slot]).filter(Boolean))
+      const gelarSet = SET_BONUS.filter(
+        (set) => set.item.filter((i) => dipakai.has(i.id)).length >= 3,
+      ).map((set) => set.gelar)
+      return { partikelSet: gelarSet.length > 0, gelarSet }
+    })(),
   }
 }

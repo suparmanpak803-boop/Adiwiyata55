@@ -151,102 +151,109 @@ function MenuPeta({
         <>
           <div className="aia-menu-peta-latar" aria-hidden="true" onClick={onTutup} />
           <div className="aia-menu-peta-daftar" role="menu" aria-label="Menu game">
-            {ITEM_TAB_MENU.map(({ id, label, Icon }) => (
+            {/* Area gulir: semua item kecuali Keluar. Keluar di kaki
+                dropdown yang melekat di bawah, selalu terlihat walau
+                daftar 12 item lebih tinggi dari ruangnya (audit A4). */}
+            <div className="aia-menu-peta-gulir">
+              {ITEM_TAB_MENU.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitem"
+                  className={`aia-menu-peta-item${tabAktif === id ? ' active' : ''}`}
+                  aria-current={tabAktif === id ? 'true' : undefined}
+                  onClick={() => {
+                    onPilihTab(id)
+                    onTutup()
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+              <div className="aia-menu-peta-pemisah" role="separator" />
               <button
-                key={id}
                 type="button"
                 role="menuitem"
-                className={`aia-menu-peta-item${tabAktif === id ? ' active' : ''}`}
-                aria-current={tabAktif === id ? 'true' : undefined}
+                className="aia-menu-peta-item"
                 onClick={() => {
-                  onPilihTab(id)
+                  onBukaPanduan()
                   onTutup()
                 }}
               >
-                <Icon aria-hidden="true" />
-                <span>{label}</span>
+                <HelpCircle aria-hidden="true" />
+                <span>Panduan</span>
               </button>
-            ))}
-            <div className="aia-menu-peta-pemisah" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              onClick={() => {
-                onBukaPanduan()
-                onTutup()
-              }}
-            >
-              <HelpCircle aria-hidden="true" />
-              <span>Panduan</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              onClick={() => {
-                onBukaPanduanPeta()
-                onTutup()
-              }}
-            >
-              <Compass aria-hidden="true" />
-              <span>Panduan peta</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              aria-pressed={muted}
-              onClick={() => {
-                onToggleSuara()
-                onTutup()
-              }}
-            >
-              {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-              <span>Suara</span>
-              <span className="aia-menu-peta-status">{muted ? 'Mati' : 'Nyala'}</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              aria-pressed={suaraDialog}
-              onClick={() => {
-                onToggleSuaraDialog()
-                onTutup()
-              }}
-            >
-              <MessageSquare aria-hidden="true" />
-              <span>Suara dialog</span>
-              <span className="aia-menu-peta-status">{suaraDialog ? 'Nyala' : 'Mati'}</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              aria-pressed={layarPenuh}
-              onClick={() => {
-                onToggleLayarPenuh()
-                onTutup()
-              }}
-            >
-              {layarPenuh ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-              <span>Layar penuh</span>
-              <span className="aia-menu-peta-status">{layarPenuh ? 'Nyala' : 'Mati'}</span>
-            </button>
-            <div className="aia-menu-peta-pemisah" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              className="aia-menu-peta-item"
-              onClick={() => {
-                onKeluar()
-                onTutup()
-              }}
-            >
-              <LogOut aria-hidden="true" />
-              <span>Keluar</span>
-            </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="aia-menu-peta-item"
+                onClick={() => {
+                  onBukaPanduanPeta()
+                  onTutup()
+                }}
+              >
+                <Compass aria-hidden="true" />
+                <span>Panduan peta</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="aia-menu-peta-item"
+                aria-pressed={muted}
+                onClick={() => {
+                  onToggleSuara()
+                  onTutup()
+                }}
+              >
+                {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+                <span>Suara</span>
+                <span className="aia-menu-peta-status">{muted ? 'Mati' : 'Nyala'}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="aia-menu-peta-item"
+                aria-pressed={suaraDialog}
+                onClick={() => {
+                  onToggleSuaraDialog()
+                  onTutup()
+                }}
+              >
+                <MessageSquare aria-hidden="true" />
+                <span>Suara dialog</span>
+                <span className="aia-menu-peta-status">{suaraDialog ? 'Nyala' : 'Mati'}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="aia-menu-peta-item"
+                aria-pressed={layarPenuh}
+                onClick={() => {
+                  onToggleLayarPenuh()
+                  onTutup()
+                }}
+              >
+                {layarPenuh ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+                <span>Layar penuh</span>
+                <span className="aia-menu-peta-status">{layarPenuh ? 'Nyala' : 'Mati'}</span>
+              </button>
+            </div>
+            <div className="aia-menu-peta-kaki">
+              <div className="aia-menu-peta-pemisah" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="aia-menu-peta-item aia-menu-peta-item-keluar"
+                onClick={() => {
+                  onKeluar()
+                  onTutup()
+                }}
+              >
+                <LogOut aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -268,7 +275,7 @@ export function ApaItuAdiwiyata() {
 }
 
 function Shell() {
-  const { save, dispatch, hydrated, gate, muatUlang } = useCampaign()
+  const { save, dispatch, hydrated, gate, muatUlang, statusSinkron, simpanSekarang } = useCampaign()
   const router = useRouter()
   const [screen, setScreen] = useState<Screen>('awal')
   const [activeChapter, setActiveChapter] = useState<ChapterId>('gerbang')
@@ -276,6 +283,16 @@ function Shell() {
   const [pesanMisi, setPesanMisi] = useState<string | null>(null)
   const [laporan, setLaporan] = useState<PeristiwaDunia[] | null>(null)
   const [tanyaKeluar, setTanyaKeluar] = useState(false)
+  /** Dialog Keluar sedang menunggu kiriman terakhir (flush) selesai. */
+  const [menyimpanKeluar, setMenyimpanKeluar] = useState(false)
+  /** Flush Keluar sudah dicoba dan belum berhasil: tombol berubah jadi
+   * "Keluar juga" supaya keluar tanpa tersimpan adalah pilihan sadar
+   * kedua, bukan kejadian diam-diam (audit A2). */
+  const [keluarJuga, setKeluarJuga] = useState(false)
+  /** Generasi dialog Keluar: naik tiap dialog dibuka/ditutup, supaya
+   * flush yang selesai setelah dialog ditutup (Tetap main / Esc)
+   * tidak tetap menavigasi keluar. */
+  const generasiKeluarRef = useRef(0)
   const [panduanTerbuka, setPanduanTerbuka] = useState(false)
   /** Dropdown menu tunggal kanan atas di layar peta (HUD minimalis). */
   const [menuTerbuka, setMenuTerbuka] = useState(false)
@@ -298,6 +315,67 @@ function Shell() {
    * peta. Diatur saat pindah portal / berangkat dari Rumah. */
   const [titikMasuk, setTitikMasuk] = useState<{ x: number; y: number } | null>(null)
   const laporanRef = useRef(false)
+
+  const bukaDialogKeluar = () => {
+    klik()
+    generasiKeluarRef.current += 1
+    setKeluarJuga(false)
+    setMenyimpanKeluar(false)
+    setTanyaKeluar(true)
+  }
+  const tutupDialogKeluar = () => {
+    generasiKeluarRef.current += 1
+    setMenyimpanKeluar(false)
+    setTanyaKeluar(false)
+  }
+
+  // Teks dialog Keluar mengikuti status sinkron (audit A2): jaminan
+  // "tersimpan" hanya bila memang sudah tersimpan di akun.
+  const teksKeluar =
+    statusSinkron === 'tersimpan'
+      ? 'Progresmu sudah tersimpan di akunmu.'
+      : statusSinkron === 'mengirim' || statusSinkron === 'belum-tersimpan' || statusSinkron === 'memuat'
+        ? 'Ada perubahan yang belum tersimpan. Keluar akan menyimpan dulu sebelum kamu pergi.'
+        : statusSinkron === 'offline'
+          ? 'Kamu sedang offline, jadi perubahan terakhir belum tersimpan di akunmu dan bisa hilang bila kamu keluar sekarang.'
+          : statusSinkron === 'sesi-habis'
+            ? 'Sesi masukmu habis, jadi perubahan terakhir belum tersimpan. Masuk lagi di tab lain dulu, jangan tutup tab ini — atau keluar juga dan perubahan itu bisa hilang.'
+            : statusSinkron === 'ditolak'
+              ? 'Simpanan terakhir ditolak server dan belum tersimpan di akunmu. Keluar juga berarti perubahan itu bisa hilang; simpanan akun terakhirmu tetap aman.'
+              : 'Ada simpanan lebih baru di akunmu dari perangkat lain. Perubahan di layar ini tidak akan terkirim dan bisa hilang bila kamu keluar; buka ulang game untuk memakai simpanan yang lebih baru.'
+  // Keadaan yang flush-nya tidak akan berhasil sekarang: tombol
+  // langsung "Keluar juga" tanpa menunggu kiriman yang pasti gagal.
+  const keluarTanpaFlush =
+    (keluarJuga && statusSinkron !== 'tersimpan') ||
+    statusSinkron === 'offline' ||
+    statusSinkron === 'sesi-habis' ||
+    statusSinkron === 'ditolak' ||
+    statusSinkron === 'server-lebih-baru'
+
+  const klikKeluar = async () => {
+    if (menyimpanKeluar) return
+    if (keluarTanpaFlush || statusSinkron === 'tersimpan') {
+      router.push('/')
+      return
+    }
+    // Flush kiriman terakhir sebelum navigasi, dibatasi 8 detik
+    // supaya pemain tidak terkunci selamanya bila jaringan
+    // menggantung. Gagal/timeout: dialog tetap terbuka dengan teks
+    // status terbaru dan tombol "Keluar juga".
+    const generasi = generasiKeluarRef.current
+    setMenyimpanKeluar(true)
+    const hasil = await Promise.race([
+      simpanSekarang(),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000)),
+    ])
+    if (generasiKeluarRef.current !== generasi) return
+    setMenyimpanKeluar(false)
+    if (hasil === 'tersimpan') {
+      router.push('/')
+    } else {
+      setKeluarJuga(true)
+    }
+  }
 
   // Laporan Pagi: majukan Dunia Hidup sekali per sesi, di runner (bukan di
   // Jelajah) — Shell adalah pemilik `hydrated` dan satu-satunya tempat yang
@@ -355,7 +433,7 @@ function Shell() {
       const tag = target?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
       if (tanyaKeluar) {
-        setTanyaKeluar(false)
+        tutupDialogKeluar()
         return
       }
       if (panduanTerbuka) {
@@ -563,8 +641,8 @@ function Shell() {
     const rekorBaru = skor > (save.arkade?.tangkap ?? 0)
     dispatch({ type: 'ARKADE_KOIN', game: 'tangkap', skor, koin })
     setPesanMisi(
-      `Tangkap Sampah selesai! Skor ${skor}, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
-        koin < koinDiminta ? ` Batas harian arkade tercapai (${BATAS_KOIN_ARKADE_HARIAN} Koin Hijau/hari), coba lagi besok.` : ''
+      `Tangkap Sampah: skor ${skor}, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
+        koin < koinDiminta ? ` Batas arkade hari ini tercapai (${BATAS_KOIN_ARKADE_HARIAN}/hari).` : ''
       }`,
     )
   }
@@ -576,8 +654,8 @@ function Shell() {
     const rekorBaru = benar > (save.arkade?.kuis ?? 0)
     dispatch({ type: 'ARKADE_KOIN', game: 'kuis', skor: benar, koin })
     setPesanMisi(
-      `Kuis Adiwiyata selesai! Benar ${benar} dari 12, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
-        koin < koinDiminta ? ` Batas harian arkade tercapai (${BATAS_KOIN_ARKADE_HARIAN} Koin Hijau/hari), coba lagi besok.` : ''
+      `Kuis Adiwiyata: benar ${benar}/12, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
+        koin < koinDiminta ? ` Batas arkade hari ini tercapai (${BATAS_KOIN_ARKADE_HARIAN}/hari).` : ''
       }`,
     )
   }
@@ -590,8 +668,8 @@ function Shell() {
     const rekorBaru = skor > (save.arkade?.trashketball ?? 0)
     dispatch({ type: 'ARKADE_KOIN', game: 'trashketball', skor, koin })
     setPesanMisi(
-      `Trashketball selesai! Skor ${skor}, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
-        koin < koinDiminta ? ` Batas harian arkade tercapai (${BATAS_KOIN_ARKADE_HARIAN} Koin Hijau/hari), coba lagi besok.` : ''
+      `Trashketball: skor ${skor}, +${koin} Koin Hijau.${rekorBaru ? ' Rekor baru!' : ''}${
+        koin < koinDiminta ? ` Batas arkade hari ini tercapai (${BATAS_KOIN_ARKADE_HARIAN}/hari).` : ''
       }`,
     )
   }
@@ -607,8 +685,9 @@ function Shell() {
       if (berikut) {
         const pemberi = pemberiMisi(berikut)
         setPesanMisi(
-          `Lanjutkan: Misi ${CHAPTER_ORDER.indexOf(berikut) + 1} — ${CHAPTERS[berikut].judul}.` +
-            (pemberi ? ` Temui ${pemberi.nama} di ${LOKASI_PEMBERI[pemberi.id] ?? 'sekolah'}.` : ''),
+          pemberi
+            ? `Lanjutkan Misi ${CHAPTER_ORDER.indexOf(berikut) + 1} · ${LOKASI_PEMBERI[pemberi.id] ?? 'sekolah'}: Temui ${pemberi.nama}.`
+            : `Lanjutkan Misi ${CHAPTER_ORDER.indexOf(berikut) + 1}: ${CHAPTERS[berikut].judul}.`,
         )
       }
     }
@@ -672,8 +751,8 @@ function Shell() {
       const berikut = CHAPTER_ORDER[CHAPTER_ORDER.indexOf(activeChapter) + 1] ?? null
       setPesanMisi(
         berikut
-          ? `Misi selesai: ${CHAPTERS[activeChapter].judul}! Skor Adiwiyata +5. Misi berikutnya: ${CHAPTERS[berikut].judul}.`
-          : `Misi selesai: ${CHAPTERS[activeChapter].judul}! Skor Adiwiyata +5. Semua misi selesai — kamu Pahlawan Adiwiyata!`,
+          ? `Misi selesai: ${CHAPTERS[activeChapter].judul}! +5 Skor. Berikutnya: ${CHAPTERS[berikut].judul}.`
+          : `Misi selesai: ${CHAPTERS[activeChapter].judul}! +5 Skor. Semua misi selesai — kamu Pahlawan Adiwiyata!`,
       )
     }
     setScreen('peta')
@@ -788,10 +867,7 @@ function Shell() {
             onToggleSuaraDialog={toggleSuaraDialog}
             layarPenuh={layarPenuh}
             onToggleLayarPenuh={toggleLayarPenuh}
-            onKeluar={() => {
-              klik()
-              setTanyaKeluar(true)
-            }}
+            onKeluar={bukaDialogKeluar}
           />
           <p className={`aia-pill-keyboard${pillTerlihat ? '' : ' pudar'}`} role="note">
             WASD / panah gerak · E bicara · Spasi lanjut dialog · Esc tutup · Klik peta untuk berjalan
@@ -849,10 +925,7 @@ function Shell() {
             type="button"
             className="aia-btn aia-btn-ghost aia-keluar-atas"
             style={{ minHeight: 44 }}
-            onClick={() => {
-              klik()
-              setTanyaKeluar(true)
-            }}
+            onClick={bukaDialogKeluar}
             aria-label="Keluar dari game"
           >
             <LogOut aria-hidden="true" /> Keluar
@@ -880,15 +953,18 @@ function Shell() {
             <h3 className="aia-section-title" style={{ marginTop: 0 }}>
               Keluar dari game?
             </h3>
-            <p className="aia-muted">Progresmu tersimpan otomatis.</p>
+            <p className="aia-muted" role="status">
+              {menyimpanKeluar ? 'Menyimpan dulu sebelum keluar…' : teksKeluar}
+            </p>
             <div className="aia-actions">
               <button
                 type="button"
                 className="aia-btn aia-btn-primary"
                 style={{ minHeight: 44 }}
-                onClick={() => router.push('/')}
+                disabled={menyimpanKeluar}
+                onClick={() => void klikKeluar()}
               >
-                Keluar
+                {menyimpanKeluar ? 'Menyimpan…' : keluarTanpaFlush ? 'Keluar juga' : 'Keluar'}
               </button>
               <button
                 type="button"
@@ -896,7 +972,7 @@ function Shell() {
                 style={{ minHeight: 44 }}
                 onClick={() => {
                   klik()
-                  setTanyaKeluar(false)
+                  tutupDialogKeluar()
                 }}
               >
                 Tetap main
