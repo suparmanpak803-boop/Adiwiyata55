@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
 import { CountUp, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
@@ -144,6 +144,63 @@ function SectionContent({ section }: { section: (typeof EDU_DEFAULTS.sections)[n
       <div className="shortcut-row"><span>Jelajahi portal</span><span className="shortcut-note"><BarChart3 aria-hidden="true" /> Monitoring tersedia setelah autentikasi aktif</span></div>
     </div>
   )
+}
+
+
+// Penjelajah lima bak asli SMAN 55 (17 Des 2026, arah pratinjau
+// tampilan web yang disetujui pengguna): ketuk bak menampilkan isi
+// dan tujuannya, warna bak tidak diubah dari warna aslinya.
+const LIMA_BAK = [
+  { nama: 'Organik', warna: '#4d8a4f', isi: 'Sisa makanan dan daun. Masuk Pos Maggot, jadi kasgot untuk kebun.' },
+  { nama: 'Anorganik', warna: '#3b7ea1', isi: 'Plastik, kaleng, dan kaca. Bersih dan kering, setor ke Bank Sampah.' },
+  { nama: 'Kertas', warna: '#c98a2e', isi: 'Kertas dan kardus kering. Basah atau berminyak tidak bisa didaur ulang.' },
+  { nama: 'Residu', warna: '#7a7a7a', isi: 'Yang tidak bisa diolah lagi. Target kita: bak ini makin sepi.' },
+  { nama: 'B3', warna: '#a13b3b', isi: 'Baterai, lampu, dan obat kedaluwarsa. Jangan dicampur, serahkan ke petugas.' },
+]
+
+function PenjelajahBak() {
+  const [aktif, setAktif] = useState(0)
+  const bak = LIMA_BAK[aktif]
+  return (
+    <section className="bak-explorer" aria-labelledby="bak-explorer-title">
+      <div className="section-intro"><div><span className="eyebrow">SISTEM PILAH SEKOLAH KITA</span><h2 id="bak-explorer-title" aria-label="Kenali lima baknya"><WordReveal text="Kenali lima baknya" /></h2></div><p>Ketuk baknya, lihat isinya masuk ke mana.</p></div>
+      <motion.div className="bak-chips" role="group" aria-label="Pilih bak sampah" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>
+        {LIMA_BAK.map((item, index) => (
+          <motion.button key={item.nama} type="button" variants={fadeUpChild} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className={index === aktif ? 'bak-chip is-active' : 'bak-chip'} aria-pressed={index === aktif} onClick={() => setAktif(index)}>
+            <span className="bak-chip-dot" style={{ background: item.warna }} aria-hidden="true" />{item.nama}
+          </motion.button>
+        ))}
+      </motion.div>
+      <motion.p key={bak.nama} className="bak-note" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} aria-live="polite">
+        <span className="bak-note-dot" style={{ background: bak.warna }} aria-hidden="true" /><strong>{bak.nama}.</strong> {bak.isi}
+      </motion.p>
+    </section>
+  )
+}
+
+// Dekorasi kolam teratai hero (17 Des 2026): daun dan bunga SVG
+// melayang lembut; riak muncul di titik ketuk pada hero. Murni
+// hiasan aria-hidden, tidak menghalangi ketukan (pointer-events
+// none di CSS), animasi mati pada prefers-reduced-motion.
+function DekorKolam() {
+  return (
+    <div className="pond-decor" aria-hidden="true">
+      <span className="pond-lily pond-lily-1" /><span className="pond-lily pond-lily-2" /><span className="pond-lily pond-lily-3" />
+      <svg className="pond-flower" viewBox="0 0 40 40" focusable="false"><g fill="#D3968C"><ellipse cx="20" cy="10" rx="6" ry="10" /><ellipse cx="10" cy="20" rx="10" ry="6" /><ellipse cx="30" cy="20" rx="10" ry="6" /><ellipse cx="20" cy="30" rx="6" ry="10" /></g><circle cx="20" cy="20" r="5" fill="#c98a2e" /></svg>
+    </div>
+  )
+}
+
+function riakKolam(event: ReactPointerEvent<HTMLElement>) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const host = event.currentTarget
+  const rect = host.getBoundingClientRect()
+  const ripple = document.createElement('span')
+  ripple.className = 'pond-ripple'
+  ripple.style.left = `${event.clientX - rect.left - 5}px`
+  ripple.style.top = `${event.clientY - rect.top - 5}px`
+  host.appendChild(ripple)
+  window.setTimeout(() => ripple.remove(), 1150)
 }
 
 function EducationSections() {
@@ -402,7 +459,8 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
       {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); window.dispatchEvent(new CustomEvent('buka-tanya-magi')) }}><MessageCircleQuestion aria-hidden="true" /><span>Tanya Magi</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button><button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
 
       {view === 'pengaturan' ? <SheetsSettingsPanel initialUrl={sheetsConfig?.url ?? ''} initiallyConfigured={sheetsConfig?.configured ?? false} /> : view === 'video' ? <EducationVideoSettingsPanel data={educationVideoData ?? { videos: [], error: null }} /> : view === 'informasi' ? <InformationAdminPanel initialContent={adiwiyataContent ?? DEFAULT_ADIWIYATA_SITE_CONTENT} asMain={false} /> : view === 'monitoring' ? <MonitoringDashboard summary={depositData.sheetsSummary} initialError={depositData.sheetsError} classes={depositData.classes} role={user.role} initialClassName={monitoringClassFilter} /> : view === 'setoran' ? <DepositWorkspace data={depositData} defaultClassName={profileUser.className} /> : view === 'kelas' ? <ClassDirectory classes={depositData.classes} isAdmin={user.role === 'admin'} /> : view === 'syaratpetugas' ? <SyaratPetugasView /> : <>
-        <section className="hero-section">
+        <section className="hero-section pond-hero" onPointerDown={riakKolam}>
+          <DekorKolam />
           <div className="hero-top">
           <div className="hero-copy"><span className="hero-kicker">MASALAH DI SEKOLAH KITA</span><span className="hero-magi" aria-hidden="true"><svg viewBox="0 0 68 60" focusable="false"><path d="M34 4C52 4 64 16 64 30c0 16-12 26-30 26S4 46 4 30C4 16 16 4 34 4Z" fill="#839958" stroke="currentColor" strokeWidth="2" /><ellipse cx="24" cy="26" rx="4.5" ry="6" fill="currentColor" /><ellipse cx="44" cy="26" rx="4.5" ry="6" fill="currentColor" /><path d="M26 40q8 8 16 0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></span><h1 aria-label="Sampah menumpuk. Saatnya memilah."><WordReveal text="Sampah menumpuk." /><br /><em><WordReveal text="Saatnya memilah." /></em></h1><p>{totalKg > 0 ? <>Sekolah kita sudah memilah <strong>{formatKg(pilahKg)} kg</strong> sampah, tapi <strong>{formatKg(residualKg)} kg</strong> masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</> : <>Sekolah kita memilah sampah setiap hari, tapi sebagian masih berakhir sebagai residu. Bersama warga SMAN 55 Jakarta, rawat lingkungan mulai hari ini. Bumi ini kita pinjam dari generasi mendatang.</>}</p><div className="hero-actions"><button className="primary-button" onClick={() => document.getElementById('edukasi')?.scrollIntoView({ behavior: 'smooth' })}>Jelajahi Adiwiyata <ArrowDownRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('edukasi')}>Video edukasi <ArrowRight aria-hidden="true" /></button></div><div className="hero-caption"><span className="hero-caption-line" /> <span>MASALAH · AKSI · BUKTI</span></div></div>
           <div className="hero-logo" aria-hidden="true"><span className="hero-logo-ring" /><img className="hero-logo-img" src="/adiwiyata-logo.png" alt="" /></div>
@@ -411,6 +469,12 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
           <div className="hero-bottom"><span>01 · MASALAH</span><span>GULIR UNTUK MENJELAJAHI <ChevronDown aria-hidden="true" /></span></div>
         </section>
         <div className="home-marquee" aria-hidden="true"><span>PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span><span aria-hidden="true">PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span></div>
+        <motion.div className="hero-stats" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport} aria-label="Angka gerakan Adiwiyata">
+          <motion.div className="hero-stat" variants={fadeUpChild} whileHover={{ y: -4, rotate: -0.6 }}><strong><CountUp value={Math.round(pilahKg)} /> kg</strong><span>SAMPAH TERPILAH</span></motion.div>
+          <motion.div className="hero-stat" variants={fadeUpChild} whileHover={{ y: -4, rotate: 0.6 }}><strong><CountUp value={depositData.classes.length} /></strong><span>KELAS IKUT SERTA</span></motion.div>
+          <motion.div className="hero-stat" variants={fadeUpChild} whileHover={{ y: -4, rotate: -0.6 }}><strong><CountUp value={5} /> bak</strong><span>SISTEM PILAH</span></motion.div>
+        </motion.div>
+        <PenjelajahBak />
         <EducationSections />
         <section className="portal-bento" aria-labelledby="portal-title"><div className="bento-heading"><div><span className="eyebrow">JAWABAN KAMI</span><h2 id="portal-title" aria-label="Gerakan yang bisa kita mulai"><WordReveal text="Gerakan yang bisa kita mulai" /></h2></div><p>Jawaban kami atas masalah sampah: gerakan yang bisa diikuti, bukti yang bisa dilihat, dan orang-orang di baliknya.</p></div><motion.div className="bento-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}><motion.button className="bento-card bento-class" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('kelas')}><span className="bento-icon"><Users aria-hidden="true" /></span><span className="eyebrow">ORANG-ORANGNYA</span><strong>Kenali kelas<br />dan kadernya.</strong><span className="bento-link">Buka daftar kelas <ArrowRight aria-hidden="true" /></span><span className="bento-decoration"><CountUp value={depositData.classes.length} /></span></motion.button><motion.button className="bento-card bento-monitor" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('monitoring')}><span className="bento-icon"><BarChart3 aria-hidden="true" /></span><span className="eyebrow">BUKTI NYATA</span><strong>{totalKg > 0 ? <>{pilahPct}% sampah<br />sudah terpilah.</> : <>Pantau aksi<br />bersama.</>}</strong><span className="bento-link">Lihat dashboard <ArrowRight aria-hidden="true" /></span></motion.button><motion.article className="bento-card bento-note" variants={fadeUpChild} whileHover={{ y: -4 }}><span className="eyebrow">KOMITMEN KITA</span><strong>Lebih bijak<br />memilah.</strong><p>Kenali jenis sampah, kurangi yang sekali pakai, dan bawa wadah makan dari rumah.</p><Leaf className="bento-leaf" aria-hidden="true" /></motion.article></motion.div></section>
         <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Game <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>

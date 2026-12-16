@@ -28,7 +28,7 @@ typography:
   aksen: "Fredoka untuk sentuhan playful seperlunya"
   skala: "12 / 13 / 15 / 17 / 20px, dialog game 16-18px"
 
-radius: "20px kartu, pil untuk chip dan tombol kecil"
+radius: "20px kartu berbingkai hijau 2px bayangan offset sage, pil bertekanan fisik untuk tombol, chip pil 44px"
 ---
 
 # DESIGN.md Adiwiyata55
@@ -55,7 +55,7 @@ Display serif Georgia untuk judul besar yang terasa editorial sekolah, sans sist
 
 ## Gerak dan interaksi
 
-Animasi adalah bagian dari identitas: reveal saat gulir, angka yang menghitung naik, hover yang terasa, transisi halaman yang halus. Hormati prefers-reduced-motion dengan versi statis. Animasi tidak boleh menghalangi isi: konten tetap terbaca dan bisa diketuk di HP 360px dan laptop lama. Target ketuk minimal 44px.
+Animasi adalah bagian dari identitas: reveal saat gulir, angka yang menghitung naik, hover yang terasa, transisi halaman yang halus. Sejak 17 Desember 2026 hero beranda adalah kolam teratai (daun dan bunga SVG melayang lembut, riak di titik ketuk, sorotan rosy pada kata kunci judul), statistik CountUp berbingkai tegas, penjelajah lima bak interaktif warna asli di beranda, kartu program sage dan rosy, footer hijau hutan membulat dengan kalimat pinjam bumi. Animasi hanya transform dan opacity supaya ringan di HP kelas A22, dan mati pada prefers-reduced-motion. Hormati prefers-reduced-motion dengan versi statis. Animasi tidak boleh menghalangi isi: konten tetap terbaca dan bisa diketuk di HP 360px dan laptop lama. Target ketuk minimal 44px.
 
 ## Game "Apa itu Adiwiyata"
 

@@ -13,6 +13,9 @@ export function AuthDecor() {
   return (
     <div className="auth-decor" aria-hidden="true">
       <div className="auth-hill" />
+      <span className="auth-lily auth-lily-1" />
+      <span className="auth-lily auth-lily-2" />
+      <svg className="auth-lily-flower" viewBox="0 0 40 40"><g fill="#D3968C"><ellipse cx="20" cy="10" rx="6" ry="10" /><ellipse cx="10" cy="20" rx="10" ry="6" /><ellipse cx="30" cy="20" rx="10" ry="6" /><ellipse cx="20" cy="30" rx="6" ry="10" /></g><circle cx="20" cy="20" r="5" fill="#c98a2e" /></svg>
       <svg className="auth-decor-sparkles" viewBox="0 0 180 140">
         <path fill="#FBBF24" d="M60 10 L72 52 L114 64 L72 76 L60 118 L48 76 L6 64 L48 52 Z" />
         <path fill="#F59E0B" d="M140 40 L147 68 L175 75 L147 82 L140 110 L133 82 L105 75 L133 68 Z" />

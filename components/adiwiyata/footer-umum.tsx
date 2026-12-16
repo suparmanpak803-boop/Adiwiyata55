@@ -61,6 +61,7 @@ export function FooterUmum() {
             </Link>
           </div>
           <p>Adiwiyata SMAN 55 Jakarta: Sekolah Peduli dan Berbudaya Lingkungan.</p>
+          <p className="ft-quote">Bumi ini kita pinjam dari generasi mendatang.</p>
         </div>
         <nav className="ft-nav" aria-label="Navigasi footer Adiwiyata">
           <span className="ft-nav-title">Navigasi</span>
