@@ -97,7 +97,12 @@ export async function POST(request: Request) {
   // Kunci belum disetel: jawab 503 yang jujur SEBELUM memakan kuota
   // rate limit — tanpa membocorkan detail apa pun tentang kunci/env.
   const apiKey = process.env.OPENROUTER_API_KEY || process.env.QZROUTER_API_KEY || process.env.MAGI_API_KEY
-  if (!apiKey) {
+  // Cadangan Inferway (16 Des 2026, pilihan user): hanya dipakai bila
+  // QzRouter gagal, misalnya token/kuotanya habis. Kunci dari env
+  // INFERWAY_API_KEY yang diisi user sendiri di Vercel; tanpa env itu
+  // perilaku route persis seperti sebelumnya.
+  const kunciCadangan = process.env.INFERWAY_API_KEY
+  if (!apiKey && !kunciCadangan) {
     return NextResponse.json(
       { error: 'Asisten Magi belum dikonfigurasi. Minta admin menambahkan kunci API di pengaturan deployment.' },
       { status: 503, headers: NO_STORE },
@@ -108,20 +113,36 @@ export async function POST(request: Request) {
   if (batas) return batas
 
   const model = process.env.MAGI_MODEL || MAGI_MODEL_DEFAULT
-  const hasil = await tanyaMagi(pertanyaan, {
-    apiKey,
-    model,
-  })
-  if (!hasil.ok) {
+  let penyedia = 'qzrouter'
+  let hasil = apiKey
+    ? await tanyaMagi(pertanyaan, { apiKey, model })
+    : null
+  if ((!hasil || !hasil.ok) && kunciCadangan) {
+    if (hasil && !hasil.ok) {
+      console.error('[api/magi-tanya qzrouter gagal, coba cadangan]', { status: hasil.status, model })
+    }
+    penyedia = 'inferway'
+    hasil = await tanyaMagi(pertanyaan, {
+      apiKey: kunciCadangan,
+      model: process.env.MAGI_MODEL_CADANGAN || 'qwen/qwen4-35b-a3b',
+      baseUrl: 'https://api.inferway.ai/v1',
+      maxTokens: 1024,
+    })
+  }
+  if (!hasil || !hasil.ok) {
     // Catat status mentah di log server saja; klien hanya menerima pesan umum.
-    console.error('[api/magi-tanya qzrouter]', { status: hasil.status, model, pertanyaan_len: pertanyaan.length })
-    return NextResponse.json({ error: hasil.error }, { status: hasil.status, headers: NO_STORE })
+    console.error('[api/magi-tanya gagal]', { penyedia, status: hasil?.status, model, pertanyaan_len: pertanyaan.length })
+    return NextResponse.json(
+      { error: hasil?.error ?? 'Asisten Magi belum bisa dipakai. Minta admin memeriksa pengaturannya.' },
+      { status: hasil?.status ?? 503, headers: NO_STORE },
+    )
   }
 
   // Pemakaian token dicatat terstruktur; isi pertanyaan TIDAK dicatat,
   // hanya panjangnya.
   console.log('[api/magi-tanya]', {
     user: user.id,
+    penyedia,
     model,
     pertanyaan_len: pertanyaan.length,
     prompt_tokens: hasil.pemakaian.prompt,

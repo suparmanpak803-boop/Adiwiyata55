@@ -83,7 +83,7 @@ export type HasilMagi =
  */
 export async function tanyaMagi(
   pertanyaan: string,
-  opts: { apiKey: string; model: string; baseUrl?: string },
+  opts: { apiKey: string; model: string; baseUrl?: string; maxTokens?: number },
 ): Promise<HasilMagi> {
   const baseUrl = (opts.baseUrl ?? process.env.MAGI_BASE_URL ?? MAGI_BASE_URL_DEFAULT).replace(/\/+$/, '')
   const controller = new AbortController()
@@ -103,7 +103,9 @@ export async function tanyaMagi(
           { role: 'user', content: pertanyaan },
         ],
         temperature: 0.3,
-        max_tokens: 200,
+        // Cadangan Inferway memakai model reasoning: token penalarannya
+        // ikut terhitung, jadi batasnya perlu lebih besar dari 200.
+        max_tokens: opts.maxTokens ?? 200,
       }),
       signal: controller.signal,
     })
