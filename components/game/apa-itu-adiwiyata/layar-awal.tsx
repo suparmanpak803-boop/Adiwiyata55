@@ -93,13 +93,13 @@ function HeroAwal() {
       ctx.fillStyle = 'rgba(0,0,0,0.18)'
       ctx.fillRect(x + 3, y + 3, 78, 10)
       ctx.fillStyle = '#ffffff'
-      rr(ctx, x - 4, y + 68, 92, 22, 11)
+      rr(ctx, x - 4, y + 66, 92, 34, 17)
       ctx.fill()
       ctx.fillStyle = '#1c2b12'
-      ctx.font = 'bold 11px system-ui, sans-serif'
+      ctx.font = 'bold 21px system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(b.nama, x + 42, y + 79)
+      ctx.fillText(b.nama, x + 42, y + 84)
     })
     // Chibi siswa di kiri, Magi di sampingnya.
     ctx.save()

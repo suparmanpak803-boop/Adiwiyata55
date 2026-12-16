@@ -3568,3 +3568,127 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
   .pond-flower { width: 28px; height: 28px; right: 18px; top: 118px; }
   .pond-lily-3 { left: -20px; bottom: 40px; opacity: .5; }
 }
+
+/* ============================================================
+   Audit semua menu (17 Des 2026): sapuan lintas halaman.
+   Huruf/angka jelas, label kontras tinggi, target ketuk 44px,
+   bahasa bentuk kartu radius 20px + pil bertekanan, animasi
+   ringan mati pada reduced-motion. Identitas kolam teratai.
+   ============================================================ */
+@keyframes spin { to { transform: rotate(360deg); } }
+.is-spinning { animation: spin .9s linear infinite; }
+
+/* Slider: bilah progres CSS scaleX (bukan render ulang 80ms),
+   salinan tidak bertumpuk kartu di HP, nama kartu jelas. */
+.home-slider-track span { width: 100%; transform-origin: left; transform: scaleX(0); animation-name: slider-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+.home-slider-track.is-paused span { animation-play-state: paused; }
+@keyframes slider-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.home-slider-topbar span { transition: transform .5s ease; transform-origin: left; }
+.home-slider-card .home-slider-card-name { font-size: 15px; line-height: 1.3; }
+@media (max-width: 760px) {
+  .home-slider-copy { top: 24px; z-index: 3; }
+  .home-slider-copy p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .home-slider-cards { bottom: 64px; }
+  .home-slider-card { width: 96px; }
+}
+
+/* Kontras bidang warna + angka satuan menyatu */
+.education-card-1 .education-copy, .education-card-1 .education-heading small { color: #0A3323; }
+.education-card-1 { background: #9DB473; }
+.bento-note p { color: #4A211D; }
+.live-card-game { background: linear-gradient(150deg, #9DB473, #839958); }
+.live-card-game .eyebrow { color: #0A3323; }
+.bak-ribbon-item { text-shadow: none; }
+.bak-ribbon-item span { display: inline-block; padding: 3px 14px; border-radius: 999px; background: #F7F4D5; color: #0A3323; }
+.impact-card strong { white-space: nowrap; }
+.impact-card strong small { font-size: .55em; font-weight: 800; }
+.shortcut-row, .shortcut-note, .art-label { font-size: 14px; }
+.education-card-4 .shortcut-row, .education-card-4 .shortcut-note { color: #F7F4D5; }
+.brand-emblem { min-width: 44px; min-height: 44px; }
+.drawer-header .eyebrow { font-size: 14px; }
+
+/* Edukasi: tautan callout terlihat, dialog jelas */
+.education-callout > a { color: #F7F4D5; min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 700; }
+.education-text-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }
+.education-dialog-points li, .education-dialog-points p, .quiz-explanation, .quiz-option, .quiz-question legend { font-size: 15.5px; line-height: 1.6; }
+.education-search input { font-size: 16px; }
+.education-drawer-title { font-size: 14px; }
+
+/* Auth: tautan 44px, Turnstile muat 360px, palet kolam teratai */
+.auth-recovery-link a, .auth-switch a, .auth-resend, .auth-success a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.auth-card label, .auth-hint, .auth-security, .turnstile-note { font-size: 14px; }
+.auth-card input { font-size: 16px; }
+.auth-success, .turnstile-wrap { border-radius: 20px; }
+.auth-success { overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .auth-page { padding-inline: 12px; }
+  .auth-card { padding-inline: 16px; }
+  .turnstile-wrap { padding: 0; border: none; }
+}
+
+/* Magi + Tanya Magi: target ketuk dan huruf jelas */
+.mgm2-menu-btn { width: 44px; height: 44px; }
+.mgm2-menu-item { min-height: 44px; font-size: 14.5px; }
+.mgm2-name { font-size: 13px; }
+.mgm2-bubble { font-size: 14px; white-space: normal; max-width: 210px; }
+.mgc-chip { min-height: 44px; font-size: 14px; }
+.mgc-panel { border-radius: 20px; }
+.mgc-input { font-size: 16px; border-radius: 999px; }
+.mgc-send { min-height: 44px; font-size: 15px; border-radius: 999px; }
+
+/* Dialog panduan bisa digulir di layar pendek */
+.notice-backdrop { overflow-y: auto; }
+.notice-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 20px; }
+
+/* Setoran: label/input jelas, bentuk baru */
+.deposit-field > span, .deposit-field label, .class-location-field legend { font-size: 14px; font-weight: 700; color: var(--foreground); }
+.deposit-field input, .deposit-field select, .deposit-field textarea { font-size: 16px; min-height: 48px; border-radius: 14px; }
+.deposit-form, .deposit-preview, .deposit-history { border-radius: 20px; }
+.deposit-row p { font-size: 14.5px; }
+.deposit-preview-habit { font-size: 16px; }
+.deposit-preview-habit strong { font-variant-numeric: tabular-nums; }
+.field-error { font-size: 13.5px; font-weight: 700; }
+.directory-total { font-size: 14px; }
+
+/* Laporan kader: label terbaca, checklist 48px, feedback jelas */
+.kader-report-number span { font-size: 12px; letter-spacing: .06em; color: var(--foreground); }
+.kader-report-checklist-heading p { font-size: 14px; }
+.kader-task-row, .kader-checklist label { min-height: 48px; font-size: 15px; color: var(--foreground); }
+.kader-card, .kader-report-card { border-radius: 20px; }
+.kader-feedback, .kader-submit-note { font-size: 15px; }
+
+/* Profil: statistik angka+satuan jelas */
+.upd-stat-value { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.upd-stat-label { font-size: 13.5px; }
+.upd-stat-sub { font-size: 13px; }
+
+/* Admin sapuan: label 14px, input 16px, kartu radius 20px */
+.user-admin-field > span, .user-admin-field label, .document-admin-field > span,
+.slider-field > span, .information-field > span, .admin-form-grid label,
+.game-settings-grid label, .admin-check-list label { font-size: 14px; }
+.user-admin-field select, .user-admin-field input, .document-admin-field input,
+.document-admin-field textarea, .slider-field input, .slider-field textarea,
+.information-field input, .information-field textarea, .admin-form-grid select,
+.admin-form-grid input, .game-settings-grid select, .game-settings-grid input {
+  font-size: 16px; min-height: 48px;
+}
+.user-admin-field input[type="date"] { padding: 10px 12px; border: 2px solid var(--line, #c9d2b8); border-radius: 14px; background: var(--card); color: var(--foreground); font: inherit; }
+.user-admin-summary, .user-admin-hint, .user-admin-bulk-note, .user-admin-email,
+.document-admin-meta, .slider-note, .information-hint { font-size: 14px; line-height: 1.6; }
+.admin-check-list label, .game-setting-title label { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.admin-check-list input[type="checkbox"], .game-setting-title input[type="checkbox"] { width: 20px; height: 20px; }
+.admin-header-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.admin-header-links .leaderboard-back { min-height: 44px; display: inline-flex; align-items: center; }
+.struktur-member-name, .struktur-head-name { font-size: 16px; font-weight: 700; }
+.information-back-link, .slider-admin-back { min-height: 44px; display: inline-flex; align-items: center; font-size: 14.5px; }
+@media (max-width: 700px) {
+  .slider-card-controls button, .slider-icon-button { width: 44px !important; height: 44px !important; min-width: 44px; min-height: 44px; }
+}
+.slider-slide-card.is-inactive { opacity: 1; }
+.slider-slide-card.is-inactive img { opacity: .55; filter: grayscale(.4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning, .slider-slide-card, .slider-toggle-track, .slider-toggle-track i,
+  .home-slider-track span { animation: none !important; transition: none !important; }
+  .home-slider-track span { transform: scaleX(1); }
+}

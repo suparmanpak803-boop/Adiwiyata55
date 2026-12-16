@@ -656,7 +656,7 @@ export default function UserProfileDropdown({
           <div className="upd-stat">
             <Coins size={16} aria-hidden="true" className="upd-stat-icon" />
             <span className="upd-stat-value">{coins === null ? 'Belum ada data' : String(coins)}</span>
-            <span className="upd-stat-label">Skor Mini-Game</span>
+            <span className="upd-stat-label">Saldo Koin Hijau</span>
             <span className="upd-stat-sub">Koin Hijau (akun ini)</span>
           </div>
         </div>
@@ -781,7 +781,7 @@ export default function UserProfileDropdown({
             aria-expanded={editingName}
           >
             <Pencil size={16} aria-hidden="true" />
-            <span className="upd-menu-btn-text">Edit Nama dan Biodata</span>
+            <span className="upd-menu-btn-text">Edit Nama Tampilan</span>
           </button>
           {editingName && (
             <div className="upd-name-form">

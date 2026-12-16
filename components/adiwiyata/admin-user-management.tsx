@@ -269,7 +269,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
             </form>
           </article>
         })}
-      </section> : <div className="user-admin-empty"><span><Search aria-hidden="true" /></span><strong>Akun tidak ditemukan</strong><p>Coba nama atau email lain, atau kosongkan pencarian untuk melihat daftar akun.</p></div>}
+      </section> : <div className="user-admin-empty"><span><Search aria-hidden="true" /></span><strong>Akun tidak ditemukan</strong><p>Coba nama atau email lain, atau kosongkan pencarian untuk melihat daftar akun.</p><button className="text-button" type="button" onClick={() => setSearch('')}>Tampilkan semua akun</button></div>}
     </main>
   )
 }

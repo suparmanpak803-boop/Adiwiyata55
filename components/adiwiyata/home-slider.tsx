@@ -8,7 +8,6 @@ import type { SliderPageData, SliderSlide } from '@/lib/slider/data'
 
 export function HomeSlider({ slides, settings, preview = false, titleAsH1 = false }: SliderPageData & { preview?: boolean; titleAsH1?: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [progress, setProgress] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [touching, setTouching] = useState(false)
   const [documentActive, setDocumentActive] = useState(false)
@@ -45,29 +44,24 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
 
   useEffect(() => {
     setActiveIndex(0)
-    setProgress(0)
   }, [slides.length, settings.autoplay])
 
+  // Bilah progres murni CSS (scaleX), bukan state: interval 80ms lama
+  // me-render ulang seluruh slider 12,5x/detik di HP. Di sini cukup
+  // satu timeout untuk pindah slide; jeda hover/sentuh menghentikan
+  // timeout dan membekukan animasi CSS lewat kelas is-paused.
+  const durationMs = Math.max(2, Math.min(15, settings.intervalDetik)) * 1000
   useEffect(() => {
     if (!automatic) return
-    const duration = Math.max(2, Math.min(15, settings.intervalDetik)) * 1000
-    const startedAt = performance.now()
-    const timer = window.setInterval(() => {
-      const elapsed = performance.now() - startedAt
-      const nextProgress = Math.min(100, (elapsed / duration) * 100)
-      setProgress(nextProgress)
-      if (elapsed >= duration) {
-        setProgress(0)
-        setActiveIndex((index) => (index + 1) % count)
-      }
-    }, 80)
-    return () => window.clearInterval(timer)
-  }, [automatic, activeIndex, count, settings.intervalDetik])
+    const timer = window.setTimeout(() => {
+      setActiveIndex((index) => (index + 1) % count)
+    }, durationMs)
+    return () => window.clearTimeout(timer)
+  }, [automatic, activeIndex, count, durationMs])
 
   const goTo = useCallback((index: number) => {
     if (!count) return
     setActiveIndex((index + count) % count)
-    setProgress(0)
   }, [count])
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -175,7 +169,7 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
           )}
           {count > 1 && (
             <div className="home-slider-bottom">
-              {automatic && <div className="home-slider-track" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>}
+              {settings.autoplay && !reducedMotion && <div className={`home-slider-track${automatic ? '' : ' is-paused'}`} aria-hidden="true"><span key={activeIndex} style={{ animationDuration: `${durationMs}ms` }} /></div>}
               <span className="home-slider-num" aria-hidden="true">{slideNumber}</span>
             </div>
           )}

@@ -339,3 +339,22 @@
 @media (prefers-reduced-motion: reduce) {
   .podium-trophy, .leaderboard-empty-art { animation: none; }
 }
+
+/* Audit semua menu: leaderboard + admin game jelas di HP */
+.leaderboard-table td, .leaderboard-table th { font-size: 14px; }
+.admin-form-grid label, .game-settings-grid label, .csv-file-label { font-size: 14px; }
+.admin-check-list label { min-height: 44px; }
+.leaderboard-podium-name { white-space: normal; font-size: 14.5px; line-height: 1.35; }
+.leaderboard-podium-value { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.diagnostics-summary-label { font-size: 14px; }
+.diagnostics-preview { padding: 18px; border: 2px solid var(--foreground, #0A3323); border-radius: 20px; background: var(--sage, #DCE3C9); font-size: 15px; line-height: 1.65; }
+.diagnostics-preview strong { font-variant-numeric: tabular-nums; }
+.admin-content-table-wrap th:first-child { white-space: normal; min-width: 180px; }
+@media (max-width: 560px) {
+  .leaderboard-table td, .leaderboard-table th { font-size: 13.5px; }
+  .leaderboard-table-wrap { position: relative; }
+  .admin-content-table-wrap td:last-child, .admin-content-table-wrap th:last-child {
+    position: sticky; right: 0; background: var(--card, #fffdf4);
+    box-shadow: -8px 0 12px rgba(10,51,35,.12);
+  }
+}

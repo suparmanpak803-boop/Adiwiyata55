@@ -204,7 +204,7 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
     <section className="directory-page" aria-labelledby="deposit-title">
       <div className="directory-heading">
         <div><span className="eyebrow">DATA LINGKUNGAN</span><h1 id="deposit-title">Input Laporan</h1><p>Catat sampah terpilah serta jumlah siswa yang membawa wadah pakai ulang.</p></div>
-        <span className="directory-total"><strong>{data.deposits.length}</strong> terbaru</span>
+        <span className="directory-total"><strong>{data.deposits.length}</strong> laporan terbaru</span>
       </div>
       {error && <p className="auth-error" role="alert">{error}</p>}
       {message && <p className="auth-success" role="status">{message}</p>}
@@ -213,6 +213,7 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
         <span className="eyebrow">KONFIRMASI PENGIRIMAN</span><h2 id="preview-title">Pratinjau &amp; Konfirmasi</h2>
         <p>{preview.className} · {new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(`${preview.date}T12:00:00+07:00`))}</p>
         <div className="monitoring-table-scroll"><table className="monitoring-table"><thead><tr><th scope="col">Jenis sampah</th><th scope="col">Berat</th><th scope="col">Catatan</th></tr></thead><tbody>{preview.records.map((record) => <tr key={record.wasteType}><th scope="row">{record.wasteType}</th><td>{record.weight} kg</td><td>{record.note}</td></tr>)}</tbody></table></div>
+        <p className="deposit-preview-habit">Tumbler <strong>{preview.input.tumbler} siswa</strong> · Lunch box <strong>{preview.input.lunchbox} siswa</strong></p>
         <div className="preview-actions"><button className="text-button" type="button" disabled={pending} onClick={() => setPreview(null)}>Edit Kembali</button><button className="primary-button" type="button" disabled={pending} onClick={confirmSubmission}>{pending ? 'Mengirim…' : 'Kirim ke Spreadsheet'}</button></div>
       </section> : <form className="deposit-form" onSubmit={submit} noValidate>
         <div className="deposit-form-grid">
@@ -232,7 +233,7 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
         {data.deposits.length === 0 ? <div className="empty-search"><strong>Belum ada laporan</strong><span>Isi formulir di atas untuk mengirim laporan pertama.</span></div> : (
           <div className="deposit-list">{data.deposits.map((row) => <article className="deposit-row" key={row.id}>
             <div><strong>{row.class_name}</strong><span>{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }).format(new Date(`${row.date}T12:00:00+07:00`))}</span></div>
-            <p>{Number(row.organic) + Number(row.inorganic) + Number(row.residual) + Number(row.hazardous) + Number(row.paper)} kg total · {row.tumbler} tumbler · {row.lunchbox} lunch box</p>
+            <p>{new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(row.organic) + Number(row.inorganic) + Number(row.residual) + Number(row.hazardous) + Number(row.paper))} kg total · {row.tumbler} tumbler · {row.lunchbox} lunch box</p>
             <small>Dicatat oleh {row.submitter_name}</small>
             {(data.role === 'admin' || row.user_id === data.userId) && <button className="text-button" type="button" disabled={pending || deletingId !== null} onClick={() => removeDeposit(row.id)}>{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</button>}
           </article>)}</div>

@@ -11,7 +11,7 @@ import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 // tidak ditumpuk footer kedua. /game tidak mendapat footer atas permintaan
 // user, begitu juga halaman yang berhubungan dengan login (/sign-in,
 // /sign-up, /forgot-password, /reset-password).
-const TANPA_FOOTER = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
+const TANPA_FOOTER = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/leaderboard', '/laporan-kader']
 
 const TAUTAN_FOOTER: { label: string; href: string }[] = [
   { label: 'Beranda', href: '/adiwiyata' },

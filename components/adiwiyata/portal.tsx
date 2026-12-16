@@ -141,7 +141,7 @@ function SectionContent({ section }: { section: (typeof EDU_DEFAULTS.sections)[n
         {section.impact.map((item) => <motion.article className="impact-card" key={item.value} variants={fadeUpChild} whileHover={{ y: -4 }}><strong><CountUp value={Number(item.value)} /><small>{item.unit}</small></strong><p>{item.description}</p></motion.article>)}
       </motion.div>
       <div className="zero-rule"><ShieldCheck aria-hidden="true" /><div><span className="eyebrow">KEBIASAAN BAIK</span><h3>Aturan Zero Waste Harian</h3><p>{section.dailyRule}</p></div></div>
-      <div className="shortcut-row"><span>Jelajahi portal</span><span className="shortcut-note"><BarChart3 aria-hidden="true" /> Monitoring tersedia setelah autentikasi aktif</span></div>
+      <div className="shortcut-row"><span>Jelajahi portal</span><span className="shortcut-note"><BarChart3 aria-hidden="true" /> Lihat monitoring sekolah</span></div>
     </div>
   )
 }

@@ -150,7 +150,7 @@ export function AdminLaporan({ role }: { role: 'admin' | 'petugas' }) {
 
             {error && <p className="lap-error" role="alert">{error.message}</p>}
             {isLoading && !data && <p className="lap-empty">Memuat…</p>}
-            {data && !rows.length && <p className="lap-empty">Tidak ada laporan yang cocok dengan filter.</p>}
+            {data && !rows.length && <div className="lap-empty"><p>Tidak ada laporan yang cocok dengan filter.</p><button type="button" className="game-ghost" onClick={() => { setFilters(emptyFilters); setPage(1) }}>Reset filter</button></div>}
             {rows.length > 0 && (
               <div className="lap-table-wrap">
                 <table className="lap-table">

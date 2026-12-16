@@ -129,3 +129,14 @@
    .lap-summary span, .lap-filters label, .lap-table th, .lap-table small). Penyeragaman:
    .lap-table th kini huruf kapital + letter-spacing .7px seperti thead monitoring dan
    leaderboard. Warna tidak berubah. */
+
+/* Audit semua menu: laporan jelas dan terketuk */
+.lap-link { min-height: 44px; display: inline-flex; align-items: center; text-align: left; font-size: 15px; }
+.lap-badge, .lap-table th { font-size: 13px; }
+.lap-table td small, .lap-filter label, .lap-summary-label { font-size: 14px; }
+.lap-card, .lap-dialog { border-radius: 20px; }
+.lap-dialog h2, .lap-meta { padding-right: 96px; }
+.lap-body, .lap-dialog h2, .lap-comment { overflow-wrap: anywhere; }
+.lap-radio-row label, .lap-checkbox-row label { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
+.lap-radio-row input, .lap-checkbox-row input { width: 20px; height: 20px; }
+.lap-empty { font-size: 15.5px; display: grid; gap: 12px; justify-items: start; }
