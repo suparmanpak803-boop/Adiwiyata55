@@ -171,7 +171,7 @@ function PenjelajahBak() {
           </motion.button>
         ))}
       </motion.div>
-      <motion.p key={bak.nama} className="bak-note" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} aria-live="polite">
+      <motion.p key={bak.nama} className="bak-note" initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.38, type: 'spring', stiffness: 260, damping: 22 }} aria-live="polite">
         <span className="bak-note-dot" style={{ background: bak.warna }} aria-hidden="true" /><strong>{bak.nama}.</strong> {bak.isi}
       </motion.p>
     </section>
@@ -185,8 +185,10 @@ function PenjelajahBak() {
 function DekorKolam() {
   return (
     <div className="pond-decor" aria-hidden="true">
-      <span className="pond-lily pond-lily-1" /><span className="pond-lily pond-lily-2" /><span className="pond-lily pond-lily-3" />
+      <span className="pond-lily pond-lily-1" /><span className="pond-lily pond-lily-2" /><span className="pond-lily pond-lily-3" /><span className="pond-lily pond-lily-4" />
+      <span className="pond-bubble pond-bubble-1" /><span className="pond-bubble pond-bubble-2" /><span className="pond-bubble pond-bubble-3" /><span className="pond-bubble pond-bubble-4" /><span className="pond-bubble pond-bubble-5" />
       <svg className="pond-flower" viewBox="0 0 40 40" focusable="false"><g fill="#D3968C"><ellipse cx="20" cy="10" rx="6" ry="10" /><ellipse cx="10" cy="20" rx="10" ry="6" /><ellipse cx="30" cy="20" rx="10" ry="6" /><ellipse cx="20" cy="30" rx="6" ry="10" /></g><circle cx="20" cy="20" r="5" fill="#c98a2e" /></svg>
+      <svg className="pond-flower pond-flower-2" viewBox="0 0 40 40" focusable="false"><g fill="#D3968C"><ellipse cx="20" cy="10" rx="6" ry="10" /><ellipse cx="10" cy="20" rx="10" ry="6" /><ellipse cx="30" cy="20" rx="10" ry="6" /><ellipse cx="20" cy="30" rx="6" ry="10" /></g><circle cx="20" cy="20" r="5" fill="#c98a2e" /></svg>
     </div>
   )
 }
@@ -477,6 +479,29 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         <PenjelajahBak />
         <EducationSections />
         <section className="portal-bento" aria-labelledby="portal-title"><div className="bento-heading"><div><span className="eyebrow">JAWABAN KAMI</span><h2 id="portal-title" aria-label="Gerakan yang bisa kita mulai"><WordReveal text="Gerakan yang bisa kita mulai" /></h2></div><p>Jawaban kami atas masalah sampah: gerakan yang bisa diikuti, bukti yang bisa dilihat, dan orang-orang di baliknya.</p></div><motion.div className="bento-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}><motion.button className="bento-card bento-class" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('kelas')}><span className="bento-icon"><Users aria-hidden="true" /></span><span className="eyebrow">ORANG-ORANGNYA</span><strong>Kenali kelas<br />dan kadernya.</strong><span className="bento-link">Buka daftar kelas <ArrowRight aria-hidden="true" /></span><span className="bento-decoration"><CountUp value={depositData.classes.length} /></span></motion.button><motion.button className="bento-card bento-monitor" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('monitoring')}><span className="bento-icon"><BarChart3 aria-hidden="true" /></span><span className="eyebrow">BUKTI NYATA</span><strong>{totalKg > 0 ? <>{pilahPct}% sampah<br />sudah terpilah.</> : <>Pantau aksi<br />bersama.</>}</strong><span className="bento-link">Lihat dashboard <ArrowRight aria-hidden="true" /></span></motion.button><motion.article className="bento-card bento-note" variants={fadeUpChild} whileHover={{ y: -4 }}><span className="eyebrow">KOMITMEN KITA</span><strong>Lebih bijak<br />memilah.</strong><p>Kenali jenis sampah, kurangi yang sekali pakai, dan bawa wadah makan dari rumah.</p><Leaf className="bento-leaf" aria-hidden="true" /></motion.article></motion.div></section>
+        <div className="bak-ribbon" aria-hidden="true"><div className="bak-ribbon-track">{[...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK].map((bak, index) => <span key={`${bak.nama}-${index}`} className="bak-ribbon-item" style={{ background: bak.warna }}>{bak.nama}</span>)}</div></div>
+        <motion.section className="bumi-quote" aria-label="Bumi ini kita pinjam dari generasi mendatang" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealViewport} transition={{ duration: 0.55 }}>
+          <DekorKolam />
+          <span className="eyebrow bumi-quote-eyebrow">KOMITMEN KITA</span>
+          <blockquote>Bumi ini kita pinjam dari generasi mendatang.</blockquote>
+          <p>Setiap bak yang terpilah hari ini adalah titipan yang kita kembalikan lebih bersih.</p>
+        </motion.section>
+        <motion.section className="live-cards" aria-label="Main game dan Tanya Magi" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>
+          <motion.button type="button" className="live-card live-card-game" variants={fadeUpChild} whileHover={{ y: -6, rotate: -0.7 }} whileTap={{ scale: 0.97 }} onClick={() => selectView('main')}>
+            <span className="live-card-icon"><Gamepad2 aria-hidden="true" /></span>
+            <span className="eyebrow">APA ITU ADIWIYATA</span>
+            <strong>Main gamenya,<br />jelajahi sekolahnya.</strong>
+            <span className="live-card-text">Petualangan Pekan Penilaian, misi memilah, dan Koin Hijau menunggumu.</span>
+            <span className="bento-link">Mulai main <ArrowRight aria-hidden="true" /></span>
+          </motion.button>
+          <motion.button type="button" className="live-card live-card-magi" variants={fadeUpChild} whileHover={{ y: -6, rotate: 0.7 }} whileTap={{ scale: 0.97 }} onClick={() => window.dispatchEvent(new CustomEvent('buka-tanya-magi'))}>
+            <span className="live-card-icon"><MessageCircleQuestion aria-hidden="true" /></span>
+            <span className="eyebrow">TANYA MAGI</span>
+            <strong>Bingung memilah?<br />Tanya Magi saja.</strong>
+            <span className="live-card-text">Soal pilah sampah, kompos, tanaman, hemat air, sampai game Adiwiyata.</span>
+            <span className="bento-link">Mulai bertanya <ArrowRight aria-hidden="true" /></span>
+          </motion.button>
+        </motion.section>
         <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Game <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
       </>}
 

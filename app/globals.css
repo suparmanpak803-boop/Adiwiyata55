@@ -3326,3 +3326,245 @@ body:has(.education-site[data-theme='dark']) .mgm2-magi [stroke='#EFCB9F' i] {
   .primary-button:hover, .text-button:hover, .bak-chip:hover, .education-card:hover,
   .education-video-card:hover, .icon-button:hover, .drawer-link:hover { transform: none; }
 }
+
+/* ============================================================
+   Tampilan web putaran kedua (17 Des 2026): pengguna menilai
+   putaran pertama "Bisa tapi masih kurang" dan memilih
+   "Semuanya, perbaiki lagi", plus koreksi "Angka dan huruf
+   ga jelas". Keberanian dinaikkan nyata: animasi lebih
+   terasa, warna jadi bidang sungguhan, beranda lebih padat,
+   dan tipografi diperjelas. Identitas kolam teratai tetap,
+   bukan portofolio. Transform/opacity saja, reduced-motion
+   dihormati.
+   ============================================================ */
+
+/* --- Tipografi jelas: isi dan label naik, angka tabular --- */
+body { font-size: 17px; line-height: 1.65; letter-spacing: .01em; }
+p { line-height: 1.7; }
+.eyebrow, .school-label, .hero-kicker, .hero-caption, .hero-bottom,
+.brand-lockup small, .footer-brand small, .education-heading small,
+.count-pill, .kader-grid li span, .class-grade, .drawer-group-label {
+  font-size: 14px; letter-spacing: .06em; line-height: 1.45;
+}
+.pillar-card p, .impact-card p, .joss-callout p, .zero-rule p,
+.education-copy p, .education-copy li, .guide-body p, .guide-body li,
+.syarat-card p, .bento-note p, .story-cta p, .bak-note {
+  font-size: 16px; line-height: 1.7;
+}
+.section-intro p, .bento-heading p { font-size: 16.5px; line-height: 1.65; }
+h1, h2, h3, .education-heading strong, .bento-card > strong,
+.live-card strong, .bumi-quote blockquote { letter-spacing: 0; }
+.section-intro h2, .bento-heading h2 { font-weight: 600; line-height: 1.18; }
+.education-heading strong { font-size: 19px; font-weight: 600; line-height: 1.35; }
+.hero-copy h1 { letter-spacing: 0; line-height: 1.04; text-shadow: 0 2px 0 rgba(247,244,213,.65); }
+.hero-copy > p { font-size: 17.5px; line-height: 1.7; }
+.hero-copy > p strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.primary-button, .text-button, .education-primary-link,
+.education-primary-button, .education-outline-button {
+  font-size: 16px; font-weight: 700; letter-spacing: .01em;
+}
+.nav-link, .drawer-link { font-size: 15.5px; font-weight: 600; }
+.hero-stat strong, .impact-card strong, .directory-total strong,
+.bento-decoration, .number-chip, .syarat-index, .petugas-doc-index {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+.hero-stat strong { font-size: clamp(38px, 6vw, 54px); line-height: 1.05; }
+.hero-stat span { font-size: 14.5px; font-weight: 800; letter-spacing: .05em; line-height: 1.4; }
+.impact-card strong { font-size: 36px; }
+.impact-card small { font-size: 14px; font-weight: 700; }
+.number-chip { font-size: 16px; }
+.education-brand small, .education-overline, .education-art-caption,
+.education-hero-index, .education-featured-count, .education-library-count,
+.education-category-label, .education-featured-meta > span,
+.education-card-meta > span:first-child, .education-duration-text,
+.education-duration, .education-new-badge, .education-card-watch,
+.education-footer > p, .education-footer > span,
+.education-share-feedback, .quiz-question legend > span,
+.education-related-list small, .education-next-row > span,
+.education-thumbnail-fallback { font-size: 14px; letter-spacing: .04em; line-height: 1.5; }
+.education-hero h1 { font-weight: 600; letter-spacing: -.01em; line-height: 1.05; }
+.education-hero-copy > p { font-size: 17px; line-height: 1.65; }
+.education-section-heading h2, .education-featured-copy h3,
+.education-video-card-copy > strong, .education-empty-state h3,
+.education-callout h2, .education-dialog-title-row h2 {
+  font-weight: 600; letter-spacing: 0; line-height: 1.3;
+}
+.education-video-card-copy > strong { font-size: 19px; }
+.education-video-description { font-size: 15px; line-height: 1.6; }
+.site-footer > p, .ft-footer .ft-brand p, .ft-footer .ft-contact p { font-size: 15px; line-height: 1.65; }
+.ft-quote { font-size: 17px; line-height: 1.55; }
+
+/* --- Hero kolam hidup: amplitudo besar, gelembung, riak jelas --- */
+.pond-hero { background: radial-gradient(620px 340px at 88% -70px, rgba(16,86,102,.30), transparent 65%), radial-gradient(540px 320px at -90px 112%, rgba(131,153,88,.55), transparent 65%), radial-gradient(380px 220px at 55% 118%, rgba(211,150,140,.35), transparent 70%), linear-gradient(180deg, var(--background) 0%, var(--muted) 52%, var(--sage) 100%); }
+@keyframes pond-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
+@keyframes pond-sway { 0%, 100% { transform: translate(0, 0) rotate(2deg); } 50% { transform: translate(-10px, -16px) rotate(-3deg); } }
+.pond-lily-1 { width: 118px; height: 118px; }
+.pond-lily-2 { width: 72px; height: 72px; animation: pond-sway 7s ease-in-out infinite; }
+.pond-lily-3 { width: 58px; height: 58px; }
+.pond-lily-4 { width: 40px; height: 40px; left: 12%; top: 14%; animation: pond-sway 8s ease-in-out infinite; animation-delay: .9s; }
+.pond-flower { width: 40px; height: 40px; }
+.pond-flower-2 { width: 26px; height: 26px; right: auto; left: calc(12% + 22px); top: calc(14% + 18px); animation-delay: 1.4s; }
+.pond-bubble { position: absolute; border-radius: 50%; border: 2px solid rgba(16,86,102,.45); background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.85), rgba(156,210,221,.18) 70%); opacity: 0; animation: pond-rise 7s ease-in infinite; }
+.pond-bubble-1 { width: 14px; height: 14px; left: 22%; bottom: 12%; }
+.pond-bubble-2 { width: 10px; height: 10px; left: 68%; bottom: 8%; animation-delay: 1.6s; }
+.pond-bubble-3 { width: 18px; height: 18px; left: 82%; bottom: 16%; animation-delay: 3.1s; }
+.pond-bubble-4 { width: 9px; height: 9px; left: 44%; bottom: 6%; animation-delay: 4.4s; }
+.pond-bubble-5 { width: 12px; height: 12px; left: 8%; bottom: 22%; animation-delay: 5.6s; }
+@keyframes pond-rise { 0% { transform: translateY(0) scale(.7); opacity: 0; } 18% { opacity: .9; } 100% { transform: translateY(-150px) scale(1.12); opacity: 0; } }
+.pond-ripple { width: 12px; height: 12px; border-width: 3px; border-color: rgba(16,86,102,.7); box-shadow: 0 0 0 6px rgba(16,86,102,.14); animation-duration: 1.25s; }
+@keyframes pond-ripple { from { transform: scale(1); opacity: .95; } to { transform: scale(22); opacity: 0; } }
+.hero-magi { animation: pond-sway 6s ease-in-out infinite; }
+.hero-logo-img { animation: pond-bob 7s ease-in-out infinite; }
+.home-marquee { padding: 16px 0; font-size: 16px; letter-spacing: .08em; }
+.home-marquee span { animation-duration: 11s; }
+
+/* --- Warna bidang sungguhan + kartu lebih hidup --- */
+.hero-stat { padding: 22px 22px 20px; box-shadow: 6px 6px 0 var(--lime); transition: transform .18s ease, box-shadow .18s ease; }
+.hero-stat:hover { transform: translateY(-5px) rotate(-.5deg); box-shadow: 8px 10px 0 var(--lime); }
+.hero-stat:nth-child(1) { background: #105666; color: #F7F4D5; }
+.hero-stat:nth-child(1) span { color: #CDE6EC; }
+.hero-stat:nth-child(2) { background: #839958; color: #0A3323; }
+.hero-stat:nth-child(2) span { color: #0A3323; }
+.hero-stat:nth-child(3) { background: #D3968C; color: #0A3323; }
+.hero-stat:nth-child(3) span { color: #4A211D; }
+:root[data-theme='dark'] .hero-stat:nth-child(1) { background: #105666; color: #F7F4D5; }
+:root[data-theme='dark'] .hero-stat:nth-child(2) { background: #839958; color: #0A3323; }
+:root[data-theme='dark'] .hero-stat:nth-child(3) { background: #D3968C; color: #0A3323; }
+:root[data-theme='dark'] .hero-stat:nth-child(3) span { color: #4A211D; }
+.bak-explorer { padding: 40px 28px 34px; margin-top: 64px; border: 2px solid var(--foreground); border-radius: 28px; background: linear-gradient(160deg, var(--sage), var(--muted)); box-shadow: 7px 7px 0 var(--lime); }
+.bak-chip { min-height: 54px; padding: 0 22px; font-size: 16.5px; box-shadow: 0 5px 0 var(--lime); }
+.bak-chip:hover { transform: translateY(-3px) rotate(-.6deg); }
+.bak-chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lime); }
+.bak-chip-dot, .bak-note-dot { width: 18px; height: 18px; }
+.bak-note { background: var(--card); border-style: solid; border-color: var(--foreground); box-shadow: 4px 4px 0 var(--lime); }
+.education-card { box-shadow: 6px 6px 0 var(--lime); }
+.education-card:hover { transform: translateY(-5px) rotate(-.35deg); box-shadow: 9px 11px 0 var(--lime); }
+.education-card-1 { background: #839958; color: #0A3323; }
+.education-card-1 .education-heading strong, .education-card-1 .education-copy h3 { color: #0A3323; }
+.education-card-1 .education-copy, .education-card-1 .education-heading small { color: #123B28; }
+.education-card-2 { background: #D3968C; color: #0A3323; }
+.education-card-2 .education-copy, .education-card-2 .education-heading small { color: #4A211D; }
+.education-card-4 { background: #105666; color: #F7F4D5; }
+.education-card-4 .education-heading strong, .education-card-4 .education-copy h3 { color: #F7F4D5; }
+.education-card-4 .education-copy, .education-card-4 .education-heading small { color: #D8EDF2; }
+:root[data-theme='dark'] .education-card-1 { background: #839958; color: #0A3323; }
+:root[data-theme='dark'] .education-card-2 { background: #D3968C; color: #0A3323; }
+:root[data-theme='dark'] .education-card-2 .education-copy, :root[data-theme='dark'] .education-card-2 .education-heading small { color: #4A211D; }
+:root[data-theme='dark'] .education-card-2 .education-heading strong, :root[data-theme='dark'] .education-card-2 .education-copy h3 { color: #0A3323; }
+.pillar-card:hover, .impact-card:hover, .kader-grid li:hover { transform: translateY(-4px) rotate(-.4deg); }
+.pillar-card, .impact-card, .kader-grid li { transition: transform .18s ease, box-shadow .18s ease; }
+.bento-card { box-shadow: 7px 7px 0 var(--lime); }
+.bento-card:hover { box-shadow: 10px 12px 0 var(--lime); }
+.bento-note { background: #D3968C; color: #0A3323; }
+.bento-note .eyebrow { color: #4A211D; }
+:root[data-theme='dark'] .bento-note { background: #D3968C; color: #0A3323; }
+:root[data-theme='dark'] .bento-note .eyebrow { color: #4A211D; }
+.bento-card > strong { font-size: 29px; line-height: 1.2; }
+.bento-link { font-size: 15px; }
+.primary-button { min-height: 54px; box-shadow: 0 6px 0 var(--lime); }
+.primary-button:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--lime); }
+.primary-button:active { transform: translateY(4px) scale(.98); box-shadow: 0 1px 0 var(--lime); }
+.text-button { min-height: 54px; box-shadow: 0 5px 0 var(--sage); }
+.text-button:active { transform: translateY(3px) scale(.98); box-shadow: 0 1px 0 var(--sage); }
+
+/* --- Beranda padat: pita bak, kutipan bumi, kartu hidup --- */
+.bak-ribbon { margin-top: 72px; overflow: hidden; border-block: 2px solid var(--foreground); background: var(--card); }
+.bak-ribbon-track { display: flex; width: max-content; animation: bak-ribbon-scroll 22s linear infinite; }
+.bak-ribbon-item { padding: 14px 30px; color: #FFFFFF; font-size: 17px; font-weight: 800; letter-spacing: .05em; text-shadow: 0 1px 2px rgba(10,51,35,.45); white-space: nowrap; }
+@keyframes bak-ribbon-scroll { to { transform: translateX(-50%); } }
+.bumi-quote { position: relative; overflow: hidden; width: min(1160px, calc(100% - 64px)); margin: 72px auto 0; padding: 56px 40px 50px; border: 2px solid var(--foreground); border-radius: 32px; background: radial-gradient(520px 280px at 92% -60px, rgba(131,153,88,.55), transparent 65%), linear-gradient(155deg, #0A3323, #105666); color: #F7F4D5; text-align: center; box-shadow: 8px 8px 0 var(--lime); }
+.bumi-quote .pond-decor { opacity: .8; }
+.bumi-quote-eyebrow { position: relative; z-index: 2; color: #C3D1A8; }
+.bumi-quote blockquote { position: relative; z-index: 2; max-width: 760px; margin: 16px auto 14px; font-family: var(--font-display), Georgia, serif; font-size: clamp(32px, 5.4vw, 52px); font-weight: 600; line-height: 1.22; }
+.bumi-quote p { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; color: #DCE3C9; font-size: 16.5px; }
+.live-cards { width: min(1160px, calc(100% - 64px)); margin: 56px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.live-card { position: relative; overflow: hidden; min-height: 240px; padding: 30px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; border: 2px solid var(--foreground); border-radius: 28px; cursor: pointer; box-shadow: 7px 7px 0 var(--lime); transition: box-shadow .18s ease; font-family: inherit; }
+.live-card:hover { box-shadow: 11px 13px 0 var(--lime); }
+.live-card-game { background: linear-gradient(150deg, #839958, #5d7a3c); color: #0A3323; }
+.live-card-game .eyebrow { color: #123B28; }
+.live-card-magi { background: linear-gradient(150deg, #D3968C, #c07a70); color: #0A3323; }
+.live-card-magi .eyebrow { color: #4A211D; }
+.live-card-icon { width: 56px; height: 56px; margin-bottom: 18px; display: grid; place-items: center; border: 2px solid var(--foreground); border-radius: 18px; background: #F7F4D5; color: #0A3323; animation: pond-bob 5.5s ease-in-out infinite; }
+.live-card-icon svg { width: 28px; height: 28px; }
+.live-card strong { margin-top: 8px; font-family: var(--font-game-display), 'Fredoka', sans-serif; font-size: clamp(26px, 3.4vw, 34px); font-weight: 600; line-height: 1.2; }
+.live-card-text { margin-top: 10px; font-size: 16px; line-height: 1.6; }
+.live-card .bento-link { margin-top: auto; padding-top: 22px; font-size: 15.5px; }
+.story-cta { margin-top: 64px; padding: 44px 26px 90px; }
+.story-cta h2 { font-size: clamp(28px, 6.4vw, 40px); line-height: 1.28; }
+.story-cta .eyebrow { display: inline-block; padding: 7px 14px; border: 2px solid var(--foreground); border-radius: 999px; background: #D3968C; color: #0A3323; transform: rotate(-1.5deg); }
+
+/* --- Edukasi ikut berani dan jelas --- */
+.education-hero { background: radial-gradient(520px 300px at 90% -60px, rgba(16,86,102,.34), transparent 65%), radial-gradient(460px 260px at -60px 115%, rgba(131,153,88,.6), transparent 65%), linear-gradient(180deg, var(--edu-paper), #B9C795); }
+.education-video-card:hover { transform: translateY(-7px) rotate(-.6deg); box-shadow: 9px 12px 0 var(--lime); }
+.education-filter-chip { min-height: 48px; font-size: 15px; }
+.education-callout { background: #0A3323; color: #F7F4D5; }
+.education-callout h2 { color: #F7F4D5; }
+.education-callout p { color: #DCE3C9; font-size: 16px; line-height: 1.65; }
+.education-callout .education-overline { color: #C3D1A8; }
+
+@media (max-width: 760px) {
+  body { font-size: 16.5px; }
+  .bak-explorer { width: calc(100% - 28px); padding: 30px 20px 26px; margin-top: 52px; }
+  .bumi-quote, .live-cards { width: calc(100% - 28px); }
+  .bumi-quote { margin-top: 52px; padding: 44px 24px 40px; }
+  .live-cards { grid-template-columns: 1fr; margin-top: 44px; }
+  .live-card { min-height: 0; padding: 26px 24px; }
+  .pond-lily-1 { width: 84px; height: 84px; }
+  .pond-lily-4, .pond-flower-2 { display: none; }
+  .hero-stat { padding: 18px; }
+  .education-video-card-copy > strong { font-size: 18px; }
+  .education-video-description { font-size: 15px; }
+  .education-main-nav { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pond-bubble, .bak-ribbon-track, .live-card-icon, .hero-logo-img { animation: none !important; }
+  .pond-bubble { display: none; }
+  .hero-stat, .live-card, .pillar-card, .impact-card, .kader-grid li { transition: none; }
+  .hero-stat:hover, .pillar-card:hover, .impact-card:hover, .kader-grid li:hover { transform: none; }
+}
+
+/* Perbaikan bukti HP 05.15 WIB: angka statistik kecil terpisah
+   dari satuan besar karena gaya label .hero-stat span ikut
+   mengenai span CountUp di dalam strong. Angka dan satuan
+   sekarang satu baris besar tebal sans tabular, label hanya
+   span langsung dengan kontras tinggi. */
+.hero-stat strong { display: flex; align-items: baseline; gap: .18em; flex-wrap: nowrap; white-space: nowrap; }
+.hero-stat strong > span { display: inline; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: 0; }
+.hero-stat > span { color: inherit; opacity: 1; }
+.hero-stat:nth-child(1) > span { color: #E4F2F5; }
+.hero-stat:nth-child(2) > span, .hero-stat:nth-child(3) > span { color: #0A3323; }
+.impact-card strong > span { font-size: inherit; font-weight: inherit; color: inherit; }
+.home-slider-kicker { font-size: 14px; letter-spacing: .06em; }
+.home-slider-cta { font-size: 15px; letter-spacing: .04em; }
+.home-slider-copy h1, .home-slider-copy h2 { overflow-wrap: break-word; hyphens: none; }
+.home-slider-card-name { font-size: 16px; line-height: 1.25; overflow-wrap: break-word; }
+@media (max-width: 760px) {
+  .home-slider-frame { aspect-ratio: 4 / 5; min-height: 430px; }
+  .home-slider-copy { left: 20px; right: 20px; width: auto; top: 44%; }
+  .home-slider-copy h1, .home-slider-copy h2 { font-size: clamp(34px, 10.5vw, 44px); line-height: 1.05; }
+  .home-slider-copy p { font-size: 16px; line-height: 1.6; }
+  .home-slider-cards { right: 16px; top: auto; bottom: 74px; transform: none; }
+  .home-slider-card { width: 104px; }
+  .home-slider-card.is-peek { margin-right: -58px; }
+  .hero-stat strong { font-size: clamp(34px, 10vw, 46px); }
+}
+
+/* Perbaikan bukti HP 05.16 WIB "Menumpuk": sorotan rosy blok
+   menimpa huruf judul, watermark logo di belakang teks, daun
+   dan Magi bertumpuk di pojok. Judul bersih terbaca 360px. */
+.hero-copy h1 { line-height: 1.14; }
+.hero-copy h1 em { background: none; color: #8A4A44; text-decoration: underline; text-decoration-color: #D3968C; text-decoration-thickness: 5px; text-underline-offset: 7px; }
+:root[data-theme='dark'] .hero-copy h1 em { color: #E8B4AC; }
+.story-cta h2 { background: none; }
+.hero-logo { opacity: .35; }
+.hero-logo-img { animation: none; }
+@media (max-width: 760px) {
+  .hero-copy h1 { font-size: clamp(42px, 12.5vw, 54px); line-height: 1.16; }
+  .hero-logo { display: none; }
+  .hero-magi { width: 52px; height: 46px; top: -6px; right: 2px; }
+  .pond-lily-1 { width: 62px; height: 62px; right: 64px; top: 64px; opacity: .55; }
+  .pond-flower { width: 28px; height: 28px; right: 18px; top: 118px; }
+  .pond-lily-3 { left: -20px; bottom: 40px; opacity: .5; }
+}
