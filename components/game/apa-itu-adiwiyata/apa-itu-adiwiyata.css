@@ -4650,3 +4650,112 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Perbaikan HP terlalu penuh (17 Des 2026, tangkapan layar HP asli):
+   panel status transparan raksasa + Laporan Pagi menutupi layar.
+   Patokan skill game-ui-frontend: HUD persisten maks. 20-25% layar,
+   satu gugus HUD utama, detail masuk Menu, keterbacaan menang atas
+   transparansi. Kartu HUD + tombol Menu + dropdown kini berlatar
+   navy pekat dengan teks krem (kontras tinggi di atas lapangan hijau).
+   ========================================================================== */
+.aia-hud-peta-kartu,
+.aia-menu-peta-tombol,
+.aia-menu-peta-daftar {
+  background: rgba(6, 15, 42, 0.9);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(247, 244, 213, 0.35);
+  color: #f7f4d5;
+  text-shadow: none;
+  box-shadow: 0 8px 24px rgba(6, 15, 42, 0.35);
+}
+.aia-menu-peta-item { color: #f7f4d5; }
+.aia-menu-peta-status { color: #cfd8ff; }
+.aia-menu-peta-item:hover,
+.aia-menu-peta-item:focus-visible { background: rgba(247, 244, 213, 0.14); }
+.aia-menu-peta-item.active { background: rgba(242, 182, 50, 0.22); color: #ffd97a; }
+.aia-menu-peta-item.active .aia-menu-peta-status { color: #ffd97a; }
+.aia-hud-peta .aia-sinkron {
+  background: rgba(6, 15, 42, 0.88);
+  border: 1px solid rgba(247, 244, 213, 0.35);
+  color: #f7f4d5;
+  text-shadow: none;
+  font-size: 11px;
+  padding: 3px 9px;
+  max-width: min(240px, calc(100vw - 24px));
+}
+
+/* Laporan Pagi: lembar ringkas, isi gulir, kaki (tujuan + tombol) tetap. */
+.aia-laporan-kartu {
+  display: flex;
+  flex-direction: column;
+  max-height: min(62dvh, 540px);
+  padding: 14px 16px;
+}
+.aia-laporan-kepala { display: flex; align-items: center; gap: 8px; flex: none; }
+.aia-laporan-x { min-width: 44px; min-height: 44px; flex: none; }
+.aia-laporan-isi { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.aia-laporan-daftar {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  display: grid; gap: 6px; font-size: 14px; line-height: 1.4;
+}
+.aia-laporan-daftar li { display: flex; align-items: center; gap: 8px; }
+.aia-laporan-daftar svg { width: 18px; height: 18px; flex: none; }
+.aia-laporan-kaki {
+  flex: none; display: grid; gap: 10px; margin-top: 12px;
+  padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  /* HUD peta HP: chip ringkas satu gugus kiri atas. Detail (Skor,
+     Sekolah Hidup, Lapar/Haus normal, Rp, Koin Daun) disembunyikan,
+     tetap ada di Menu/Profil/Jurnal. Lapar/Haus rendah tetap tampil. */
+  .aia-hud-peta { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); gap: 6px; }
+  .aia-hud-peta-kartu {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    column-gap: 10px; row-gap: 2px;
+    width: min(62vw, 250px); max-width: min(62vw, 250px);
+    padding: 7px 11px; border-radius: 14px;
+    font-size: 12.5px; line-height: 1.35;
+  }
+  .aia-hud-detail { display: none !important; }
+  .aia-hud-peta-baris-misi { flex-basis: 100%; max-width: none; min-width: 0; }
+  .aia-hud-peta-teks-misi { -webkit-line-clamp: 1; line-clamp: 1; }
+  .aia-hud-peta-baris-kabar .aia-hud-peta-teks-misi {
+    display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  }
+  .aia-menu-peta { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
+
+  /* Laporan Pagi jadi lembar bawah maks. 55% layar, tidak menutupi
+     HUD atas dan label bab di bagian atas peta. */
+  .aia-laporan-pagi {
+    position: fixed;
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    z-index: 45;
+  }
+  .aia-laporan-pagi .aia-card { max-height: 55dvh; }
+  .aia-laporan-kartu { max-height: 55dvh; }
+
+  /* Panel kanan (Peta Bab, Papan Kondisi, Profil, leaderboard) jadi
+     lembar bawah maks. 82% layar, peta tetap terlihat di atasnya. */
+  .aia-panel-kanan {
+    top: auto; right: 0; left: 0; bottom: 0;
+    width: auto; max-height: 82dvh;
+    border-radius: 18px 18px 0 0; border-left: 0; border-right: 0;
+  }
+  /* Ruang Ganti dan panduan tidak memenuhi layar penuh. */
+  .aia-shell .rg-panel { max-height: 88dvh; }
+  .aia-panduan-overlay { padding: 10px !important; }
+  .aia-panduan-overlay > .aia-card { max-height: 88dvh !important; }
+}
+@media (max-width: 640px) {
+  .aia-hud-peta-kartu { box-sizing: border-box; }
+  .aia-laporan-isi .aia-muted { display: none; }
+  .aia-laporan-daftar { font-size: 13.5px; gap: 5px; }
+  .aia-laporan-kartu { padding: 12px 14px; }
+}

@@ -102,6 +102,18 @@ const LABEL_SINKRON: Record<StatusSinkron, string> = {
 
 export function PenandaSinkron() {
   const { statusSinkron } = useCampaign()
+  // Chip simpan tidak permanen: status "tersimpan" tampil sebentar lalu
+  // hilang supaya peta lega; status bermasalah tetap tampil sampai sembuh.
+  const [sembunyi, setSembunyi] = useState(false)
+  useEffect(() => {
+    if (statusSinkron !== 'tersimpan') {
+      setSembunyi(false)
+      return
+    }
+    const t = setTimeout(() => setSembunyi(true), 4000)
+    return () => clearTimeout(t)
+  }, [statusSinkron])
+  if (sembunyi) return null
   const ikon =
     statusSinkron === 'tersimpan' ? (
       <Check aria-hidden="true" />
@@ -251,9 +263,9 @@ export function HudPeta({
   const ringkasanCeritaBaru = !misiBaru
     ? null
     : titikBabBerikut
-      ? `Cerita Pekan Penilaian · ${titikBabBerikut.label}: ke titiknya di peta`
+      ? `${titikBabBerikut.labelPeta}: ke titiknya di peta`
       : !save.ceritaBaru?.endingTerakhir
-        ? 'Cerita Pekan Penilaian · Hari Penilaian di plaza Gerbang'
+        ? 'Hari Penilaian di plaza Gerbang'
         : null
   const ringkasanMisi =
     pesanMisi ??
@@ -288,28 +300,19 @@ export function HudPeta({
     <div
       className="aia-hud-peta-kartu"
       aria-label="Status pemain"
-      style={{
-        // Kartu tetap transparan penuh (keputusan pengguna); keterbacaan
-        // ditopang halo berlapis ke segala arah + teks sedikit lebih
-        // besar, bukan fill.
-        fontSize: 14,
-        textShadow:
-          '0 1px 2px rgba(255,255,255,0.95), 0 -1px 2px rgba(255,255,255,0.95), 1px 0 2px rgba(255,255,255,0.95), -1px 0 2px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.85), 0 2px 8px rgba(10,35,55,0.35)',
-        maxWidth: 'calc(100vw - 24px)',
-        boxSizing: 'border-box',
-      }}
+      style={{ boxSizing: 'border-box' }}
     >
       <span className="aia-hud-peta-baris">
         <Coins aria-hidden="true" /> <AngkaAnimasi nilai={save.coins} /> Koin Hijau
       </span>
-      <span className="aia-hud-peta-baris">
+      <span className="aia-hud-peta-baris aia-hud-detail">
         <Award aria-hidden="true" /> Skor Adiwiyata: <AngkaAnimasi nilai={save.skorAdiwiyata ?? 0} />
       </span>
       <span className="aia-hud-peta-baris">
         <MapPin aria-hidden="true" /> {lokasi}
       </span>
       {kondisiLokasi && (
-        <span className="aia-hud-peta-baris" role="status">
+        <span className="aia-hud-peta-baris aia-hud-detail" role="status">
           <Leaf aria-hidden="true" />
           <span>
             Sekolah Hidup: <strong>{kondisiLokasi}</strong>
@@ -328,8 +331,12 @@ export function HudPeta({
           />
         </span>
       )}
-      <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
-      <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+      <span className={lapar <= AMBANG_RENDAH ? 'aia-hud-peta-baris' : 'aia-hud-peta-baris aia-hud-detail'}>
+        <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
+      </span>
+      <span className={haus <= AMBANG_RENDAH ? 'aia-hud-peta-baris' : 'aia-hud-peta-baris aia-hud-detail'}>
+        <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+      </span>
       {ringkasanMisi && (
         <span
           className={`aia-hud-peta-baris aia-hud-peta-baris-misi${pesanMisi ? ' aia-hud-peta-baris-kabar' : ''}`}
@@ -339,10 +346,10 @@ export function HudPeta({
           <span className="aia-hud-peta-teks-misi">{ringkasanMisi}</span>
         </span>
       )}
-      <span className="aia-hud-peta-baris">
+      <span className="aia-hud-peta-baris aia-hud-detail">
         <Banknote aria-hidden="true" /> Rp <AngkaAnimasi nilai={save.uang ?? 0} />
       </span>
-      <span className="aia-hud-peta-baris">
+      <span className="aia-hud-peta-baris aia-hud-detail">
         <Leaf aria-hidden="true" /> <AngkaAnimasi nilai={save.koinDaun ?? 0} /> Koin Daun
       </span>
       <PeringatanKebutuhan lapar={lapar} haus={haus} onKeKantin={onKeKantin} />
