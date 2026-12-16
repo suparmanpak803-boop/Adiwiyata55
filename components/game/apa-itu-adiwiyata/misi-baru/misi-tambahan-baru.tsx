@@ -1748,6 +1748,18 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
 
 type Fase = 'sampul' | 'main' | 'penutup' | 'hasil'
 
+/** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
+ *  dan terang penuh, tokoh lain meredup. Model tokoh tidak diubah. */
+function kelasTokohBicara(
+  namaTokoh: string,
+  siapaBicara: string | undefined,
+  pembicaraDiPanggung: boolean,
+): string {
+  if (!siapaBicara) return 'mb-tokoh'
+  if (siapaBicara === namaTokoh) return 'mb-tokoh mb-tokoh-bicara'
+  return pembicaraDiPanggung ? 'mb-tokoh mb-tokoh-redup' : 'mb-tokoh'
+}
+
 export function MisiTambahanBaru({
   misiId,
   onExit,
@@ -1764,11 +1776,13 @@ export function MisiTambahanBaru({
   const [fase, setFase] = useState<Fase>('sampul')
   const [idx, setIdx] = useState(0)
   const [jeda, setJeda] = useState(false)
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false)
   const [hasil, setHasil] = useState('')
   const [tingkat, setTingkat] = useState<TingkatHasil>('baik')
   const [sudahPernahHadiah] = useState(
     () => (save.ceritaBaru?.misiTambahanSelesai ?? []).includes(misiId),
   )
+  const [lanjutDialogKe, setLanjutDialogKe] = useState(sudahPernahHadiah ? 3 : 0)
   const terkirim = useRef(false)
   const [kurangiAnimasi] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -1802,6 +1816,7 @@ export function MisiTambahanBaru({
 
   const lanjutDialog = useCallback(() => {
     klik()
+    setLanjutDialogKe((n) => n + 1)
     if (idx < naskahPenutup.length - 1) setIdx(idx + 1)
     else setFase('hasil')
   }, [idx, naskahPenutup.length])
@@ -1827,13 +1842,35 @@ export function MisiTambahanBaru({
     onSelesai()
   }
 
+  // Ketuk di mana saja di panggung penutup melanjutkan dialog, kecuali tombol.
+  const ketukPanggungDialog = (e: React.PointerEvent) => {
+    if (fase !== 'penutup' || !barisKini || jeda || konfirmasiKeluar) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest?.('button, a, input, select, textarea')) return
+    lanjutDialog()
+  }
+
+  // Konfirmasi keluar hanya bila permainan utama sudah dilewati
+  // (penutup/hasil): progres misi belum tersimpan. Sebelum itu langsung.
   const keluar = () => {
+    klik()
+    if (fase === 'penutup' || fase === 'hasil') {
+      setJeda(false)
+      setKonfirmasiKeluar(true)
+      return
+    }
+    onExit()
+  }
+  const keluarSungguhan = () => {
     klik()
     onExit()
   }
 
+  const pembicaraDiPanggung =
+    !!barisKini && [nama, 'Magi', 'Ibu', 'Bu Sari'].includes(barisKini.siapa)
+
   const avatarPemain = (besar = false) => (
-    <div className="mb-tokoh">
+    <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
       </div>
@@ -1916,11 +1953,11 @@ export function MisiTambahanBaru({
 
       {fase === 'penutup' && barisKini && (
         <>
-          <div className="mb-panggung mb-cerah">
+          <div className={`mb-panggung mb-cerah${!jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
             <div className="mb-tanah" aria-hidden="true" />
             <div className="mb-tokoh-baris">
               {(barisKini.siapa === 'Ibu' || barisKini.siapa === 'Bu Sari') && (
-                <div className="mb-tokoh">
+                <div className={kelasTokohBicara(barisKini.siapa, barisKini.siapa, pembicaraDiPanggung)}>
                   <div className="mb-npc-wadah">
                     <NpcSvg
                       baju={barisKini.siapa === 'Ibu' ? '#c96f3b' : '#e76f51'}
@@ -1932,7 +1969,7 @@ export function MisiTambahanBaru({
                 </div>
               )}
               {avatarPemain()}
-              <div className="mb-tokoh">
+              <div className={kelasTokohBicara('Magi', barisKini.siapa, pembicaraDiPanggung)}>
                 <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
                   <MagiSvg kondisi={tingkat === 'baik' ? 'mekar' : tingkat === 'buruk' ? 'lemas' : 'segar'} />
                 </div>
@@ -1949,8 +1986,13 @@ export function MisiTambahanBaru({
             >
               <span className="mb-dialog-nama">{barisKini.siapa}</span>
               <p className="mb-dialog-teks">{barisKini.teks}</p>
-              <span className="mb-dialog-lanjut">
-                <span>Ketuk, Enter, atau Spasi untuk lanjut</span>
+              <span className={`mb-dialog-lanjut${lanjutDialogKe < 3 ? '' : ' mb-dialog-lanjut-ringan'}`}>
+                {lanjutDialogKe < 3 && (
+                  <>
+                    <span className="mb-petunjuk-sentuh">Ketuk untuk lanjut</span>
+                    <span className="mb-petunjuk-tombol">Ketuk, Enter, atau Spasi untuk lanjut</span>
+                  </>
+                )}
                 <span className="mb-dialog-panah" aria-hidden="true">▼</span>
               </span>
             </button>
@@ -1998,6 +2040,23 @@ export function MisiTambahanBaru({
               </button>
               <button type="button" className="mb-btn-utama" onClick={selesaiMisi}>
                 Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {konfirmasiKeluar && (
+        <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Konfirmasi keluar">
+          <div className="mb-overlay-kartu">
+            <h2>Keluar sekarang?</h2>
+            <p style={{ fontWeight: 600, lineHeight: 1.5 }}>Kamu sudah melewati permainan utama misi ini. Progres misi belum tersimpan dan akan hilang kalau keluar sekarang.</p>
+            <div className="mb-overlay-aksi">
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setKonfirmasiKeluar(false) }}>
+                Tetap main
+              </button>
+              <button type="button" className="mb-btn-biru" onClick={keluarSungguhan}>
+                Keluar misi
               </button>
             </div>
           </div>

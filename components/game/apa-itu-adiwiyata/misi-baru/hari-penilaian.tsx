@@ -808,6 +808,18 @@ const NAMA_ASPEK: Record<string, string> = {
 
 type FasePenilaian = 'sampul' | 'keliling' | 'epilog' | 'hasil'
 
+/** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
+ *  dan terang penuh, tokoh lain meredup. Model tokoh tidak diubah. */
+function kelasTokohBicara(
+  namaTokoh: string,
+  siapaBicara: string | undefined,
+  pembicaraDiPanggung: boolean,
+): string {
+  if (!siapaBicara) return 'mb-tokoh'
+  if (siapaBicara === namaTokoh) return 'mb-tokoh mb-tokoh-bicara'
+  return pembicaraDiPanggung ? 'mb-tokoh mb-tokoh-redup' : 'mb-tokoh'
+}
+
 export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSelesai: () => void }) {
   const { save, dispatch } = useCampaign()
   const nama = save.nickname?.trim() ? save.nickname.trim() : 'Kamu'
@@ -817,6 +829,8 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const [lokasiIdx, setLokasiIdx] = useState(0)
   const [idx, setIdx] = useState(0)
   const [jeda, setJeda] = useState(false)
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false)
+  const [lanjutDialogKe, setLanjutDialogKe] = useState(0)
   const terkirim = useRef(false)
   const [kurangiAnimasi] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -873,6 +887,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const lanjutDialog = useCallback(() => {
     if (!naskah) return
     klik()
+    setLanjutDialogKe((n) => n + 1)
     if (idx < naskah.length - 1) {
       setIdx(idx + 1)
       return
@@ -899,13 +914,36 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
     return () => window.removeEventListener('keydown', onKey)
   }, [jeda, naskah, lanjutDialog])
 
+  // Ketuk di mana saja di panggung melanjutkan dialog, kecuali tombol.
+  const ketukPanggungDialog = (e: React.PointerEvent) => {
+    if (!naskah || !barisKini || jeda || konfirmasiKeluar) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest?.('button, a, input, select, textarea')) return
+    lanjutDialog()
+  }
+
+  // Konfirmasi keluar hanya bila keliling penilaian sudah berjalan:
+  // progresnya belum tersimpan. Di sampul keluar langsung.
   const keluar = () => {
+    klik()
+    if (fase !== 'sampul') {
+      setJeda(false)
+      setKonfirmasiKeluar(true)
+      return
+    }
+    onExit()
+  }
+  const keluarSungguhan = () => {
     klik()
     onExit()
   }
 
+  const pembicaraDiPanggung =
+    !!barisKini &&
+    [nama, 'Magi', 'Penilai', 'Pak Plastik', 'Dimas', 'Kang Kantin', 'Mbak Rani', 'Pak Kebun', 'Sinta', 'Kak Naya'].includes(barisKini.siapa)
+
   const avatarPemain = (besar = false) => (
-    <div className="mb-tokoh">
+    <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
         {cerita.pin.length > 0 && (
@@ -930,14 +968,14 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
     const sekutuTampil = sekutu && cerita.sekutu.includes(sekutu.nama) ? sekutu : undefined
     return (
     <div className="mb-tokoh-baris">
-      <div className="mb-tokoh">
+      <div className={kelasTokohBicara('Penilai', barisKini?.siapa, pembicaraDiPanggung)}>
         <div className="mb-npc-wadah">
           <NpcSvg baju="#7a4a8c" rambut="#3a3a3a" tokoh="Penilai" suasana={barisKini?.siapa === 'Penilai' ? 'senang' : 'biasa'} />
         </div>
         <span className="mb-tokoh-nama">Penilai</span>
       </div>
       {sekutuTampil && (
-        <div className="mb-tokoh">
+        <div className={kelasTokohBicara(sekutuTampil.nama, barisKini?.siapa, pembicaraDiPanggung)}>
           <div className="mb-npc-wadah">
             <NpcSvg
               baju={sekutuTampil.baju}
@@ -952,7 +990,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
         </div>
       )}
       {tampilPlastik && cerita.hatiPlastik >= 4 && (
-        <div className="mb-tokoh">
+        <div className={kelasTokohBicara('Pak Plastik', barisKini?.siapa, pembicaraDiPanggung)}>
           <div className="mb-npc-wadah">
             <NpcSvg baju="#5a7186" rambut="#3a3a3a" kulit="#d9a06b" tokoh="Pak Plastik" suasana="senang" />
           </div>
@@ -960,7 +998,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
         </div>
       )}
       {avatarPemain()}
-      <div className="mb-tokoh">
+      <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
         <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
           <MagiBerubahSvg inovasi={cerita.aspek.inovasi} />
         </div>
@@ -1033,7 +1071,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
       )}
 
       {fase === 'sampul' && (
-        <div className="mb-panggung mb-cerah">
+        <div className={`mb-panggung mb-cerah${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
           <div className="mb-langit-dekor" aria-hidden="true">
             <div className="mb-matahari" />
             <div className="mb-awan" style={{ top: 18, left: '6%' }} />
@@ -1080,7 +1118,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
 
       {(fase === 'keliling' || fase === 'epilog') && barisKini && (
         <>
-          <div className="mb-panggung mb-cerah">
+          <div className={`mb-panggung mb-cerah${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
             <div className="mb-langit-dekor" aria-hidden="true">
               <div className="mb-matahari" />
               <div className="mb-awan" style={{ top: 18, left: '6%' }} />
@@ -1141,8 +1179,13 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             >
               <span className="mb-dialog-nama">{barisKini.siapa}</span>
               <p className="mb-dialog-teks">{barisKini.teks}</p>
-              <span className="mb-dialog-lanjut">
-                <span>Ketuk, Enter, atau Spasi untuk lanjut</span>
+              <span className={`mb-dialog-lanjut${lanjutDialogKe < 3 ? '' : ' mb-dialog-lanjut-ringan'}`}>
+                {lanjutDialogKe < 3 && (
+                  <>
+                    <span className="mb-petunjuk-sentuh">Ketuk untuk lanjut</span>
+                    <span className="mb-petunjuk-tombol">Ketuk, Enter, atau Spasi untuk lanjut</span>
+                  </>
+                )}
                 <span className="mb-dialog-panah" aria-hidden="true">▼</span>
               </span>
             </button>
@@ -1228,6 +1271,23 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
                 onClick={() => { klik(); onSelesai() }}
               >
                 Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {konfirmasiKeluar && (
+        <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Konfirmasi keluar">
+          <div className="mb-overlay-kartu">
+            <h2>Keluar sekarang?</h2>
+            <p style={{ fontWeight: 600, lineHeight: 1.5 }}>Keliling penilaianmu belum selesai. Progresnya belum tersimpan dan akan hilang kalau keluar sekarang.</p>
+            <div className="mb-overlay-aksi">
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setKonfirmasiKeluar(false) }}>
+                Tetap main
+              </button>
+              <button type="button" className="mb-btn-biru" onClick={keluarSungguhan}>
+                Keluar
               </button>
             </div>
           </div>

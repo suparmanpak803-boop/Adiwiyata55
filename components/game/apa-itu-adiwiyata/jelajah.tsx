@@ -1,9 +1,10 @@
 'use client'
 
 // Explorer "Jelajah" — peta sekolah top-down di Canvas 2D.
-// Tokoh siswa chibi berjalan dengan joystick virtual (sentuh, hanya di
-// perangkat sentuh), WASD/panah (keyboard), atau klik peta (mouse,
-// click-to-move), bicara dengan NPC, dan memungut sampah yang berserakan.
+// Tokoh siswa chibi berjalan dengan joystick virtual melayang (sentuh
+// di separuh kiri layar, hanya di perangkat sentuh), WASD/panah
+// (keyboard), atau ketuk/klik peta (ketuk-tujuan mencari jalan
+// mengelilingi dinding), bicara dengan NPC, dan memungut sampah.
 // Dialog dan HUD memakai DOM supaya terbaca pembaca layar.
 // Data peta (PETA, NPCS) dan dialog NPC (DIALOG_NPC) dibuat agen lain
 // mengikuti kontrak di lib/apa-itu-adiwiyata/content/peta.ts dan content/npc.ts.
@@ -64,18 +65,32 @@ import {
   type TingkatMagi,
   type TitikBaru,
 } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
-import { benar, duckMusik, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
+import { benar, duckMusik, getar, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 
-const KECEPATAN = 160 // unit dunia per detik
+const KECEPATAN = 205 // unit dunia per detik (audit rasa main 4: naik dari 160)
 const JARAK_BICARA = 56
 const RADIUS_PEMAIN = 14
 const JARI_JOYSTICK = 52
+/** Deadzone joystick: geseran jempol di bawah 12% jari-jari diabaikan
+ * supaya tokoh tidak merayap sendiri (audit rasa main 2). */
+const DEADZONE_JOYSTICK = 0.12
+/** Percepatan gerak: kecepatan penuh tercapai dalam ~0,12 detik, dan
+ * berhenti meluncur halus dalam ~0,08 detik — bukan saklar (temuan 2). */
+const WAKTU_NAIK = 0.12
+const WAKTU_TURUN = 0.08
 
 /** Target click-to-move (mouse): titik dunia + NPC yang dituju (bila ada). */
 interface TujuanJalan {
   x: number
   y: number
   npcId?: string
+  /** Titik-titik jalan hasil pencarian jalan (cariJalur) mengelilingi
+   * dinding; tokoh mengikuti titik ini satu per satu (temuan 3). */
+  jalur: { x: number; y: number }[]
+  /** Indeks titik jalan yang sedang dituju di `jalur`. */
+  idxJalur: number
+  /** true bila jalur sudah pernah dicari ulang sesudah macet sekali. */
+  cobaUlang: boolean
   /** Detik pemain diam padahal sedang berjalan ke target (macet di dinding). */
   macet: number
   terakhirX: number
@@ -109,6 +124,189 @@ function tabrakan(peta: PetaDunia, x: number, y: number, r: number): boolean {
     if (x + r > d.x && x - r < d.x + d.w && y + r > d.y && y - r < d.y + d.h) return true
   }
   return false
+}
+
+/** true bila segmen lurus (x1,y1)-(x2,y2) bebas dinding untuk radius
+ * pemain (disampel tiap 6 unit) — dipakai meluruskan jalur A*. */
+function garisBebas(peta: PetaDunia, x1: number, y1: number, x2: number, y2: number): boolean {
+  const jarak = Math.hypot(x2 - x1, y2 - y1)
+  const sampel = Math.max(1, Math.ceil(jarak / 6))
+  for (let i = 0; i <= sampel; i++) {
+    const k = i / sampel
+    if (tabrakan(peta, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, RADIUS_PEMAIN)) return false
+  }
+  return true
+}
+
+const SEL_JALUR = 16 // ukuran sel grid pencarian jalan (unit dunia)
+
+/** Cari jalan ketuk-tujuan mengelilingi dinding (audit rasa main 3):
+ * A* kecil di grid SEL_JALUR memakai data dinding yang sama dengan
+ * tabrakan(), 8 arah tanpa memotong sudut dinding, lalu diluruskan
+ * (shortcut garis pandang) supaya tokoh tidak berjalan zig-zag per sel.
+ * Mengembalikan titik-titik jalan (tanpa titik awal; titik akhir =
+ * tujuan persis bila terjangkau lurus dari titik jalan terakhir), atau
+ * null bila tujuan benar-benar tidak terjangkau. Tujuan yang menempel
+ * di dalam dinding (mis. ketuk gedung) diarahkan ke sel bebas terdekat
+ * bila dekat (<= 56 unit); lebih jauh dari itu dianggap terhalang. */
+function cariJalur(
+  peta: PetaDunia,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+): { x: number; y: number }[] | null {
+  const tujuanX = Math.max(RADIUS_PEMAIN, Math.min(peta.lebar - RADIUS_PEMAIN, tx))
+  const tujuanY = Math.max(RADIUS_PEMAIN, Math.min(peta.tinggi - RADIUS_PEMAIN, ty))
+  if (garisBebas(peta, sx, sy, tujuanX, tujuanY)) return [{ x: tujuanX, y: tujuanY }]
+  const kolom = Math.ceil(peta.lebar / SEL_JALUR)
+  const baris = Math.ceil(peta.tinggi / SEL_JALUR)
+  const pusatX = (c: number) => Math.min(peta.lebar - SEL_JALUR / 2, c * SEL_JALUR + SEL_JALUR / 2)
+  const pusatY = (r: number) => Math.min(peta.tinggi - SEL_JALUR / 2, r * SEL_JALUR + SEL_JALUR / 2)
+  const bebas: boolean[] = new Array(kolom * baris)
+  for (let r = 0; r < baris; r++) {
+    for (let c = 0; c < kolom; c++) {
+      bebas[r * kolom + c] = !tabrakan(peta, pusatX(c), pusatY(r), RADIUS_PEMAIN)
+    }
+  }
+  const selTerdekat = (x: number, y: number): number => {
+    let terbaik = -1
+    let jarakTerbaik = Infinity
+    for (let r = 0; r < baris; r++) {
+      for (let c = 0; c < kolom; c++) {
+        if (!bebas[r * kolom + c]) continue
+        const d = Math.hypot(pusatX(c) - x, pusatY(r) - y)
+        if (d < jarakTerbaik) {
+          jarakTerbaik = d
+          terbaik = r * kolom + c
+        }
+      }
+    }
+    return terbaik
+  }
+  const awal = selTerdekat(sx, sy)
+  const akhir = selTerdekat(tujuanX, tujuanY)
+  if (awal < 0 || akhir < 0) return null
+  if (tabrakan(peta, tujuanX, tujuanY, RADIUS_PEMAIN)) {
+    const cAkhir = akhir % kolom
+    const rAkhir = Math.floor(akhir / kolom)
+    if (Math.hypot(pusatX(cAkhir) - tujuanX, pusatY(rAkhir) - tujuanY) > 56) return null
+  }
+  // A* dengan heap biner sederhana (grid maks 45x30 sel, sangat ringan).
+  const gSkor = new Float64Array(kolom * baris).fill(Infinity)
+  const fSkor = new Float64Array(kolom * baris).fill(Infinity)
+  const dari = new Int32Array(kolom * baris).fill(-1)
+  const tutup = new Uint8Array(kolom * baris)
+  const heur = (i: number) =>
+    Math.hypot(
+      pusatX(i % kolom) - pusatX(akhir % kolom),
+      pusatY(Math.floor(i / kolom)) - pusatY(Math.floor(akhir / kolom)),
+    )
+  const heap: number[] = []
+  const tukar = (a: number, b: number) => {
+    const tmp = heap[a]
+    heap[a] = heap[b]
+    heap[b] = tmp
+  }
+  const dorong = (i: number) => {
+    heap.push(i)
+    let a = heap.length - 1
+    while (a > 0) {
+      const induk = (a - 1) >> 1
+      if (fSkor[heap[induk]] <= fSkor[heap[a]]) break
+      tukar(induk, a)
+      a = induk
+    }
+  }
+  const ambil = (): number => {
+    const atas = heap[0]
+    const terakhir = heap.pop() as number
+    if (heap.length > 0) {
+      heap[0] = terakhir
+      let a = 0
+      for (;;) {
+        const l = a * 2 + 1
+        const r = l + 1
+        let terkecil = a
+        if (l < heap.length && fSkor[heap[l]] < fSkor[heap[terkecil]]) terkecil = l
+        if (r < heap.length && fSkor[heap[r]] < fSkor[heap[terkecil]]) terkecil = r
+        if (terkecil === a) break
+        tukar(terkecil, a)
+        a = terkecil
+      }
+    }
+    return atas
+  }
+  gSkor[awal] = 0
+  fSkor[awal] = heur(awal)
+  dorong(awal)
+  let ketemu = false
+  while (heap.length > 0) {
+    const kini = ambil()
+    if (tutup[kini]) continue
+    tutup[kini] = 1
+    if (kini === akhir) {
+      ketemu = true
+      break
+    }
+    const cx = kini % kolom
+    const cy = Math.floor(kini / kolom)
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue
+        const nx = cx + dx
+        const ny = cy + dy
+        if (nx < 0 || ny < 0 || nx >= kolom || ny >= baris) continue
+        const ni = ny * kolom + nx
+        if (!bebas[ni] || tutup[ni]) continue
+        // Diagonal tidak boleh memotong sudut dinding.
+        if (dx !== 0 && dy !== 0 && (!bebas[cy * kolom + nx] || !bebas[ny * kolom + cx])) continue
+        const biaya = gSkor[kini] + Math.hypot(dx, dy) * SEL_JALUR
+        if (biaya < gSkor[ni]) {
+          gSkor[ni] = biaya
+          dari[ni] = kini
+          fSkor[ni] = biaya + heur(ni)
+          dorong(ni)
+        }
+      }
+    }
+  }
+  if (!ketemu) return null
+  const selJalur: number[] = []
+  for (let i = akhir; i >= 0; i = dari[i]) {
+    selJalur.push(i)
+    if (i === awal) break
+  }
+  selJalur.reverse()
+  const titik = selJalur.map((i) => ({
+    x: pusatX(i % kolom),
+    y: pusatY(Math.floor(i / kolom)),
+  }))
+  // Titik akhir persis bila terlihat lurus dari titik jalan terakhir.
+  const titikTerakhir = titik[titik.length - 1]
+  if (garisBebas(peta, titikTerakhir.x, titikTerakhir.y, tujuanX, tujuanY)) {
+    titik.push({ x: tujuanX, y: tujuanY })
+  }
+  // Luruskan: dari posisi pemain, lompat ke titik terjauh yang terlihat
+  // lurus, supaya geraknya mulus mengikuti koridor, bukan tangga grid.
+  const lurus: { x: number; y: number }[] = []
+  let dariX = sx
+  let dariY = sy
+  let idx = 0
+  while (idx < titik.length) {
+    let terjauh = idx
+    for (let j = titik.length - 1; j > idx; j--) {
+      if (garisBebas(peta, dariX, dariY, titik[j].x, titik[j].y)) {
+        terjauh = j
+        break
+      }
+    }
+    lurus.push(titik[terjauh])
+    dariX = titik[terjauh].x
+    dariY = titik[terjauh].y
+    idx = terjauh + 1
+  }
+  return lurus
 }
 
 function posisiPohon(peta: PetaDunia, benih: number): { x: number; y: number; r: number }[] {
@@ -1795,7 +1993,33 @@ export function Jelajah({
     })),
   )
   const keysRef = useRef<Set<string>>(new Set())
-  const joyRef = useRef({ aktif: false, id: null as number | null, vx: 0, vy: 0 })
+  /** Joystick melayang (temuan 1): pusat (cx, cy) pindah ke titik sentuh
+   * pertama di separuh kiri layar; knob (kx, ky) mengikuti jempol
+   * dibatasi jari-jari; vx/vy analog sesudah deadzone. mulai/geserMaks
+   * dipakai membedakan ketukan singkat (jadi ketuk-tujuan) dari geseran. */
+  const joyRef = useRef({
+    aktif: false,
+    id: null as number | null,
+    cx: 84,
+    cy: 0,
+    kx: 0,
+    ky: 0,
+    vx: 0,
+    vy: 0,
+    mulai: 0,
+    geserMaks: 0,
+    awalX: 0,
+    awalY: 0,
+  })
+  /** Kecepatan aktual tokoh (unit dunia/detik) — dihaluskan menuju
+   * kecepatan yang diinginkan (percepatan/redaman, temuan 2). */
+  const velRef = useRef({ x: 0, y: 0 })
+  /** Penanda tujuan ketuk di tanah: berdenyut sampai tiba; gagal=true
+   * berarti silang merah memudar (jalan benar-benar terhalang). */
+  const penandaRef = useRef<{ x: number; y: number; gagal: boolean; t: number } | null>(null)
+  /** Debu langkah kecil di kaki saat berjalan cepat (temuan 11). */
+  const debuRef = useRef<{ x: number; y: number; vx: number; vy: number; t: number }[]>([])
+  const debuTimerRef = useRef(0)
   const tapRef = useRef<{ id: number; x: number; y: number; t: number } | null>(null)
   /** Target click-to-move (mouse); null bila tidak sedang berjalan otomatis. */
   const tujuanRef = useRef<TujuanJalan | null>(null)
@@ -1949,6 +2173,35 @@ export function Jelajah({
     setToast(teks)
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     toastTimerRef.current = setTimeout(() => setToast(null), 1600)
+  }
+
+  /** Tetapkan tujuan ketuk-tujuan (temuan 3): cari jalan mengelilingi
+   * dinding dulu. Bila jalan benar-benar tidak ada, penanda menyilang
+   * memudar + getar ringan + toast — bukan batal diam-diam. Penanda
+   * berdenyut ditaruh di titik akhir jalur yang benar-benar dituju. */
+  const tetapkanTujuan = (x: number, y: number, npcId?: string) => {
+    const p = playerRef.current
+    const jalur = cariJalur(peta, p.x, p.y, x, y)
+    if (!jalur || jalur.length === 0) {
+      tujuanRef.current = null
+      penandaRef.current = { x, y, gagal: true, t: 0 }
+      getar(35)
+      showToast('Jalan ke titik itu terhalang')
+      return
+    }
+    const akhirJalur = jalur[jalur.length - 1]
+    tujuanRef.current = {
+      x,
+      y,
+      npcId,
+      jalur,
+      idxJalur: 0,
+      cobaUlang: false,
+      macet: 0,
+      terakhirX: p.x,
+      terakhirY: p.y,
+    }
+    penandaRef.current = { x: akhirJalur.x, y: akhirJalur.y, gagal: false, t: 0 }
   }
 
   const bukaDialog = (npc: NpcDunia) => {
@@ -2275,6 +2528,10 @@ export function Jelajah({
     trashRef.current = peta.sampah.map(() => false)
     popsRef.current = []
     tujuanRef.current = null
+    penandaRef.current = null
+    velRef.current = { x: 0, y: 0 }
+    debuRef.current = []
+    joyRef.current = { ...joyRef.current, aktif: false, id: null, vx: 0, vy: 0, kx: 0, ky: 0 }
     nearbyRef.current = null
     setNearby(null)
     portalRef.current = null
@@ -2351,7 +2608,10 @@ export function Jelajah({
         sempitRef.current = pandangSempit(viewRef.current.w)
       }
       const dialogTerbuka = dialogRef.current !== null || pilahRef.current || bankRef.current
-      if (dialogTerbuka) tujuanRef.current = null
+      if (dialogTerbuka) {
+        tujuanRef.current = null
+        if (penandaRef.current && !penandaRef.current.gagal) penandaRef.current = null
+      }
       let vx = 0
       let vy = 0
       const keys = keysRef.current
@@ -2363,67 +2623,180 @@ export function Jelajah({
         vx += joyRef.current.vx
         vy += joyRef.current.vy
       }
-      // Input manual membatalkan click-to-move; tanpa input manual, tokoh
-      // berjalan sendiri menuju target klik (NPC diikuti bila ia berpindah).
-      if (Math.hypot(vx, vy) > 0.01) {
+      // Arah + skala kecepatan yang diinginkan frame ini (skala 0 =
+      // berhenti). Input manual membatalkan ketuk-tujuan; tanpa input
+      // manual, tokoh mengikuti titik-titik jalan hasil pencarian jalan
+      // (temuan 3), dan NPC yang dituju diikuti bila ia berpindah.
+      let arahX = 0
+      let arahY = 0
+      let skalaIngin = 0
+      const panjangInput = Math.hypot(vx, vy)
+      if (panjangInput > 0.01 && !dialogTerbuka) {
         tujuanRef.current = null
+        if (penandaRef.current && !penandaRef.current.gagal) penandaRef.current = null
+        arahX = vx / panjangInput
+        arahY = vy / panjangInput
+        // Analog joystick: dorong separuh = jalan separuh kecepatan.
+        skalaIngin = Math.min(1, panjangInput)
       } else if (tujuanRef.current && !dialogTerbuka) {
         const tujuan = tujuanRef.current
-        let tx = tujuan.x
-        let ty = tujuan.y
         let npcTarget: NpcJalan | undefined
         if (tujuan.npcId) {
           npcTarget = npcsRef.current.find((n) => n.id === tujuan.npcId)
           if (!npcTarget) {
             tujuanRef.current = null
-          } else {
-            tx = npcTarget.x
-            ty = npcTarget.y
+            penandaRef.current = null
+          } else if (Math.hypot(npcTarget.x - tujuan.x, npcTarget.y - tujuan.y) > 44) {
+            // NPC berkeliaran menjauh dari ujung jalur: cari jalan lagi
+            // ke posisi barunya (dibatasi ambang 44 unit, bukan tiap frame).
+            const jalurBaru = cariJalur(peta, p.x, p.y, npcTarget.x, npcTarget.y)
+            if (jalurBaru && jalurBaru.length > 0) {
+              tujuan.jalur = jalurBaru
+              tujuan.idxJalur = 0
+              tujuan.x = npcTarget.x
+              tujuan.y = npcTarget.y
+              const akhirBaru = jalurBaru[jalurBaru.length - 1]
+              penandaRef.current = { x: akhirBaru.x, y: akhirBaru.y, gagal: false, t: 0 }
+            }
           }
         }
         if (tujuanRef.current) {
-          const dx = tx - p.x
-          const dy = ty - p.y
-          const jarak = Math.hypot(dx, dy)
+          const tx = npcTarget ? npcTarget.x : tujuan.x
+          const ty = npcTarget ? npcTarget.y : tujuan.y
+          const jarakAkhir = Math.hypot(tx - p.x, ty - p.y)
           const ambang = npcTarget ? JARAK_BICARA - 6 : 10
-          if (jarak <= ambang) {
+          // Tujuan persis bisa menempel di dalam dinding (ketuk gedung/
+          // pohon): jalur berakhir di sel bebas terdekat, dan tiba di
+          // titik akhir jalur itu sudah dihitung sampai.
+          const titikAkhirJalur = tujuan.jalur[tujuan.jalur.length - 1]
+          const tibaDiJalur =
+            titikAkhirJalur !== undefined &&
+            Math.hypot(titikAkhirJalur.x - p.x, titikAkhirJalur.y - p.y) <= 10
+          if (jarakAkhir <= ambang || tibaDiJalur) {
             tujuanRef.current = null
+            penandaRef.current = null
             if (npcTarget) bukaDialogRef.current(npcTarget)
           } else {
-            vx = dx / jarak
-            vy = dy / jarak
+            // Maju ke titik jalan berikutnya bila sudah dekat titik ini.
+            while (
+              tujuan.idxJalur < tujuan.jalur.length - 1 &&
+              Math.hypot(
+                tujuan.jalur[tujuan.idxJalur].x - p.x,
+                tujuan.jalur[tujuan.idxJalur].y - p.y,
+              ) < 18
+            ) {
+              tujuan.idxJalur++
+            }
+            const titikJalan = tujuan.jalur[tujuan.idxJalur] ?? { x: tx, y: ty }
+            const dx = titikJalan.x - p.x
+            const dy = titikJalan.y - p.y
+            const jarak = Math.hypot(dx, dy) || 1
+            arahX = dx / jarak
+            arahY = dy / jarak
+            // Melambat halus menjelang titik akhir supaya tidak meluncur
+            // melewati tujuan lalu berputar balik.
+            skalaIngin =
+              tujuan.idxJalur >= tujuan.jalur.length - 1
+                ? Math.max(0.3, Math.min(1, jarakAkhir / 48))
+                : 1
           }
         }
       }
-      const panjang = Math.hypot(vx, vy)
-      const bergerak = panjang > 0.01 && !dialogTerbuka
-      if (bergerak) {
-        vx /= Math.max(1, panjang)
-        vy /= Math.max(1, panjang)
-        // Sepatu Eco-Runner: kecepatan gerak +35% selama buff 10 menit
-        // sejak dibeli. Hanya gerak pemain yang dikali — animasi jalan
-        // (p.fase) dan timer misi tidak ikut berubah.
-        const kecepatan = KECEPATAN * (saveRef.current.sepatuEco && buffAktif(saveRef.current, 'sepatu-eco') ? 1.35 : 1)
-        const xLama = p.x
-        const yLama = p.y
-        const nx = p.x + vx * kecepatan * dt
-        const ny = p.y + vy * kecepatan * dt
-        // Pindah per sumbu supaya bisa geser di sepanjang dinding.
+      // Kecepatan aktual dihaluskan menuju kecepatan yang diinginkan:
+      // naik ~0,12 detik, turun ~0,08 detik (temuan 2), jadi mulai dan
+      // berhenti terasa bernyawa, bukan saklar. Sepatu Eco-Runner tetap
+      // +35% selama buff 10 menit; hanya gerak pemain yang dikali.
+      const kecepatanMaks =
+        KECEPATAN * (saveRef.current.sepatuEco && buffAktif(saveRef.current, 'sepatu-eco') ? 1.35 : 1)
+      const inginX = dialogTerbuka ? 0 : arahX * kecepatanMaks * skalaIngin
+      const inginY = dialogTerbuka ? 0 : arahY * kecepatanMaks * skalaIngin
+      const vel = velRef.current
+      if (dialogTerbuka) {
+        vel.x = 0
+        vel.y = 0
+      } else {
+        const besarIngin = Math.hypot(inginX, inginY)
+        const besarVel = Math.hypot(vel.x, vel.y)
+        const laju = besarIngin < besarVel ? kecepatanMaks / WAKTU_TURUN : kecepatanMaks / WAKTU_NAIK
+        const selisihX = inginX - vel.x
+        const selisihY = inginY - vel.y
+        const besarSelisih = Math.hypot(selisihX, selisihY)
+        const langkahVel = laju * dt
+        if (besarSelisih <= langkahVel) {
+          vel.x = inginX
+          vel.y = inginY
+        } else if (besarSelisih > 0) {
+          vel.x += (selisihX / besarSelisih) * langkahVel
+          vel.y += (selisihY / besarSelisih) * langkahVel
+        }
+      }
+      const xLama = p.x
+      const yLama = p.y
+      if (!dialogTerbuka && (vel.x !== 0 || vel.y !== 0)) {
+        const nx = p.x + vel.x * dt
+        const ny = p.y + vel.y * dt
+        // Pindah per sumbu supaya bisa geser di sepanjang dinding; sumbu
+        // yang tertahan dinding kecepatannya dinolkan supaya tidak
+        // terus mendorong.
         if (!tabrakan(peta, nx, p.y, RADIUS_PEMAIN)) p.x = nx
+        else vel.x = 0
         if (!tabrakan(peta, p.x, ny, RADIUS_PEMAIN)) p.y = ny
+        else vel.y = 0
+      }
+      const tempuh = Math.hypot(p.x - xLama, p.y - yLama)
+      const kecepatanAktual = dt > 0 ? tempuh / dt : 0
+      const bergerak = kecepatanAktual > 10 && !dialogTerbuka
+      if (tempuh > 0) {
         // R10: SFX langkah kaki — satu bunyi tiap ~34 unit dunia yang
         // benar-benar ditempuh (bukan saat mendorong dinding), kaki
         // kiri-kanan bergantian. Melewati jalur SFX biasa (mute/volume
         // pemain dihormati, diam saat tab tersembunyi).
-        jarakLangkahRef.current += Math.hypot(p.x - xLama, p.y - yLama)
+        jarakLangkahRef.current += tempuh
         if (jarakLangkahRef.current >= 34) {
           jarakLangkahRef.current -= 34
           kakiKiriRef.current = !kakiKiriRef.current
           langkah(kakiKiriRef.current)
         }
-        p.fase += dt * 10
+        // Fase langkah mengikuti jarak tempuh nyata (tempo lama dt*10
+        // pada 160 unit/detik = 0,0625 rad/unit), jadi ayun lengan dan
+        // langkah kaki tetap seirama di kecepatan baru, saat melambat,
+        // dan dengan buff sepatu — kaki tidak meluncur (temuan 4, 11).
+        p.fase += tempuh * 0.0625
+        // Debu langkah kecil sesekali di kaki saat berjalan cepat;
+        // mati total saat reduced-motion (temuan 11).
+        if (!reducedRef.current && kecepatanAktual > 110) {
+          debuTimerRef.current -= dt
+          if (debuTimerRef.current <= 0) {
+            debuTimerRef.current = 0.16
+            const besarVel = Math.hypot(vel.x, vel.y) || 1
+            const sisi = Math.sin(p.fase) > 0 ? 5 : -5
+            debuRef.current.push({
+              x: p.x - (vel.x / besarVel) * 8 + (-vel.y / besarVel) * sisi,
+              y: p.y + 15 - (vel.y / besarVel) * 4,
+              vx: -vel.x * 0.08,
+              vy: -6,
+              t: 0,
+            })
+            if (debuRef.current.length > 24) debuRef.current.shift()
+          }
+        }
+      }
+      if (bergerak) {
+        // Arah gambar 8 mata angin dari 4 gambar tokoh yang ada (model
+        // tokoh tidak diubah): diagonal menghadap atas/bawah ditambah
+        // miring badan ke arah x saat menggambar; nyaris mendatar
+        // menghadap kiri/kanan.
+        const sumberX = skalaIngin > 0 ? arahX : vel.x
+        const sumberY = skalaIngin > 0 ? arahY : vel.y
+        const besarSumber = Math.hypot(sumberX, sumberY) || 1
         p.arah =
-          Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'kanan' : 'kiri') : vy > 0 ? 'bawah' : 'atas'
+          Math.abs(sumberY) / besarSumber >= 0.38
+            ? sumberY > 0
+              ? 'bawah'
+              : 'atas'
+            : sumberX > 0
+              ? 'kanan'
+              : 'kiri'
       }
       p.bergerak = bergerak
 
@@ -2432,7 +2805,8 @@ export function Jelajah({
       // Mode full-layar: kamera memakai pandang EFEKTIF (unit dunia =
       // pandang CSS / skala cover), supaya kamera menggeser tepat saat
       // peta di-zoom menutup layar.
-      const gerak = bergerak ? { x: vx, y: vy } : { x: 0, y: 0 }
+      const besarVelKamera = Math.hypot(vel.x, vel.y) || 1
+      const gerak = bergerak ? { x: vel.x / besarVelKamera, y: vel.y / besarVelKamera } : { x: 0, y: 0 }
       const view = viewRef.current
       const skalaCam = skalaTutup(view.w, view.h, peta.lebar, peta.tinggi)
       perbaruiKamera(camRef.current, p.x, p.y, view.w / skalaCam, view.h / skalaCam, peta.lebar, peta.tinggi, dt, gerak.x, gerak.y)
@@ -2459,8 +2833,10 @@ export function Jelajah({
         }
       }
 
-      // Click-to-move macet (mis. target di balik dinding): batalkan supaya
-      // tokoh tidak mendorong dinding selamanya.
+      // Ketuk-tujuan macet di tengah jalan (mis. jalur tertutup NPC yang
+      // berpindah): cari jalan sekali lagi; bila tetap gagal, batalkan
+      // dengan umpan balik terlihat (penanda menyilang + getar + toast),
+      // bukan diam-diam seperti sebelumnya (temuan 3).
       const tujuan = tujuanRef.current
       if (tujuan && bergerak) {
         const geser = Math.hypot(p.x - tujuan.terakhirX, p.y - tujuan.terakhirY)
@@ -2475,9 +2851,42 @@ export function Jelajah({
           const npcMacet = tujuan.npcId
             ? npcsRef.current.find((n) => n.id === tujuan.npcId)
             : undefined
-          tujuanRef.current = null
-          if (npcMacet) showToast(`Terhalang — dekati ${npcMacet.nama} dulu untuk bicara`)
+          const txMacet = npcMacet ? npcMacet.x : tujuan.x
+          const tyMacet = npcMacet ? npcMacet.y : tujuan.y
+          const jalurBaru = !tujuan.cobaUlang ? cariJalur(peta, p.x, p.y, txMacet, tyMacet) : null
+          if (jalurBaru && jalurBaru.length > 0) {
+            tujuan.jalur = jalurBaru
+            tujuan.idxJalur = 0
+            tujuan.cobaUlang = true
+            tujuan.macet = 0
+            tujuan.terakhirX = p.x
+            tujuan.terakhirY = p.y
+            tujuan.x = txMacet
+            tujuan.y = tyMacet
+          } else {
+            tujuanRef.current = null
+            penandaRef.current = { x: txMacet, y: tyMacet, gagal: true, t: 0 }
+            getar(35)
+            showToast(
+              npcMacet
+                ? `Terhalang — dekati ${npcMacet.nama} dulu untuk bicara`
+                : 'Jalan ke titik itu terhalang',
+            )
+          }
         }
+      }
+      // Penanda gagal memudar lalu hilang; debu langkah menua.
+      if (penandaRef.current?.gagal) {
+        penandaRef.current.t += dt
+        if (penandaRef.current.t > 0.9) penandaRef.current = null
+      }
+      if (debuRef.current.length > 0) {
+        debuRef.current = debuRef.current.filter((d) => {
+          d.t += dt
+          d.x += d.vx * dt
+          d.y += d.vy * dt
+          return d.t < 0.45
+        })
       }
 
       // NPC berkeliaran (dijeda saat dialog terbuka / reduced motion).
@@ -2832,6 +3241,58 @@ export function Jelajah({
       // NPC + pemain diurutkan sumbu Y supaya yang di depan menutupi yang di belakang.
       const dekatId = nearbyRef.current
       const reduced = reducedRef.current
+      // Penanda tujuan ketuk (temuan 3): cincin berdenyut di titik tujuan
+      // sampai tokoh tiba; bila jalan terhalang, silang merah memudar.
+      // Reduced-motion: cincin diam, silang tidak membesar.
+      const penanda = penandaRef.current
+      if (penanda) {
+        if (penanda.gagal) {
+          const k = Math.min(1, penanda.t / 0.9)
+          ctx.globalAlpha = reduced ? 0.9 : 0.9 * (1 - k)
+          ctx.strokeStyle = '#d64545'
+          ctx.lineWidth = 3
+          ctx.lineCap = 'round'
+          const rSilang = 9 + (reduced ? 0 : k * 5)
+          ctx.beginPath()
+          ctx.moveTo(penanda.x - rSilang, penanda.y - rSilang)
+          ctx.lineTo(penanda.x + rSilang, penanda.y + rSilang)
+          ctx.moveTo(penanda.x + rSilang, penanda.y - rSilang)
+          ctx.lineTo(penanda.x - rSilang, penanda.y + rSilang)
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.arc(penanda.x, penanda.y, rSilang + 5, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.globalAlpha = 1
+        } else {
+          const denyutPenanda = reduced ? 0 : Math.sin(detik * 5) * 2.5
+          ctx.globalAlpha = 0.85
+          ctx.strokeStyle = '#ffffff'
+          ctx.lineWidth = 4
+          ctx.beginPath()
+          ctx.ellipse(penanda.x, penanda.y, 16 + denyutPenanda, 7 + denyutPenanda * 0.4, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.strokeStyle = '#2e7fa8'
+          ctx.lineWidth = 2.5
+          ctx.beginPath()
+          ctx.ellipse(penanda.x, penanda.y, 16 + denyutPenanda, 7 + denyutPenanda * 0.4, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.fillStyle = '#2e7fa8'
+          ctx.beginPath()
+          ctx.arc(penanda.x, penanda.y, 3, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.globalAlpha = 1
+        }
+      }
+      // Debu langkah kecil di kaki (temuan 11), di bawah aktor.
+      for (const d of debuRef.current) {
+        const kDebu = d.t / 0.45
+        ctx.globalAlpha = 0.28 * (1 - kDebu)
+        ctx.fillStyle = '#e8dcc0'
+        ctx.beginPath()
+        ctx.ellipse(d.x, d.y, 4 + kDebu * 7, 2 + kDebu * 3, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
       const aktor: { y: number; gambar: () => void }[] = []
       for (const n of npcsRef.current) {
         // Tanda "!" untuk NPC yang punya misi tersedia: bab utama (terbuka
@@ -2862,7 +3323,23 @@ export function Jelajah({
       }
       aktor.push({
         y: p.y,
-        gambar: () =>
+        gambar: () => {
+          // Miring badan mengikuti vektor gerak + ayun mengikuti fase
+          // langkah (temuan 2, 11): hanya transformasi gambar di titik
+          // kaki, model tokoh chibi tidak diubah sama sekali. Ayun
+          // lengan di dalam gambarPemain mengikuti p.fase yang kini
+          // seirama jarak tempuh. Reduced-motion: badan tegak diam.
+          const velGambar = velRef.current
+          const kecepatanGambar = Math.hypot(velGambar.x, velGambar.y)
+          const miring =
+            reduced || kecepatanGambar < 10
+              ? 0
+              : Math.max(-1, Math.min(1, velGambar.x / KECEPATAN)) * 0.09 +
+                Math.sin(p.fase) * 0.04 * Math.min(1, kecepatanGambar / KECEPATAN)
+          ctx.save()
+          ctx.translate(p.x, p.y + 16)
+          ctx.rotate(miring)
+          ctx.translate(-p.x, -(p.y + 16))
           gambarPemain(
             ctx,
             p,
@@ -2870,14 +3347,16 @@ export function Jelajah({
             warnaKostum(saveSekarang.kostumDipakai),
             saveSekarang.jenisKelamin,
             saveSekarang.pinDuta && buffAktif(saveSekarang, 'pin-duta'),
-            // Kecepatan gerak saat ini: bayangan mengecil sedikit saat cepat.
-            p.bergerak ? KECEPATAN * (saveSekarang.sepatuEco && buffAktif(saveSekarang, 'sepatu-eco') ? 1.35 : 1) : 0,
+            // Kecepatan gerak aktual: bayangan mengecil sedikit saat cepat.
+            p.bergerak ? kecepatanGambar : 0,
             // Penampilan Ruang Ganti yang tersimpan di akun.
             gayaGambarPenampilan(
               normalisasiPenampilan(saveSekarang.penampilan, saveSekarang.kostumDipakai, saveSekarang.jenisKelamin),
               saveSekarang.jenisKelamin,
             ),
-          ),
+          )
+          ctx.restore()
+        },
       })
       aktor.sort((a, b) => a.y - b.y)
       for (const a of aktor) a.gambar()
@@ -3054,45 +3533,47 @@ export function Jelajah({
         gambarLangitPagi(ctx, view.w, view.h)
       }
 
-      // Joystick virtual hanya untuk perangkat sentuh (pointer: coarse);
-      // di laptop (pointer: fine) tidak digambar sama sekali.
-      // C-5: saat tombol portal tampil di kiri bawah, joystick digeser
-      // ke atas (pusat 164px dari bawah, bukan 84px) supaya lingkaran
-      // joystick tidak tertutup tombol portal. (Dock HP portrait 204px
-      // dari Des 2026 sudah dihapus bersama baris misi + tombol Panduan
-      // — tidak ada lagi yang menumpuk di bawah, jadi offset 0.)
+      // Joystick virtual melayang (temuan 1) hanya untuk perangkat
+      // sentuh (pointer: coarse); di laptop tidak digambar sama sekali.
+      // Saat aktif, pusatnya di titik sentuh pertama separuh kiri layar
+      // dan knob mengikuti jempol; saat lepas, kembali jadi petunjuk
+      // redup di kiri bawah (naik 164px bila tombol portal tampil,
+      // C-5, supaya tidak tertutup tombol itu). Gambar di canvas selalu
+      // di bawah tombol HTML, jadi joystick tidak pernah menutupi
+      // tombol portal atau dock HP.
       if (coarseRef.current) {
         const joy = joyRef.current
-        const cx = 84
-        const cy = view.h - (portalRef.current ? 164 : 84)
-        // Cincin luar lebih tegas (garis 3px) + cincin dalam tipis supaya
-        // area joystick terbaca sebagai kontrol, bukan noda di peta.
-        ctx.globalAlpha = 0.22
+        const cx = joy.aktif ? joy.cx : 84
+        const cy = joy.aktif ? joy.cy : view.h - (portalRef.current ? 164 : 84)
+        const kuat = joy.aktif ? 1 : 0.45
+        // Cincin luar tegas (garis 3px) + cincin dalam tipis supaya area
+        // joystick terbaca sebagai kontrol, bukan noda di peta.
+        ctx.globalAlpha = 0.22 * kuat
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 0.55
+        ctx.globalAlpha = 0.55 * kuat
         ctx.strokeStyle = '#ffffff'
         ctx.lineWidth = 3
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
         ctx.stroke()
-        ctx.globalAlpha = 0.35
+        ctx.globalAlpha = 0.35 * kuat
         ctx.lineWidth = 1.5
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK - 8, 0, Math.PI * 2)
         ctx.stroke()
-        // Knob selalu terlihat (diam = di tengah, lebih redup); saat aktif
-        // lebih pekat + garis tepi hijau supaya arah gerak terbaca.
-        const kx = cx + (joy.aktif ? joy.vx * 34 : 0)
-        const ky = cy + (joy.aktif ? joy.vy * 34 : 0)
-        ctx.globalAlpha = joy.aktif ? 0.8 : 0.4
+        // Knob mengikuti jempol (dibatasi jari-jari di onPointerMove);
+        // saat aktif lebih pekat + garis tepi hijau supaya arah terbaca.
+        const kx = cx + (joy.aktif ? joy.kx : 0)
+        const ky = cy + (joy.aktif ? joy.ky : 0)
+        ctx.globalAlpha = joy.aktif ? 0.8 : 0.32
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
         ctx.arc(kx, ky, 22, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = joy.aktif ? 0.7 : 0.45
+        ctx.globalAlpha = joy.aktif ? 0.7 : 0.35
         ctx.strokeStyle = '#236b4d'
         ctx.lineWidth = 2
         ctx.beginPath()
@@ -3171,8 +3652,9 @@ export function Jelajah({
     }
     const onBlur = () => {
       keysRef.current.clear()
-      joyRef.current = { aktif: false, id: null, vx: 0, vy: 0 }
+      joyRef.current = { ...joyRef.current, aktif: false, id: null, vx: 0, vy: 0, kx: 0, ky: 0 }
       tujuanRef.current = null
+      penandaRef.current = null
     }
     const onVisibility = () => {
       if (document.hidden) {
@@ -3211,23 +3693,46 @@ export function Jelajah({
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (dialogRef.current || pilahRef.current || bankRef.current) return
-    if ((e.target as HTMLElement).closest('button')) return
+    // Sentuhan pada elemen UI HTML di atas canvas (tombol portal, dock,
+    // chip, toast, kartu dialog) bukan joystick dan bukan ketuk-tujuan:
+    // hanya sentuhan yang benar-benar mendarat di canvas yang dihitung.
+    if (e.target !== canvasRef.current) return
     // C-23: klik kanan bukan perintah jalan — abaikan (menu konteks
     // browser tetap bisa dibuka; hanya tombol kiri/sentuh yang jalan).
     if (e.button === 2) return
-    // Klik mouse membatalkan click-to-move yang sedang berjalan; klik baru
+    // Jari kedua selagi joystick aktif diabaikan supaya pusat joystick
+    // tidak melompat di tengah jalan.
+    if (joyRef.current.aktif) return
+    // Klik mouse membatalkan ketuk-tujuan yang sedang berjalan; klik baru
     // (tap) akan menetapkan target baru di onPointerUp.
-    if (e.pointerType === 'mouse') tujuanRef.current = null
+    if (e.pointerType === 'mouse') {
+      tujuanRef.current = null
+      if (penandaRef.current && !penandaRef.current.gagal) penandaRef.current = null
+    }
     const pos = posisiPointer(e)
     const view = viewRef.current
-    const jx = 84
-    // C-5: pusat joystick ikut naik saat tombol portal tampil (sama
-    // seperti saat menggambar) supaya zona sentuh tidak tertutup portal.
-    const jy = view.h - (portalRef.current ? 164 : 84)
-    // Joystick hanya untuk sentuhan: klik mouse di pojok kiri bawah tidak
-    // boleh mengaktifkan joystick yang tak terlihat.
-    if (e.pointerType === 'touch' && Math.hypot(pos.x - jx, pos.y - jy) < 80) {
-      joyRef.current = { aktif: true, id: e.pointerId, vx: 0, vy: 0 }
+    // Joystick melayang (temuan 1): sentuhan pertama di separuh kiri
+    // layar (pointer coarse) jadi pusat joystick di titik itu juga,
+    // dijepit supaya lingkaran tetap di dalam layar. Ketukan singkat
+    // tanpa geser tetap jadi ketuk-tujuan di onPointerUp. Mouse tidak
+    // pernah mengaktifkan joystick.
+    if (e.pointerType !== 'mouse' && coarseRef.current && pos.x < view.w / 2) {
+      const cx = Math.max(JARI_JOYSTICK + 4, Math.min(view.w - JARI_JOYSTICK - 4, pos.x))
+      const cy = Math.max(JARI_JOYSTICK + 4, Math.min(view.h - JARI_JOYSTICK - 4, pos.y))
+      joyRef.current = {
+        aktif: true,
+        id: e.pointerId,
+        cx,
+        cy,
+        kx: 0,
+        ky: 0,
+        vx: 0,
+        vy: 0,
+        mulai: performance.now(),
+        geserMaks: 0,
+        awalX: pos.x,
+        awalY: pos.y,
+      }
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
       return
     }
@@ -3238,19 +3743,27 @@ export function Jelajah({
     const joy = joyRef.current
     if (joy.aktif && joy.id === e.pointerId) {
       const pos = posisiPointer(e)
-      const view = viewRef.current
-      // C-5: pusat joystick ikut naik saat tombol portal tampil
-      // (sama seperti onPointerDown).
-      const joyY = view.h - (portalRef.current ? 164 : 84)
-      let dx = (pos.x - 84) / JARI_JOYSTICK
-      let dy = (pos.y - joyY) / JARI_JOYSTICK
-      const panjang = Math.hypot(dx, dy)
-      if (panjang > 1) {
-        dx /= panjang
-        dy /= panjang
+      const dxPiksel = pos.x - joy.cx
+      const dyPiksel = pos.y - joy.cy
+      const jarakPiksel = Math.hypot(dxPiksel, dyPiksel)
+      joy.geserMaks = Math.max(joy.geserMaks, jarakPiksel)
+      // Knob mengikuti jempol, dibatasi jari-jari gerak knob.
+      const batasKnob = JARI_JOYSTICK - 14
+      const skalaKnob = jarakPiksel > batasKnob ? batasKnob / jarakPiksel : 1
+      joy.kx = dxPiksel * skalaKnob
+      joy.ky = dyPiksel * skalaKnob
+      // Analog sesudah deadzone 12% jari-jari (temuan 2): di bawah
+      // deadzone nol (jempol diam tidak membuat tokoh merayap), di
+      // atasnya diskalakan ulang 0..1 sampai tepi lingkaran.
+      const besar = jarakPiksel / JARI_JOYSTICK
+      if (besar <= DEADZONE_JOYSTICK || jarakPiksel === 0) {
+        joy.vx = 0
+        joy.vy = 0
+      } else {
+        const analog = Math.min(1, (besar - DEADZONE_JOYSTICK) / (1 - DEADZONE_JOYSTICK))
+        joy.vx = (dxPiksel / jarakPiksel) * analog
+        joy.vy = (dyPiksel / jarakPiksel) * analog
       }
-      joy.vx = dx
-      joy.vy = dy
       return
     }
     // Kursor pointer saat mouse hover di atas objek interaktif (NPC, sampah
@@ -3292,11 +3805,26 @@ export function Jelajah({
     }
   }
 
+  const onPointerCancel = (e: React.PointerEvent) => {
+    // Sentuhan dibatalkan sistem (mis. gestur OS): berhenti, tanpa
+    // mengubahnya jadi ketuk-tujuan.
+    if (joyRef.current.aktif && joyRef.current.id === e.pointerId) {
+      joyRef.current = { ...joyRef.current, aktif: false, id: null, vx: 0, vy: 0, kx: 0, ky: 0 }
+    }
+    if (tapRef.current?.id === e.pointerId) tapRef.current = null
+  }
+
   const onPointerUp = (e: React.PointerEvent) => {
     const joy = joyRef.current
     if (joy.aktif && joy.id === e.pointerId) {
-      joyRef.current = { aktif: false, id: null, vx: 0, vy: 0 }
-      return
+      const singkat = performance.now() - joy.mulai <= 350 && joy.geserMaks <= 10
+      const titikKetuk = { id: e.pointerId, x: joy.awalX, y: joy.awalY, t: joy.mulai }
+      // Lepas = berhenti; joystick hilang kembali jadi petunjuk redup.
+      joyRef.current = { ...joy, aktif: false, id: null, vx: 0, vy: 0, kx: 0, ky: 0 }
+      if (!singkat) return
+      // Ketukan singkat tanpa geser berarti di separuh kiri tetap
+      // ketuk-tujuan (NPC/portal/titik/tanah), bukan joystick.
+      tapRef.current = titikKetuk
     }
     const tap = tapRef.current
     if (!tap || tap.id !== e.pointerId) return
@@ -3323,13 +3851,7 @@ export function Jelajah({
         if (Math.hypot(titikKetuk.x - p.x, titikKetuk.y - p.y) <= 76) {
           onMasukTitikBaru?.(titikKetuk)
         } else {
-          tujuanRef.current = {
-            x: titikKetuk.x,
-            y: titikKetuk.y + 34,
-            macet: 0,
-            terakhirX: p.x,
-            terakhirY: p.y,
-          }
+          tetapkanTujuan(titikKetuk.x, titikKetuk.y + 34)
         }
         return
       }
@@ -3341,7 +3863,7 @@ export function Jelajah({
         // Ketuk/klik dari jauh: jalan mendekat, dialog terbuka otomatis
         // saat sampai. Sebelumnya hanya mouse yang bisa — sentuhan hanya
         // mendapat toast "dekati dulu" sehingga interaksi di HP terasa mati.
-        tujuanRef.current = { x: npc.x, y: npc.y, npcId: npc.id, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(npc.x, npc.y, npc.id)
       }
       return
     }
@@ -3360,7 +3882,7 @@ export function Jelajah({
         pindahPortal(portal)
       } else {
         // Ketuk/klik dari jauh: jalan mendekat dulu.
-        tujuanRef.current = { x: portalCx, y: portalCy, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(portalCx, portalCy)
       }
       return
     }
@@ -3381,7 +3903,7 @@ export function Jelajah({
     ) {
       if (!dekatObjek(pilahPos.x, pilahPos.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-        tujuanRef.current = { x: pilahPos.x, y: pilahPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(pilahPos.x, pilahPos.y + 46)
         return
       }
       bukaPilah()
@@ -3400,7 +3922,7 @@ export function Jelajah({
     ) {
       if (!dekatObjek(bankPos.x, bankPos.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-        tujuanRef.current = { x: bankPos.x, y: bankPos.y + 46, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(bankPos.x, bankPos.y + 46)
         return
       }
       bukaBank()
@@ -3419,7 +3941,7 @@ export function Jelajah({
     ) {
       if (!dekatObjek(ecoPos.x, ecoPos.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk membuka.
-        tujuanRef.current = { x: ecoPos.x, y: ecoPos.y + 64, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(ecoPos.x, ecoPos.y + 64)
         return
       }
       bukaEco()
@@ -3433,7 +3955,7 @@ export function Jelajah({
       if (Math.hypot(posPetak.x - wx, posPetak.y - wy) >= 30) continue
       if (!dekatObjek(posPetak.x, posPetak.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk merawat.
-        tujuanRef.current = { x: posPetak.x, y: posPetak.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(posPetak.x, posPetak.y)
         return
       }
       if (petak.tahap === 3) {
@@ -3470,7 +3992,7 @@ export function Jelajah({
     if (kotakPos && Math.hypot(kotakPos.x - wx, kotakPos.y - wy) < 30) {
       if (!dekatObjek(kotakPos.x, kotakPos.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, lalu ketuk lagi untuk merawat.
-        tujuanRef.current = { x: kotakPos.x, y: kotakPos.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(kotakPos.x, kotakPos.y)
         return
       }
       if (dunia.maggot.tahap === 2) {
@@ -3521,7 +4043,7 @@ export function Jelajah({
       if (Math.hypot(s.x - wx, s.y - wy) >= 30) continue
       if (!dekatObjek(s.x, s.y)) {
         // Ketuk/klik dari jauh: jalan mendekat dulu, pungut otomatis begitu sampai (radius 26 di update).
-        tujuanRef.current = { x: s.x, y: s.y, macet: 0, terakhirX: p.x, terakhirY: p.y }
+        tetapkanTujuan(s.x, s.y)
         return
       }
       trashRef.current[i] = true
@@ -3536,11 +4058,10 @@ export function Jelajah({
       return
     }
 
-  // Klik mouse di tanah kosong: click-to-move ke titik itu.
-  if (e.pointerType === 'mouse') {
-    tujuanRef.current = { x: wx, y: wy, macet: 0, terakhirX: p.x, terakhirY: p.y }
+    // Ketuk/klik tanah kosong: berjalan ke titik itu mencari jalan
+    // mengelilingi dinding (sentuh maupun mouse, temuan 1 dan 3).
+    tetapkanTujuan(wx, wy)
   }
-}
 
   // ------------------------------------------------------------ render ----
 
@@ -3639,7 +4160,7 @@ export function Jelajah({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
       >
         <canvas
           ref={canvasRef}
@@ -4311,7 +4832,7 @@ export function Jelajah({
               // 3 baris kontekstual tanpa petunjuk keyboard; rincian
               // lengkap ada di tombol Panduan lengkap.
               <ul className="aia-muted" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>
-                <li>Gerakkan tokoh dengan joystick kiri bawah, dekati NPC lalu ketuk Bicara.</li>
+                <li>Sentuh dan geser di separuh kiri layar untuk berjalan, atau ketuk titik tujuan. Dekati NPC lalu ketuk Bicara.</li>
                 <li>Ikuti titik berdenyut di peta untuk bab berikutnya; NPC bertanda ! punya misi.</li>
                 <li>Pungut sampah liar, lalu pilah di Tempat Sampah Terpilah di Gerbang.</li>
               </ul>

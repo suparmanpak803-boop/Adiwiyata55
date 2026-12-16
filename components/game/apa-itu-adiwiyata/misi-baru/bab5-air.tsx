@@ -782,6 +782,18 @@ function MeteranSvg({ jarumJalan }: { jarumJalan: boolean }) {
 
 // ------------------------------------------------------- komponen ----
 
+/** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
+ *  dan terang penuh, tokoh lain meredup. Model tokoh tidak diubah. */
+function kelasTokohBicara(
+  namaTokoh: string,
+  siapaBicara: string | undefined,
+  pembicaraDiPanggung: boolean,
+): string {
+  if (!siapaBicara) return 'mb-tokoh'
+  if (siapaBicara === namaTokoh) return 'mb-tokoh mb-tokoh-bicara'
+  return pembicaraDiPanggung ? 'mb-tokoh mb-tokoh-redup' : 'mb-tokoh'
+}
+
 export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: () => void }) {
   const { save, dispatch } = useCampaign()
   const [ceritaAwalBab] = useState(() => save.ceritaBaru)
@@ -799,6 +811,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   const [fase, setFase] = useState<Fase>('sampul')
   const [idx, setIdx] = useState(0)
   const [jeda, setJeda] = useState(false)
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false)
   const [lihatRiwayat, setLihatRiwayat] = useState(false)
   const [kurangiAnimasi, setKurangiAnimasi] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -810,6 +823,9 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   const pernahSelesaiBab =
     (ceritaAwalBab?.babSelesai ?? []).includes(5) || (ceritaAwalBab?.hadiahBab ?? []).includes(5)
   const [riwayat, setRiwayat] = useState<Baris[]>([])
+  // Petunjuk lanjut hanya tampil tiga baris pertama dialog sesi ini
+  // (pemain ulang tidak perlu diajari lagi), sesudahnya panah saja.
+  const [lanjutDialogKe, setLanjutDialogKe] = useState(pernahSelesaiBab ? 3 : 0)
   const sudahDibaca = useRef<Set<string>>(new Set())
 
   const [ajak, setAjak] = useState<Ajak>('sendiri')
@@ -879,6 +895,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   const lanjutDialog = useCallback(() => {
     if (!naskah) return
     klik()
+    setLanjutDialogKe((n) => n + 1)
     if (idx < naskah.length - 1) {
       setIdx(idx + 1)
       return
@@ -1034,7 +1051,28 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
     onSelesai()
   }
 
+  // Ketuk di mana saja di panggung melanjutkan dialog, kecuali ketukan
+  // pada tombol/tautan di dalamnya (Jeda, Keluar, pilihan, petunjuk).
+  const ketukPanggungDialog = (e: React.PointerEvent) => {
+    if (!naskah || !barisKini || jeda || lihatRiwayat || konfirmasiKeluar) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest?.('button, a, input, select, textarea')) return
+    lanjutDialog()
+  }
+
+  // Konfirmasi keluar hanya bila mini-game sudah dilewati: progres fase
+  // sesudahnya belum tersimpan dan akan hilang. Sebelum itu langsung.
+  const faseSesudahMini: Fase[] = ['temuan', 'pilihKeputusan', 'langkahBeresin', 'reaksiKeputusan', 'plastikAwal', 'pilihPlastik', 'reaksiPlastik', 'penutup', 'hasil']
   const keluar = () => {
+    klik()
+    if (faseSesudahMini.includes(fase)) {
+      setJeda(false)
+      setKonfirmasiKeluar(true)
+      return
+    }
+    onExit()
+  }
+  const keluarSungguhan = () => {
     klik()
     onExit()
   }
@@ -1073,8 +1111,12 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   })()
   const magiTampil = !['sampul', 'mini'].includes(fase)
 
+  const pembicaraDiPanggung =
+    !!barisKini &&
+    (barisKini.siapa === nama || barisKini.siapa === 'Magi' || npcTampil.some((n) => n.nama === barisKini.siapa))
+
   const avatarPemain = (besar = false) => (
-    <div className="mb-tokoh">
+    <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
         {pinTampil && (
@@ -1089,7 +1131,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   )
 
   const panggung = (
-    <div className="mb-panggung mb-air-bening">
+    <div className={`mb-panggung mb-air-bening${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         <div className="mb-awan" style={{ top: 20, left: '6%' }} />
         <div className="mb-awan" style={{ top: 54, right: '5%', width: 92 }} />
@@ -1221,7 +1263,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
       ) : (
         <div className="mb-tokoh-baris">
           {npcTampil.map((npc) => (
-            <div className="mb-tokoh" key={npc.nama}>
+            <div className={kelasTokohBicara(npc.nama, barisKini?.siapa, pembicaraDiPanggung)} key={npc.nama}>
               <div className="mb-npc-wadah">
                 <NpcSvg baju={npc.baju} rambut={npc.rambut} kulit={npc.kulit} hijab={npc.hijab} tokoh={npc.nama} suasana={npc.nama === 'Pak Plastik' ? (plastik === 'dengar' ? 'senang' : 'sedih') : barisKini?.siapa === npc.nama ? 'senang' : 'biasa'} />
               </div>
@@ -1230,7 +1272,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
           ))}
           {avatarPemain()}
           {magiTampil && (
-            <div className="mb-tokoh">
+            <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
               <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
                 <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
               </div>
@@ -1255,8 +1297,13 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
           >
             <span className="mb-dialog-nama">{barisKini.siapa}</span>
             <p className="mb-dialog-teks">{barisKini.teks}</p>
-            <span className="mb-dialog-lanjut">
-              <span>Ketuk, Enter, atau Spasi untuk lanjut</span>
+            <span className={`mb-dialog-lanjut${lanjutDialogKe < 3 ? '' : ' mb-dialog-lanjut-ringan'}`}>
+              {lanjutDialogKe < 3 && (
+                <>
+                  <span className="mb-petunjuk-sentuh">Ketuk untuk lanjut</span>
+                  <span className="mb-petunjuk-tombol">Ketuk, Enter, atau Spasi untuk lanjut</span>
+                </>
+              )}
               <span className="mb-dialog-panah" aria-hidden="true">▼</span>
             </span>
           </button>
@@ -1271,11 +1318,11 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
     if (fase === 'pilihAjak') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Pilihan ajak">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setAjak('sekutu'); keFase('reaksiAjak') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setAjak('sekutu'); keFase('reaksiAjak') }} onClick={(e) => { if (e.detail === 0) { klik(); setAjak('sekutu'); keFase('reaksiAjak') } }}>
             Ajak Sinta
             <small>Ia menandai titik cek yang terlewat di buku catatannya.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setAjak('sendiri'); keFase('reaksiAjak') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setAjak('sendiri'); keFase('reaksiAjak') }} onClick={(e) => { if (e.detail === 0) { klik(); setAjak('sendiri'); keFase('reaksiAjak') } }}>
             Selidiki sendiri
             <small>Lebih cepat terasa, tanpa penanda titik cek.{pratinjau.sudahPernahHadiah ? ' Hadiah bab sudah pernah diterima, tidak ada Koin Daun tambahan.' : ` Selesai pertama kali sendiri: +${HADIAH_DAUN_SENDIRI_BAB_BARU} Koin Daun.`}</small>
           </button>
@@ -1285,15 +1332,15 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
     if (fase === 'pilihKeputusan') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Keputusan kunci">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('beresin'); keFase('langkahBeresin') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('beresin'); keFase('langkahBeresin') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('beresin'); keFase('langkahBeresin') } }}>
             Beresin sungguhan
             <small>Lapor, perbaiki pipa, tampung air hujan dan bekas wudu.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') } }}>
             Jalan pintas
             <small>Tempel stiker Hemat Air saja di tiap keran.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') } }}>
             Nanti saja
             <small>Cuma netes sedikit, biarin saja.</small>
           </button>
@@ -1344,15 +1391,15 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
     if (fase === 'pilihPlastik') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Tanggapan untuk Pak Plastik">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('dengar'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('dengar'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('dengar'); keFase('reaksiPlastik') } }}>
             Dengarkan
             <small>Tanya isi poster kampanye hemat airnya dulu.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') } }}>
             Ceramahi
             <small>Jelaskan pentingnya hemat air.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('tawa'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('tawa'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('tawa'); keFase('reaksiPlastik') } }}>
             Ikut menertawakan
             <small>Air memang tinggal putar keran.</small>
           </button>
@@ -1586,6 +1633,23 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
       )}
       {fase === 'mini' ? areaMini : panggung}
       {fase !== 'mini' && areaBawah}
+
+      {konfirmasiKeluar && (
+        <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Konfirmasi keluar">
+          <div className="mb-overlay-kartu">
+            <h2>Keluar sekarang?</h2>
+            <p style={{ fontWeight: 600, lineHeight: 1.5 }}>Kamu sudah melewati mini-game bab ini. Progres bab belum tersimpan dan akan hilang kalau keluar sekarang.</p>
+            <div className="mb-overlay-aksi">
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setKonfirmasiKeluar(false) }}>
+                Tetap main
+              </button>
+              <button type="button" className="mb-btn-biru" onClick={keluarSungguhan}>
+                Keluar bab
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {jeda && (
         <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Jeda">

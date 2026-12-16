@@ -1188,3 +1188,239 @@
 }
 
 .mb-pilihan, .mb-lewati, .mb-btn-utama { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* =====================================================================
+   Rasa main (audit 17 Des 2026): dialog ketuk di mana saja, petunjuk
+   lanjut yang memudar, pembicara menonjol, bak pilah aman salah ketuk,
+   panduan mini-game, saringan + kalender bergambar, hujan canvas,
+   panel hasil mini padat. Animasi di sini tetap dimatikan oleh
+   .mb-reduced dan prefers-reduced-motion di atas (!important).
+   ===================================================================== */
+
+/* Seluruh panggung jadi zona lanjut dialog (tombol di dalamnya tetap
+   tombol sendiri; handler di TSX mengabaikan ketukan pada tombol). */
+.mb-panggung-zona-dialog {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Petunjuk lanjut: di HP/sentuh hanya "Ketuk untuk lanjut", di layar
+   lebar berpenunjuk halus sebut Enter/Spasi juga. Sesudah tiga baris
+   pertama teksnya hilang, tinggal panah kecil berdenyut. */
+.mb-petunjuk-sentuh {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .mb-petunjuk-sentuh {
+    display: inline;
+  }
+  .mb-petunjuk-tombol {
+    display: none;
+  }
+}
+.mb-dialog-lanjut-ringan {
+  justify-content: flex-end;
+  min-height: 18px;
+  margin-top: 2px;
+}
+
+/* Pembicara menonjol di lingkaran adegan: maju dan terang penuh,
+   yang lain meredup sekitar 20% dan sedikit mengecil. Hanya wadah
+   tokoh yang bergerak, model tokoh tidak diubah. */
+.mb-tokoh {
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.mb-tokoh-bicara {
+  transform: translateY(-6px) scale(1.05);
+  opacity: 1;
+  z-index: 2;
+}
+.mb-tokoh-redup {
+  transform: scale(0.96);
+  opacity: 0.8;
+}
+
+/* Animasi dekoratif berhenti saat pilihan dialog tampil supaya mata
+   dan CPU fokus ke pilihan. */
+.mb-dekor-berhenti .mb-awan,
+.mb-dekor-berhenti .mb-genangan,
+.mb-dekor-berhenti .mb-genangan::before,
+.mb-dekor-berhenti .mb-genangan::after,
+.mb-dekor-berhenti .mb-gerbang,
+.mb-dekor-berhenti .mb-npc-wadah,
+.mb-dekor-berhenti .mb-avatar-wadah,
+.mb-dekor-berhenti .mb-matahari {
+  animation-play-state: paused;
+}
+
+/* Hujan satu canvas (menggantikan puluhan elemen DOM beranimasi). */
+.mb-hujan-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+.mb-reduced .mb-hujan-canvas {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-hujan-canvas {
+    display: none;
+  }
+}
+
+/* Bak pilah: label terbaca, jarak lebih lega, bak yang disentuh
+   membesar dan namanya tampil besar di atas barisan. Pilihan baru
+   terjadi saat jari dilepas di dalam bak; geser keluar = batal. */
+.mb-bak-baris {
+  gap: 8px;
+  margin: 0 -4px;
+}
+.mb-bak {
+  min-height: 72px;
+  padding: 8px 1px;
+  font-size: 12px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 401px) {
+  .mb-bak {
+    font-size: 13px;
+  }
+}
+.mb-bak.mb-bak-disentuh {
+  position: relative;
+  z-index: 2;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.mb-bak-nama-besar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #d9f1fc;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.mb-bak-nama-besar.mb-bak-nama-aktif {
+  background: #fff;
+  color: var(--mb-navy);
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Panduan dua langkah pertama mini-game Bab 1. */
+.mb-panduan-langkah {
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--mb-kuning);
+  color: #4a3600;
+  font-size: 15px;
+  font-weight: 900;
+  text-align: center;
+  animation: mb-denyut 1.1s ease-in-out infinite;
+}
+.mb-ubin.mb-panduan {
+  border-color: var(--mb-kuning);
+  box-shadow: 0 0 0 4px rgba(242, 183, 5, 0.75), 0 0 20px 4px rgba(242, 183, 5, 0.55);
+  animation: mb-denyut 1s ease-in-out infinite;
+  z-index: 3;
+}
+
+/* Langkah beresin bergambar: saringan terpasang bertahap di mulut
+   saluran, hari piket dipilih dari kalender kecil. */
+.mb-saringan-langkah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.mb-saringan-svg {
+  width: min(280px, 86%);
+  height: auto;
+  display: block;
+}
+.mb-hari {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+}
+.mb-kalender-atas {
+  display: flex;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px 6px 0 0;
+  background: var(--mb-biru);
+}
+.mb-kalender-atas span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+}
+.mb-hari.mb-dipilih .mb-kalender-atas {
+  background: #b98a00;
+}
+.mb-kalender-centang {
+  font-size: 13px;
+  font-weight: 900;
+  color: #2f5c33;
+  min-height: 16px;
+  line-height: 1;
+}
+
+/* Panel hasil mini-game padat: Lanjut paling menonjol, ringkasan
+   maksimal dua baris, rincian dibuka lewat elemen details. */
+.mb-panel-mini {
+  padding: 14px 16px;
+}
+.mb-panel-mini h2 {
+  font-size: 21px;
+  margin-bottom: 4px;
+}
+.mb-panel-ringkasan {
+  margin: 2px 0 4px;
+}
+.mb-panel-mini .mb-panel-aksi {
+  margin-top: 10px;
+}
+.mb-panel-mini .mb-btn-utama {
+  min-height: 58px;
+  font-size: 20px;
+  width: 100%;
+}
+.mb-rincian-skor {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #46617a;
+}
+.mb-rincian-skor summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--mb-biru);
+}
+.mb-rincian-skor p {
+  font-size: 14px;
+  margin: 4px 0;
+}

@@ -51,6 +51,41 @@ import './apa-itu-adiwiyata.css'
 // (tombol polos menempel, teks tanpa kartu) seperti di screenshot user.
 import '../game.css'
 
+
+/** Penanda muat bab (audit rasa main temuan 15): sampul kecil bergambar
+ * Magi tampil seketika saat chunk bab diunduh, supaya ketuk titik bab
+ * di jaringan lambat tidak terasa tidak merespons. Gaya inline supaya
+ * tidak menarik chunk layar lain ke bundel utama. */
+function PenandaMuatBab({ judul }: { judul: string }) {
+  return (
+    <div
+      role="status"
+      aria-label={`Memuat ${judul}`}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 60, display: 'flex',
+        flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: 14, background: 'linear-gradient(180deg,#0a1f3d 0%,#123a6b 100%)',
+        color: '#eaf3ff', textAlign: 'center', padding: 24,
+      }}
+    >
+      <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true" style={{ animation: 'aia-muat-napas 1.1s ease-in-out infinite alternate' }}>
+        <ellipse cx="42" cy="52" rx="24" ry="20" fill="#f3e3c2" />
+        <ellipse cx="42" cy="40" rx="20" ry="17" fill="#f8ecd4" />
+        <path d="M42 24 C40 14 34 10 28 9 C31 16 36 21 42 24 Z" fill="#7fb069" />
+        <path d="M42 24 C44 14 50 10 56 9 C53 16 48 21 42 24 Z" fill="#95c47c" />
+        <circle cx="35" cy="42" r="3" fill="#22304a" />
+        <circle cx="49" cy="42" r="3" fill="#22304a" />
+        <path d="M37 50 Q42 54 47 50" stroke="#22304a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+        <circle cx="29" cy="48" r="3.4" fill="#f2b8a0" opacity="0.75" />
+        <circle cx="55" cy="48" r="3.4" fill="#f2b8a0" opacity="0.75" />
+      </svg>
+      <div style={{ fontWeight: 800, fontSize: 19 }}>{judul}</div>
+      <div style={{ fontSize: 14, opacity: 0.85 }}>Magi menyiapkan babnya sebentar…</div>
+      <style>{`@keyframes aia-muat-napas{from{transform:translateY(0) scale(1)}to{transform:translateY(-5px) scale(1.04)}}@media (prefers-reduced-motion: reduce){[role="status"] svg{animation:none!important}}`}</style>
+    </div>
+  )
+}
+
 const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
 
 /** Bab 1 rombak misi (Fase 2): dimuat malas dan hanya bisa dibuka bila
@@ -60,35 +95,35 @@ const MODE_BAB: MusicMode[] = ['bab1', 'bab2', 'bab3', 'bab4', 'bab5', 'bab6']
  * lagi. Saat flag mati misi lama tetap jalan seperti biasa. */
 const Bab1Gerbang = dynamic(
   () => import('./misi-baru/bab1-gerbang').then((m) => m.Bab1Gerbang),
-  { ssr: false },
+  { ssr: false, loading: () => <PenandaMuatBab judul="Bab 1 · Gerbang Tergenang" /> },
 )
 
 /** Fase 3: Bab 2-6, misi tambahan, Hari Penilaian, Galeri Ending, dan
  * layar baru (Peta Bab, Papan Kondisi, HP Siswa) dimuat malas per bab
  * dan hanya bisa dibuka bila flag misi baru aktif. */
-const Bab2Kantin = dynamic(() => import('./misi-baru/bab2-kantin').then((m) => m.Bab2Kantin), { ssr: false })
-const Bab3Magi = dynamic(() => import('./misi-baru/bab3-magi').then((m) => m.Bab3Magi), { ssr: false })
-const Bab4Kebun = dynamic(() => import('./misi-baru/bab4-kebun').then((m) => m.Bab4Kebun), { ssr: false })
-const Bab5Air = dynamic(() => import('./misi-baru/bab5-air').then((m) => m.Bab5Air), { ssr: false })
-const Bab6Lampu = dynamic(() => import('./misi-baru/bab6-lampu').then((m) => m.Bab6Lampu), { ssr: false })
+const Bab2Kantin = dynamic(() => import('./misi-baru/bab2-kantin').then((m) => m.Bab2Kantin), { ssr: false, loading: () => <PenandaMuatBab judul="Bab 2 · Istirahat Chaos" /> })
+const Bab3Magi = dynamic(() => import('./misi-baru/bab3-magi').then((m) => m.Bab3Magi), { ssr: false, loading: () => <PenandaMuatBab judul="Bab 3 · Rumah Magi" /> })
+const Bab4Kebun = dynamic(() => import('./misi-baru/bab4-kebun').then((m) => m.Bab4Kebun), { ssr: false, loading: () => <PenandaMuatBab judul="Bab 4 · Yang Ditanam, Yang Dirawat" /> })
+const Bab5Air = dynamic(() => import('./misi-baru/bab5-air').then((m) => m.Bab5Air), { ssr: false, loading: () => <PenandaMuatBab judul="Bab 5 · Detektif Tetes" /> })
+const Bab6Lampu = dynamic(() => import('./misi-baru/bab6-lampu').then((m) => m.Bab6Lampu), { ssr: false, loading: () => <PenandaMuatBab judul="Bab 6 · Patroli Lampu" /> })
 const MisiTambahanBaru = dynamic(
   () => import('./misi-baru/misi-tambahan-baru').then((m) => m.MisiTambahanBaru),
-  { ssr: false },
+  { ssr: false, loading: () => <PenandaMuatBab judul="Misi Tambahan" /> },
 )
 const HariPenilaian = dynamic(
   () => import('./misi-baru/hari-penilaian').then((m) => m.HariPenilaian),
-  { ssr: false },
+  { ssr: false, loading: () => <PenandaMuatBab judul="Hari Penilaian" /> },
 )
 const GaleriEnding = dynamic(
   () => import('./misi-baru/hari-penilaian').then((m) => m.GaleriEnding),
-  { ssr: false },
+  { ssr: false, loading: () => <PenandaMuatBab judul="Galeri Ending" /> },
 )
-const PetaBabBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.PetaBabBaru), { ssr: false })
+const PetaBabBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.PetaBabBaru), { ssr: false, loading: () => <PenandaMuatBab judul="Peta Bab" /> })
 const PapanKondisiBaru = dynamic(
   () => import('./misi-baru/layar-baru').then((m) => m.PapanKondisiBaru),
-  { ssr: false },
+  { ssr: false, loading: () => <PenandaMuatBab judul="Papan Kondisi Sekolah" /> },
 )
-const HpSiswaBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.HpSiswaBaru), { ssr: false })
+const HpSiswaBaru = dynamic(() => import('./misi-baru/layar-baru').then((m) => m.HpSiswaBaru), { ssr: false, loading: () => <PenandaMuatBab judul="HP Siswa" /> })
 
 /** Layar cerita baru di balik flag misi baru. */
 type LayarBaru = 'peta-bab-baru' | 'papan-baru' | 'hp-baru' | 'galeri-baru'

@@ -789,27 +789,105 @@ function GerbangSvg() {
   )
 }
 
+/** Hujan digambar di satu canvas (bukan puluhan elemen DOM beranimasi)
+ *  supaya HP kecil tidak patah-patah. Di layar sempit jumlah tetes
+ *  separuhnya. Berhenti total saat jeda, kurangi animasi, atau pilihan
+ *  tampil (prop berhenti dari pemanggil). */
 function Hujan({ deras, berhenti }: { deras: 1 | 2 | 3; berhenti: boolean }) {
-  const tetes = useMemo(() => {
-    const jumlah = deras === 1 ? 26 : deras === 2 ? 48 : 76
-    return Array.from({ length: jumlah }, (_, i) => ({
-      left: `${(i * 37.7 + deras * 11) % 100}%`,
-      delay: `${((i * 0.37) % 1.4).toFixed(2)}s`,
-      durasi: `${(0.75 - deras * 0.12 + (i % 5) * 0.05).toFixed(2)}s`,
-      tinggi: 12 + deras * 4 + (i % 3) * 3,
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    if (berhenti) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    let lebar = 0
+    let tinggi = 0
+    const sesuaikan = () => {
+      const r = canvas.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      lebar = r.width
+      tinggi = r.height
+      canvas.width = Math.max(1, Math.round(lebar * dpr))
+      canvas.height = Math.max(1, Math.round(tinggi * dpr))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    sesuaikan()
+    window.addEventListener('resize', sesuaikan)
+    const jumlahDasar = deras === 1 ? 26 : deras === 2 ? 48 : 76
+    const jumlah = lebar < 420 ? Math.ceil(jumlahDasar / 2) : jumlahDasar
+    const tetes = Array.from({ length: jumlah }, (_, i) => ({
+      x: (((i * 37.7 + deras * 11) % 100) / 100) * Math.max(lebar, 1),
+      y: (((i * 53.3 + deras * 29) % 100) / 100) * Math.max(tinggi, 1),
+      kecepatan: 420 + deras * 90 + (i % 5) * 36,
+      panjang: 12 + deras * 4 + (i % 3) * 3,
     }))
-  }, [deras])
+    let raf = 0
+    let terakhir = performance.now()
+    const gambar = (kini: number) => {
+      const dt = Math.min(0.05, (kini - terakhir) / 1000)
+      terakhir = kini
+      ctx.clearRect(0, 0, lebar, tinggi)
+      ctx.strokeStyle = 'rgba(210, 235, 250, 0.75)'
+      ctx.lineWidth = 2
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      for (const t of tetes) {
+        t.y += t.kecepatan * dt
+        t.x -= t.kecepatan * 0.21 * dt
+        if (t.y > tinggi + 24) {
+          t.y = -24
+          t.x = Math.random() * (lebar + 40)
+        }
+        if (t.x < -24) t.x = lebar + 24
+        ctx.moveTo(t.x, t.y)
+        ctx.lineTo(t.x + t.panjang * 0.21, t.y - t.panjang)
+      }
+      ctx.stroke()
+      raf = requestAnimationFrame(gambar)
+    }
+    raf = requestAnimationFrame(gambar)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', sesuaikan)
+    }
+  }, [deras, berhenti])
   if (berhenti) return null
+  return <canvas ref={canvasRef} className="mb-hujan-canvas" aria-hidden="true" />
+}
+
+/** Saringan di mulut saluran, terpasang bertahap tiga ketukan:
+ *  rangka kiri, jeruji bertambah, lalu rapat dengan baut. */
+function SaringanSvg({ tahap }: { tahap: number }) {
+  const jeruji = [94, 110, 126, 142, 158, 174, 190]
+  const jerujiTampil = tahap === 0 ? 0 : tahap === 1 ? 2 : tahap === 2 ? 5 : jeruji.length
   return (
-    <div className="mb-hujan" aria-hidden="true">
-      {tetes.map((t, i) => (
-        <span
-          key={i}
-          className="mb-tetes"
-          style={{ left: t.left, animationDelay: t.delay, animationDuration: t.durasi, height: t.tinggi }}
-        />
+    <svg className="mb-saringan-svg" viewBox="0 0 280 124" aria-hidden="true">
+      <rect x="0" y="96" width="280" height="28" rx="8" fill="#4d6353" />
+      <ellipse cx="52" cy="104" rx="42" ry="9" fill="#7ec8e8" opacity="0.8" />
+      <rect x="66" y="22" width="148" height="76" rx="18" fill="#33506e" />
+      <rect x="80" y="34" width="120" height="52" rx="12" fill="#16324f" />
+      <path d="M80 74 Q110 62 140 74 Q170 86 200 74 L200 86 L80 86 Z" fill="#2e7fa8" opacity="0.85" />
+      {tahap >= 1 && (
+        <rect x="80" y="34" width={tahap === 1 ? 56 : 120} height="52" rx="12" fill="none" stroke="#cfd8dc" strokeWidth="5" />
+      )}
+      {jeruji.slice(0, jerujiTampil).map((x) => (
+        <line key={x} x1={x} y1="36" x2={x} y2="84" stroke="#cfd8dc" strokeWidth="5" strokeLinecap="round" />
       ))}
-    </div>
+      {tahap >= 3 && (
+        <>
+          <line x1="82" y1="60" x2="198" y2="60" stroke="#cfd8dc" strokeWidth="5" strokeLinecap="round" />
+          {[[86, 40], [194, 40], [86, 80], [194, 80]].map(([cx, cy]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" fill="#78909c" stroke="#455a64" strokeWidth="1.6" />
+          ))}
+          <path d="M58 58 C50 66 50 74 58 80 C66 74 66 66 58 58 Z" fill="#4d8a4f" />
+          <rect x="222" y="56" width="12" height="26" rx="5" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="1.6" transform="rotate(18 228 69)" />
+        </>
+      )}
+      <text x="140" y="116" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fdf6e3">
+        mulut saluran
+      </text>
+    </svg>
   )
 }
 
@@ -838,6 +916,18 @@ function UbinSvg({ ubin, adaAir }: { ubin: Ubin; adaAir: boolean }) {
 
 // ------------------------------------------------------- komponen ----
 
+/** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
+ *  dan terang penuh, tokoh lain meredup. Model tokoh tidak diubah. */
+function kelasTokohBicara(
+  namaTokoh: string,
+  siapaBicara: string | undefined,
+  pembicaraDiPanggung: boolean,
+): string {
+  if (!siapaBicara) return 'mb-tokoh'
+  if (siapaBicara === namaTokoh) return 'mb-tokoh mb-tokoh-bicara'
+  return pembicaraDiPanggung ? 'mb-tokoh mb-tokoh-redup' : 'mb-tokoh'
+}
+
 export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSelesai: () => void }) {
   const { save, dispatch } = useCampaign()
   const [ceritaAwalBab] = useState(() => save.ceritaBaru)
@@ -846,6 +936,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   const [fase, setFase] = useState<Fase>('sampul')
   const [idx, setIdx] = useState(0)
   const [jeda, setJeda] = useState(false)
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false)
   const [lihatRiwayat, setLihatRiwayat] = useState(false)
   const [kurangiAnimasi, setKurangiAnimasi] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -857,6 +948,9 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   const pernahSelesaiBab =
     (ceritaAwalBab?.babSelesai ?? []).includes(1) || (ceritaAwalBab?.hadiahBab ?? []).includes(1)
   const [riwayat, setRiwayat] = useState<Baris[]>([])
+  // Petunjuk lanjut hanya tampil tiga baris pertama dialog sesi ini
+  // (pemain ulang tidak perlu diajari lagi), sesudahnya panah saja.
+  const [lanjutDialogKe, setLanjutDialogKe] = useState(pernahSelesaiBab ? 3 : 0)
   const sudahDibaca = useRef<Set<string>>(new Set())
 
   const [botol, setBotol] = useState<Botol>('simpan')
@@ -872,6 +966,8 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   const [ubin, setUbin] = useState<Ubin[]>(UBIN_AWAL)
   const [sumbatanSisa, setSumbatanSisa] = useState<Set<string>>(new Set(SUMBATAN.map((s) => s.id)))
   const [diangkat, setDiangkat] = useState<Sumbatan | null>(null)
+  const [bakDisentuh, setBakDisentuh] = useState<BakId | null>(null)
+  const [panduanSelesai, setPanduanSelesai] = useState(false)
   const [putaran, setPutaran] = useState(0)
   const [salahPilah, setSalahPilah] = useState(0)
   const [pilahBenarPertama, setPilahBenarPertama] = useState<Set<string>>(new Set())
@@ -937,6 +1033,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   const lanjutDialog = useCallback(() => {
     if (!naskah) return
     klik()
+    setLanjutDialogKe((n) => n + 1)
     if (idx < naskah.length - 1) {
       setIdx(idx + 1)
       return
@@ -989,6 +1086,18 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   )
   const basah = useMemo(() => hitungAliran(ubin, sumbatanIdxSisa), [ubin, sumbatanIdxSisa])
   const aliranKeluar = basah.has(14) && bukaan(ubin[14]).includes(1) && !sumbatanIdxSisa.has(14)
+
+  // Panduan dua aksi pertama: putar ubin mulut saluran (idx 5) sampai
+  // membuka ke genangan dan ke kanan, lalu angkat gumpalan daun
+  // (idx 6). Sorotan mengikuti keadaan nyata; sesudah keduanya beres
+  // panduan hilang dan pemain bebas. Toast Magi tetap seperti semula.
+  const ubinAwalBenar = bukaan(ubin[5]).includes(3) && bukaan(ubin[5]).includes(1)
+  const daunTersisa = sumbatanSisa.has('daun')
+  const tahapPanduan: 'putar' | 'angkat' | null =
+    panduanSelesai || miniSelesai || diangkat ? null : !ubinAwalBenar ? 'putar' : daunTersisa ? 'angkat' : null
+  useEffect(() => {
+    if (ubinAwalBenar && !daunTersisa) setPanduanSelesai(true)
+  }, [ubinAwalBenar, daunTersisa])
 
   const periksaSelesaiMini = useCallback(
     (ubinBaru: Ubin[], sisaBaru: Set<string>, putaranBaru: number, salahBaru: number, benarPertama: Set<string>) => {
@@ -1128,11 +1237,37 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     }
   }
 
+  // Bak pilah aman salah ketuk: jari menyentuh hanya menampilkan nama
+  // bak besar-besar; pilihan terjadi saat jari dilepas di dalam bak
+  // yang sama. Geser keluar sebelum lepas membatalkan, tanpa hukuman.
+  const diDalamBak = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+  }
+  const mulaiSentuhBak = (bak: BakId) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // Tanpa capture pun rect-check saat lepas tetap menjaga pilihan.
+    }
+    setBakDisentuh(bak)
+  }
+  const geserSentuhBak = (bak: BakId) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (bakDisentuh === bak && !diDalamBak(e)) setBakDisentuh(null)
+  }
+  const lepasSentuhBak = (bak: BakId) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    const memilih = bakDisentuh === bak && diDalamBak(e)
+    setBakDisentuh(null)
+    if (memilih) ketukBak(bak)
+  }
+
   const ulangMini = () => {
     klik()
     setUbin(UBIN_AWAL)
     setSumbatanSisa(new Set(SUMBATAN.map((s) => s.id)))
     setDiangkat(null)
+    setBakDisentuh(null)
     setPutaran(0)
     setSalahPilah(0)
     setPilahBenarPertama(new Set())
@@ -1168,7 +1303,43 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     onSelesai()
   }
 
+  const pasangSaringan = () => {
+    if (saringanKetuk >= 3) return
+    const berikut = saringanKetuk + 1
+    setSaringanKetuk(berikut)
+    if (berikut >= 3) {
+      benar(1)
+      plop()
+      getarAman([30, 40, 60])
+      rayakan('#7ec8e8', 'Saringan terpasang', 50, 68)
+    } else {
+      klik()
+      getarAman(berikut === 1 ? 25 : [20, 30, 20])
+    }
+  }
+
+  // Ketuk di mana saja di panggung melanjutkan dialog, kecuali ketukan
+  // pada tombol/tautan di dalamnya (Jeda, Keluar, pilihan, petunjuk).
+  const ketukPanggungDialog = (e: React.PointerEvent) => {
+    if (!naskah || !barisKini || jeda || lihatRiwayat || konfirmasiKeluar) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest?.('button, a, input, select, textarea')) return
+    lanjutDialog()
+  }
+
+  // Konfirmasi keluar hanya bila mini-game sudah dilewati: progres fase
+  // sesudahnya belum tersimpan dan akan hilang. Sebelum itu langsung.
+  const faseSesudahMini: Fase[] = ['pakKebun', 'pilihKeputusan', 'langkahBeresin', 'reaksiKeputusan', 'plastikAwal', 'pilihPlastik', 'reaksiPlastik', 'penutup', 'hasil']
   const keluar = () => {
+    klik()
+    if (faseSesudahMini.includes(fase)) {
+      setJeda(false)
+      setKonfirmasiKeluar(true)
+      return
+    }
+    onExit()
+  }
+  const keluarSungguhan = () => {
     klik()
     onExit()
   }
@@ -1211,8 +1382,12 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   })()
   const magiTampil = !['sampul', 'prolog', 'mini'].includes(fase)
 
+  const pembicaraDiPanggung =
+    !!barisKini &&
+    (barisKini.siapa === nama || barisKini.siapa === 'Magi' || npcTampil.some((n) => n.nama === barisKini.siapa))
+
   const avatarPemain = (besar = false) => (
-    <div className="mb-tokoh">
+    <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
         {botolTampil && <IkonBotol kelas="mb-botol-tas" />}
@@ -1224,7 +1399,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   )
 
   const panggung = (
-    <div className={`mb-panggung${diRumah ? ' mb-rumah' : ''}${cerah ? ' mb-cerah' : ''}`}>
+    <div className={`mb-panggung${diRumah ? ' mb-rumah' : ''}${cerah ? ' mb-cerah' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         {cerah && <div className="mb-matahari" />}
         {!diRumah && (
@@ -1244,8 +1419,21 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         <div className={`mb-genangan${genanganSurut ? ' mb-surut' : ''}`} aria-hidden="true" />
       )}
       {tampilKarpet && <div className="mb-karpet" aria-hidden="true" />}
-      {tampilSaringan && <div className="mb-saringan" aria-hidden="true" />}
-      {hujanTampil && <Hujan deras={fase === 'mini' ? derasHujan : 2} berhenti={jeda || kurangiAnimasi} />}
+      {tampilSaringan && (
+        <div
+          className="mb-saringan"
+          aria-hidden="true"
+          style={
+            fase === 'langkahBeresin'
+              ? {
+                  clipPath: `inset(0 ${100 - (saringanKetuk / 3) * 100}% 0 0)`,
+                  opacity: saringanKetuk === 0 ? 0.25 : 1,
+                }
+              : undefined
+          }
+        />
+      )}
+      {hujanTampil && <Hujan deras={fase === 'mini' ? derasHujan : 2} berhenti={jeda || kurangiAnimasi || fase.startsWith('pilih')} />}
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
@@ -1369,7 +1557,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
             })}
           <div className="mb-tokoh-baris">
             {npcTampil.map((npc) => (
-              <div className="mb-tokoh" key={npc.nama}>
+              <div className={kelasTokohBicara(npc.nama, barisKini?.siapa, pembicaraDiPanggung)} key={npc.nama}>
                 <div className="mb-npc-wadah">
                   <NpcSvg baju={npc.baju} rambut={npc.rambut} kulit={npc.kulit} payung={npc.payung} tokoh={npc.nama} suasana={npc.nama === 'Pak Plastik' ? (plastik === 'dengar' ? 'senang' : 'sedih') : barisKini?.siapa === npc.nama ? 'senang' : 'biasa'} />
                 </div>
@@ -1378,7 +1566,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
             ))}
             {avatarPemain()}
             {magiTampil && (
-              <div className="mb-tokoh">
+              <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
                 <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
                   <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
                 </div>
@@ -1404,8 +1592,13 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
           >
             <span className="mb-dialog-nama">{barisKini.siapa}</span>
             <p className="mb-dialog-teks">{barisKini.teks}</p>
-            <span className="mb-dialog-lanjut">
-              <span>Ketuk, Enter, atau Spasi untuk lanjut</span>
+            <span className={`mb-dialog-lanjut${lanjutDialogKe < 3 ? '' : ' mb-dialog-lanjut-ringan'}`}>
+              {lanjutDialogKe < 3 && (
+                <>
+                  <span className="mb-petunjuk-sentuh">Ketuk untuk lanjut</span>
+                  <span className="mb-petunjuk-tombol">Ketuk, Enter, atau Spasi untuk lanjut</span>
+                </>
+              )}
               <span className="mb-dialog-panah" aria-hidden="true">▼</span>
             </span>
           </button>
@@ -1420,11 +1613,11 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     if (fase === 'pilihBotol') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Pilihan botol">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setBotol('simpan'); keFase('investigasi') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setBotol('simpan'); keFase('investigasi') }} onClick={(e) => { if (e.detail === 0) { klik(); setBotol('simpan'); keFase('investigasi') } }}>
             Simpan di tas
             <small>Botol itu ikut bersamamu.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setBotol('tinggal'); keFase('investigasi') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setBotol('tinggal'); keFase('investigasi') }} onClick={(e) => { if (e.detail === 0) { klik(); setBotol('tinggal'); keFase('investigasi') } }}>
             Buang lagi ke tepi
             <small>Taruh kembali di tepi genangan.</small>
           </button>
@@ -1455,11 +1648,11 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     if (fase === 'pilihAjak') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Pilihan ajak">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setAjak('dimas'); keFase('reaksiAjak') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setAjak('dimas'); keFase('reaksiAjak') }} onClick={(e) => { if (e.detail === 0) { klik(); setAjak('dimas'); keFase('reaksiAjak') } }}>
             Ajak Dimas
             <small>Ia memegang senter dan menandai sumbatan.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setAjak('sendiri'); keFase('reaksiAjak') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setAjak('sendiri'); keFase('reaksiAjak') }} onClick={(e) => { if (e.detail === 0) { klik(); setAjak('sendiri'); keFase('reaksiAjak') } }}>
             Kerjakan sendiri
             <small>Lebih cepat terasa, tanpa penanda bantuan.{pratinjau.sudahPernahHadiah ? ' Hadiah bab sudah pernah diterima, tidak ada Koin Daun tambahan.' : ` Selesai pertama kali sendiri: +${HADIAH_DAUN_SENDIRI_BAB_BARU} Koin Daun.`}</small>
           </button>
@@ -1469,15 +1662,15 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     if (fase === 'pilihKeputusan') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Keputusan kunci">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('beresin'); keFase('langkahBeresin') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('beresin'); keFase('langkahBeresin') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('beresin'); keFase('langkahBeresin') } }}>
             Beresin sungguhan
             <small>Bersihkan sekalian, pasang saringan, buat piket.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('pintas'); keFase('reaksiKeputusan') } }}>
             Jalan pintas
             <small>Tutup genangan pakai papan dan karpet.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') }} onClick={(e) => { if (e.detail === 0) { klik(); setKeputusan('nanti'); keFase('reaksiKeputusan') } }}>
             Nanti saja
             <small>Sudah terlambat masuk kelas.</small>
           </button>
@@ -1486,29 +1679,49 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     }
     if (fase === 'langkahBeresin') {
       const saringanBeres = saringanKetuk >= 3
+      const teksSaringan =
+        saringanKetuk === 0
+          ? 'Ketuk saringan untuk mulai memasang'
+          : saringanKetuk === 1
+            ? 'Rangkanya terpasang. Ketuk lagi'
+            : saringanKetuk === 2
+              ? 'Jerujinya hampir rapat. Satu ketukan lagi'
+              : 'Saringan terpasang rapat'
       return (
         <div className="mb-langkah">
           <p className="mb-langkah-judul">Langkah ekstra: pasang saringan di mulut saluran.</p>
           <button
             type="button"
-            className="mb-pilihan"
+            className="mb-pilihan mb-saringan-langkah"
             disabled={saringanBeres}
-            onClick={() => { klik(); setSaringanKetuk((n) => Math.min(3, n + 1)) }}
+            aria-label={`Pasang saringan, tahap ${saringanKetuk} dari 3. ${teksSaringan}`}
+            onPointerDown={pasangSaringan}
+            onClick={(e) => { if (e.detail === 0) pasangSaringan() }}
           >
-            {saringanBeres ? 'Saringan terpasang' : `Ketuk untuk memasang saringan (${saringanKetuk}/3)`}
+            <SaringanSvg tahap={saringanKetuk} />
+            <span>{teksSaringan} ({saringanKetuk}/3)</span>
             <small>Saringan menahan sampah kecil sebelum masuk saluran.</small>
           </button>
-          <p className="mb-langkah-judul">Buat jadwal piket saluran. Kamu piket hari apa?</p>
-          <div className="mb-hari-baris" role="group" aria-label="Hari piket">
+          <p className="mb-langkah-judul">Buat jadwal piket saluran. Ketuk hari piketmu di kalender.</p>
+          <div className="mb-hari-baris" role="group" aria-label="Kalender hari piket">
             {['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'].map((hari) => (
               <button
                 key={hari}
                 type="button"
                 className={`mb-hari${hariPiket === hari ? ' mb-dipilih' : ''}`}
                 aria-pressed={hariPiket === hari}
-                onClick={() => { klik(); setHariPiket(hari) }}
+                aria-label={`Piket hari ${hari}`}
+                onClick={() => { klik(); getarAman(20); setHariPiket(hari) }}
               >
-                {hari}
+                <span className="mb-kalender-atas" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span>{hari}</span>
+                <span className="mb-kalender-centang" aria-hidden="true">
+                  {hariPiket === hari ? '✓ piketmu' : ''}
+                </span>
               </button>
             ))}
           </div>
@@ -1527,15 +1740,15 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
     if (fase === 'pilihPlastik') {
       return (
         <div className="mb-pilihan-baris" role="group" aria-label="Tanggapan untuk Pak Plastik">
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('dengar'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('dengar'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('dengar'); keFase('reaksiPlastik') } }}>
             Dengarkan
             <small>Tanya kenapa ia bilang begitu.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('ceramah'); keFase('reaksiPlastik') } }}>
             Ceramahi
             <small>Jelaskan bahaya sampah plastik.</small>
           </button>
-          <button type="button" className="mb-pilihan" onClick={() => { klik(); setPlastik('tawa'); keFase('reaksiPlastik') }}>
+          <button type="button" className="mb-pilihan" onPointerDown={() => { klik(); setPlastik('tawa'); keFase('reaksiPlastik') }} onClick={(e) => { if (e.detail === 0) { klik(); setPlastik('tawa'); keFase('reaksiPlastik') } }}>
             Ikut menertawakan
             <small>Satu botol memang tidak mengubah apa-apa.</small>
           </button>
@@ -1547,7 +1760,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
 
   const areaMini = fase === 'mini' && (
     <div className="mb-mini">
-      <Hujan deras={derasHujan} berhenti={jeda || kurangiAnimasi} />
+      <Hujan deras={derasHujan} berhenti={jeda || kurangiAnimasi || !!diangkat || miniSelesai} />
       <div className="mb-mini-info">
         <span>Aliran saluran</span>
         <span className="mb-mini-skor">
@@ -1559,6 +1772,13 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         <b>{toast.siapa}: </b>
         {toast.teks}
       </div>
+      {tahapPanduan && (
+        <div className="mb-panduan-langkah" role="status">
+          {tahapPanduan === 'putar'
+            ? 'Langkah 1: putar ubin yang menyala ini'
+            : 'Langkah 2: angkat sumbatan yang menyala ini'}
+        </div>
+      )}
       <div className="mb-grid-wadah">
         <div className="mb-sumber" aria-hidden="true">
           <span>GENANGAN</span>
@@ -1571,7 +1791,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
               <button
                 key={i}
                 type="button"
-                className={`mb-ubin${basah.has(i) ? ' mb-ada-air' : ''}${sorotIdx === i ? ' mb-sorot' : ''}`}
+                className={`mb-ubin${basah.has(i) ? ' mb-ada-air' : ''}${sorotIdx === i ? ' mb-sorot' : ''}${(tahapPanduan === 'putar' && i === 5) || (tahapPanduan === 'angkat' && i === 6) ? ' mb-panduan' : ''}`}
                 aria-label={
                   sumbatan
                     ? `Ubin tersumbat ${sumbatan.nama}. Ketuk untuk mengangkat.`
@@ -1614,18 +1834,11 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         </div>
       )}
       {miniSelesai ? (
-        <div className="mb-panel" style={{ margin: 0 }}>
+        <div className="mb-panel mb-panel-mini" style={{ margin: 0 }}>
           <h2>Aliran tersambung</h2>
-          <p>
-            Skor percobaan ini <b>{skorPercobaan}</b> dari 20. Skor terbaikmu <b>{pratinjau.skorMiniTerbaik}</b>.
-          </p>
-          <p>Salah pilah {salahPilah} kali, putaran {putaran} kali. Boleh diulang untuk hasil terbaik.</p>
-          <p>
-            Target bonus: combo pilah terbaikmu {comboPilahTerbaik} dari {SUMBATAN.length}
-            {comboPilahTerbaik >= SUMBATAN.length
-              ? '. Sempurna, semua sumbatan terpilah beruntun tanpa salah.'
-              : '. Ulangi dan pilah semuanya beruntun tanpa salah untuk combo penuh.'}
-            {' '}Ronde kilat: selesaikan dengan putaran sesedikit mungkin.
+          <p className="mb-panel-ringkasan">
+            Skor <b>{skorPercobaan}</b> dari 20 · terbaik <b>{pratinjau.skorMiniTerbaik}</b>
+            {comboPilahTerbaik >= SUMBATAN.length ? ' · combo pilah penuh' : ''}
           </p>
           <div className="mb-panel-aksi">
             <button type="button" className="mb-btn-utama" onClick={() => { klik(); keFase('pakKebun') }}>
@@ -1635,19 +1848,43 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
               Ulangi mini-game
             </button>
           </div>
+          <details className="mb-rincian-skor">
+            <summary>Rincian skor</summary>
+            <p>Salah pilah {salahPilah} kali, putaran {putaran} kali. Boleh diulang untuk hasil terbaik.</p>
+            <p>
+              Target bonus: combo pilah terbaikmu {comboPilahTerbaik} dari {SUMBATAN.length}
+              {comboPilahTerbaik >= SUMBATAN.length
+                ? '. Sempurna, semua sumbatan terpilah beruntun tanpa salah.'
+                : '. Ulangi dan pilah semuanya beruntun tanpa salah untuk combo penuh.'}
+              {' '}Ronde kilat: selesaikan dengan putaran sesedikit mungkin.
+            </p>
+          </details>
         </div>
       ) : diangkat ? (
         <>
           <p className="mb-diangkat">{diangkat.nama} di tanganmu. Masuk bak mana?</p>
+          <div
+            className={`mb-bak-nama-besar${bakDisentuh ? ' mb-bak-nama-aktif' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {bakDisentuh
+              ? `Bak ${BAK.find((b) => b.id === bakDisentuh)?.nama ?? ''}`
+              : 'Sentuh bak untuk melihat namanya. Geser keluar untuk batal.'}
+          </div>
           <div className="mb-bak-baris" role="group" aria-label="Pilih bak sampah">
             {BAK.map((bak) => (
               <button
                 key={bak.id}
                 type="button"
-                className="mb-bak"
+                className={`mb-bak${bakDisentuh === bak.id ? ' mb-bak-disentuh' : ''}`}
                 style={{ background: bak.warna }}
                 aria-label={`Bak ${bak.nama}`}
-                onClick={() => ketukBak(bak.id)}
+                onPointerDown={mulaiSentuhBak(bak.id)}
+                onPointerMove={geserSentuhBak(bak.id)}
+                onPointerUp={lepasSentuhBak(bak.id)}
+                onPointerCancel={() => setBakDisentuh(null)}
+                onClick={(e) => { if (e.detail === 0) ketukBak(bak.id) }}
               >
                 <IkonBak id={bak.id} kelas="mb-bak-ikon" />
                 {bak.nama}
@@ -1665,10 +1902,12 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
           </button>
         </div>
       )}
-      <p style={{ color: '#bfe3f2', fontSize: 13, fontWeight: 600, margin: 0, textAlign: 'center' }}>
-        Ketuk ubin untuk memutar. Ketuk sumbatan untuk mengangkat lalu memilahnya.
-        {aliranKeluar && sumbatanSisa.size > 0 ? ' Air sudah sampai keluar, tinggal sumbatannya.' : ''}
-      </p>
+      {!miniSelesai && (
+        <p style={{ color: '#bfe3f2', fontSize: 13, fontWeight: 600, margin: 0, textAlign: 'center' }}>
+          Ketuk ubin untuk memutar. Ketuk sumbatan untuk mengangkat lalu memilahnya.
+          {aliranKeluar && sumbatanSisa.size > 0 ? ' Air sudah sampai keluar, tinggal sumbatannya.' : ''}
+        </p>
+      )}
     </div>
   )
 
@@ -1688,6 +1927,23 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
       )}
       {fase === 'mini' ? areaMini : panggung}
       {fase !== 'mini' && areaBawah}
+
+      {konfirmasiKeluar && (
+        <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Konfirmasi keluar">
+          <div className="mb-overlay-kartu">
+            <h2>Keluar sekarang?</h2>
+            <p style={{ fontWeight: 600, lineHeight: 1.5 }}>Kamu sudah melewati mini-game bab ini. Progres bab belum tersimpan dan akan hilang kalau keluar sekarang.</p>
+            <div className="mb-overlay-aksi">
+              <button type="button" autoFocus className="mb-btn-utama" onClick={() => { klik(); setKonfirmasiKeluar(false) }}>
+                Tetap main
+              </button>
+              <button type="button" className="mb-btn-biru" onClick={keluarSungguhan}>
+                Keluar bab
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {jeda && (
         <div className="mb-overlay" role="dialog" aria-modal="true" aria-label="Jeda">
