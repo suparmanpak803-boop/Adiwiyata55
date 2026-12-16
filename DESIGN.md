@@ -1,0 +1,70 @@
+---
+version: 1
+name: Adiwiyata55-design
+description: Situs Adiwiyata SMAN 55 Jakarta. Kolam teratai yang hangat dan hidup, bukan korporat bersih. Krem kertas, hijau hutan pekat, lumut, rosy brown, dan midnight green. Ramai, playful, banyak animasi dan interaktif, tetapi tetap terbaca di HP siswa dan laptop sekolah.
+
+colors:
+  canvas: "#F7F4D5"
+  ink: "#0A3323"
+  ink-soft: "#335141"
+  moss: "#839958"
+  rosy-brown: "#D3968C"
+  rosy-text: "#8A4A44"
+  midnight-green: "#105666"
+  sage: "#DCE3C9"
+  card: "#FFFFFF"
+  line: "#D8D5B0"
+  danger: "#A13B3B"
+  bak-organik: "#4d8a4f"
+  bak-anorganik: "#3b7ea1"
+  bak-kertas: "#c98a2e"
+  bak-residu: "#7a7a7a"
+  bak-b3: "#a13b3b"
+
+typography:
+  display: "Georgia, 'Times New Roman', serif"
+  sans: "system-ui, sans-serif"
+  condensed: "'Oswald', 'Arial Narrow', sans-serif"
+  aksen: "Fredoka untuk sentuhan playful seperlunya"
+  skala: "12 / 13 / 15 / 17 / 20px, dialog game 16-18px"
+
+radius: "20px kartu, pil untuk chip dan tombol kecil"
+---
+
+# DESIGN.md Adiwiyata55
+
+Dokumen ini sumber kebenaran gaya situs dan game Adiwiyata SMAN 55 Jakarta. Agen atau manusia yang mengubah tampilan membaca berkas ini dulu. Keputusan di sini berasal dari pilihan pemilik situs, bukan selera sesaat; mengubahnya butuh persetujuan pemilik.
+
+## Rasa
+
+Hangat, hidup, dan membumi seperti kolam teratai di halaman sekolah. Ramai dan playful itu disengaja: animasi reveal, CountUp, slider full-bleed, maskot Magi melayang dengan mood dan gestur, elemen interaktif di mana-mana. Yang dilarang adalah gaya korporat bersih yang steril, dan gaya editorial hangat yang pernah ditolak pemilik sebagai jelek. Jangan ajukan lagi keduanya.
+
+Alur cerita situs tetap "Masalah, Aksi, Bukti" dan kalimat "Bumi ini kita pinjam dari generasi mendatang" dipertahankan.
+
+## Warna
+
+Palet kolam teratai di frontmatter adalah satu-satunya palet situs. Token Solarpunk hanya untuk game. Halaman masuk punya gaya sendiri. Mode gelap membalik canvas menjadi hijau hutan `#0A3323` dan teks menjadi krem `#F7F4D5`, kartu `#335141`, aksen midnight green.
+
+Lima bak sampah memakai warna aslinya di mana pun muncul, termasuk game dan Ensiklopedia: Organik hijau, Anorganik biru termasuk plastik, Kertas cokelat keemasan, Residu abu, B3 merah. Klasifikasi tidak boleh bertentangan antarhalaman.
+
+Logo transparan bercakram krem supaya terbaca di mode terang dan gelap.
+
+## Tipografi dan ikon
+
+Display serif Georgia untuk judul besar yang terasa editorial sekolah, sans sistem untuk isi, Oswald untuk label padat, Fredoka hanya sentuhan playful. Teks UI tanpa emoji, selalu. Penanda visual memakai ikon SVG atau tanpa penanda. Ini aturan keras pemilik sejak 27 November 2026.
+
+## Gerak dan interaksi
+
+Animasi adalah bagian dari identitas: reveal saat gulir, angka yang menghitung naik, hover yang terasa, transisi halaman yang halus. Hormati prefers-reduced-motion dengan versi statis. Animasi tidak boleh menghalangi isi: konten tetap terbaca dan bisa diketuk di HP 360px dan laptop lama. Target ketuk minimal 44px.
+
+## Game "Apa itu Adiwiyata"
+
+Game lebih playful dan dominan biru-navy dibanding situs, tokoh chibi dipertahankan, sampul gaya bersih krem, tiap misi dibuka sampul plus satu baris tugas. Tiap bab mulai dari titik berlabel di peta sekolah. HUD pojok transparan dengan halo keterbacaan, satu tombol Menu di HP. Kata "kader" tidak muncul di teks game. Tiga arkade, Tangkap Sampah, Kuis, dan Trashketball, tidak disentuh gaya maupun aturannya. Ruang Ganti mempertahankan proporsi chibi, garis tepi tipis hangat, mata dan alis lembut.
+
+## Aturan yang tidak boleh dilanggar
+
+- Tanpa emoji di teks UI.
+- Semua data ikut akun, bukan perangkat, termasuk tema dan progres game.
+- Label tampilan boleh berubah, nilai data tersimpan tidak diubah tanpa migrasi.
+- Nama pengurus dan struktur hanya tampil sesudah login.
+- Cek tampilan di HP dan laptop sebelum menyatakan selesai.
