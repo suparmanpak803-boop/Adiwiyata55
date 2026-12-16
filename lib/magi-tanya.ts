@@ -103,8 +103,8 @@ export async function tanyaMagi(
           { role: 'user', content: pertanyaan },
         ],
         temperature: 0.3,
-        // Cadangan Inferway memakai model reasoning: token penalarannya
-        // ikut terhitung, jadi batasnya perlu lebih besar dari 200.
+        // Cadangan memakai model reasoning: token penalarannya ikut
+        // terhitung, jadi batasnya perlu lebih besar dari 200.
         max_tokens: opts.maxTokens ?? 200,
       }),
       signal: controller.signal,

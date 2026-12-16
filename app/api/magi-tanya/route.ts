@@ -97,11 +97,11 @@ export async function POST(request: Request) {
   // Kunci belum disetel: jawab 503 yang jujur SEBELUM memakan kuota
   // rate limit — tanpa membocorkan detail apa pun tentang kunci/env.
   const apiKey = process.env.OPENROUTER_API_KEY || process.env.QZROUTER_API_KEY || process.env.MAGI_API_KEY
-  // Cadangan Inferway (16 Des 2026, pilihan user): hanya dipakai bila
-  // QzRouter gagal, misalnya token/kuotanya habis. Kunci dari env
-  // INFERWAY_API_KEY yang diisi user sendiri di Vercel; tanpa env itu
-  // perilaku route persis seperti sebelumnya.
-  const kunciCadangan = process.env.INFERWAY_API_KEY
+  // Cadangan 100milionseek (16 Des 2026, pilihan user menggantikan
+  // Inferway): hanya dipakai bila QzRouter gagal, misalnya token/kuotanya
+  // habis. Kunci dari env HMS_API_KEY yang diisi user sendiri di Vercel;
+  // tanpa env itu perilaku route persis seperti sebelumnya.
+  const kunciCadangan = process.env.HMS_API_KEY
   if (!apiKey && !kunciCadangan) {
     return NextResponse.json(
       { error: 'Asisten Magi belum dikonfigurasi. Minta admin menambahkan kunci API di pengaturan deployment.' },
@@ -121,11 +121,11 @@ export async function POST(request: Request) {
     if (hasil && !hasil.ok) {
       console.error('[api/magi-tanya qzrouter gagal, coba cadangan]', { status: hasil.status, model })
     }
-    penyedia = 'inferway'
+    penyedia = '100milionseek'
     hasil = await tanyaMagi(pertanyaan, {
       apiKey: kunciCadangan,
-      model: process.env.MAGI_MODEL_CADANGAN || 'qwen/qwen4-35b-a3b',
-      baseUrl: 'https://api.inferway.ai/v1',
+      model: process.env.MAGI_MODEL_CADANGAN || 'deepseek-v4.1-flash-free',
+      baseUrl: 'https://100milionseek.top/v1',
       maxTokens: 1024,
     })
   }
