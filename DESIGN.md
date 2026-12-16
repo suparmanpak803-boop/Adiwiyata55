@@ -59,7 +59,7 @@ Animasi adalah bagian dari identitas: reveal saat gulir, angka yang menghitung n
 
 ## Game "Apa itu Adiwiyata"
 
-Game lebih playful dan dominan biru-navy dibanding situs, tokoh chibi dipertahankan, sampul gaya bersih krem, tiap misi dibuka sampul plus satu baris tugas. Tiap bab mulai dari titik berlabel di peta sekolah. HUD pojok transparan dengan halo keterbacaan, satu tombol Menu di HP. Kata "kader" tidak muncul di teks game. Tiga arkade, Tangkap Sampah, Kuis, dan Trashketball, tidak disentuh gaya maupun aturannya. Ruang Ganti mempertahankan proporsi chibi, garis tepi tipis hangat, mata dan alis lembut.
+Game lebih playful dibanding situs. Lapangan dan peta sekolah hijau-krem seperti sekolah sungguhan, sedangkan lapisan UI game (HUD, pil, banner, panel, label titik, dialog) dominan biru-navy (#0a1a3f sampai #12275e) dengan aksen kuning. Tipografi game: Fredoka untuk judul dan label, Nunito untuk isi dan tombol; Plus Jakarta Sans hanya sisa situs di luar game. tokoh chibi dipertahankan, sampul gaya bersih krem, tiap misi dibuka sampul plus satu baris tugas. Tiap bab mulai dari titik berlabel di peta sekolah. HUD pojok transparan dengan halo keterbacaan, satu tombol Menu di HP. Kata "kader" tidak muncul di teks game. Tiga arkade, Tangkap Sampah, Kuis, dan Trashketball, tidak disentuh gaya maupun aturannya. Ruang Ganti mempertahankan proporsi chibi, garis tepi tipis hangat, mata dan alis lembut.
 
 ## Aturan yang tidak boleh dilanggar
 

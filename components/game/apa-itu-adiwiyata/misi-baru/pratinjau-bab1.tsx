@@ -84,6 +84,10 @@ function ceritaBenih(babBerikut: number): CeritaBaruSave {
 function IsiPratinjau() {
   const { save, dispatch } = useCampaign()
   const [layar, setLayar] = useState<LayarPratinjau>('peta')
+  // Audit playtest 17 Des 2026: pil layar pratinjau dilipat di balik
+  // satu tombol Menu layar (seperti Menu produksi) dan lapisannya di
+  // bawah modal Panduan, supaya tidak menimpa modal dan HUD HP ringan.
+  const [menuLayarTerbuka, setMenuLayarTerbuka] = useState(false)
   const [babAktif, setBabAktif] = useState(1)
   const [tambahanAktif, setTambahanAktif] = useState<MisiTambahanBaruId>('pensi')
   const [pesan, setPesan] = useState<string | null>(null)
@@ -165,7 +169,7 @@ function IsiPratinjau() {
             top: 12,
             left: '50%',
             transform: 'translateX(-50%)',
-            zIndex: 70,
+            zIndex: 40,
             margin: 0,
             padding: '10px 16px',
             borderRadius: 999,
@@ -181,37 +185,42 @@ function IsiPratinjau() {
       )}
       {layar === 'peta' && (
         <>
-          <nav
-            aria-label="Layar cerita baru pratinjau"
-            style={{
-              position: 'fixed',
-              top: 56,
-              right: 12,
-              zIndex: 70,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            {(
-              [
-                ['peta-bab', 'Peta Bab'],
-                ['papan', 'Papan Kondisi'],
-                ['hp', 'HP Siswa'],
-                ['galeri', 'Galeri Ending'],
-              ] as [LayarPratinjau, string][]
-            ).map(([tujuan, label]) => (
-              <button
-                key={tujuan}
-                type="button"
-                className="aia-btn aia-btn-primary"
-                style={{ minHeight: 44 }}
-                onClick={() => setLayar(tujuan)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <div style={{ position: 'fixed', top: 56, right: 12, zIndex: 40, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+            <button
+              type="button"
+              className="aia-btn aia-btn-primary"
+              style={{ minHeight: 44 }}
+              aria-expanded={menuLayarTerbuka}
+              onClick={() => setMenuLayarTerbuka((v) => !v)}
+            >
+              Menu layar
+            </button>
+            {menuLayarTerbuka && (
+              <nav aria-label="Layar cerita baru pratinjau" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(
+                  [
+                    ['peta-bab', 'Peta Bab'],
+                    ['papan', 'Papan Kondisi'],
+                    ['hp', 'HP Siswa'],
+                    ['galeri', 'Galeri Ending'],
+                  ] as [LayarPratinjau, string][]
+                ).map(([tujuan, label]) => (
+                  <button
+                    key={tujuan}
+                    type="button"
+                    className="aia-btn aia-btn-primary"
+                    style={{ minHeight: 44 }}
+                    onClick={() => {
+                      setMenuLayarTerbuka(false)
+                      setLayar(tujuan)
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
           <Jelajah
             petaId={save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif}
             masuk={null}

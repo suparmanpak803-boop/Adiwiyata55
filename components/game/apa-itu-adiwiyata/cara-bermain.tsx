@@ -42,7 +42,7 @@ export function CaraBermain({ onTutup, misiBaru = false }: { onTutup: () => void
         position: 'fixed',
         inset: 0,
         // B-6: panduan (60) di bawah Jeda (70) dan Keluar (80).
-        zIndex: 60,
+        zIndex: 75,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

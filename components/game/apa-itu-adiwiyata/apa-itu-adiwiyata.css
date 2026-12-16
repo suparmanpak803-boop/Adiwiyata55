@@ -2742,8 +2742,10 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 /* --- Token garis + bayangan keras (terang: gelap; gelap: garis terang
    supaya bingkai tetap terbaca di atas kartu gelap). --- */
 .aia-shell {
-  --jz-garis: #26301f;
-  --jz-bayang: #26301f;
+  /* Audit tampilan 17 Des 2026: aksen navy diperkuat di lapisan UI
+     (garis, bayangan, banner, chip); lapangan tetap hijau-krem. */
+  --jz-garis: #12275e;
+  --jz-bayang: #0a1a3f;
   --jz-kuning: #ffd54a;
   --jz-teks-kuning: #1c2b12;
 }
@@ -2786,11 +2788,11 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 /* --- Chip nama peta di atas kanvas: pil Fredoka berbingkai tebal. --- */
 .aia-chip.jz-chip-nama {
   padding: 8px 14px;
-  border: 2px solid var(--jz-garis);
+  border: 2px solid #f2b705;
   border-radius: 999px;
-  background: var(--card);
+  background: rgba(10, 26, 63, 0.92);
   box-shadow: 0 3px 0 var(--jz-bayang);
-  color: var(--foreground);
+  color: #ffffff;
   font-family: var(--aia-serif);
   font-size: 14px;
   font-weight: 600;
@@ -2804,7 +2806,9 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 
 /* Panduan pemula Magi: bingkai gelap (bukan kuning) + bayangan keras. */
 .aia-panduan-pemula.jz-panduan {
-  border: 2px solid var(--jz-garis);
+  border: 2px solid #f2b705;
+  background: rgba(10, 26, 63, 0.94);
+  color: #ffffff;
   box-shadow: 0 4px 0 var(--jz-bayang);
 }
 

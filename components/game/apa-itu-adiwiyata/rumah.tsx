@@ -1289,7 +1289,7 @@ export function Rumah({
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 60,
+            zIndex: 75,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

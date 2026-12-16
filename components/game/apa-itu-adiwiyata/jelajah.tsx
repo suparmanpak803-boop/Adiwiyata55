@@ -1739,6 +1739,13 @@ export function Jelajah({
   const [dekatEco, setDekatEco] = useState(false)
   /** Titik cerita baru yang sedang dekat dengan pemain (flag aktif). */
   const [dekatTitikBaru, setDekatTitikBaru] = useState<TitikBaru | null>(null)
+  // Audit playtest 17 Des 2026: banner petunjuk Magi hanya sementara,
+  // hilang sendiri sesudah 9 detik supaya tidak menutupi tokoh/label.
+  const [bannerMagiSelesai, setBannerMagiSelesai] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setBannerMagiSelesai(true), 9000)
+    return () => window.clearTimeout(id)
+  }, [])
   /** Kejadian dadakan 30 detik yang sedang tampil (flag aktif, tanpa
    * hadiah). Null bila tidak ada. */
   const [kejadian, setKejadian] = useState<KejadianDadakan | null>(null)
@@ -2945,6 +2952,11 @@ export function Jelajah({
             ? 0
             : Math.sin((t / 1000) * 4 + titik.x * 0.02) * 3.5
           const labelY = titik.y + titik.labelDy
+          // Audit playtest 17 Des 2026: di layar sempit label misi
+          // tambahan hanya tampil saat tokoh dekat (lencana + tetap
+          // terlihat); label bab dan Hari Penilaian selalu tampil.
+          const jarakTokoh = Math.hypot(playerRef.current.x - titik.x, playerRef.current.y - titik.y)
+          const tampilLabel = !(sempit && titik.jenis === 'tambahan' && jarakTokoh > 180)
           ctx.font = sempit
             ? 'bold 12.5px system-ui, sans-serif'
             : 'bold 13px system-ui, sans-serif'
@@ -2959,6 +2971,7 @@ export function Jelajah({
               titik.x,
             ),
           )
+          if (tampilLabel) {
           // Garis penghubung pil ke titik.
           ctx.strokeStyle = 'rgba(255,255,255,0.85)'
           ctx.lineWidth = 2
@@ -2980,6 +2993,7 @@ export function Jelajah({
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText(titik.labelPeta, labelX, labelY + 1)
+          }
           // Lencana melayang di atas titik: nomor bab, + untuk misi
           // tambahan, bintang untuk Hari Penilaian.
           const ay = titik.y - 38 + pantul
@@ -3554,7 +3568,8 @@ export function Jelajah({
   /** R2: panduan pemula — hanya pemain baru di Gerbang, tanpa dialog
    * terbuka. Hilang otomatis begitu ada progres (sampah pertama dipungut). */
   const pemainBaru = !hasProgress(save)
-  const tampilkanPanduan = petaId === 'gerbang' && pemainBaru && !dialogNpc && !dialogPilah && !dialogBank
+  const tampilkanPanduan =
+    petaId === 'gerbang' && pemainBaru && !bannerMagiSelesai && !dialogNpc && !dialogPilah && !dialogBank
   const diAkhir = dialogIdx >= barisDialog.length - 1
   // Titik pilihan 1 (Cerita Bercabang): hanya untuk NPC pemberi misi UTAMA
   // yang misinya terbuka, dan hanya bila pilihan titik-1 belum pernah dibuat.
@@ -3642,7 +3657,7 @@ export function Jelajah({
         {tampilkanPanduan && (
           <div className="aia-panduan-pemula jz-panduan" role="status">
             {titikBaru
-            ? 'Magi: ikuti titik berdenyut di peta untuk bab berikutnya, atau buka Peta Bab dari menu.'
+            ? 'Magi: ikuti titik berdenyut di peta untuk bab berikutnya, atau buka Peta Bab dari Menu.'
             : 'Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!'}
           </div>
         )}
@@ -4258,7 +4273,9 @@ export function Jelajah({
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 60,
+            // Audit playtest 17 Des 2026: modal Panduan (75) harus menang
+            // atas pil HUD persisten (70), di bawah konfirmasi Keluar (80).
+            zIndex: 75,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -4277,17 +4294,28 @@ export function Jelajah({
                 Panduan peta sekolah
               </h2>
             </div>
-            <p className="aia-muted">
-              {isDesktop
-                ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati NPC lalu klik NPC-nya atau tekan E untuk bicara.'
-                : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati NPC lalu ketuk "Bicara" atau tekan E.'}{' '}
-              NPC dengan tanda ! punya misi untukmu. Pindah peta lewat portal di tepi peta (Kantin, Kebun, Pos Maggot,
-              Taman) — tombolnya muncul saat kamu berdiri di portal. Ketuk petak kebun untuk menyiram atau memanen, ketuk kotak maggot untuk
-              memberi makan Magi, dan pungut sampah liar yang berserakan, lalu pilah di Tempat Sampah Terpilah di Gerbang
-              atau setor sekaligus ke Bank Sampah di Kebun untuk Koin Hijau dan uang. Booth Eco-Shop di Kebun
-              menjual Sepatu Eco-Runner, Pin Duta, dan Panel Surya pakai Koin Hijau. Mau main santai? Temui Kak Yoga di Gerbang untuk Tangkap Sampah,
-              Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
-            </p>
+            {isDesktopLebar ? (
+              <p className="aia-muted">
+                Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati NPC lalu
+                klik NPC-nya atau tekan E untuk bicara. NPC dengan tanda ! punya misi untukmu. Pindah peta lewat
+                portal di tepi peta (Kantin, Kebun, Pos Maggot, Taman) — tombolnya muncul saat kamu berdiri di
+                portal. Ketuk petak kebun untuk menyiram atau memanen, ketuk kotak maggot untuk memberi makan Magi,
+                dan pungut sampah liar yang berserakan, lalu pilah di Tempat Sampah Terpilah di Gerbang atau setor
+                sekaligus ke Bank Sampah di Kebun untuk Koin Hijau dan uang. Booth Eco-Shop di Kebun menjual Sepatu
+                Eco-Runner, Pin Duta, dan Panel Surya pakai Koin Hijau. Mau main santai? Temui Kak Yoga di Gerbang
+                untuk Tangkap Sampah, Kak Dara di Gerbang untuk Kuis Adiwiyata, atau Kak Bimo di Gerbang untuk
+                Trashketball. Jalan Pulang di bawah Gerbang membawamu kembali ke rumah.
+              </p>
+            ) : (
+              // Audit playtest 17 Des 2026: di HP panduan pertama cukup
+              // 3 baris kontekstual tanpa petunjuk keyboard; rincian
+              // lengkap ada di tombol Panduan lengkap.
+              <ul className="aia-muted" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>
+                <li>Gerakkan tokoh dengan joystick kiri bawah, dekati NPC lalu ketuk Bicara.</li>
+                <li>Ikuti titik berdenyut di peta untuk bab berikutnya; NPC bertanda ! punya misi.</li>
+                <li>Pungut sampah liar, lalu pilah di Tempat Sampah Terpilah di Gerbang.</li>
+              </ul>
+            )}
             <div className="aia-actions">
               <button type="button" className="aia-btn aia-btn-aksi" style={{ minHeight: 52, fontSize: 16 }} onClick={tutupPetunjuk}>
                 Mengerti
