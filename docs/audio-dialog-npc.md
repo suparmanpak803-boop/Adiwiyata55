@@ -7,39 +7,82 @@ profil nada per NPC di `suara-dialog.ts`.
 
 ## Jalur dan lisensi
 
-- Model: **Supertonic 3** oleh Supertone Inc., dijalankan lokal di CPU
-  lewat sherpa-onnx int8 (`sherpa-onnx-supertonic-3-tts-int8-2026-05-11`
-  dari rilis `tts-models` k2-fsa/sherpa-onnx di GitHub).
-- Lisensi model: **BigScience OpenRAIL-M**. Mengizinkan pemakaian dan
-  penyebaran audio hasil, termasuk komersial, dengan daftar larangan
-  penyalahgunaan (peniruan orang tanpa izin, penipuan, dan sejenisnya)
-  yang tidak dilakukan di sini. Suara yang dipakai adalah 10 suara
-  preset bawaan model (F1-F5, M1-M5), bukan kloning suara orang nyata.
-- Tanpa akun, tanpa billing, tanpa API cloud. Jalur tidak resmi seperti
-  endpoint internal Edge Read Aloud sengaja tidak dipakai.
+- Model: **Gemini TTS** lewat Google AI Studio, dibuatkan atas
+  persetujuan pengguna pada 14 Desember 2026 dan selesai lengkap
+  542 dari 542 baris pada 16 Desember 2026. Antrean gabungan terdiri
+  dari 246 baris dialog lama dan 296 baris statis misi baru Pekan
+  Penilaian (Bab 1-6, delapan misi tambahan, Hari Penilaian, dan
+  ending), dengan dedupe; total 32.761 karakter. Baris dinamis dan
+  baris pemain tetap dibacakan speechSynthesis perangkat.
+- Model yang terpakai bergilir mengikuti kuota yang tersedia:
+  `gemini-3.8-flash-tts` 215 baris, `gemini-3.1-flash-tts-preview`
+  188 baris, dan `gemini-2.5-flash-preview-tts` 139 baris.
+  Billing tidak diaktifkan dan layanan berbayar lain tidak dipakai.
+- Suara yang dipakai adalah suara preset Gemini, bukan kloning suara
+  orang nyata. Magi, Ibu, dan Pak Plastik memakai suara contoh yang
+  disetujui pengguna.
+- Audio lama Supertonic 3 sudah diganti seluruhnya oleh hasil Gemini
+  ini; empat berkas lama yang teksnya sudah berubah dan tidak ada di
+  manifest baru ikut dihapus.
 
 ## Pemetaan suara
 
-sid `voice.bin`: 0-4 = F1-F5 (perempuan), 5-9 = M1-M5 (laki-laki).
-Nada digeser per karakter dengan rubberband (tempo tetap) dan
-kecepatan diatur saat sintesis; rincian persisnya di skrip pembuat.
+Arahan gaya per tokoh persisnya ada di skrip pembuat
+(`buat-audio-gemini.py`). Kak Bimo memakai satu suara untuk dua id
+NPC, dan Kak Naya memakai suara yang sama dengan id lamanya, jadi
+25 id memakai 23 suara tokoh.
 
-- Ibu F1 hangat tenang; Magi F2 ceria nada dinaikkan; Pak Plastik M2
-  dalam lambat berat; Kang Kantin M5 hangat; Pak Kebun M2 tua pelan;
-  Mbak Rani F3 gaya penyiar; Bu Sari F4 tenang; Dimas M4 muda;
-  Sinta F5 muda ceria; Kak Yoga M1 energik cepat; Kak Dara F2;
-  Kak Bimo M1 (termasuk NPC Bank Sampah, tokoh yang sama);
-  Pak Sehat M3; Kak Lala F5; Kak Raka M1; Mbak Dewi F3;
-  Kak Fajar M4; Kak Naya F4; Pak Jaka M3; Narator M3 berwibawa.
+- Ibu: Sulafat, hangat tenang lembut, tempo pelan jelas.
+- Magi: Leda, ceria tinggi imut penuh semangat, tempo lincah.
+- Pak Plastik: Algenib, berat serak lambat, agak sinis menyimpan sedih.
+- Kang Kantin: Achird, hangat ramah, tempo santai.
+- Pak Kebun: Gacrux, dewasa bijak, tempo pelan tenang.
+- Mbak Rani: Pulcherrima, gaya penyiar jelas tegas, tempo teratur.
+- Bu Sari: Kore, tenang berwibawa lembut, tempo jelas.
+- Dimas: Zubenelgenubi, muda santai akrab, tempo agak cepat.
+- Sinta: Laomedeia, muda ceria bersemangat, tempo lincah.
+- Kak Yoga (npc-tangkap-sampah): Fenrir, energik bersemangat, tempo
+  cepat jelas.
+- Kak Dara (npc-kuis): Aoede, ringan ceria, tempo jelas.
+- Kak Bimo (npc-trashketball dan npc-bank-sampah): Orus, tegas santai,
+  tempo jelas.
+- Pak Sehat (npc-lingkungan-sehat): Schedar, tenang jelas, tempo
+  teratur.
+- Kak Lala (npc-edu-lingkungan): Autonoe, cerah ramah, tempo jelas.
+- Kak Raka (npc-inovasi-hijau): Sadachbia, hidup penasaran, tempo
+  bersemangat.
+- Mbak Dewi (npc-kantin-hijau): Despina, lembut rapi, tempo tenang
+  jelas.
+- Kak Fajar (npc-data-hijau): Sadaltager, berpengetahuan teratur,
+  tempo jelas.
+- Kak Naya (npc-eco-communication dan kak-naya): Erinome, jernih
+  komunikatif, tempo jelas.
+- Pak Jaka (npc-jejaring-hijau): Rasalgethi, hangat berwibawa, tempo
+  tenang.
+- Narator: Charon, dalam berwibawa, tempo pelan jelas.
+- Penilai: Iapetus, formal jernih berwibawa, tempo teratur jelas.
+- Raka: Puck, muda usil suka menggoda, tempo lincah.
+- Teman Raka: Umbriel, muda santai cuek, tempo agak cepat.
 
 ## Regenerasi
 
-Skrip ada di `~/workspace/tts-dialog/` di mesin pengembang
-(`kumpulkan-baris.mjs` mengumpulkan baris statis dari `lib/`,
-`buat-audio.py` menghasilkan MP3 dan `manifest.json`). Nama berkas
-berbasis hash FNV-1a 64-bit atas `npc|teks` (12 hex pertama), sama
-persis dengan `hashBarisDialog` di `suara-dialog.ts`, jadi baris yang
-teksnya berubah otomatis jadi berkas baru dan baris lama bisa dihapus.
-Sesudah regenerasi, perbarui
-`lib/apa-itu-adiwiyata/content/audio-dialog-manifest.ts` dari
-`manifest.json` dan hapus berkas MP3 yang tidak ada di manifest.
+Skrip ada di `~/workspace/tts-dialog/` di mesin pengembang:
+`kumpulkan-baris.mjs` mengumpulkan baris dialog lama dari `lib/` ke
+`baris-dialog.json`, `kumpulkan-baris-baru.mjs` mengumpulkan baris
+misi baru ke `baris-dialog-baru.json`, dan `buat-audio-gemini.py`
+menggabungkan keduanya dengan dedupe lalu menghasilkan MP3 di
+`gemini-audio/` lewat helper konektor Gemini (kunci tidak pernah
+dibaca skrip), dengan limiter dan fade-out dinamis 0,4 detik
+terakhir. Kemajuan tersimpan di `gemini-progress.json`; menjalankan
+ulang skrip melanjutkan dari sisa tanpa mengulang baris yang sudah
+jadi, dan berhenti rapi bila kuota habis.
+
+Nama berkas berbasis hash FNV-1a 64-bit atas `npc|teks` (12 hex
+pertama), sama persis dengan `hashBarisDialog` di `suara-dialog.ts`,
+jadi baris yang teksnya berubah otomatis jadi berkas baru dan baris
+lama bisa dihapus. Sesudah regenerasi lengkap, salin semua MP3 ke
+`public/game/audio-dialog/`, perbarui
+`lib/apa-itu-adiwiyata/content/audio-dialog-manifest.ts` dari kunci
+kemajuan, dan hapus berkas MP3 yang tidak ada di manifest. Jangan
+deploy setengah jadi: suara lama tetap tayang sampai pengganti
+lengkap.
