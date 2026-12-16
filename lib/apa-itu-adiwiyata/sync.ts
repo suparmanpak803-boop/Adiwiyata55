@@ -183,6 +183,119 @@ export function setPemasokSimpanan(fn: () => CampaignSave | null): void {
   pemasokSimpanan = fn
 }
 
+/** Penerima simpanan hasil gabungan latar (didaftarkan provider):
+ * dipanggil saat server terbukti lebih baru, supaya layar memakai
+ * gabungan itu diam diam tanpa menyuruh pemain membuka ulang. */
+let penerimaGabungan: ((save: CampaignSave) => void) | null = null
+export function setPenerimaGabungan(fn: ((save: CampaignSave) => void) | null): void {
+  penerimaGabungan = fn
+}
+
+const gabungDaftar = <T,>(a: T[] = [], b: T[] = []): T[] => [...new Set([...a, ...b])]
+const gabungRekorMaks = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
+  const hasil = { ...a }
+  for (const [k, v] of Object.entries(b)) hasil[k] = Math.max(hasil[k] ?? 0, v)
+  return hasil
+}
+
+/**
+ * Gabungkan simpanan server (lebih baru) dengan simpanan layar ini di
+ * latar belakang, tanpa panel penjelasan ke pemain (keputusan
+ * pengguna 17 Des 2026). Dasar = server; yang diambil nilai terbaik
+ * dari keduanya supaya tidak ada progres, koin, item, atau riwayat
+ * yang hilang: saldo dan skor maksimum, daftar kepemilikan digabung,
+ * bab/tugas selesai digabung, aspek cerita maksimum. Pilihan yang
+ * bertabrakan mengikuti server yang lebih baru.
+ */
+export function gabungSimpanan(server: CampaignSave, lokal: CampaignSave): CampaignSave {
+  const gabungProgres = <T extends { stages: { status: string; bestScore: number }[]; done: boolean; badgeEarned: boolean }>(
+    a: Record<string, T>, b: Record<string, T>,
+  ): Record<string, T> => {
+    const hasil: Record<string, T> = { ...a }
+    for (const [k, v] of Object.entries(b)) {
+      const s = hasil[k]
+      if (!s) { hasil[k] = v; continue }
+      hasil[k] = {
+        ...s,
+        done: s.done || v.done,
+        badgeEarned: s.badgeEarned || v.badgeEarned,
+        stages: s.stages.map((st, i) => ({
+          status: st.status === 'done' || v.stages[i]?.status === 'done' ? 'done'
+            : st.status === 'open' || v.stages[i]?.status === 'open' ? 'open' : 'locked',
+          bestScore: Math.max(st.bestScore, v.stages[i]?.bestScore ?? 0),
+        })),
+      } as T
+    }
+    return hasil
+  }
+  const cs = server.ceritaBaru
+  const cl = lokal.ceritaBaru
+  const ceritaBaru = !cs ? cl : !cl ? cs : {
+    ...cs,
+    mulai: cs.mulai || cl.mulai,
+    babBerikut: Math.max(cs.babBerikut, cl.babBerikut),
+    aspek: gabungRekorMaks(cs.aspek, cl.aspek) as typeof cs.aspek,
+    sekutu: gabungDaftar(cs.sekutu, cl.sekutu),
+    hatiPlastik: Math.max(cs.hatiPlastik, cl.hatiPlastik),
+    jalanPintas: Math.max(cs.jalanPintas, cl.jalanPintas),
+    aksiWarga: Math.max(cs.aksiWarga, cl.aksiWarga),
+    pin: gabungDaftar(cs.pin, cl.pin),
+    pilihan: { ...cl.pilihan, ...cs.pilihan },
+    babSelesai: gabungDaftar(cs.babSelesai, cl.babSelesai),
+    miniTerbaik: gabungRekorMaks(cs.miniTerbaik, cl.miniTerbaik),
+    hadiahBab: gabungDaftar(cs.hadiahBab, cl.hadiahBab),
+    misiTambahanSelesai: gabungDaftar(cs.misiTambahanSelesai, cl.misiTambahanSelesai),
+    endingDidapat: gabungDaftar(cs.endingDidapat, cl.endingDidapat),
+    hadiahEnding: gabungDaftar(cs.hadiahEnding, cl.hadiahEnding),
+  }
+  return {
+    ...server,
+    coins: Math.max(server.coins, lokal.coins),
+    koinDaun: Math.max(server.koinDaun ?? 0, lokal.koinDaun ?? 0),
+    uang: Math.max(server.uang ?? 0, lokal.uang ?? 0),
+    skorAdiwiyata: Math.max(server.skorAdiwiyata ?? 0, lokal.skorAdiwiyata ?? 0),
+    pohonDitanam: Math.max(server.pohonDitanam ?? 0, lokal.pohonDitanam ?? 0),
+    lapar: Math.max(server.lapar ?? 100, lokal.lapar ?? 100),
+    haus: Math.max(server.haus ?? 100, lokal.haus ?? 100),
+    chapters: gabungProgres(server.chapters, lokal.chapters),
+    tugas: gabungProgres(server.tugas, lokal.tugas),
+    bestScores: gabungRekorMaks(server.bestScores, lokal.bestScores),
+    unlockedCards: gabungDaftar(server.unlockedCards, lokal.unlockedCards),
+    badges: gabungDaftar(server.badges, lokal.badges),
+    species: gabungDaftar(server.species, lokal.species),
+    inventaris: gabungDaftar(server.inventaris, lokal.inventaris),
+    hadiahLevel: gabungDaftar(server.hadiahLevel, lokal.hadiahLevel),
+    tekaTekiSelesai: gabungDaftar(server.tekaTekiSelesai, lokal.tekaTekiSelesai),
+    arkade: {
+      tangkap: Math.max(server.arkade?.tangkap ?? 0, lokal.arkade?.tangkap ?? 0),
+      kuis: Math.max(server.arkade?.kuis ?? 0, lokal.arkade?.kuis ?? 0),
+      trashketball: Math.max(server.arkade?.trashketball ?? 0, lokal.arkade?.trashketball ?? 0),
+    },
+    dekatNpc: gabungRekorMaks(server.dekatNpc, lokal.dekatNpc),
+    pilihanNpc: { ...lokal.pilihanNpc, ...server.pilihanNpc },
+    cerita: { ...lokal.cerita, ...server.cerita },
+    ...(ceritaBaru ? { ceritaBaru } : {}),
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+/** Server lebih baru: ambil, gabungkan, pakai diam diam, lalu kirim
+ * gabungannya. Pemain tidak disuruh membuka ulang dan tidak melihat
+ * panel penjelasan. */
+async function tanganiServerLebihBaru(lokal: CampaignSave): Promise<HasilKirim> {
+  const ambil = await ambilSimpananServer()
+  if (ambil.hasil !== 'ada') {
+    serverLebihBaru = true
+    ubahStatus('server-lebih-baru')
+    return { hasil: 'server-lebih-baru' }
+  }
+  const gabungan = gabungSimpanan(normalisasiSave(ambil.save), lokal)
+  serverLebihBaru = false
+  penerimaGabungan?.(gabungan)
+  terkirim = null
+  return kirimSimpanan(gabungan)
+}
+
 /** Reset semua state memori sinkronisasi (hanya untuk uji lokal). */
 export function __resetSyncUntukTes(): void {
   if (timerUlang !== null) {
@@ -412,8 +525,7 @@ export async function kirimSimpanan(
   // Server terbukti lebih baru: JANGAN kirim state basi ini — dan jangan
   // mengulang tanpa henti. Muat ulang game untuk memakai simpanan server.
   if (serverLebihBaru) {
-    ubahStatus('server-lebih-baru')
-    return { hasil: 'server-lebih-baru' }
+    return tanganiServerLebihBaru(save)
   }
   if (sedangOffline()) {
     ubahStatus('offline')
@@ -460,10 +572,8 @@ export async function kirimSimpanan(
       // Hanya simpanan yang JELAS lebih baru yang boleh menimpa server.
       // Sama-dalam-toleransi atau server lebih baru: jangan kirim.
       if (bandingkanSimpanan(save, ambil.disimpanPada) !== -1) {
-        serverLebihBaru = true
         batalkanUlang()
-        ubahStatus('server-lebih-baru')
-        return { hasil: 'server-lebih-baru' }
+        return tanganiServerLebihBaru(save)
       }
     }
   }
@@ -521,10 +631,8 @@ export async function kirimSimpanan(
       bentrok = false
     }
     if (bentrok) {
-      serverLebihBaru = true
       batalkanUlang()
-      ubahStatus('server-lebih-baru')
-      return { hasil: 'server-lebih-baru' }
+      return tanganiServerLebihBaru(save)
     }
     batalkanUlang()
     ubahStatus('belum-tersimpan')

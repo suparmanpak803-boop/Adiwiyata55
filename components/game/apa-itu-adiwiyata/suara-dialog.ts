@@ -119,8 +119,6 @@ function hentikanAudio(): void {
   tokenPutar += 1
   if (elemenAudio) {
     elemenAudio.pause()
-    elemenAudio.removeAttribute('src')
-    elemenAudio.load()
   }
 }
 
@@ -210,7 +208,7 @@ export function bacakanDialog(idNpc: string, teks: string, volume = 1): void {
   try {
     if (!elemenAudio) {
       elemenAudio = new Audio()
-      elemenAudio.preload = 'none'
+      elemenAudio.preload = 'auto'
     }
     elemenAudio.src = url
     elemenAudio.volume = Math.max(0, Math.min(1, volume))

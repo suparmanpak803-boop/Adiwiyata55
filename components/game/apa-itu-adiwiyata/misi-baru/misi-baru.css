@@ -415,6 +415,8 @@
   text-align: left;
   cursor: pointer;
   font-family: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .mb-dialog-nama {
   position: absolute;
@@ -987,17 +989,17 @@
 }
 .mb-panel,
 .mb-overlay-kartu {
-  animation: mb-masuk-pop 0.34s ease both;
+  animation: mb-masuk-pop 0.18s ease both;
 }
 .mb-dialog {
-  animation: mb-masuk-pop 0.28s ease both;
+  animation: mb-masuk-pop 0.14s ease both;
 }
 .mb-pilihan-baris .mb-pilihan {
-  animation: mb-masuk-pop 0.3s ease both;
+  animation: mb-masuk-pop 0.15s ease both;
 }
-.mb-pilihan-baris .mb-pilihan:nth-child(2) { animation-delay: 0.05s; }
-.mb-pilihan-baris .mb-pilihan:nth-child(3) { animation-delay: 0.1s; }
-.mb-pilihan-baris .mb-pilihan:nth-child(4) { animation-delay: 0.15s; }
+
+
+
 
 /* Partikel CSS perayaan di panel hasil: titik warna-warni melayang
    naik dari tepi bawah panel (tanpa elemen tambahan di TSX). */
@@ -1184,3 +1186,5 @@
   0%, 100% { transform: rotate(-3deg); }
   50% { transform: rotate(-0.5deg) translateY(-2px); }
 }
+
+.mb-pilihan, .mb-lewati, .mb-btn-utama { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

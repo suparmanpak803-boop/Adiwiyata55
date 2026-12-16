@@ -1136,7 +1136,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             <button
               type="button"
               className="mb-dialog"
-              onClick={lanjutDialog}
+              onPointerDown={lanjutDialog} onClick={(e) => { if (e.detail === 0) lanjutDialog() }}
               aria-label={`Dialog ${barisKini.siapa}. Ketuk untuk lanjut.`}
             >
               <span className="mb-dialog-nama">{barisKini.siapa}</span>

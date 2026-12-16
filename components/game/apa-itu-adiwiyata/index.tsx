@@ -431,7 +431,7 @@ function Shell() {
             ? 'Sesi masukmu habis, jadi perubahan terakhir belum tersimpan. Masuk lagi di tab lain dulu, jangan tutup tab ini — atau keluar juga dan perubahan itu bisa hilang.'
             : statusSinkron === 'ditolak'
               ? 'Simpanan terakhir ditolak server dan belum tersimpan di akunmu. Keluar juga berarti perubahan itu bisa hilang; simpanan akun terakhirmu tetap aman.'
-              : 'Ada simpanan lebih baru di akunmu dari perangkat lain. Perubahan di layar ini tidak akan terkirim dan bisa hilang bila kamu keluar; buka ulang game untuk memakai simpanan yang lebih baru.'
+              : 'Progresmu tersimpan di akunmu.'
   // Keadaan yang flush-nya tidak akan berhasil sekarang: tombol
   // langsung "Keluar juga" tanpa menunggu kiriman yang pasti gagal.
   const keluarTanpaFlush =
@@ -1232,8 +1232,8 @@ function Shell() {
             kembaliDariBaru(
               titik.peta,
               babBaruAktif >= 6
-                ? `Bab 6 selesai. Titik Hari Penilaian muncul di plaza Gerbang.${statusSinkron === 'tersimpan' ? ' Pilihanmu tersimpan di akun.' : ' Pilihanmu sedang disimpan; perhatikan pil status simpanan.'}`
-                : `${titik.label} selesai dan titik bab berikutnya sudah muncul di petanya.${statusSinkron === 'tersimpan' ? ' Pilihanmu tersimpan di akun.' : ' Pilihanmu sedang disimpan; perhatikan pil status simpanan.'}`,
+                ? `Bab 6 selesai. Titik Hari Penilaian muncul di plaza Gerbang.`
+                : `${titik.label} selesai dan titik bab berikutnya sudah muncul di petanya.`,
             ),
         }
         switch (babBaruAktif) {
@@ -1257,7 +1257,7 @@ function Shell() {
           onSelesai={() =>
             kembaliDariBaru(
               save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif,
-              `Misi tambahan selesai. Keadaan sekolah berubah sedikit karenanya.${statusSinkron === 'tersimpan' ? ' Tersimpan di akunmu.' : ' Sedang disimpan; perhatikan pil status simpanan.'}`,
+              `Misi tambahan selesai. Keadaan sekolah berubah sedikit karenanya.`,
             )
           }
         />

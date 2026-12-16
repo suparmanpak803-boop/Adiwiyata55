@@ -35,6 +35,7 @@ import {
   langgananStatusSinkron,
   muatSimpananAwal,
   setPemasokSimpanan,
+  setPenerimaGabungan,
   tandaiBelumTersimpan,
   type StatusSinkron,
 } from './sync'
@@ -1204,7 +1205,13 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   // Percobaan ulang terjadwal memakai simpanan terkini dari provider ini.
   useEffect(() => {
     setPemasokSimpanan(() => saveRef.current)
-  }, [])
+    // Simpanan server lebih baru ditangani diam diam di latar:
+    // gabungannya langsung dipakai layar ini, tanpa panel penjelasan.
+    setPenerimaGabungan((saveGabungan) => {
+      dispatchAsli({ type: 'LOAD', save: saveGabungan })
+    })
+    return () => setPenerimaGabungan(null)
+  }, [dispatchAsli])
 
   // Kirim tiap 60 detik bila ada perubahan sejak kiriman terakhir
   // (kirimSimpanan sendiri tidak memanggil jaringan bila tidak ada yang

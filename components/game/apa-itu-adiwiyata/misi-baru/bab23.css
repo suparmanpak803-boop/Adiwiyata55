@@ -712,7 +712,7 @@
   transform: scale(1.04, 0.92);
 }
 .mb-rawat-kartu {
-  animation: mb-masuk-pop 0.3s ease both;
+  animation: mb-masuk-pop 0.15s ease both;
 }
 
 /* HP sempit: etalase dan spanduk tidak meluber, meja tetap >=44px. */

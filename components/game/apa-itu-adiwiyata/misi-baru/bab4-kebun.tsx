@@ -1219,7 +1219,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           <button
             type="button"
             className={`mb-dialog${barisKini.grup ? ' mb-dialog-grup' : ''}`}
-            onClick={lanjutDialog}
+            onPointerDown={lanjutDialog} onClick={(e) => { if (e.detail === 0) lanjutDialog() }}
             aria-label={`Dialog ${barisKini.siapa}. Ketuk untuk lanjut.`}
           >
             <span className="mb-dialog-nama">{barisKini.siapa}</span>

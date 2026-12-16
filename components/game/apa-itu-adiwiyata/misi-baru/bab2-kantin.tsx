@@ -1296,7 +1296,12 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
           <button
             type="button"
             className={`mb-dialog${barisKini.grup ? ' mb-dialog-grup' : ''}`}
-            onClick={() => {
+            onPointerDown={() => {
+              if (fase === 'reaksiAjak' && idx === naskah.length - 1) mulaiMini()
+              lanjutDialog()
+            }}
+            onClick={(e) => {
+              if (e.detail !== 0) return
               if (fase === 'reaksiAjak' && idx === naskah.length - 1) mulaiMini()
               lanjutDialog()
             }}

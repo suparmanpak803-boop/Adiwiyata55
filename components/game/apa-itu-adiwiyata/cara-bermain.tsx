@@ -364,9 +364,8 @@ export function CaraBermain({ onTutup, misiBaru = false }: { onTutup: () => void
 
         <h3 className="aia-section-title">Keluar dari game</h3>
         <p className="aia-muted" style={{ marginTop: 0 }}>
-          Tombol &quot;Keluar&quot; ada di Menu. Saat keluar, game menyimpan progresmu dulu ke akun selama ada
-          internet; perhatikan pil status di layar bila simpanan belum terkirim. Lanjutkan lagi kapan saja dari
-          Layar Awal.
+          Tombol &quot;Keluar&quot; ada di Menu. Progresmu tersimpan otomatis ke akunmu selama ada internet.
+          Lanjutkan lagi kapan saja dari Layar Awal.
         </p>
 
         <h3 className="aia-section-title">Mode satu-ketukan</h3>

@@ -703,10 +703,10 @@
   transform: translateY(-3px) scale(1.05);
 }
 .mb-chat-balon {
-  animation: mb-masuk-pop 0.3s ease both;
+  animation: mb-masuk-pop 0.15s ease both;
 }
 .mb-loket {
-  animation: mb-masuk-pop 0.32s ease both;
+  animation: mb-masuk-pop 0.16s ease both;
 }
 
 /* Hari Penilaian dan galeri: titik lokasi kini berdenyut, ikon
@@ -718,10 +718,10 @@
   animation: mb-matahari-denyut 3.5s ease-in-out infinite;
 }
 .mb-ending-besar {
-  animation: mb-masuk-pop 0.4s ease both;
+  animation: mb-masuk-pop 0.18s ease both;
 }
 .mb-aspek-kartu {
-  animation: mb-masuk-pop 0.32s ease both;
+  animation: mb-masuk-pop 0.16s ease both;
 }
 .mb-aspek-grid .mb-aspek-kartu:nth-child(2) { animation-delay: 0.05s; }
 .mb-aspek-grid .mb-aspek-kartu:nth-child(3) { animation-delay: 0.1s; }

@@ -1187,7 +1187,7 @@ export function Rumah({
           >
             <section
               className="aia-card jz-kartu-dialog aia-dialog-npc"
-              onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
+              onPointerDown={faseDialog === 'baca' ? lanjutDialog : undefined} onClick={faseDialog === 'baca' ? (e) => { if (e.detail === 0) lanjutDialog() } : undefined}
             >
               <div className="aia-dialog-kepala">
                 <div className="aia-pelat-nama">

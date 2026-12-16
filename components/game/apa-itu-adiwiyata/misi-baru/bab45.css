@@ -804,7 +804,7 @@
   pointer-events: none;
 }
 .mb45-meteran-wadah {
-  animation: mb-masuk-pop 0.32s ease both;
+  animation: mb-masuk-pop 0.16s ease both;
 }
 .mb45-sembur {
   animation: mb-sembur-denyut 0.8s ease-in-out infinite;

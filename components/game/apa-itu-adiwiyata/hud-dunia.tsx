@@ -101,39 +101,11 @@ const LABEL_SINKRON: Record<StatusSinkron, string> = {
 }
 
 export function PenandaSinkron() {
-  const { statusSinkron } = useCampaign()
-  // Chip simpan tidak permanen: status "tersimpan" tampil sebentar lalu
-  // hilang supaya peta lega; status bermasalah tetap tampil sampai sembuh.
-  const [sembunyi, setSembunyi] = useState(false)
-  useEffect(() => {
-    if (statusSinkron !== 'tersimpan') {
-      setSembunyi(false)
-      return
-    }
-    const t = setTimeout(() => setSembunyi(true), 4000)
-    return () => clearTimeout(t)
-  }, [statusSinkron])
-  if (sembunyi) return null
-  const ikon =
-    statusSinkron === 'tersimpan' ? (
-      <Check aria-hidden="true" />
-    ) : statusSinkron === 'mengirim' || statusSinkron === 'memuat' ? (
-      <LoaderCircle aria-hidden="true" />
-    ) : statusSinkron === 'offline' ? (
-      <CloudOff aria-hidden="true" />
-    ) : statusSinkron === 'server-lebih-baru' ? (
-      <CloudDownload aria-hidden="true" />
-    ) : statusSinkron === 'sesi-habis' || statusSinkron === 'ditolak' ? (
-      <AlertTriangle aria-hidden="true" />
-    ) : (
-      <Clock aria-hidden="true" />
-    )
-  return (
-    <span role="status" className="aia-sinkron">
-      {ikon}
-      {LABEL_SINKRON[statusSinkron]}
-    </span>
-  )
+  // Urusan simpanan berjalan diam di latar belakang di semua layar
+  // (keputusan pengguna 17 Des 2026): tidak ada panel, kalimat, atau
+  // indikator titik untuk simpanan. Bentrok ditangani otomatis lewat
+  // penggabungan di sync.ts.
+  return null
 }
 
 /** Satu bar kebutuhan (Lapar / Haus) dengan peringatan bila rendah.
@@ -331,11 +303,11 @@ export function HudPeta({
           />
         </span>
       )}
-      <span className={lapar <= AMBANG_RENDAH ? 'aia-hud-peta-baris' : 'aia-hud-peta-baris aia-hud-detail'}>
-        <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
+      <span className="aia-hud-peta-baris">
+        <BarKebutuhan label="Lapar" nilai={lapar} warna="#ff8a3d" />
       </span>
-      <span className={haus <= AMBANG_RENDAH ? 'aia-hud-peta-baris' : 'aia-hud-peta-baris aia-hud-detail'}>
-        <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+      <span className="aia-hud-peta-baris">
+        <BarKebutuhan label="Haus" nilai={haus} warna="#4fc3f7" />
       </span>
       {ringkasanMisi && (
         <span

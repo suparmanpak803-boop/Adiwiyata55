@@ -3754,7 +3754,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   border-radius: 12px 0 0 0;
   background: var(--card);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
-  animation: aia-panel-masuk 0.25s ease-out;
+  animation: aia-panel-masuk 0.15s ease-out;
 }
 
 @keyframes aia-panel-masuk {
@@ -4759,3 +4759,20 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   .aia-laporan-daftar { font-size: 13.5px; gap: 5px; }
   .aia-laporan-kartu { padding: 12px 14px; }
 }
+
+/* Ketuk dialog tanpa jeda: cegah tunggu ketuk-ganda peramban HP. */
+.aia-dialog-npc button, .aia-dialog-lanjut { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Titik status simpan: urusan simpanan diam di latar, tanpa kalimat. */
+.aia-sinkron-titik {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f2b705;
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 1px 3px rgba(10,35,55,0.45);
+  flex: none;
+}
+/* Bar Lapar/Haus di chip navy: trek terang supaya terbaca. */
+.aia-hud-peta-kartu .aia-hud-bar { background: rgba(255,255,255,0.28); width: 56px; }
