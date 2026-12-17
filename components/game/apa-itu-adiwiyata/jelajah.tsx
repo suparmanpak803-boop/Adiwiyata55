@@ -66,6 +66,7 @@ import {
   type TitikBaru,
 } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { benar, duckMusik, getar, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
+import { insetAman } from '@/lib/apa-itu-adiwiyata/safe-area'
 
 const KECEPATAN = 205 // unit dunia per detik (audit rasa main 4: naik dari 160)
 const JARAK_BICARA = 56
@@ -3543,8 +3544,9 @@ export function Jelajah({
       // tombol portal atau dock HP.
       if (coarseRef.current) {
         const joy = joyRef.current
-        const cx = joy.aktif ? joy.cx : 84
-        const cy = joy.aktif ? joy.cy : view.h - (portalRef.current ? 164 : 84)
+        const aman = insetAman()
+        const cx = joy.aktif ? joy.cx : 84 + aman.kiri
+        const cy = joy.aktif ? joy.cy : view.h - aman.bawah - (portalRef.current ? 164 : 84)
         const kuat = joy.aktif ? 1 : 0.45
         // Cincin luar tegas (garis 3px) + cincin dalam tipis supaya area
         // joystick terbaca sebagai kontrol, bukan noda di peta.
@@ -3717,8 +3719,9 @@ export function Jelajah({
     // tanpa geser tetap jadi ketuk-tujuan di onPointerUp. Mouse tidak
     // pernah mengaktifkan joystick.
     if (e.pointerType !== 'mouse' && coarseRef.current && pos.x < view.w / 2) {
-      const cx = Math.max(JARI_JOYSTICK + 4, Math.min(view.w - JARI_JOYSTICK - 4, pos.x))
-      const cy = Math.max(JARI_JOYSTICK + 4, Math.min(view.h - JARI_JOYSTICK - 4, pos.y))
+      const aman = insetAman()
+      const cx = Math.max(JARI_JOYSTICK + 4 + aman.kiri, Math.min(view.w - JARI_JOYSTICK - 4 - aman.kanan, pos.x))
+      const cy = Math.max(JARI_JOYSTICK + 4 + aman.atas, Math.min(view.h - JARI_JOYSTICK - 4 - aman.bawah, pos.y))
       joyRef.current = {
         aktif: true,
         id: e.pointerId,

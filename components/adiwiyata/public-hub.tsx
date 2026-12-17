@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useKurungFokus } from '@/components/focus-trap'
 import Link from 'next/link'
 import { motion } from 'motion/react'
 import { Reveal, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
@@ -38,11 +39,13 @@ const navigation: { id: Section; label: string }[] = [
 ]
 
 
-export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null }) {
+export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/' }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [darkMode, setDarkMode] = useState<boolean | null>(null)
   const [filter, setFilter] = useState('Semua')
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
+  const lightboxRef = useRef<HTMLDivElement | null>(null)
+  useKurungFokus(lightbox !== null, lightboxRef)
   const [openKaders, setOpenKaders] = useState<Set<number>>(new Set())
   const toggleKader = (index: number) => setOpenKaders((prev) => { const next = new Set(prev); if (next.has(index)) next.delete(index); else next.add(index); return next })
   const galleryPhotos = content.activities.flatMap((activity) => (activity.images ?? []).map((src) => ({ src, caption: activity.title })))
@@ -69,9 +72,10 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
     <header className="adi-header">
       <div className="adi-brand"><a className="adi-brand-mark" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><Link href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link></div>
       <button className="adi-theme-toggle" type="button" aria-label={darkMode ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} aria-pressed={darkMode === true} onClick={() => setDarkMode((value) => !value)}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button>
+      {tautanPortal === '/sign-in' && <Link className="adi-masuk" href="/sign-in">Masuk</Link>}
       <SiteSearch />
       <button className="adi-menu-toggle" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-      <nav className={menuOpen ? 'adi-nav is-open' : 'adi-nav'} aria-label="Navigasi Adiwiyata">{navigation.map((item) => <Link key={item.id} href={item.id === 'beranda' ? '/adiwiyata' : `/adiwiyata/${item.id}`} aria-current={section === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.id === 'beranda' ? 'Beranda' : item.id === 'tentang' ? item.label : content.pages[item.id].title}</Link>)}<Link className="adi-nav-portal" href="/">Portal Adiwiyata <ArrowRight aria-hidden="true" /></Link></nav>
+      <nav className={menuOpen ? 'adi-nav is-open' : 'adi-nav'} aria-label="Navigasi Adiwiyata">{navigation.map((item) => <Link key={item.id} href={item.id === 'beranda' ? '/adiwiyata' : `/adiwiyata/${item.id}`} aria-current={section === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.id === 'beranda' ? 'Beranda' : item.id === 'tentang' ? item.label : content.pages[item.id].title}</Link>)}<Link className="adi-nav-portal" href={tautanPortal}>{tautanPortal === '/sign-in' ? 'Masuk' : 'Portal Adiwiyata'} <ArrowRight aria-hidden="true" /></Link></nav>
     </header>
 
     {section === 'beranda' ? <>
@@ -90,6 +94,6 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
       {section === 'dokumen' && <><div className="adi-source-note"><strong>{content.pages.dokumen.noteTitle}</strong><p>{content.pages.dokumen.noteBody}</p></div><h2 className="adi-subtitle adi-subtitle-first">Dokumen apa saja yang tersedia?</h2><motion.div className="adi-doc-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{documents.length ? documents.map((doc) => { const isImage = /\.(jpe?g|png|webp|gif|avif)$/i.test(doc.url.split('?')[0]); return <motion.article className="adi-doc-card" key={doc.title} variants={fadeUpChild} whileHover={{ y: -4 }}>{isImage ? <a className="adi-doc-photo-link" href={doc.url} target="_blank" rel="noreferrer"><img className="adi-doc-photo" src={doc.url} alt={`Dokumentasi ${doc.title}`} loading="lazy" /></a> : null}<span className="adi-tag">{doc.category}</span><strong>{doc.title}</strong><small>{doc.description || 'Dokumen kegiatan Adiwiyata SMAN 55 Jakarta.'}</small><a className="adi-doc-link" href={doc.url} target="_blank" rel="noreferrer">Buka dokumen <ArrowRight aria-hidden="true" /></a></motion.article> }) : <div className="adi-doc-empty"><p>Belum ada dokumen yang dipublikasikan.</p><Link className="adi-secondary" href="/adiwiyata/dokumentasi">Lihat dokumentasi kegiatan</Link></div>}</motion.div><div className="adi-actions"><Link className="adi-primary" href="/adiwiyata">Kembali ke Beranda</Link><Link className="adi-secondary" href="/">Ke Dashboard Portal</Link></div></>}
     </section>}
     <footer className="adi-footer"><div className="adi-footer-main"><div className="adi-footer-brand"><div className="adi-brand"><a className="adi-brand-mark" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru"><AdiwiyataLogoMark /></a><Link href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link></div><p>{content.home.footerText}</p></div><nav className="adi-footer-nav" aria-label="Navigasi footer Adiwiyata"><span className="adi-footer-nav-title">Navigasi</span><ul>{footerLinks.map((item) => <li key={item.href}><Link href={item.href} aria-current={item.section !== undefined && item.section === section ? 'page' : undefined}>{item.label}</Link></li>)}</ul></nav><address className="adi-footer-contact"><span className="adi-footer-nav-title">Kontak</span><p>Jl. Potlot II No. 2, RT.2/RW.3, Duren Tiga, Kec. Pancoran, Kota Jakarta Selatan, DKI Jakarta 12760</p><a href="tel:+62217996120">(021) 7996120</a><a href="mailto:sman55jaksel@gmail.com">sman55jaksel@gmail.com</a></address></div><div className="adi-footer-bottom"><p>© 2026 Adiwiyata SMAN 55 Jakarta</p><Link href="/">Kembali ke portal Adiwiyata <ArrowRight aria-hidden="true" /></Link></div></footer>
-    {lightbox && <div className="adi-lightbox" role="dialog" aria-modal="true" aria-label={lightbox.caption} data-lenis-prevent onClick={() => setLightbox(null)}><button type="button" aria-label="Tutup pratinjau foto" onClick={() => setLightbox(null)}><X aria-hidden="true" /></button><img src={lightbox.src} alt={lightbox.caption} /><p>{lightbox.caption}</p></div>}
+    {lightbox && <div ref={lightboxRef} className="adi-lightbox" role="dialog" aria-modal="true" aria-label={lightbox.caption} data-lenis-prevent onClick={() => setLightbox(null)}><button type="button" aria-label="Tutup pratinjau foto" onClick={() => setLightbox(null)}><X aria-hidden="true" /></button><img src={lightbox.src} alt={lightbox.caption} /><p>{lightbox.caption}</p></div>}
   </main>
 }

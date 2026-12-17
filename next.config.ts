@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Gambar slider & dokumen disajikan dari route sendiri / Vercel Blob.
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**.blob.vercel-storage.com' }],

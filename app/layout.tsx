@@ -58,6 +58,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // viewport-fit cover supaya env(safe-area-inset-*) benar-benar terisi
+  // di HP berponi/bilah gestur (joystick dan HUD game memakainya).
+  viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f7f8f3' },

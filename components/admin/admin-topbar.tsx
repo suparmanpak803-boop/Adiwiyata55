@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useKurungFokus } from '@/components/focus-trap'
 import { usePathname } from 'next/navigation'
 import {
   ArrowRight,
@@ -38,6 +39,8 @@ const ADMIN_LINKS = [
 export function AdminTopbar() {
   const pathname = usePathname() ?? ''
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerRef = useRef<HTMLElement | null>(null)
+  useKurungFokus(drawerOpen, drawerRef)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -78,7 +81,7 @@ export function AdminTopbar() {
 
       {drawerOpen && (
         <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}>
-          <aside className="nav-drawer" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}>
+          <aside ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}>
             <div className="drawer-header">
               <span className="eyebrow">MENU ADMIN</span>
               <button type="button" className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}>

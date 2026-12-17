@@ -42,8 +42,17 @@ export async function GET(request: Request) {
     for (const [label, qualifiedName] of Object.entries(requiredTables)) {
       status[label] = present.has(qualifiedName.includes('.') ? qualifiedName : `public.${qualifiedName}`)
     }
+    // Cadangan terakhir untuk admin: umur cadangan terlihat dari health
+    // check tanpa membuka diagnostik. Tabel mungkin belum ada.
+    let cadanganTerakhir: string | null = null
+    try {
+      const log = await pool.query<{ dijalankan_pada: Date }>(
+        `SELECT dijalankan_pada FROM public.backup_log ORDER BY dijalankan_pada DESC LIMIT 1`,
+      )
+      cadanganTerakhir = log.rows[0]?.dijalankan_pada?.toISOString() ?? null
+    } catch { cadanganTerakhir = null }
     return NextResponse.json(
-      { status: 'ok', db: 'connected', tables: status },
+      { status: 'ok', db: 'connected', tables: status, cadanganTerakhir },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch {

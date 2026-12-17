@@ -75,7 +75,7 @@ components/game/apa-itu-adiwiyata/
                              # focus ring jelas, kontras WCAG AA)
   minigames/
     tas-pagi.tsx             # Bab 1: drag barang benar ke tas, sekali pakai ke "Tinggalkan"
-    pilah-sampah.tsx         # Bab 2: lempar sampah ke tong (lintasan lengkung), 2->4 tong
+    pilah-sampah.tsx         # Bab 2: lempar sampah ke bak (lintasan lengkung), 2->5 bak
     zona-maggot.tsx          # Bab 3: kelembapan, suhu, bau; beri pakan; panen
     kompos-kebun.tsx         # Bab 4: lapis kompos (cokelat/hijau) + rawat tanaman
     air-energi.tsx           # Bab 5: biopori, tampung hujan, cari lampu/AC/keran boros
@@ -208,7 +208,7 @@ sayur -> kembali ke kantin. Disimpan di `carryover`:
 | Bab | Waktu | Mini-game | Yang dipelajari |
 | --- | --- | --- | --- |
 | 1 Gerbang Sekolah | ±8 mnt | Tas Pagi (drag ke tas / "Tinggalkan"); layar "Tebak dulu" + fakta | Bawa tumbler, lunch box, tas kain; tinggalkan sekali pakai |
-| 2 Kantin | ±10 mnt | Pilah Sampah gaya basket (2->4 tong, tong bergerak di level 3) | 4 tong SMAN 55; kasus abu-abu; organik jadi stok pakan maggot |
+| 2 Kantin | ±10 mnt | Pilah Sampah gaya basket (2->5 bak, bak bergerak di level 3) | 5 bak SMAN 55; kasus abu-abu; organik jadi stok pakan maggot |
 | 3 Pos Maggot | ±10 mnt | Zona Maggot (kelembapan, suhu, bau; beri pakan; panen) | Maggot BSF: pakan ikan + kasgot |
 | 4 Kompos dan Kebun | ±10 mnt | Susun lapis kompos (cokelat/hijau, rasio tepat); rawat cabai & kangkung (air, cahaya, pupuk) | Siklus tertutup mulai terlihat |
 | 5 Air dan Energi | ±10 mnt | Biopori ("mengebor", lihat banjir berkurang); tampung hujan; cari lampu/AC/keran boros | Hemat air & energi |
@@ -287,9 +287,10 @@ Kejadian acak tiap bab (1x): Badai Sampah, Serangan Lalat, Hujan Deras, dll.
    bila satu mekanik terbukti butuh Canvas — diputuskan di tahapnya.
 5. Konten memakai file `.ts` bertipe (bukan `.json`) supaya type-safe dan
    konsisten dengan konten situs yang sudah ada (`lib/adiwiyata-site-content.ts`).
-6. Tong sampah memakai sistem asli SMAN 55 (4 tong: Organik hijau,
-   Anorganik daur ulang kuning, Residu abu-abu, B3 merah; plastik masuk
-   Anorganik) — sama seperti gambar Anatomy dan video edukasi.
+6. Bak sampah memakai sistem asli SMAN 55 (5 bak: Organik #4d8a4f,
+   Anorganik #3b7ea1 termasuk plastik, Kertas #c98a2e, Residu #7a7a7a,
+   B3 #a13b3b) — sama seperti situs, Ensiklopedia, dan video edukasi.
+   Catatan empat tong lama sudah diselaraskan 18 Des 2026.
 7. "Tebak dulu" Bab 1 memakai angka yang jujur: bila tidak ada data asli
    sekolah, pertanyaan memakai kisaran/estimasi yang diberi label jelas
    sebagai perkiraan (tidak mengarang angka pasti atas nama sekolah).

@@ -1,7 +1,7 @@
 // Backup harian database Adiwiyata55 (JSON terkompresi).
 //
 // Dipanggil oleh pekerjaan terjadwal dari luar (bukan oleh Vercel Cron):
-//   GET /api/cron/backup  dengan header  Authorization: Bearer <CRON_SECRET>
+//   GET /api/cron/backup  dengan header  Authorization: Bearer <BACKUP_SECRET> (CRON_SECRET lama masih diterima selama peralihan, lihat lib/cron-auth.ts)
 // Tanpa token yang benar -> 401, tanpa isi data.
 //
 // H-02: cadangan TIDAK PERNAH memuat tabel kredensial/sesi
@@ -20,8 +20,8 @@
 // (db/semua-migrasi.sql). Jadi cadangan = file ini + repo = pulih penuh.
 // File hasil unduhan diberi nama adiwiyata55-backup-YYYY-MM-DD.json.gz
 // dan disimpan ke Google Drive oleh pekerjaan terjadwal.
+import { tokenUnduhanValid } from '@/lib/cron-auth'
 import { gzipSync } from 'node:zlib'
-import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { pool } from '@/lib/db'
 import { allowRequest, getClientIp } from '@/lib/rate-limit'
@@ -38,12 +38,6 @@ const SENSITIVE_TABLES = new Set([
   'neon_auth.account',
 ])
 
-function isValidToken(header: string | null, secret: string): boolean {
-  if (!header?.startsWith('Bearer ')) return false
-  const given = Buffer.from(header.slice(7))
-  const expected = Buffer.from(secret)
-  return given.length === expected.length && timingSafeEqual(given, expected)
-}
 
 // Kolom aman neon_auth.user: semua kolom kecuali yang berbau kredensial
 // (nama kolom diambil dari information_schema, jadi aman walau skema
@@ -63,8 +57,7 @@ async function safeUserColumns(): Promise<string> {
 }
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || !isValidToken(request.headers.get('authorization'), secret)) {
+  if (!tokenUnduhanValid(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Tidak diizinkan.' }, { status: 401 })
   }
   if (!(await allowRequest(`cron-backup:${getClientIp(request)}`, 5, 3600))) {

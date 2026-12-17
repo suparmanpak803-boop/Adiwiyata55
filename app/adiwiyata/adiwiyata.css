@@ -253,3 +253,8 @@
   .adi-brand small { letter-spacing: .04em; white-space: nowrap; }
   .adi-brand-mark, .adi-logo { min-width: 44px; min-height: 44px; }
 }
+
+/* Tombol Masuk jelas di beranda publik akar situs (audit 18 Des 2026). */
+.adi-masuk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 18px;border:2px solid #0A3323;border-radius:999px;background:#0A3323;color:#F7F4D5!important;font-size:15px;font-weight:700;box-shadow:0 4px 0 #839958}
+.adi-masuk:active{transform:translateY(3px);box-shadow:0 1px 0 #839958}
+@media (prefers-reduced-motion: reduce){.adi-masuk:active{transform:none}}

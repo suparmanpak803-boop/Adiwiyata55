@@ -8,7 +8,7 @@ import { NotificationBell, StatusBadge, fetcher, formatDate } from './shared'
 type Item = { id: string; nomorTiket: string; kategori: string; judul: string; status: string; dibuatPada: string }
 
 export function LaporanList() {
-  const { data, error, isLoading } = useSWR<{ laporan: Item[] }>('/api/laporan', fetcher)
+  const { data, error, isLoading, mutate } = useSWR<{ laporan: Item[] }>('/api/laporan', fetcher)
   return (
     <main className="leaderboard-page">
       <header className="leaderboard-header">
@@ -25,7 +25,7 @@ export function LaporanList() {
       <section className="lap-list" aria-label="Laporan saya">
         <h2>Laporan Saya</h2>
         {isLoading && <p className="lap-empty">Memuat…</p>}
-        {error && <p className="lap-empty" role="alert">{error.message}</p>}
+        {error && <div className="lap-empty" role="alert"><p>{error.message}</p><button type="button" className="game-play" onClick={() => void mutate()}>Coba lagi</button></div>}
         {data && !data.laporan.length && <p className="lap-empty">Belum ada laporan. Kirim laporan pertamamu.</p>}
         {data?.laporan.map((item) => (
           <a key={item.id} className="lap-row" href={`/laporan/${item.id}`}>

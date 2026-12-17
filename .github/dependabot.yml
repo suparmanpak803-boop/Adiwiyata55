@@ -1,0 +1,27 @@
+# Audit dependensi otomatis (temuan audit 18 Des 2026: npm audit dan
+# Dependabot belum jalan). Dependabot membuka pull request pembaruan
+# paket npm dan GitHub Actions tiap minggu; pemilik meninjau dan
+# menggabungkannya dari GitHub. Tidak ada yang terpasang otomatis.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 5
+    groups:
+      minor-dan-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 3

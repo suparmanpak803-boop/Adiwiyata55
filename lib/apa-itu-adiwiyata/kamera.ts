@@ -95,6 +95,11 @@ export function perbaruiKamera(
     return
   }
   const k = 1 - Math.exp(-RATE_KAMERA * Math.max(0, dt))
-  if (Math.abs(tx - kam.x) > DEADZONE_KAMERA) kam.x += (tx - kam.x) * k
-  if (Math.abs(ty - kam.y) > DEADZONE_KAMERA) kam.y += (ty - kam.y) * k
+  // Deadzone halus: target digeser sebesar deadzone, jadi kamera mulai
+  // bergerak bertahap sesudah pemain melewati zona diam, bukan lengket
+  // diam lalu meloncat (temuan kamera lengket sekitar 24 piksel).
+  const geser = (selisih: number) =>
+    Math.sign(selisih) * Math.max(0, Math.abs(selisih) - DEADZONE_KAMERA)
+  kam.x += geser(tx - kam.x) * k
+  kam.y += geser(ty - kam.y) * k
 }

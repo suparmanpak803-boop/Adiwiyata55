@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto'
+import { tokenUnduhanValid } from '@/lib/cron-auth'
 import { NextResponse } from 'next/server'
 import {
   buatArsipExcel,
@@ -20,16 +20,9 @@ export const runtime = 'nodejs'
 // Query `?bulan=2026-11` → arsip bulanan (diutamakan bila ada);
 // tanpa itu, query `?tahun=2026/2027` → arsip tahunan (opsional;
 // default tahun ajaran berjalan).
-function isValidToken(header: string | null, secret: string): boolean {
-  if (!header?.startsWith('Bearer ')) return false
-  const given = Buffer.from(header.slice(7))
-  const expected = Buffer.from(secret)
-  return given.length === expected.length && timingSafeEqual(given, expected)
-}
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || !isValidToken(request.headers.get('authorization'), secret)) {
+  if (!tokenUnduhanValid(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Tidak diizinkan.' }, { status: 401 })
   }
   if (!(await allowRequest(`cron-arsip-excel:${getClientIp(request)}`, 5, 3600))) {

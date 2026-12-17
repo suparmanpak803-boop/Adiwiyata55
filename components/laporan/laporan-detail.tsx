@@ -31,7 +31,7 @@ export function LaporanDetail({ id }: { id: string }) {
     await mutate()
   }
 
-  if (error) return <main className="leaderboard-page"><p role="alert">{error.message}</p><a href="/laporan">Kembali</a></main>
+  if (error) return <main className="leaderboard-page"><p role="alert">{error.message}</p><button type="button" className="game-play" onClick={() => void mutate()}>Coba lagi</button> <a href="/laporan">Kembali</a></main>
   if (!data) return <main className="leaderboard-page"><p>Memuat…</p></main>
   const { laporan } = data
   const closed = laporan.status === 'selesai' || laporan.status === 'ditolak'

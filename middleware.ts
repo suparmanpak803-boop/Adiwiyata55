@@ -12,9 +12,31 @@
 // yang hilang dengan redirect ke /sign-in (bukan JSON 401), dan itu akan
 // merusak klien fetch yang mengharapkan JSON. Route API tetap mengandalkan
 // pengecekan auth di tiap handler (sudah diverifikasi semua punya).
+//
+// Beranda publik untuk tamu (audit 18 Des 2026): akar situs '/' tidak lagi
+// dinding login. Middleware auth tetap dijalankan untuk '/' persis seperti
+// sebelumnya (penukaran verifier OAuth dan sesi aktif tidak berubah),
+// tetapi bila hasilnya pengalihan ke /sign-in dan tidak ada parameter
+// verifier, tamu diteruskan ke halaman akar yang menampilkan beranda
+// publik dengan tombol Masuk. Pengguna yang sudah login tetap portal.
+import { NextResponse, type NextRequest } from 'next/server'
 import { getAuth } from '@/lib/auth/server'
 
-export default getAuth().middleware({ loginUrl: '/sign-in' })
+const middlewareAuth = getAuth().middleware({ loginUrl: '/sign-in' })
+
+export default async function middleware(request: NextRequest) {
+  const respons = await middlewareAuth(request)
+  if (request.nextUrl.pathname === '/') {
+    const lokasi = respons.headers.get('location')
+    const adaVerifier = [...request.nextUrl.searchParams.keys()].some((kunci) =>
+      kunci.toLowerCase().includes('verifier'),
+    )
+    if (!adaVerifier && lokasi && new URL(lokasi, request.url).pathname === '/sign-in') {
+      return NextResponse.next()
+    }
+  }
+  return respons
+}
 
 export const config = {
   matcher: ['/', '/admin/:path*', '/game', '/laporan-kader', '/leaderboard'],

@@ -28,6 +28,7 @@ import { KULKAS_JEDA_MS, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
 import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
+import { insetAman } from '@/lib/apa-itu-adiwiyata/safe-area'
 import { RuangGanti } from './ruang-ganti'
 import { npcPunyaPilihan, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
@@ -876,8 +877,9 @@ export function Rumah({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       if (coarseRef.current) {
         const joy = joyRef.current
-        const cx = 84
-        const cy = view.h - 84
+        const aman = insetAman()
+        const cx = 84 + aman.kiri
+        const cy = view.h - 84 - aman.bawah
         ctx.globalAlpha = 0.16
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
@@ -1003,8 +1005,9 @@ export function Rumah({
     if (e.pointerType === 'mouse') tujuanRef.current = null
     const pos = posisiPointer(e)
     const view = viewRef.current
-    const jx = 84
-    const jy = view.h - 84
+    const aman = insetAman()
+    const jx = 84 + aman.kiri
+    const jy = view.h - 84 - aman.bawah
     if (e.pointerType === 'touch' && Math.hypot(pos.x - jx, pos.y - jy) < 80) {
       joyRef.current = { aktif: true, id: e.pointerId, vx: 0, vy: 0 }
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -1018,8 +1021,9 @@ export function Rumah({
     if (joy.aktif && joy.id === e.pointerId) {
       const pos = posisiPointer(e)
       const view = viewRef.current
-      let dx = (pos.x - 84) / JARI_JOYSTICK
-      let dy = (pos.y - (view.h - 84)) / JARI_JOYSTICK
+      const aman = insetAman()
+      let dx = (pos.x - (84 + aman.kiri)) / JARI_JOYSTICK
+      let dy = (pos.y - (view.h - 84 - aman.bawah)) / JARI_JOYSTICK
       const panjang = Math.hypot(dx, dy)
       if (panjang > 1) {
         dx /= panjang

@@ -1001,6 +1001,9 @@ function Shell() {
                 {isiGate.tombol}
               </button>
             )}
+            <a href="/" className="aia-btn">
+              Kembali ke portal
+            </a>
           </section>
         </div>
       )

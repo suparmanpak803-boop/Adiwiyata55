@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next'
 
 const SITE_URL = 'https://www.adiwiyata55jkt.my.id'
 
-// Hanya URL publik yang boleh diindeks. Sengaja TIDAK dimasukkan:
-// - '/' (portal) — pengunjung dialihkan ke /sign-in bila belum login,
-//   jadi bukan halaman konten publik; beranda publik adalah /adiwiyata.
+// Hanya URL publik yang boleh diindeks. Akar '/' adalah beranda publik
+// untuk tamu sejak 18 Des 2026 (portal hanya sesudah login), jadi masuk.
+// Sengaja TIDAK dimasukkan:
 // - '/adiwiyata/struktur' — isi lengkapnya hanya tampil bila sudah login.
 // - '/sign-in', '/sign-up', '/forgot-password', '/reset-password',
 //   '/game', '/leaderboard', '/laporan', '/laporan-kader', '/admin/*' —
@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority,
   })
   return [
+    weekly(`${SITE_URL}/`, 1, new Date('2026-12-18')),
     weekly(`${SITE_URL}/adiwiyata`, 1, new Date('2026-11-27')),
     weekly(`${SITE_URL}/adiwiyata/tentang`, 0.8, new Date('2026-11-27')),
     weekly(`${SITE_URL}/adiwiyata/profil`, 0.8, new Date('2026-11-27')),

@@ -79,7 +79,12 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
             : 'Masukkan kata sandi baru untuk akun Adiwiyata Anda.'}
         </p>
 
-        {complete ? (
+        {!isRequest && !token ? (
+          <div className="auth-success" role="alert">
+            <p>Tautan pemulihan ini tidak lengkap atau sudah kedaluwarsa, jadi kata sandi baru belum bisa dibuat dari sini.</p>
+            <Link href="/forgot-password">Minta tautan pemulihan baru</Link>
+          </div>
+        ) : complete ? (
           isRequest ? (
             <div className="auth-success" role="status">
               <p>Jika email terdaftar, tautan pemulihan akan segera dikirim. Periksa kotak masuk dan folder spam.</p>

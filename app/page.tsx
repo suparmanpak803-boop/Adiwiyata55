@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
 import { AdiwiyataPortal } from '@/components/adiwiyata/portal'
+import { AdiwiyataPublicHub } from '@/components/adiwiyata/public-hub'
 import { getPortalUser } from '@/lib/auth/access'
 import { getDepositPageData } from '@/app/actions/deposits'
 import { getStatistikProfil } from '@/app/actions/profile'
@@ -8,17 +8,61 @@ import { getSheetsConfigStatus } from '@/app/actions/sheets-config'
 import { getEducationVideoAdminList } from '@/lib/education-videos'
 import { getSliderHomepageData } from '@/lib/slider/data'
 import { getAdiwiyataSiteContent } from '@/lib/adiwiyata-site-content.server'
+import { getAdiwiyataDocuments } from '@/lib/documents'
+import { JsonLd, SITE_URL, breadcrumbJsonLd } from '@/lib/seo-schema'
+import './adiwiyata/adiwiyata.css'
 
 export const dynamic = 'force-dynamic'
 
-// Portal wajib login (pengunjung dialihkan ke /sign-in): jangan terindeks.
+// Akar situs (audit 18 Des 2026): tamu melihat beranda publik Masalah,
+// Aksi, Bukti dengan tombol Masuk jelas, bukan dinding login. Pengguna
+// yang sudah login tetap masuk portal seperti sebelumnya. Halaman ini
+// terindeks sebagai etalase utama; portal di balik login tidak.
 export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+  title: { absolute: 'Adiwiyata SMAN 55 Jakarta: Sekolah Peduli Lingkungan' },
+  description: 'Temukan program lingkungan, kegiatan warga sekolah, artikel, dan arsip Adiwiyata SMAN 55 Jakarta, dari pemilahan sampah dan bank sampah sampai kebun sekolah.',
+  alternates: { canonical: 'https://www.adiwiyata55jkt.my.id/' },
+  openGraph: {
+    title: 'Adiwiyata SMAN 55 Jakarta: Sekolah Peduli Lingkungan',
+    description: 'Temukan program lingkungan, kegiatan warga sekolah, artikel, dan arsip Adiwiyata SMAN 55 Jakarta, dari pemilahan sampah dan bank sampah sampai kebun sekolah.',
+    url: 'https://www.adiwiyata55jkt.my.id/',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Adiwiyata SMAN 55 Jakarta: Sekolah Peduli Lingkungan',
+    description: 'Temukan program lingkungan, kegiatan warga sekolah, artikel, dan arsip Adiwiyata SMAN 55 Jakarta, dari pemilahan sampah dan bank sampah sampai kebun sekolah.',
+  },
 }
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'EducationalOrganization',
+  name: 'Adiwiyata SMAN 55 Jakarta',
+  url: 'https://www.adiwiyata55jkt.my.id/',
+  logo: 'https://www.adiwiyata55jkt.my.id/adiwiyata-logo.png',
+  description: 'Temukan program lingkungan, kegiatan warga sekolah, artikel, dan arsip Adiwiyata SMAN 55 Jakarta, dari pemilahan sampah dan bank sampah sampai kebun sekolah.',
+  inLanguage: 'id',
+}
+
+const breadcrumbLd = breadcrumbJsonLd([{ name: 'Beranda', item: `${SITE_URL}/` }])
+
 export default async function Page() {
-  const user = await getPortalUser()
-  if (!user) redirect('/sign-in')
+  const user = await getPortalUser().catch(() => null)
+  if (!user) {
+    const [documents, content, sliderData] = await Promise.all([
+      getAdiwiyataDocuments(),
+      getAdiwiyataSiteContent(),
+      getSliderHomepageData(),
+    ])
+    return (
+      <>
+        <JsonLd data={jsonLd} />
+        <JsonLd data={breadcrumbLd} />
+        <AdiwiyataPublicHub documents={documents} content={content} sliderData={sliderData} tautanPortal="/sign-in" />
+      </>
+    )
+  }
 
   const [depositData, sheetsConfig, educationVideoData, sliderData, profileStats, adiwiyataContent] = await Promise.all([
     getDepositPageData(),
