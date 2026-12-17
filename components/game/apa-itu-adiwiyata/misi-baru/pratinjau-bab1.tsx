@@ -156,7 +156,13 @@ function IsiPratinjau() {
   const titikBab = TITIK_BAB_BARU.find((t) => t.bab === babAktif) ?? TITIK_BAB_BARU[0]
   const propsBab = {
     onExit: () => kembaliPeta(titikBab.peta, `Kembali ke peta. ${titikBab.label} bisa dilanjutkan dari titiknya.`),
-    onSelesai: () => kembaliPeta(titikBab.peta, `${titikBab.label} selesai. Kamu kembali ke peta.`),
+    onSelesai: (hasil: 'selesai' | 'ditolak') =>
+      kembaliPeta(
+        titikBab.peta,
+        hasil === 'ditolak'
+          ? `${titikBab.label} belum bisa dicatat selesai. Tidak ada aspek atau hadiah yang berubah.`
+          : `${titikBab.label} selesai. Kamu kembali ke peta.`,
+      ),
   }
 
   return (
@@ -258,15 +264,26 @@ function IsiPratinjau() {
         <MisiTambahanBaru
           misiId={tambahanAktif}
           onExit={() => kembaliPeta(save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif, 'Kembali ke peta.')}
-          onSelesai={() =>
-            kembaliPeta(save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif, 'Misi tambahan selesai. Kamu kembali ke peta.')
+          onSelesai={(hasil) =>
+            kembaliPeta(
+              save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif,
+              hasil === 'ulang'
+                ? 'Misi tambahan selesai dimainkan ulang, tanpa hadiah. Kamu kembali ke peta.'
+                : hasil === 'ditolak'
+                  ? 'Misi tambahan belum bisa dicatat selesai. Kamu kembali ke peta.'
+                  : 'Misi tambahan selesai. Kamu kembali ke peta.',
+            )
           }
         />
       )}
       {layar === 'penilaian' && (
         <HariPenilaian
           onExit={() => kembaliPeta('gerbang', 'Kembali ke plaza Gerbang.')}
-          onSelesai={() => setLayar('galeri')}
+          onSelesai={(hasil) =>
+            hasil === 'ditolak'
+              ? kembaliPeta('gerbang', 'Hari Penilaian belum dicatat karena Bab 6 belum tercatat selesai.')
+              : setLayar('galeri')
+          }
         />
       )}
       {layar === 'galeri' && <GaleriEnding onExit={() => setLayar('peta')} onUlangDariBab={ulangDariBab} />}

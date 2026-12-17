@@ -595,7 +595,7 @@ export function skorMiniBab1(input: {
 export function terapkanBab1(
   c: CeritaBaruSave,
   p: PilihanBab1,
-): { cerita: CeritaBaruSave; hadiahKoin: number; hadiahDaun: number } {
+): { cerita: CeritaBaruSave; hadiahKoin: number; hadiahDaun: number; diterima: boolean } {
   const skorMini = jepitAngka(p.skorMini, 0, 20, 0)
   const sudahSelesai = c.babSelesai.includes(1)
   const cuplikanTersimpan = c.cuplikan['1'] ? normalisasiCuplikan(c.cuplikan['1']) : undefined
@@ -606,6 +606,13 @@ export function terapkanBab1(
   // efek cerita tidak diterapkan lagi supaya tidak dobel, dan cuplikan
   // baru tidak dibuat dari keadaan sesudah bab.
   const bisaHitungUlang = cuplikanTersimpan !== undefined || !sudahSelesai
+  // S1: sudah selesai tetapi cuplikan awal hilang (mis. simpanan lama
+  // yang rusak) tidak bisa dihitung ulang dengan jujur. Tolak terang-
+  // terangan seperti terapkanBabUmum, jangan diam-diam menimpa pilihan
+  // dan mengumumkan selesai padahal keadaan tidak bergerak.
+  if (!bisaHitungUlang) {
+    return { cerita: c, hadiahKoin: 0, hadiahDaun: 0, diterima: false }
+  }
   const awalMentah = cuplikanTersimpan ?? cuplikanDari(c)
   const awal = normalisasiCuplikan(awalMentah) ?? {
     aspek: aspekAwal(),
@@ -676,7 +683,7 @@ export function terapkanBab1(
     hadiahBab: saringBabArray(pertamaKaliHadiah ? [...c.hadiahBab, 1] : c.hadiahBab),
     cuplikan: bisaHitungUlang ? { '1': salinCuplikan(awal) } : { ...c.cuplikan },
   }
-  return { cerita, hadiahKoin, hadiahDaun }
+  return { cerita, hadiahKoin, hadiahDaun, diterima: true }
 }
 
 // ---------------------------------------------------------------------------
@@ -979,6 +986,10 @@ export interface PratinjauHasilBab {
   /** Koin Daun sendiri yang benar-benar akan diberikan. */
   hadiahDaun: number
   sudahPernahHadiah: boolean
+  /** False bila penyelesaian bab ini akan ditolak logika inti (bab
+   * belum gilirannya, atau sudah selesai tetapi cuplikan awalnya
+   * hilang): panel hasil tidak boleh menjanjikan aspek/hadiah. */
+  bisaDiterapkan: boolean
 }
 
 export function pratinjauHasilBab(
@@ -1003,6 +1014,13 @@ export function pratinjauHasilBab(
   const pinAwal = basis.pin.length
   const pinAkhir = pinAwal + (pilihan.keputusan === 'beresin' && !basis.pin.includes(idPin) ? 1 : 0)
   const sudahPernahHadiah = cerita.hadiahBab.includes(bab)
+  const sudahSelesai = cerita.babSelesai.includes(bab)
+  const babBerikut = jepitAngka(cerita.babBerikut, 1, 7, 1)
+  const bisaDiterapkan =
+    bab === 1
+      ? !sudahSelesai || tersimpan !== undefined
+      : bab <= babBerikut &&
+        (sudahSelesai ? tersimpan !== undefined : bab === babBerikut)
   return {
     aspekId,
     aspekAwal,
@@ -1014,6 +1032,7 @@ export function pratinjauHasilBab(
     hadiahKoin: sudahPernahHadiah ? 0 : HADIAH_KOIN_BAB_BARU,
     hadiahDaun: !sudahPernahHadiah && pilihan.sendiri ? HADIAH_DAUN_SENDIRI_BAB_BARU : 0,
     sudahPernahHadiah,
+    bisaDiterapkan,
   }
 }
 
@@ -1021,6 +1040,9 @@ export function pratinjauHasilBab(
  * Koin Hijau dan Koin Daun sendiri hanya bila benar-benar diberikan,
  * dan menyebut sudah pernah diterima bila hadiahnya 0. */
 export function teksHadiahBab(pratinjau: PratinjauHasilBab): string {
+  if (!pratinjau.bisaDiterapkan) {
+    return 'Hasil bab ini tidak bisa diterapkan ke simpananmu (keadaan cerita bab ini tidak lengkap atau belum gilirannya), jadi tidak ada aspek atau hadiah yang berubah.'
+  }
   if (pratinjau.sudahPernahHadiah) {
     return `Hadiah ${HADIAH_KOIN_BAB_BARU} Koin Hijau bab ini sudah pernah kamu terima, jadi tidak diberikan lagi.`
   }

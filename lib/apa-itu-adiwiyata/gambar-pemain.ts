@@ -8,6 +8,7 @@
 // dan aksesoris 56 item versi sederhana yang terbaca di ukuran peta.
 // Tanpa penampilan, gambar persis seperti sebelumnya (warna kostum).
 
+import { fontLabelCanvas } from './font-canvas'
 import type { GayaGambar } from './content/penampilan'
 import type { WarnaKostum } from './content/toko'
 import type { JenisKelamin } from './types'
@@ -1031,7 +1032,7 @@ function gambarAksesorisDepan(g: CanvasRenderingContext2D, idMentah: string, dar
     g.arc(6, 3.5, 4, 0, Math.PI * 2)
     g.stroke()
     g.fillStyle = '#e65100'
-    g.font = 'bold 4.6px sans-serif'
+    g.font = fontLabelCanvas(4.6, 700)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillText('30', 6, 3.7)

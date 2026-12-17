@@ -6,7 +6,7 @@
 // syncSettings otomatis setiap pengaturan berubah.
 import { useEffect, useState } from 'react'
 import { Award, Banknote, BookOpen, Coins, Flame, Footprints, Leaf, Store, Sun, TreePine, Volume2, VolumeX } from 'lucide-react'
-import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { ECO_SHOP, GEAR, KOSTUM, SKOR_MISI_PERTAMA, SKOR_PANEL_SURYA, SKOR_POHON, teksSisaBuff } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { setAktif } from '@/lib/apa-itu-adiwiyata/avatar-svg'
@@ -404,6 +404,26 @@ export function Profil({
             }}
           >
             {save.modeSatuKetukan ? 'Mode satu-ketukan aktif — ketuk untuk memakai gestur' : 'Aktifkan mode satu-ketukan'}
+          </button>
+        </div>
+        <p className="aia-muted">
+          Kurangi animasi menenangkan gerakan di bab dan misi cerita Pekan Penilaian.
+          Pilihan ini tersimpan di akunmu dan berlaku di semua perangkat.
+        </p>
+        <div className="aia-actions">
+          <button
+            type="button"
+            className="aia-btn"
+            style={{ minHeight: 44 }}
+            aria-pressed={kurangiAnimasiEfektif(save)}
+            onClick={() => {
+              klik()
+              dispatch({ type: 'SET_KURANGI_ANIMASI', value: !kurangiAnimasiEfektif(save) })
+            }}
+          >
+            {kurangiAnimasiEfektif(save)
+              ? 'Kurangi animasi aktif — ketuk untuk menyalakan animasi'
+              : 'Aktifkan kurangi animasi'}
           </button>
         </div>
       </section>

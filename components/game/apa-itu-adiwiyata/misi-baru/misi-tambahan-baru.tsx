@@ -8,11 +8,16 @@
 // warung, dapur, hoaks, barang-berbahaya, perjalanan-botol.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
+import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
-import { HADIAH_KOIN_MISI_TAMBAHAN_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
+import {
+  HADIAH_KOIN_MISI_TAMBAHAN_BARU,
+  freshCeritaBaru,
+  terapkanMisiTambahan,
+} from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
 import { klik, plop, benar as bunyiBenar, salah as bunyiSalah, koin, lencana } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
+import { MagiSvg, NpcSvg, npcAdegan } from './tokoh-bersama'
 import './misi-baru.css'
 import './bab6-tambahan.css'
 
@@ -131,7 +136,7 @@ function LapisanPartikel({ ledakan }: { ledakan: LedakanPartikel[] }) {
                 position: 'absolute',
                 transform: 'translate(-50%, 0)',
                 whiteSpace: 'nowrap',
-                fontWeight: 900,
+                fontWeight: 800,
                 fontSize: 17,
                 color: '#16324f',
                 textShadow: '0 1px 0 #fdf6e3, 0 0 8px rgba(253,246,227,0.9)',
@@ -169,129 +174,6 @@ function useUmpanBalik(kurangiAnimasi: boolean) {
   return { ledakan, rayakan, ketukAksi }
 }
 
-type SuasanaNpc = 'senang' | 'sedih' | 'kaget' | 'biasa'
-
-/** Ciri khas per tokoh + ekspresi, digambar di atas badan chibi dasar. */
-function CiriTokoh({ tokoh, suasana = 'biasa' }: { tokoh?: string; suasana?: SuasanaNpc }) {
-  const mulut =
-    suasana === 'senang' ? (
-      <path d="M42 49 Q50 58 58 49 Q50 53 42 49 Z" fill="#8a5a3b" />
-    ) : suasana === 'sedih' ? (
-      <path d="M44 54 Q50 49 56 54" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-    ) : suasana === 'kaget' ? (
-      <ellipse cx="50" cy="52" rx="4" ry="5" fill="#8a5a3b" />
-    ) : null
-  const alis =
-    suasana === 'sedih' ? (
-      <>
-        <path d="M36 33 L45 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M64 33 L55 36" stroke="#4a3226" strokeWidth="2.2" strokeLinecap="round" />
-      </>
-    ) : suasana === 'kaget' || suasana === 'senang' ? (
-      <>
-        <path d="M36 31 Q41 28 46 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-        <path d="M54 31 Q59 28 64 31" stroke="#4a3226" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      </>
-    ) : null
-  return (
-    <g aria-hidden="true">
-      {alis}
-      {mulut}
-      {tokoh === 'Ibu' && (
-        <>
-          <circle cx="50" cy="8" r="9" fill="#4a3226" />
-          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#fdf6e3" opacity="0.92" />
-          <circle cx="43" cy="80" r="3.4" fill="#e76f51" />
-          <circle cx="57" cy="88" r="3.4" fill="#2e7fa8" />
-          <circle cx="50" cy="94" r="3" fill="#f2b705" />
-        </>
-      )}
-      {tokoh === 'Raka' && (
-        <g transform="rotate(-9 50 20)">
-          <path d="M26 24 Q50 4 74 24 L74 28 L26 28 Z" fill="#16324f" />
-          <rect x="66" y="24" width="22" height="6" rx="3" fill="#16324f" />
-        </g>
-      )}
-      {tokoh === 'Dimas' && (
-        <>
-          <path d="M30 60 L72 98" stroke="#8a5a3b" strokeWidth="6" strokeLinecap="round" />
-          <rect x="60" y="88" width="20" height="17" rx="4" fill="#2e7fa8" />
-          <ellipse cx="41" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
-          <ellipse cx="59" cy="124" rx="11" ry="4" fill="#7ec8e8" opacity="0.75" />
-        </>
-      )}
-      {(tokoh === 'Pak Kebun' || tokoh === 'Pak Plastik') && (
-        <path d="M36 48 Q50 72 64 48 Q60 66 50 68 Q40 66 36 48 Z" fill={tokoh === 'Pak Kebun' ? '#9a9a9a' : '#6b6b6b'} opacity="0.9" />
-      )}
-      {tokoh === 'Pak Kebun' && (
-        <>
-          <ellipse cx="50" cy="18" rx="34" ry="9" fill="#c98a2e" />
-          <path d="M34 18 Q50 -2 66 18 Z" fill="#e0aa4e" />
-          <path d="M78 78 L90 112" stroke="#8a5a3b" strokeWidth="5" strokeLinecap="round" />
-          <path d="M84 108 L97 108 L93 124 L86 124 Z" fill="#93a9b5" />
-        </>
-      )}
-      {tokoh === 'Pak Plastik' && (
-        <>
-          <path d="M27 22 Q50 6 73 22 L73 27 L27 27 Z" fill="#7a8a99" />
-          <g transform="translate(76 74) rotate(14)">
-            <rect x="-5" y="0" width="10" height="24" rx="4" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="1.6" />
-            <rect x="-3" y="-6" width="6" height="7" rx="2" fill="#2e7fa8" />
-            <rect x="-5" y="9" width="10" height="7" fill="#f2b705" opacity="0.85" />
-          </g>
-        </>
-      )}
-      {tokoh === 'Kang Kantin' && (
-        <>
-          <rect x="28" y="12" width="44" height="11" rx="5" fill="#a13b3b" />
-          <circle cx="72" cy="17" r="5" fill="#a13b3b" />
-          <rect x="80" y="70" width="17" height="5" rx="2.5" fill="#93a9b5" transform="rotate(24 80 70)" />
-        </>
-      )}
-      {tokoh === 'Mbak Rani' && (
-        <>
-          <circle cx="22" cy="94" r="7" fill="#f2b705" />
-          <circle cx="78" cy="94" r="7" fill="#f2b705" />
-          <path d="M38 78 Q50 70 62 78 L60 92 Q50 86 40 92 Z" fill="#7fb069" />
-        </>
-      )}
-      {tokoh === 'Sinta' && (
-        <>
-          <circle cx="41" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
-          <circle cx="59" cy="40" r="9" fill="none" stroke="#16324f" strokeWidth="2.4" />
-          <path d="M50 40 L50 40" stroke="#16324f" strokeWidth="2.4" />
-          <rect x="66" y="76" width="19" height="25" rx="3" fill="#fdf6e3" stroke="#2e7fa8" strokeWidth="2" transform="rotate(7 75 88)" />
-          <path d="M70 84 L82 84 M70 90 L82 90" stroke="#2e7fa8" strokeWidth="2" />
-        </>
-      )}
-      {tokoh === 'Kak Naya' && (
-        <>
-          <path d="M23 34 Q20 78 30 92 L38 92 Q32 60 34 34 Z" fill="#26301f" />
-          <path d="M77 34 Q80 78 70 92 L62 92 Q68 60 66 34 Z" fill="#26301f" />
-          <rect x="76" y="80" width="9" height="18" rx="3" fill="#f2b705" transform="rotate(-16 80 89)" />
-          <circle cx="86" cy="78" r="5" fill="#ffe89a" />
-        </>
-      )}
-      {tokoh === 'Penilai' && (
-        <>
-          <circle cx="41" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
-          <circle cx="59" cy="40" r="9" fill="none" stroke="#3a3a3a" strokeWidth="2.4" />
-          <circle cx="50" cy="8" r="8" fill="#3a3a3a" />
-          <rect x="64" y="72" width="22" height="30" rx="3" fill="#fdf6e3" stroke="#8a5a3b" strokeWidth="2.4" transform="rotate(6 75 87)" />
-          <path d="M69 82 L82 82 M69 89 L82 89 M69 96 L78 96" stroke="#93a9b5" strokeWidth="2" />
-        </>
-      )}
-      {tokoh === 'Bu Sari' && (
-        <>
-          <circle cx="50" cy="8" r="9" fill="#26301f" />
-          <path d="M34 66 L66 66 L70 100 L30 100 Z" fill="#2e7fa8" opacity="0.9" />
-          <circle cx="50" cy="82" r="5" fill="#ffd75e" />
-        </>
-      )}
-    </g>
-  )
-}
-
 /** Deretan pin kenangan di bawah avatar: pin yang sudah didapat terlihat. */
 function DeretPin({ jumlah }: { jumlah: number }) {
   if (jumlah <= 0) return null
@@ -311,8 +193,8 @@ function DeretPin({ jumlah }: { jumlah: number }) {
             background: 'radial-gradient(circle at 35% 32%, #ffe89a, #f2b705 70%)',
             border: '1.6px solid #a97b00',
             color: '#6b4e00',
-            fontSize: 9,
-            fontWeight: 900,
+            fontSize: 11,
+            fontWeight: 800,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -449,63 +331,6 @@ const INFO: Record<MisiTambahanId, InfoMisi> = {
 }
 
 // ------------------------------------------------------------ visual ----
-
-function MagiSvg({ kondisi = 'biasa' }: { kondisi?: 'biasa' | 'segar' | 'lemas' | 'mekar' }) {
-  const badan = kondisi === 'lemas' ? '#9db98a' : kondisi === 'biasa' ? '#7fb069' : '#a8d08d'
-  return (
-    <svg viewBox="0 0 100 110" aria-hidden="true">
-      <ellipse cx="50" cy="102" rx="24" ry="5" fill="rgba(20,40,25,0.18)" />
-      {(kondisi === 'mekar' || kondisi === 'segar') && (
-        <circle cx="50" cy="58" r="42" fill="rgba(255,215,94,0.3)" />
-      )}
-      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} />
-      <path d="M50 14 Q44 2 32 0 Q38 14 50 14 Q56 0 68 0 Q62 14 50 14 Z" fill={kondisi === 'lemas' ? '#7a9a6a' : '#4d8a4f'} />
-      {kondisi === 'mekar' && (
-        <>
-          <circle cx="50" cy="9" r="6" fill="#f4a9a0" />
-          <circle cx="42" cy="13" r="5" fill="#f7c3bb" />
-          <circle cx="58" cy="13" r="5" fill="#f7c3bb" />
-          <circle cx="50" cy="11" r="3" fill="#ffd75e" />
-        </>
-      )}
-      {kondisi === 'segar' && <circle cx="50" cy="10" r="4" fill="#f7c3bb" />}
-      <circle cx="39" cy="56" r="4.5" fill="#26301f" />
-      <circle cx="61" cy="56" r="4.5" fill="#26301f" />
-      <circle cx="40.5" cy="54.5" r="1.5" fill="#fff" />
-      <circle cx="62.5" cy="54.5" r="1.5" fill="#fff" />
-      {kondisi === 'lemas' ? (
-        <path d="M42 74 Q50 68 58 74" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
-      ) : (
-        <path d="M42 70 Q50 77 58 70" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
-      )}
-      <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
-      <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity={kondisi === 'lemas' ? 0.35 : 0.7} />
-    </svg>
-  )
-}
-
-function NpcSvg({ baju, rambut, tokoh, suasana = 'senang' }: { baju: string; rambut: string; tokoh: string; suasana?: SuasanaNpc }) {
-  return (
-    <svg viewBox="0 0 100 132" aria-hidden="true">
-      <ellipse cx="50" cy="126" rx="26" ry="5" fill="rgba(20,40,25,0.18)" />
-      <rect x="36" y="96" width="11" height="24" rx="5" fill="#33475e" />
-      <rect x="53" y="96" width="11" height="24" rx="5" fill="#33475e" />
-      <ellipse cx="41" cy="122" rx="9" ry="5" fill="#26301f" />
-      <ellipse cx="59" cy="122" rx="9" ry="5" fill="#26301f" />
-      <path d="M28 62 Q50 52 72 62 L76 100 Q50 108 24 100 Z" fill={baju} />
-      <rect x="18" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(8 23 64)" />
-      <rect x="71" y="64" width="11" height="30" rx="5.5" fill={baju} transform="rotate(-8 76 64)" />
-      <circle cx="50" cy="38" r="27" fill="#f2c79b" />
-      <path d="M23 38 Q24 10 50 10 Q76 10 77 38 Q64 22 50 24 Q36 22 23 38 Z" fill={rambut} />
-      <circle cx="41" cy="40" r="3" fill="#26301f" />
-      <circle cx="59" cy="40" r="3" fill="#26301f" />
-      <path d="M44 50 Q50 55 56 50" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <circle cx="33" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
-      <circle cx="67" cy="47" r="4" fill="#f4a9a0" opacity="0.65" />
-      <CiriTokoh tokoh={tokoh} suasana={suasana} />
-    </svg>
-  )
-}
 
 function Toast({ baris }: { baris: Baris }) {
   return (
@@ -1767,7 +1592,7 @@ export function MisiTambahanBaru({
 }: {
   misiId: MisiTambahanId
   onExit: () => void
-  onSelesai: () => void
+  onSelesai: (hasil: 'selesai' | 'ulang' | 'ditolak') => void
 }) {
   const { save, dispatch } = useCampaign()
   const nama = save.nickname?.trim() ? save.nickname.trim() : 'Kamu'
@@ -1784,9 +1609,7 @@ export function MisiTambahanBaru({
   )
   const [lanjutDialogKe, setLanjutDialogKe] = useState(sudahPernahHadiah ? 3 : 0)
   const terkirim = useRef(false)
-  const [kurangiAnimasi] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
+  const kurangiAnimasi = kurangiAnimasiEfektif(save)
   const { ledakan, rayakan, ketukAksi } = useUmpanBalik(kurangiAnimasi)
   const [momenDiabadikan, setMomenDiabadikan] = useState(false)
 
@@ -1802,6 +1625,9 @@ export function MisiTambahanBaru({
     barisKini?.teks ?? null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
+    fase === 'penutup' && idx + 1 < naskahPenutup.length
+      ? { idNpc: naskahPenutup[idx + 1].siapa, teks: naskahPenutup[idx + 1].teks }
+      : null,
   )
 
   const beresMain = useCallback((teksHasil: string, tingkatHasil: TingkatHasil = 'baik') => {
@@ -1838,8 +1664,16 @@ export function MisiTambahanBaru({
     if (terkirim.current) return
     terkirim.current = true
     klik()
-    dispatch({ type: 'SELESAI_MISI_TAMBAHAN_BARU', misi: misiId })
-    onSelesai()
+    // S2: main ulang misi yang sudah selesai boleh, tanpa hadiah dan
+    // tanpa efek aspek/aksi warga kedua kali (dispatch tidak dikirim).
+    if (sudahPernahHadiah) {
+      onSelesai('ulang')
+      return
+    }
+    // S1: yang ditolak logika inti tidak diumumkan selesai.
+    const diterima = terapkanMisiTambahan(save.ceritaBaru ?? freshCeritaBaru(), misiId).diterima
+    if (diterima) dispatch({ type: 'SELESAI_MISI_TAMBAHAN_BARU', misi: misiId })
+    onSelesai(diterima ? 'selesai' : 'ditolak')
   }
 
   // Ketuk di mana saja di panggung penutup melanjutkan dialog, kecuali tombol.
@@ -1921,7 +1755,7 @@ export function MisiTambahanBaru({
             <p className="mb-sampul-tugas">{info.tugas}</p>
             {sudahPernahHadiah && (
               <p style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 8px' }}>
-                Kamu sudah pernah menyelesaikan misi ini. Kejar hasil yang lebih baik kali ini.
+                Kamu sudah pernah menyelesaikan misi ini. Main lagi boleh, tanpa hadiah dan tanpa mengubah aspek lagi.
               </p>
             )}
             <div className="mb-tokoh-baris" style={{ padding: 0 }}>
@@ -1959,11 +1793,7 @@ export function MisiTambahanBaru({
               {(barisKini.siapa === 'Ibu' || barisKini.siapa === 'Bu Sari') && (
                 <div className={kelasTokohBicara(barisKini.siapa, barisKini.siapa, pembicaraDiPanggung)}>
                   <div className="mb-npc-wadah">
-                    <NpcSvg
-                      baju={barisKini.siapa === 'Ibu' ? '#c96f3b' : '#e76f51'}
-                      rambut={barisKini.siapa === 'Ibu' ? '#4a3226' : '#26301f'}
-                      tokoh={barisKini.siapa}
-                    />
+                    <NpcSvg {...npcAdegan(barisKini.siapa)} suasana="senang" />
                   </div>
                   <span className="mb-tokoh-nama">{barisKini.siapa}</span>
                 </div>
@@ -2016,7 +1846,9 @@ export function MisiTambahanBaru({
             <p>{hasil}</p>
             <div className="mb-baris-hasil">
               <span className="mb-ikon-bulat">+</span>
-              {info.efek}
+              {sudahPernahHadiah
+                ? 'Main ulang: aspek dan aksi warga tidak berubah lagi.'
+                : info.efek}
             </div>
             <div className="mb-baris-hasil">
               <span className="mb-ikon-bulat">K</span>

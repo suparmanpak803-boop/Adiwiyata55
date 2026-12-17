@@ -576,6 +576,11 @@ CREATE TABLE IF NOT EXISTS public.game_saves (
   diperbarui_pada timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS game_saves_user_idx ON public.game_saves (user_id);
+-- Penanda harian anti-curang (P1 audit 18 Des 2026): total kenaikan
+-- saldo yang sudah diberikan per hari WIB. Route simpanan juga
+-- membuat kolom ini sendiri (self-healing); baris ini untuk jalur
+-- perbaikan admin supaya skemanya lengkap.
+ALTER TABLE public.game_saves ADD COLUMN IF NOT EXISTS penanda_harian jsonb;
 INSERT INTO public.game_settings (game_key) VALUES ('simpan_server')
   ON CONFLICT (game_key) DO NOTHING;
 `

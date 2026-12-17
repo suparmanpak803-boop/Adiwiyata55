@@ -67,6 +67,8 @@ import {
 } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { benar, duckMusik, getar, hentikanAmbience, klik, koin, langkah, maggot as sfxMaggot, mulaiAmbience, panen, pindah, playMumble, salah, siram, unduckMusik } from './suara'
 import { insetAman } from '@/lib/apa-itu-adiwiyata/safe-area'
+import { identitasTokoh, NAVY_PIL, WARNA_MAGI } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
+import { fontLabelCanvas } from '@/lib/apa-itu-adiwiyata/font-canvas'
 
 const KECEPATAN = 205 // unit dunia per detik (audit rasa main 4: naik dari 160)
 const JARAK_BICARA = 56
@@ -478,11 +480,11 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     rr(g, z.x + 5, z.y + 5, z.w - 10, z.h - 10, 10)
     g.stroke()
     if (sempit && !z.chapterId) continue
-    g.font = sempit ? 'bold 12px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif'
+    g.font = sempit ? fontLabelCanvas(12) : fontLabelCanvas(14)
     const lebarTeks = g.measureText(z.nama).width
     const cx = z.x + z.w / 2
     const cy = z.y + 22
-    g.fillStyle = 'rgba(0,0,0,0.55)'
+    g.fillStyle = NAVY_PIL
     rr(g, cx - lebarTeks / 2 - 10, cy - 13, lebarTeks + 20, 24, 12)
     g.fill()
     g.strokeStyle = 'rgba(255,255,255,0.35)'
@@ -598,7 +600,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.lineWidth = 1.5
     rr(g, portal.x + 4, portal.y + 4, portal.w - 8, portal.h - 8, 5)
     g.stroke()
-    g.font = sempit ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
+    g.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
     const lebarLabel = g.measureText(portal.label).width
     const cyLabel = portal.y + portal.h / 2
     let lx = portal.x + portal.w / 2
@@ -614,7 +616,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     }
     const x0Label =
       align === 'center' ? lx - lebarLabel / 2 - 8 : align === 'left' ? lx : lx - lebarLabel - 16
-    g.fillStyle = 'rgba(0,0,0,0.55)'
+    g.fillStyle = NAVY_PIL
     rr(g, x0Label, cyLabel - 11, lebarLabel + 16, 22, 11)
     g.fill()
     g.strokeStyle = 'rgba(255,255,255,0.35)'
@@ -886,9 +888,9 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
   }
   // Label nama tanaman di bawah petak.
   const nama = NAMA_TANAMAN[petak.jenis]
-  g.font = kecil ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
+  g.font = kecil ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
   const lebarTeks = g.measureText(nama).width
-  g.fillStyle = 'rgba(0,0,0,0.55)'
+  g.fillStyle = NAVY_PIL
   rr(g, cx - lebarTeks / 2 - 7, pos.y + 16, lebarTeks + 14, 18, 9)
   g.fill()
   g.strokeStyle = 'rgba(255,255,255,0.35)'
@@ -927,11 +929,11 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
   const jumlah = maggot.tahap + 1
   for (let i = 0; i < jumlah; i += 1) {
     const lx = pos.x - 10 + i * 10
-    g.fillStyle = '#8bc34a'
+    g.fillStyle = WARNA_MAGI.badan
     g.beginPath()
     g.ellipse(lx, pos.y + 5, 5, 3.5, 0, 0, Math.PI * 2)
     g.fill()
-    g.strokeStyle = '#558b2f'
+    g.strokeStyle = WARNA_MAGI.daun
     g.lineWidth = 1
     g.stroke()
     g.fillStyle = '#212121'
@@ -941,7 +943,7 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
   }
   // Bar lapar di atas kotak: hijau -> kuning -> merah.
   const warnaBar = maggot.lapar < 50 ? '#66bb6a' : maggot.lapar < 75 ? '#ffb300' : '#e53935'
-  g.fillStyle = 'rgba(0,0,0,0.55)'
+  g.fillStyle = NAVY_PIL
   rr(g, pos.x - 18, pos.y - 22, 36, 6, 3)
   g.fill()
   g.strokeStyle = 'rgba(255,255,255,0.3)'
@@ -964,7 +966,7 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
     g.lineWidth = 1.5
     g.stroke()
     g.fillStyle = '#4e342e'
-    g.font = 'bold 11px system-ui, sans-serif'
+    g.font = fontLabelCanvas(12)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillText('!', pos.x + 22, pos.y - 24)
@@ -981,10 +983,10 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
   const total = BAK.length * lebarBak + (BAK.length - 1) * gap
   const x0 = cx - total / 2
   // Papan nama di atas barisan bak.
-  g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+  g.font = kecil ? fontLabelCanvas(12) : fontLabelCanvas(12)
   const label = 'Tempat Sampah Terpilah'
   const lw = g.measureText(label).width
-  g.fillStyle = 'rgba(0,0,0,0.55)'
+  g.fillStyle = NAVY_PIL
   rr(g, cx - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
   g.fill()
   g.strokeStyle = 'rgba(255,255,255,0.35)'
@@ -1035,22 +1037,22 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
     g.lineWidth = 1.5
     rr(g, x + 1, cy - 19, lebarBak - 2, 7, 3)
     g.stroke()
-    g.font = 'bold 9px system-ui, sans-serif'
+    g.font = fontLabelCanvas(11)
     // Gelombang B: singkatan putih 9px di atas rumput #93cc6f hanya
     // 1,89:1. Pil gelap yang sama dengan label zona/NPC (rgba 0,0,0,0.55)
     // di belakang teks → putih di atas pil ≈7,5:1.
     const lebarSingkatan = g.measureText(bak.singkatan).width
-    g.fillStyle = 'rgba(0,0,0,0.55)'
-    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 4, cy + 24 - 7, lebarSingkatan + 8, 14, 7)
+    g.fillStyle = NAVY_PIL
+    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 3, cy + 25 - 8, lebarSingkatan + 6, 16, 8)
     g.fill()
     g.strokeStyle = 'rgba(255,255,255,0.35)'
     g.lineWidth = 1
-    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 4, cy + 24 - 7, lebarSingkatan + 8, 14, 7)
+    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 3, cy + 25 - 8, lebarSingkatan + 6, 16, 8)
     g.stroke()
     g.fillStyle = '#ffffff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText(bak.singkatan, x + lebarBak / 2, cy + 24)
+    g.fillText(bak.singkatan, x + lebarBak / 2, cy + 25)
     x += lebarBak + gap
   }
 }
@@ -1112,7 +1114,7 @@ function gambarBankSampah(g: CanvasRenderingContext2D, disorot: boolean, pos: { 
   g.lineTo(cx + w / 2 - 6, cy + h / 2 - 7)
   g.stroke()
   g.fillStyle = '#ffffff'
-  g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+  g.font = kecil ? fontLabelCanvas(12) : fontLabelCanvas(12)
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillText('Bank Sampah', cx, cy + 1)
@@ -1172,7 +1174,7 @@ function gambarBoothEco(g: CanvasRenderingContext2D, disorot: boolean, pos: { x:
   g.fillStyle = 'rgba(255,255,255,0.3)'
   g.fillRect(cx - w / 2 + 4, cy - h / 2 + 2, w - 8, 2)
   g.fillStyle = '#1c2b12'
-  g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+  g.font = kecil ? fontLabelCanvas(12) : fontLabelCanvas(12)
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillText('Eco-Shop', cx, cy + 1)
@@ -1245,6 +1247,9 @@ function gambarNpc(
   // Keadaan Magi dari cerita baru (hanya flag aktif): gambarnya berubah,
   // bukan hanya labelnya (D5). null = gambar Magi bawaan.
   tingkatMagi: TingkatMagi | null = null,
+  // Jendela dunia yang terlihat kamera: label nama dijepit ke dalamnya
+  // supaya tidak terpotong tepi layar HP (audit visual P4).
+  jendela?: { x: number; y: number; w: number; h: number },
 ) {
   const bob = reduced ? 0 : Math.sin(n.fase) * 1.5
   gambarBayangan(g, n.x, n.y + 13, 12, 4)
@@ -1268,7 +1273,7 @@ function gambarNpc(
     const skalaY = sehat ? 1.14 : lemas ? 0.74 : 1
     g.save()
     g.scale(skalaX, skalaY)
-    g.fillStyle = lemas ? '#b7c48d' : sehat ? '#7cb342' : '#8bc34a'
+    g.fillStyle = lemas ? WARNA_MAGI.lemas : sehat ? WARNA_MAGI.terang : WARNA_MAGI.badan
     g.beginPath()
     g.ellipse(0, 2, 13, 10, 0, 0, Math.PI * 2)
     g.fill()
@@ -1282,13 +1287,18 @@ function gambarNpc(
     g.beginPath()
     g.ellipse(-5, -2, 3, 2, -0.5, 0, Math.PI * 2)
     g.fill()
-    g.fillStyle = lemas ? '#9aa873' : '#689f38'
+    // Segmen larva tipis, sama seperti Magi adegan.
+    g.strokeStyle = WARNA_MAGI.segmen
+    g.lineWidth = 1.6
     g.beginPath()
-    g.ellipse(4, 2, 7, 8, 0, 0, Math.PI * 2)
-    g.fill()
+    g.arc(0, -4, 9, Math.PI * 0.2, Math.PI * 0.8)
+    g.stroke()
+    g.beginPath()
+    g.arc(0, 1, 11, Math.PI * 0.2, Math.PI * 0.8)
+    g.stroke()
     // Antena: tegak ceria, terkulai saat lemas.
     const ujungAntenaY = lemas ? -8 : -13
-    g.strokeStyle = lemas ? '#7d8c52' : '#558b2f'
+    g.strokeStyle = lemas ? WARNA_MAGI.daunLemas : WARNA_MAGI.daun
     g.lineWidth = 2
     g.beginPath()
     g.moveTo(-4, -6)
@@ -1296,7 +1306,7 @@ function gambarNpc(
     g.moveTo(4, -6)
     g.quadraticCurveTo(8, -10, 8, ujungAntenaY)
     g.stroke()
-    g.fillStyle = lemas ? '#7d8c52' : '#558b2f'
+    g.fillStyle = lemas ? WARNA_MAGI.daunLemas : WARNA_MAGI.daun
     g.beginPath()
     g.arc(-8, ujungAntenaY - 1, 2, 0, Math.PI * 2)
     g.fill()
@@ -1351,13 +1361,13 @@ function gambarNpc(
       g.fill()
     } else if (tingkatMagi === 'biasa') {
       // Tunas kecil: batang + dua daun.
-      g.strokeStyle = '#558b2f'
+      g.strokeStyle = WARNA_MAGI.daun
       g.lineWidth = 1.8
       g.beginPath()
       g.moveTo(0, -8)
       g.lineTo(0, -13)
       g.stroke()
-      g.fillStyle = '#7cb342'
+      g.fillStyle = WARNA_MAGI.terang
       g.beginPath()
       g.ellipse(-3.4, -14, 3.6, 2, -0.6, 0, Math.PI * 2)
       g.fill()
@@ -1412,22 +1422,25 @@ function gambarNpc(
     // halus mengikuti fase jalan, lalu kepala (sudut membulat + garis
     // tepi halus, seperti chibi pemain). Ciri khas tiap NPC tetap.
     const ayun = reduced ? 0 : Math.sin(n.fase) * 2.2
-    const npcPerempuan = ['Bu Sari', 'Kak Dara', 'Kak Lala', 'Kak Naya', 'Mbak Dewi', 'Mbak Rani', 'Sinta'].includes(n.nama)
-    // Variasi warna kulit + rambut per NPC (tetap per nama) mengikuti
-    // palet chibi Ruang Ganti; garis tepi hangat tipis, bukan hitam pekat.
+    // Identitas tokoh bernama dari tabel bersama (sama dengan adegan):
+    // kulit/rambut/hijab tidak diacak benih nama lagi. NPC tanpa entri
+    // tabel tetap memakai variasi palet benih nama.
+    const idTokoh = identitasTokoh(n.nama)
+    const npcPerempuan = ['Kak Dara', 'Kak Lala', 'Kak Naya', 'Mbak Dewi'].includes(n.nama)
     const PALET_KULIT_NPC = ['#ffe0bd', '#ffd9b3', '#f1c27d', '#e0ac69', '#c68642']
     const PALET_RAMBUT_NPC = ['#4e342e', '#212121', '#6d4c41', '#37474f', '#8d6e63']
     let benihNpc = 0
     for (const ch of n.nama) benihNpc = (benihNpc * 31 + ch.charCodeAt(0)) % 997
-    const kulitNpc = PALET_KULIT_NPC[benihNpc % PALET_KULIT_NPC.length]
-    const rambutNpc = PALET_RAMBUT_NPC[benihNpc % PALET_RAMBUT_NPC.length]
-    // Kaki celana + sepatu (digambar sebelum badan).
-    g.fillStyle = n.nama === 'Bu Sari' ? '#5e35b1' : '#455a64'
+    const kulitNpc = idTokoh?.kulit ?? PALET_KULIT_NPC[benihNpc % PALET_KULIT_NPC.length]
+    const rambutNpc = idTokoh?.rambut ?? PALET_RAMBUT_NPC[benihNpc % PALET_RAMBUT_NPC.length]
+    // Kaki celana + sepatu (digambar sebelum badan). Warna celana sama
+    // dengan adegan untuk semua NPC.
+    g.fillStyle = '#33475e'
     rr(g, -7, 8 + ayun * 0.35, 5, 8, 2)
     g.fill()
     rr(g, 2, 8 - ayun * 0.35, 5, 8, 2)
     g.fill()
-    g.fillStyle = '#263238'
+    g.fillStyle = '#26301f'
     rr(g, -7.6, 14.6 + ayun * 0.35, 6, 2.6, 1.2)
     g.fill()
     rr(g, 1.6, 14.6 - ayun * 0.35, 6, 2.6, 1.2)
@@ -1439,13 +1452,45 @@ function gambarNpc(
     g.lineWidth = 1.5
     rr(g, -10, -4, 20, 16, 8)
     g.stroke()
+    // Ciri badan per tokoh, sama dengan adegan.
     if (n.nama === 'Kang Kantin') {
-      g.fillStyle = '#ffffff'
-      g.fillRect(-7, 0, 14, 11)
+      // Celemek krem (bukan putih persegi lagi).
+      g.fillStyle = '#fdf6e3'
+      g.beginPath()
+      g.moveTo(-6, -1)
+      g.lineTo(6, -1)
+      g.lineTo(7.5, 11)
+      g.lineTo(-7.5, 11)
+      g.closePath()
+      g.fill()
     }
     if (n.nama === 'Bu Sari') {
-      g.fillStyle = '#fff59d'
-      g.fillRect(4, 0, 9, 7)
+      // Celemek biru bermedalion emas.
+      g.fillStyle = '#2e7fa8'
+      g.beginPath()
+      g.moveTo(-6, -1)
+      g.lineTo(6, -1)
+      g.lineTo(7.5, 11)
+      g.lineTo(-7.5, 11)
+      g.closePath()
+      g.fill()
+      g.fillStyle = '#ffd75e'
+      g.beginPath()
+      g.arc(0, 4, 2.2, 0, Math.PI * 2)
+      g.fill()
+    }
+    if (n.nama === 'Dimas') {
+      // Selempang cokelat + tas biru.
+      g.strokeStyle = '#8a5a3b'
+      g.lineWidth = 3.2
+      g.lineCap = 'round'
+      g.beginPath()
+      g.moveTo(-7, -2)
+      g.lineTo(7, 9)
+      g.stroke()
+      g.fillStyle = '#2e7fa8'
+      rr(g, 4.5, 6, 7.5, 6.5, 2)
+      g.fill()
     }
     // Lengan warna baju NPC mengayun berlawanan + tangan kulit.
     g.fillStyle = n.warna
@@ -1460,6 +1505,17 @@ function gambarNpc(
     g.beginPath()
     g.arc(11, 8.6 + ayun * 0.4, 2, 0, Math.PI * 2)
     g.fill()
+    if (n.nama === 'Kak Naya') {
+      // Senter kuning di tangan kanan.
+      g.fillStyle = '#f2b705'
+      rr(g, 9.5, 6.5 + ayun * 0.4, 3.4, 6, 1.4)
+      g.fill()
+      g.fillStyle = '#ffe89a'
+      g.beginPath()
+      g.arc(11.2, 5.8 + ayun * 0.4, 1.9, 0, Math.PI * 2)
+      g.fill()
+    }
+    // Kepala + garis tepi hangat tipis.
     g.fillStyle = kulitNpc
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
@@ -1469,36 +1525,87 @@ function gambarNpc(
     g.beginPath()
     g.arc(0, -13, 10, 0, Math.PI * 2)
     g.stroke()
-    if (n.nama === 'Pak Kebun') {
-      // Topi lebar.
-      g.fillStyle = '#8d6e63'
+    if (idTokoh?.hijab) {
+      // Hijab ramping sampai dada, warna dari tabel identitas (Sinta
+      // biru muda, Mbak Rani kuning) — sama dengan adegan.
+      g.fillStyle = idTokoh.hijab
       g.beginPath()
-      g.ellipse(0, -17, 14, 4, 0, 0, Math.PI * 2)
+      g.arc(0, -13, 11.5, Math.PI, 0)
+      g.lineTo(8, 7)
+      g.lineTo(-8, 7)
+      g.closePath()
       g.fill()
+      // Wajah di dalam hijab.
+      g.fillStyle = kulitNpc
       g.beginPath()
-      g.arc(0, -19, 7, Math.PI, 0)
+      g.arc(0, -12, 8.4, 0, Math.PI * 2)
+      g.fill()
+    } else if (n.nama === 'Pak Kebun') {
+      // Caping anyaman + janggut abu, sama dengan adegan.
+      g.fillStyle = '#9a9a9a'
+      g.beginPath()
+      g.arc(0, -9.5, 7, Math.PI * 0.12, Math.PI * 0.88)
+      g.closePath()
+      g.fill()
+      g.fillStyle = '#c98a2e'
+      g.beginPath()
+      g.ellipse(0, -18, 14.5, 4, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = '#e0aa4e'
+      g.beginPath()
+      g.arc(0, -19, 7.5, Math.PI, 0)
       g.fill()
     } else {
       g.fillStyle = rambutNpc
       g.beginPath()
       g.arc(0, -14, 10, Math.PI, 0)
       g.fill()
-      // NPC perempuan: helai rambut panjang di sisi kepala.
+      // Rambut panjang di sisi kepala (Kak Naya dan NPC perempuan lain
+      // tanpa hijab/sanggul).
       if (npcPerempuan) {
         rr(g, -10.5, -17, 3.5, 14, 1.5)
         g.fill()
         rr(g, 7, -17, 3.5, 14, 1.5)
         g.fill()
       }
+      // Sanggul Ibu/Bu Sari.
+      if (n.nama === 'Ibu' || n.nama === 'Bu Sari') {
+        g.beginPath()
+        g.arc(0, -23.5, 4.4, 0, Math.PI * 2)
+        g.fill()
+      }
     }
-    g.fillStyle = '#212121'
+    // Ciri kepala tambahan di atas rambut/hijab.
+    if (n.nama === 'Kang Kantin') {
+      // Ikat kepala merah.
+      g.fillStyle = '#a13b3b'
+      rr(g, -10, -22.5, 20, 5, 2.5)
+      g.fill()
+      g.beginPath()
+      g.arc(10, -20, 2.6, 0, Math.PI * 2)
+      g.fill()
+    }
+    if (n.nama === 'Kak Raka' || n.nama === 'Raka') {
+      // Topi navy miring, sama dengan Raka Bab 1.
+      g.save()
+      g.translate(0, -17)
+      g.rotate(-0.16)
+      g.fillStyle = '#16324f'
+      g.beginPath()
+      g.arc(0, 0, 10.5, Math.PI, 0)
+      g.fill()
+      rr(g, 4, -1.5, 11, 3.4, 1.7)
+      g.fill()
+      g.restore()
+    }
+    g.fillStyle = '#26301f'
     g.beginPath()
     g.arc(-3.5, -12, 1.4, 0, Math.PI * 2)
     g.fill()
     g.beginPath()
     g.arc(3.5, -12, 1.4, 0, Math.PI * 2)
     g.fill()
-    // Kilau mata + kilau rambut (gaya chibi detail).
+    // Kilau mata (gaya chibi detail).
     g.fillStyle = 'rgba(255,255,255,0.9)'
     g.beginPath()
     g.arc(-3.9, -12.5, 0.55, 0, Math.PI * 2)
@@ -1506,11 +1613,15 @@ function gambarNpc(
     g.beginPath()
     g.arc(3.1, -12.5, 0.55, 0, Math.PI * 2)
     g.fill()
-    if (n.nama !== 'Pak Kebun') {
-      g.strokeStyle = 'rgba(255,255,255,0.35)'
-      g.lineWidth = 1.6
+    if (n.nama === 'Sinta') {
+      // Kacamata, sama dengan adegan Bab 5.
+      g.strokeStyle = '#16324f'
+      g.lineWidth = 1.3
       g.beginPath()
-      g.arc(0, -14.5, 7.5, Math.PI * 1.15, Math.PI * 1.55)
+      g.arc(-3.5, -12, 3.4, 0, Math.PI * 2)
+      g.stroke()
+      g.beginPath()
+      g.arc(3.5, -12, 3.4, 0, Math.PI * 2)
       g.stroke()
     }
     // Pipi merona tipis.
@@ -1548,35 +1659,58 @@ function gambarNpc(
     g.arc(0, mulutY, 4, Math.PI * 0.15, Math.PI * 0.85)
     g.stroke()
   }
+  // Badan NPC di luar jendela kamera: labelnya ikut disembunyikan,
+  // bukan dijepit ke tepi tanpa badan (membingungkan).
+  if (
+    jendela &&
+    (n.x < jendela.x - 20 ||
+      n.x > jendela.x + jendela.w + 20 ||
+      n.y < jendela.y - 30 ||
+      n.y > jendela.y + jendela.h + 20)
+  ) {
+    g.restore()
+    return
+  }
   // Label nama di pil navy (terbaca di atas rumput, jalan, dan elemen
-  // Sekolah Hidup; halo saja kalah oleh latar ramai).
-  g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+  // Sekolah Hidup; halo saja kalah oleh latar ramai). Pusat pil
+  // dijepit ke jendela kamera supaya label NPC di tepi peta tidak
+  // terpotong layar; tanda "!" ikut bergeser bersamanya.
+  g.font = fontLabelCanvas(kecil ? 12 : 12.5)
   const lebarNama = g.measureText(n.nama).width
-  g.fillStyle = 'rgba(10, 35, 55, 0.78)'
-  rr(g, -lebarNama / 2 - 7, -40, lebarNama + 14, 17, 8.5)
+  const setengahPil = lebarNama / 2 + 7
+  let geserLabelX = 0
+  let geserLabelY = 0
+  if (jendela) {
+    const pusatMin = jendela.x + setengahPil + 4
+    const pusatMaks = jendela.x + jendela.w - setengahPil - 4
+    geserLabelX = Math.max(pusatMin, Math.min(pusatMaks, n.x)) - n.x
+    geserLabelY = Math.max(0, jendela.y + 4 - (n.y + bob - 40))
+  }
+  g.fillStyle = NAVY_PIL
+  rr(g, geserLabelX - setengahPil, -40 + geserLabelY, lebarNama + 14, 18, 9)
   g.fill()
   g.strokeStyle = 'rgba(255,255,255,0.4)'
   g.lineWidth = 1
-  rr(g, -lebarNama / 2 - 7, -40, lebarNama + 14, 17, 8.5)
+  rr(g, geserLabelX - setengahPil, -40 + geserLabelY, lebarNama + 14, 18, 9)
   g.stroke()
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillStyle = '#ffffff'
-  g.fillText(n.nama, 0, -31)
+  g.fillText(n.nama, geserLabelX, -30.5 + geserLabelY)
   // Tanda "!" di atas NPC yang punya misi tersedia.
   if (adaMisi) {
     g.fillStyle = '#ffd54a'
     g.beginPath()
-    g.arc(0, -52, 9, 0, Math.PI * 2)
+    g.arc(geserLabelX, -52 + geserLabelY, 9, 0, Math.PI * 2)
     g.fill()
     g.strokeStyle = '#8d6e00'
     g.lineWidth = 1.5
     g.stroke()
     g.fillStyle = '#4e342e'
-    g.font = kecil ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+    g.font = fontLabelCanvas(12.5)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText('!', 0, -52)
+    g.fillText('!', geserLabelX, -52 + geserLabelY)
   }
   g.restore()
 }
@@ -3076,7 +3210,7 @@ export function Jelajah({
           rr(ctx, z.x, z.y, z.w, z.h, 14)
           ctx.fill()
           ctx.fillStyle = '#ffffff'
-          ctx.font = 'bold 13px system-ui, sans-serif'
+          ctx.font = fontLabelCanvas(13)
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText('Terkunci', z.x + z.w / 2, z.y + z.h / 2)
@@ -3200,9 +3334,9 @@ export function Jelajah({
         // hanya 1,89:1. Pil gelap (pola label zona) di belakang teks →
         // putih di atas pil ≈7,5:1; pil ikut memudar bersama teks karena
         // globalAlpha sudah diatur di atas.
-        ctx.font = 'bold 13px system-ui, sans-serif'
+        ctx.font = fontLabelCanvas(13)
         const lebarPop = ctx.measureText(pp.teks).width
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'
+        ctx.fillStyle = NAVY_PIL
         rr(ctx, pp.x - lebarPop / 2 - 8, pp.y - 16 - k * 16 - 11, lebarPop + 16, 22, 11)
         ctx.fill()
         ctx.fillStyle = '#ffffff'
@@ -3319,6 +3453,7 @@ export function Jelajah({
               n.nama === 'Magi' && titikBaruRef.current
                 ? keadaanMagi(saveSekarang.ceritaBaru).tingkat
                 : null,
+              { x: jendelaX, y: jendelaY, w: vw, h: vh },
             ),
         })
       }
@@ -3438,8 +3573,8 @@ export function Jelajah({
           const jarakTokoh = Math.hypot(playerRef.current.x - titik.x, playerRef.current.y - titik.y)
           const tampilLabel = !(sempit && titik.jenis === 'tambahan' && jarakTokoh > 180)
           ctx.font = sempit
-            ? 'bold 12.5px system-ui, sans-serif'
-            : 'bold 13px system-ui, sans-serif'
+            ? fontLabelCanvas(12.5)
+            : fontLabelCanvas(13)
           const lebarLabel = ctx.measureText(titik.labelPeta).width
           // Pil dijepit ke jendela kamera juga, bukan hanya lebar dunia,
           // supaya label titik di tepi kanan/kiri layar 360px tidak
@@ -3462,7 +3597,7 @@ export function Jelajah({
           ctx.stroke()
           ctx.setLineDash([])
           // Pil label navy berbingkai warna titik.
-          ctx.fillStyle = 'rgba(10, 35, 55, 0.92)'
+          ctx.fillStyle = NAVY_PIL
           rr(ctx, labelX - lebarLabel / 2 - 11, labelY - 13, lebarLabel + 22, 26, 13)
           ctx.fill()
           ctx.strokeStyle = titik.warna
@@ -3490,7 +3625,7 @@ export function Jelajah({
           ctx.arc(titik.x, ay, 11, 0, Math.PI * 2)
           ctx.stroke()
           ctx.fillStyle = '#5a3d00'
-          ctx.font = 'bold 15px system-ui, sans-serif'
+          ctx.font = fontLabelCanvas(15)
           const tanda =
             titik.jenis === 'bab'
               ? String(titik.bab ?? '!')
@@ -3505,12 +3640,12 @@ export function Jelajah({
           const magiNpc = npcsRef.current.find((n) => n.id === 'magi')
           if (magiNpc) {
             const labelMagi = keadaanMagi(cerita).label
-            ctx.font = 'bold 12px system-ui, sans-serif'
+            ctx.font = fontLabelCanvas(12)
             const lebarMagi = ctx.measureText(labelMagi).width
-            ctx.fillStyle = 'rgba(10, 35, 55, 0.88)'
+            ctx.fillStyle = NAVY_PIL
             rr(ctx, magiNpc.x - lebarMagi / 2 - 10, magiNpc.y - 72, lebarMagi + 20, 23, 11.5)
             ctx.fill()
-            ctx.strokeStyle = '#7cb342'
+            ctx.strokeStyle = WARNA_MAGI.badan
             ctx.lineWidth = 2
             rr(ctx, magiNpc.x - lebarMagi / 2 - 10, magiNpc.y - 72, lebarMagi + 20, 23, 11.5)
             ctx.stroke()
@@ -3555,8 +3690,8 @@ export function Jelajah({
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 0.55 * kuat
-        ctx.strokeStyle = '#ffffff'
+        ctx.globalAlpha = 0.75 * kuat
+        ctx.strokeStyle = '#16324f'
         ctx.lineWidth = 3
         ctx.beginPath()
         ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
@@ -3567,7 +3702,7 @@ export function Jelajah({
         ctx.arc(cx, cy, JARI_JOYSTICK - 8, 0, Math.PI * 2)
         ctx.stroke()
         // Knob mengikuti jempol (dibatasi jari-jari di onPointerMove);
-        // saat aktif lebih pekat + garis tepi hijau supaya arah terbaca.
+        // saat aktif lebih pekat + garis tepi kuning supaya arah terbaca.
         const kx = cx + (joy.aktif ? joy.kx : 0)
         const ky = cy + (joy.aktif ? joy.ky : 0)
         ctx.globalAlpha = joy.aktif ? 0.8 : 0.32
@@ -3576,8 +3711,8 @@ export function Jelajah({
         ctx.arc(kx, ky, 22, 0, Math.PI * 2)
         ctx.fill()
         ctx.globalAlpha = joy.aktif ? 0.7 : 0.35
-        ctx.strokeStyle = '#236b4d'
-        ctx.lineWidth = 2
+        ctx.strokeStyle = '#f2b705'
+        ctx.lineWidth = 2.5
         ctx.beginPath()
         ctx.arc(kx, ky, 22, 0, Math.PI * 2)
         ctx.stroke()
@@ -4112,6 +4247,9 @@ export function Jelajah({
     dialogNpc && faseDialog === 'baca' ? (barisDialog[dialogIdx] ?? null) : null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
+    dialogNpc && faseDialog === 'baca' && dialogIdx + 1 < barisDialog.length
+      ? { idNpc: dialogNpc.id, teks: barisDialog[dialogIdx + 1] }
+      : null,
   )
   // Suara keadaan Pilih (pertanyaan NPC) dan Aksi (balasan NPC).
   const pilihanNpcAktif = dialogNpc ? PILIHAN_DIALOG_NPC[dialogNpc.id] : undefined
@@ -4180,9 +4318,19 @@ export function Jelajah({
 
         {tampilkanPanduan && (
           <div className="aia-panduan-pemula jz-panduan" role="status">
-            {titikBaru
-            ? 'Magi: ikuti titik berdenyut di peta untuk bab berikutnya, atau buka Peta Bab dari Menu.'
-            : 'Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!'}
+            <span>
+              {titikBaru
+              ? 'Magi: ikuti titik berdenyut untuk bab berikutnya.'
+              : 'Magi: pungut sampah itu, lalu pilah ke 5 bak di dekat gerbang!'}
+            </span>
+            <button
+              type="button"
+              className="jz-panduan-tutup"
+              aria-label="Tutup panduan Magi"
+              onClick={() => setBannerMagiSelesai(true)}
+            >
+              <X aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -4210,7 +4358,7 @@ export function Jelajah({
               zIndex: 5,
               width: 'max-content',
               maxWidth: 'calc(100% - 24px)',
-              background: 'rgba(10, 35, 55, 0.94)',
+              background: 'rgba(22, 50, 79, 0.94)',
               color: '#fff',
               border: '2px solid #4d8a4f',
               borderRadius: 16,
@@ -4239,7 +4387,7 @@ export function Jelajah({
               right: 12,
               zIndex: 3,
               width: 'min(300px, calc(100% - 24px))',
-              background: 'rgba(10, 35, 55, 0.94)',
+              background: 'rgba(22, 50, 79, 0.94)',
               color: '#fff',
               border: '2px solid #f2b705',
               borderRadius: 16,
@@ -4247,7 +4395,7 @@ export function Jelajah({
               fontSize: 15,
               lineHeight: 1.45,
               boxSizing: 'border-box',
-              boxShadow: '0 6px 18px rgba(10, 35, 55, 0.35)',
+              boxShadow: '0 6px 18px rgba(22, 50, 79, 0.35)',
             }}
           >
             <strong>{kejadian.judul}</strong>

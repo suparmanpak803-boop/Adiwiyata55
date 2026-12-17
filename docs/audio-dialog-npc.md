@@ -1,7 +1,8 @@
 # Audio suara natural dialog NPC
 
 Audio per baris dialog statis di `public/game/audio-dialog/`
-(`<npc>-<hash12>.mp3`, MP3 mono 32 kbps 24 kHz, dimuat malas per baris).
+(`<npc>-<hash12>-v2.mp3`, MP3 mono 32 kbps 24 kHz, dimuat malas per baris
+plus preload satu baris ke depan).
 Baris dinamis tanpa berkas jatuh ke speechSynthesis perangkat dengan
 profil nada per NPC di `suara-dialog.ts`.
 
@@ -78,9 +79,15 @@ ulang skrip melanjutkan dari sisa tanpa mengulang baris yang sudah
 jadi, dan berhenti rapi bila kuota habis.
 
 Nama berkas berbasis hash FNV-1a 64-bit atas `npc|teks` (12 hex
-pertama), sama persis dengan `hashBarisDialog` di `suara-dialog.ts`,
-jadi baris yang teksnya berubah otomatis jadi berkas baru dan baris
-lama bisa dihapus. Sesudah regenerasi lengkap, salin semua MP3 ke
+pertama) ditambah sufiks versi, sama persis dengan `hashBarisDialog`
+dan `VERSI_AUDIO_DIALOG` di `suara-dialog.ts`, jadi baris yang
+teksnya berubah otomatis jadi berkas baru dan baris lama bisa
+dihapus. Hash itu hash teks, bukan isi audio, dan berkas dilayani
+cache immutable setahun: setiap perbaikan ISI audio dengan teks yang
+sama (seperti penggantian rekaman pembaca prompt 17 Desember 2026)
+wajib menaikkan sufiks versi (v2 sejak 18 Desember 2026) dan
+mengganti nama berkas serta kunci manifest, kalau tidak HP pemain
+terus menyajikan rekaman lama dari cache. Sesudah regenerasi lengkap, salin semua MP3 ke
 `public/game/audio-dialog/`, perbarui
 `lib/apa-itu-adiwiyata/content/audio-dialog-manifest.ts` dari kunci
 kemajuan, dan hapus berkas MP3 yang tidak ada di manifest. Jangan

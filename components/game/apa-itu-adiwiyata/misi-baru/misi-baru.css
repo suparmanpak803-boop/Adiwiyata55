@@ -2,8 +2,13 @@
    Layar 360px dulu, tombol >= 44px, aman notch, playful biru-navy. */
 
 .mb-root {
+  /* Token navy bersama: sama dengan --aia-navy di CSS utama dan
+     NAVY_GAME/NAVY_PIL di identitas-tokoh.ts (pil nama, HUD, topbar). */
   --mb-navy: #16324f;
+  --mb-navy-pil: rgba(22, 50, 79, 0.88);
   --mb-navy-2: #1e4468;
+  --mb-display: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif;
+  --mb-sans: var(--font-game-sans, 'Nunito'), 'Nunito', system-ui, sans-serif;
   --mb-biru: #2e7fa8;
   --mb-biru-muda: #bfe3f2;
   --mb-krem: #fdf6e3;
@@ -18,7 +23,7 @@
   min-height: 100dvh;
   background: var(--mb-navy);
   color: var(--mb-teks);
-  font-family: inherit;
+  font-family: var(--mb-sans);
   overflow-x: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -43,7 +48,8 @@
 .mb-topbar-judul {
   flex: 1;
   min-width: 0;
-  font-weight: 800;
+  font-family: var(--mb-display);
+  font-weight: 600;
   font-size: 15px;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -85,6 +91,7 @@
 .mb-langit-dekor {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
 }
 .mb-awan {
@@ -96,14 +103,14 @@
   animation: mb-awan-geser 26s linear infinite alternate;
 }
 .mb-cerah .mb-awan {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.6);
 }
 .mb-matahari {
   position: absolute;
-  top: 22px;
-  right: 30px;
-  width: 52px;
-  height: 52px;
+  top: 12px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: radial-gradient(circle, #ffe89a 0 55%, #f2b705 100%);
   box-shadow: 0 0 34px 10px rgba(242, 183, 5, 0.45);
@@ -205,7 +212,7 @@
   top: -20px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -234,7 +241,7 @@
   margin-top: 2px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(22, 50, 79, 0.85);
+  background: var(--mb-navy-pil);
   color: #fff;
   font-size: 12px;
   font-weight: 800;
@@ -290,7 +297,7 @@
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
   color: #6b4e00;
   z-index: 3;
 }
@@ -301,9 +308,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
-  padding: 20px 20px 28px;
+  padding: 24px 20px 20px;
   text-align: center;
   position: relative;
   z-index: 5;
@@ -313,25 +320,28 @@
   border-radius: 999px;
   background: var(--mb-kuning);
   color: #4a3600;
-  font-weight: 900;
+  font-weight: 800;
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .mb-sampul-judul {
   margin: 0;
+  font-family: var(--mb-display);
   font-size: clamp(30px, 9vw, 44px);
   line-height: 1.08;
-  font-weight: 900;
+  font-weight: 600;
   color: #fff;
-  text-shadow: 0 3px 0 rgba(22, 50, 79, 0.55);
+  /* Bayangan navy kuat: judul tetap terbaca walau awan/matahari
+     dekor lewat di belakangnya. */
+  text-shadow: 0 3px 0 rgba(22, 50, 79, 0.65), 0 0 22px rgba(22, 50, 79, 0.45);
 }
 .mb-sampul-tugas {
   margin: 0;
   font-size: 17px;
   font-weight: 700;
   color: #eaf4fb;
-  text-shadow: 0 1px 4px rgba(22, 50, 79, 0.7);
+  text-shadow: 0 1px 4px rgba(22, 50, 79, 0.85), 0 0 16px rgba(22, 50, 79, 0.5);
 }
 
 /* ---------- tombol utama & pilihan ---------- */
@@ -343,7 +353,7 @@
   background: var(--mb-kuning);
   color: #4a3600;
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
   box-shadow: 0 4px 0 #b98a00;
 }
@@ -424,10 +434,10 @@
   left: 14px;
   padding: 3px 12px;
   border-radius: 999px;
-  background: var(--mb-biru);
+  background: var(--mb-navy);
   color: #fff;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
 }
 .mb-dialog-teks {
   margin: 0;
@@ -486,7 +496,7 @@
   background: rgba(242, 183, 5, 0.92);
   color: #4a3600;
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
   animation: mb-denyut 1.4s ease-in-out infinite;
@@ -507,9 +517,9 @@
   transform: translateX(-50%);
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(22, 50, 79, 0.88);
+  background: var(--mb-navy-pil);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -560,7 +570,7 @@
 }
 .mb-sumber,
 .mb-keluar {
-  flex: 0 0 40px;
+  flex: 0 0 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -568,8 +578,8 @@
   gap: 4px;
   border-radius: 12px;
   color: #fff;
-  font-size: 10px;
-  font-weight: 900;
+  font-size: 11px;
+  font-weight: 800;
   text-align: center;
   padding: 4px 2px;
 }
@@ -623,10 +633,10 @@
   border-radius: 10px;
   background: rgba(253, 246, 227, 0.95);
   border: 2px solid #a9855a;
-  font-size: 9px;
-  font-weight: 900;
+  font-size: 11.5px;
+  font-weight: 800;
   color: #5a4632;
-  line-height: 1.1;
+  line-height: 1.15;
   padding: 2px;
   text-align: center;
 }
@@ -659,7 +669,7 @@
   border-radius: 12px;
   color: #fff;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -696,8 +706,9 @@
 }
 .mb-panel h2 {
   margin: 0 0 8px;
+  font-family: var(--mb-display);
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 600;
   color: var(--mb-navy);
 }
 .mb-panel p {
@@ -708,7 +719,7 @@
 }
 .mb-panel .mb-angka-besar {
   font-size: 34px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--mb-biru);
 }
 .mb-baris-hasil {
@@ -732,7 +743,7 @@
   align-items: center;
   justify-content: center;
   background: var(--mb-biru-muda);
-  font-weight: 900;
+  font-weight: 800;
   color: var(--mb-navy);
 }
 .mb-panel-aksi {
@@ -814,7 +825,7 @@
 .mb-overlay-kartu h2 {
   margin: 0 0 14px;
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--mb-navy);
 }
 .mb-overlay-aksi {
@@ -845,7 +856,7 @@
   background: #d7e6ef;
   color: var(--mb-navy);
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
 }
 .mb-toggle-pill.mb-nyala {
   background: #4d8a4f;
@@ -1174,7 +1185,7 @@
   }
   .mb-sumber,
   .mb-keluar {
-    flex-basis: 34px;
+    flex-basis: 44px;
   }
   .mb-topbar-judul {
     font-size: 14px;
@@ -1316,7 +1327,7 @@
   background: #fff;
   color: var(--mb-navy);
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
@@ -1328,7 +1339,7 @@
   background: var(--mb-kuning);
   color: #4a3600;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
   text-align: center;
   animation: mb-denyut 1.1s ease-in-out infinite;
 }
@@ -1379,7 +1390,7 @@
 }
 .mb-kalender-centang {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
   color: #2f5c33;
   min-height: 16px;
   line-height: 1;
@@ -1423,4 +1434,62 @@
 .mb-rincian-skor p {
   font-size: 14px;
   margin: 4px 0;
+}
+
+/* ---------- konsistensi visual (audit 18 Des 2026) ---------- */
+/* Sampul: baris tokoh/avatar besar didorong ke bawah supaya kaki
+   menapak di tanah, bukan melayang di tengah layar; judul tetap di
+   atas bebas dekor. */
+.mb-sampul .mb-tokoh-baris,
+.mb-sampul > .mb-tokoh {
+  margin-top: auto;
+}
+.mb-sampul .mb-tokoh-baris {
+  min-height: 0;
+}
+/* Panggung dialog rumah (Bab 1 prolog): jendela + papan dinding di
+   ruang atas supaya tidak separuh kosong krem. */
+.mb-panggung.mb-rumah::before {
+  content: '';
+  position: absolute;
+  top: 7%;
+  left: 8%;
+  width: 104px;
+  height: 128px;
+  border-radius: 10px;
+  border: 6px solid #a9855a;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 3px), #a9855a calc(50% - 3px), #a9855a calc(50% + 3px), transparent calc(50% + 3px)),
+    linear-gradient(180deg, #bfe3f2 0%, #e8f6d8 100%);
+  z-index: 1;
+}
+.mb-panggung.mb-rumah::after {
+  content: '';
+  position: absolute;
+  top: 10%;
+  right: 8%;
+  width: 92px;
+  height: 70px;
+  border-radius: 8px;
+  border: 5px solid #8a5a3b;
+  background:
+    radial-gradient(circle at 30% 38%, #f2b705 0 9px, transparent 10px),
+    radial-gradient(circle at 68% 62%, #4d8a4f 0 11px, transparent 12px),
+    #fdf6e3;
+  z-index: 1;
+}
+/* Layar tinggi: tokoh adegan membesar mengisi panggung, bukan
+   menyisakan langit kosong separuh layar. */
+@media (min-height: 720px) {
+  .mb-avatar-wadah {
+    width: 138px;
+    height: 176px;
+  }
+  .mb-npc-wadah {
+    width: 112px;
+    height: 148px;
+  }
+  .mb-tokoh-baris {
+    min-height: 222px;
+  }
 }

@@ -33,6 +33,8 @@ import { RuangGanti } from './ruang-ganti'
 import { npcPunyaPilihan, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
+import { IDENTITAS_TOKOH, NAVY_PIL } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
+import { fontLabelCanvas } from '@/lib/apa-itu-adiwiyata/font-canvas'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_INTERAKSI = 56
@@ -175,9 +177,9 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.stroke()
 
   const label = (teks: string, cx: number, cy: number) => {
-    g.font = sempit ? 'bold 11px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif'
+    g.font = sempit ? fontLabelCanvas(12) : fontLabelCanvas(12)
     const lebarTeks = g.measureText(teks).width
-    g.fillStyle = 'rgba(0,0,0,0.55)'
+    g.fillStyle = NAVY_PIL
     rr(g, cx - lebarTeks / 2 - 8, cy - 11, lebarTeks + 16, 22, 11)
     g.fill()
     g.fillStyle = '#ffffff'
@@ -274,14 +276,16 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.fill()
   label('Ke Sekolah', 320, 432)
 
-  // Ibu: berdiri di samping meja (gaun + celemek + kepala, kini dengan
-  // lengan + kaki/sepatu di bawah gaun dan helai rambut di sisi kepala).
+  // Ibu: berdiri di samping meja. Rupanya sama dengan Ibu adegan
+  // Bab 1 dari tabel identitas bersama: baju oranye, celemek krem
+  // bermotif titik, sanggul (bukan gaun ungu berambut panjang lagi,
+  // yang mudah tertukar dengan Bu Sari peta lama).
   g.fillStyle = 'rgba(0,0,0,0.25)'
   g.beginPath()
   g.ellipse(POSISI_IBU.x, POSISI_IBU.y + 13, 12, 4, 0, 0, Math.PI * 2)
   g.fill()
   // Kaki + sepatu di bawah ujung gaun.
-  g.fillStyle = '#ffd9b3'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].kulit
   rr(g, POSISI_IBU.x - 6, POSISI_IBU.y + 11, 4, 6, 1.5)
   g.fill()
   rr(g, POSISI_IBU.x + 2, POSISI_IBU.y + 11, 4, 6, 1.5)
@@ -291,7 +295,7 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.fill()
   rr(g, POSISI_IBU.x + 1.5, POSISI_IBU.y + 15, 5.5, 2.6, 1.2)
   g.fill()
-  g.fillStyle = '#7b5ea7'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].baju
   g.beginPath()
   g.moveTo(POSISI_IBU.x - 10, POSISI_IBU.y + 14)
   g.lineTo(POSISI_IBU.x + 10, POSISI_IBU.y + 14)
@@ -299,33 +303,50 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.lineTo(POSISI_IBU.x - 7, POSISI_IBU.y - 4)
   g.closePath()
   g.fill()
-  g.fillStyle = '#ffffff'
-  g.fillRect(POSISI_IBU.x - 6, POSISI_IBU.y + 2, 12, 10)
+  g.fillStyle = '#fdf6e3'
+  g.beginPath()
+  g.moveTo(POSISI_IBU.x - 6, POSISI_IBU.y + 1)
+  g.lineTo(POSISI_IBU.x + 6, POSISI_IBU.y + 1)
+  g.lineTo(POSISI_IBU.x + 7.5, POSISI_IBU.y + 12)
+  g.lineTo(POSISI_IBU.x - 7.5, POSISI_IBU.y + 12)
+  g.closePath()
+  g.fill()
+  g.fillStyle = '#e76f51'
+  g.beginPath()
+  g.arc(POSISI_IBU.x - 3, POSISI_IBU.y + 5, 1.6, 0, Math.PI * 2)
+  g.fill()
+  g.fillStyle = '#2e7fa8'
+  g.beginPath()
+  g.arc(POSISI_IBU.x + 3, POSISI_IBU.y + 8, 1.6, 0, Math.PI * 2)
+  g.fill()
+  g.fillStyle = '#f2b705'
+  g.beginPath()
+  g.arc(POSISI_IBU.x, POSISI_IBU.y + 10.5, 1.4, 0, Math.PI * 2)
+  g.fill()
   // Lengan warna gaun + tangan kulit.
-  g.fillStyle = '#7b5ea7'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].baju
   rr(g, POSISI_IBU.x - 12, POSISI_IBU.y - 2, 4, 10, 2)
   g.fill()
   rr(g, POSISI_IBU.x + 8, POSISI_IBU.y - 2, 4, 10, 2)
   g.fill()
-  g.fillStyle = '#ffd9b3'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].kulit
   g.beginPath()
   g.arc(POSISI_IBU.x - 10, POSISI_IBU.y + 8.6, 2, 0, Math.PI * 2)
   g.fill()
   g.beginPath()
   g.arc(POSISI_IBU.x + 10, POSISI_IBU.y + 8.6, 2, 0, Math.PI * 2)
   g.fill()
-  g.fillStyle = '#ffd9b3'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].kulit
   g.beginPath()
   g.arc(POSISI_IBU.x, POSISI_IBU.y - 13, 10, 0, Math.PI * 2)
   g.fill()
-  g.fillStyle = '#4e342e'
+  g.fillStyle = IDENTITAS_TOKOH['Ibu'].rambut
   g.beginPath()
   g.arc(POSISI_IBU.x, POSISI_IBU.y - 14, 10, Math.PI, 0)
   g.fill()
-  // Helai rambut panjang di sisi kepala.
-  rr(g, POSISI_IBU.x - 10.5, POSISI_IBU.y - 17, 3.5, 14, 1.5)
-  g.fill()
-  rr(g, POSISI_IBU.x + 7, POSISI_IBU.y - 17, 3.5, 14, 1.5)
+  // Sanggul di atas kepala, sama dengan adegan.
+  g.beginPath()
+  g.arc(POSISI_IBU.x, POSISI_IBU.y - 23.5, 4.4, 0, Math.PI * 2)
   g.fill()
   g.fillStyle = '#212121'
   g.beginPath()
@@ -359,28 +380,33 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.beginPath()
   g.arc(POSISI_IBU.x, POSISI_IBU.y - 8.6, 2.8, Math.PI * 0.15, Math.PI * 0.85)
   g.stroke()
-  g.font = sempit ? 'bold 10px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif'
+  g.font = fontLabelCanvas(12)
+  const lebarLabelIbu = g.measureText('Ibu').width
+  g.fillStyle = NAVY_PIL
+  rr(g, POSISI_IBU.x - lebarLabelIbu / 2 - 7, POSISI_IBU.y - 42, lebarLabelIbu + 14, 18, 9)
+  g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.4)'
+  g.lineWidth = 1
+  rr(g, POSISI_IBU.x - lebarLabelIbu / 2 - 7, POSISI_IBU.y - 42, lebarLabelIbu + 14, 18, 9)
+  g.stroke()
   g.textAlign = 'center'
-  g.textBaseline = 'bottom'
-  g.lineWidth = 3
-  g.strokeStyle = 'rgba(0,0,0,0.65)'
-  g.strokeText('Ibu', POSISI_IBU.x, POSISI_IBU.y - 24)
+  g.textBaseline = 'middle'
   g.fillStyle = '#ffffff'
-  g.fillText('Ibu', POSISI_IBU.x, POSISI_IBU.y - 24)
+  g.fillText('Ibu', POSISI_IBU.x, POSISI_IBU.y - 32.5)
   // Tanda "!" bila uang saku hari ini belum diterima.
   if (!sudahDiberi) {
     g.fillStyle = '#ffd54a'
     g.beginPath()
-    g.arc(POSISI_IBU.x, POSISI_IBU.y - 42, 9, 0, Math.PI * 2)
+    g.arc(POSISI_IBU.x, POSISI_IBU.y - 54, 9, 0, Math.PI * 2)
     g.fill()
     g.strokeStyle = '#8d6e00'
     g.lineWidth = 1.5
     g.stroke()
     g.fillStyle = '#4e342e'
-    g.font = 'bold 12px system-ui, sans-serif'
+    g.font = fontLabelCanvas(12)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText('!', POSISI_IBU.x, POSISI_IBU.y - 42)
+    g.fillText('!', POSISI_IBU.x, POSISI_IBU.y - 54)
   }
 
   return c
@@ -1098,6 +1124,9 @@ export function Rumah({
     dialog?.id === 'ibu' && faseDialog === 'baca' ? (dialog.baris[dialogIdx] ?? null) : null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
+    dialog?.id === 'ibu' && faseDialog === 'baca' && dialogIdx + 1 < dialog.baris.length
+      ? { idNpc: 'ibu', teks: dialog.baris[dialogIdx + 1] }
+      : null,
   )
   // Suara pertanyaan Ibu (Pilih) dan balasannya (Aksi).
   const balasanIbu = PILIHAN_DIALOG_NPC.ibu.opsi.find((o) => o.id === save.pilihanNpc?.ibu)

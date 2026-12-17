@@ -8,7 +8,7 @@
 // saat dibuka, game menampilkan gate butuh internet — TIDAK mulai dengan
 // simpanan lokal.
 
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { syncSettings } from '@/components/game/apa-itu-adiwiyata/suara'
 import { CHAPTER_ORDER } from './chapters'
 import {
@@ -214,6 +214,9 @@ export type CampaignAction =
   | { type: 'SETOR_BANK_SAMPAH' }
   /** Suara dialog NPC nyala/mati (tetap tunduk pada mute utama). */
   | { type: 'SET_SUARA_DIALOG'; value: boolean }
+  /** Kurangi animasi cerita baru: pilihan akun, dibaca semua bab,
+   * misi tambahan, dan Hari Penilaian (S7 audit 18 Des 2026). */
+  | { type: 'SET_KURANGI_ANIMASI'; value: boolean }
   /** Jawab pilihan dialog NPC: pilihan tersimpan, kedekatan bertambah
    * sekali per NPC (nilai kedekatan dibaca dari data, bukan dari aksi).
    * Mengganti jawaban boleh, kedekatan tidak bertambah lagi. */
@@ -330,7 +333,17 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
         volumeMusik: save.volumeMusik,
         volumeEfek: save.volumeEfek,
         modeSatuKetukan: save.modeSatuKetukan,
+        suaraDialog: save.suaraDialog !== false,
+        ...(typeof save.kurangiAnimasi === 'boolean'
+          ? { kurangiAnimasi: save.kurangiAnimasi }
+          : {}),
         jenisKelamin: save.jenisKelamin ?? null,
+        // S8: penampilan Ruang Ganti + preset outfit adalah hasil
+        // kustomisasi pemain, bukan progres misi: keduanya bertahan
+        // melewati reset. Inventaris tetap direset seperti sebelumnya,
+        // jadi item berbayar di dalam preset harus dibeli lagi sebelum
+        // preset itu bisa dimuat penuh (dialog menyebut ini).
+        penampilan: normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
         badges: badgesSesudahMulaiBaru(save),
         ...(save.ceritaBaru ? { ceritaBaru: save.ceritaBaru } : {}),
       })
@@ -447,6 +460,8 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       return touch(save, { muted: action.muted })
     case 'SET_SUARA_DIALOG':
       return touch(save, { suaraDialog: action.value })
+    case 'SET_KURANGI_ANIMASI':
+      return touch(save, { kurangiAnimasi: action.value })
     case 'PILIH_DIALOG_NPC': {
       const pilihan = PILIHAN_DIALOG_NPC[action.npcId]
       const opsi = pilihan?.opsi.find((o) => o.id === action.opsiId)
@@ -487,6 +502,7 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       // langkah yang sama. Hadiah hanya pada penyelesaian pertama;
       // ulangan dihitung ulang dari cuplikan awal bab.
       const hasil = terapkanBab1(save.ceritaBaru ?? freshCeritaBaru(), action.pilihan)
+      if (!hasil.diterima) return save
       return touch(save, {
         ceritaBaru: hasil.cerita,
         coins: save.coins + hasil.hadiahKoin,
@@ -1080,6 +1096,7 @@ const AKSI_TONGGAK = new Set<CampaignAction['type']>([
   'PILIH_DIALOG_NPC',
   'PILIH_CERITA',
   'TERIMA_UANG_SAKU',
+  'ISTIRAHAT_KASUR',
   'EARN_BADGE',
   'UNLOCK_CARD',
   'ADD_SPECIES',
@@ -1285,7 +1302,14 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return <CampaignContext.Provider value={{ save, dispatch, hydrated, statusSinkron, gate, muatUlang, simpanSekarang }}>{children}</CampaignContext.Provider>
+  // Nilai konteks dimemoisasi: konsumen hanya dirender ulang bila
+  // simpanan/status/gate benar-benar berubah, bukan tiap render
+  // provider (audit performa 18 Des 2026).
+  const nilaiKonteks = useMemo<CampaignContextValue>(
+    () => ({ save, dispatch, hydrated, statusSinkron, gate, muatUlang, simpanSekarang }),
+    [save, dispatch, hydrated, statusSinkron, gate, muatUlang, simpanSekarang],
+  )
+  return <CampaignContext.Provider value={nilaiKonteks}>{children}</CampaignContext.Provider>
 }
 
 export function useCampaign(): CampaignContextValue {
@@ -1306,4 +1330,19 @@ export function selectTugasUnlocked(save: CampaignSave, tugasId: TugasKaderId): 
   void save
   void tugasId
   return true
+}
+
+/**
+ * Kurangi animasi yang berlaku untuk pemain ini: pilihan akun bila
+ * sudah pernah memilih, selain itu prefers-reduced-motion perangkat.
+ * Dipakai semua bab, misi tambahan, Hari Penilaian, dan Profil
+ * supaya pilihannya sama di mana pun (S7).
+ */
+export function kurangiAnimasiEfektif(save: Pick<CampaignSave, 'kurangiAnimasi'>): boolean {
+  if (typeof save.kurangiAnimasi === 'boolean') return save.kurangiAnimasi
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
 }

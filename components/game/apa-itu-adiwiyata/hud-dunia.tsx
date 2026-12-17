@@ -20,7 +20,6 @@ import { AlertTriangle, Award, Banknote, Check, Clock, CloudDownload, CloudOff, 
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER, CHAPTERS } from '@/lib/apa-itu-adiwiyata/chapters'
 import { LOKASI_PEMBERI, jumlahTugasSelesai, misiSaatIni, pemberiMisi } from '@/lib/apa-itu-adiwiyata/misi'
-import type { StatusSinkron } from '@/lib/apa-itu-adiwiyata/sync'
 import { INFO_ASPEK, TITIK_BAB_BARU, kondisiAspek } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 
 const AMBANG_RENDAH = 25
@@ -72,33 +71,10 @@ export function AngkaAnimasi({
   return <>{format ? format(tampil) : tampil.toLocaleString('id-ID')}</>
 }
 
-/**
- * Penanda status sinkronisasi simpanan ke server (server-saja) — teks
- * kecil dan jujur, tanpa pop-up. Dirender di bar atas game (index.tsx)
- * supaya terlihat di semua layar game, bukan hanya di peta dunia.
- * Tidak ada lagi label bertema lokal ("Hanya tersimpan di perangkat
- * ini") atau antrean offline.
- *
- * Kontras: chip berlatar solid hijau gelap #0A3323 dengan teks krem
- * #F7F4D5 — 12,48:1 di mode terang MAUPUN gelap (warna chip tetap di
- * kedua mode, jadi tidak tergantung latar game yang ramai di belakangnya).
- */
-// Label per penyebab (audit A3): gagal yang tidak sembuh sendiri
-// (sesi habis, ditolak, bentrok) menyebut jalan keluarnya, bukan
-// janji "akan dicoba lagi" yang tidak akan pernah berhasil.
-const LABEL_SINKRON: Record<StatusSinkron, string> = {
-  memuat: 'Memuat simpanan…',
-  tersimpan: 'Tersimpan di akunmu',
-  mengirim: 'Menyimpan…',
-  offline: 'Belum tersimpan — butuh internet untuk menyimpan',
-  'belum-tersimpan': 'Belum tersimpan — akan dicoba lagi',
-  'server-lebih-baru':
-    'Ada simpanan lebih baru di akunmu — buka ulang game untuk memakainya. Perubahan di layar ini tidak akan terkirim.',
-  'sesi-habis':
-    'Sesi masuk habis — perubahan belum tersimpan. Masuk lagi di tab lain, jangan tutup tab ini.',
-  ditolak:
-    'Simpanan ditolak server — perubahan terakhir belum tersimpan. Buka ulang game untuk memakai simpanan akun terakhir.',
-}
+/** Warna bar kebutuhan bersama: chip peta dan HUD kedua memakai nilai
+ * yang sama (dulu oranye/biru muda vs oranye/biru pekat). */
+const WARNA_BAR_LAPAR = '#ef6c00'
+const WARNA_BAR_HAUS = '#0288d1'
 
 export function PenandaSinkron() {
   // Urusan simpanan berjalan diam di latar belakang di semua layar
@@ -191,7 +167,7 @@ export function PeringatanKebutuhan({
 
 /**
  * Kartu status overlay mode full-layar (kiri atas, di atas peta):
- * Koin Hijau, Skor Adiwiyata, lokasi peta aktif, bar Lapar (merah) /
+ * Koin Hijau, Skor Adiwiyata, lokasi peta aktif, bar Lapar (oranye) /
  * Haus (biru), ringkasan misi satu baris, Rp, Koin Daun — tersusun
  * vertikal, ditambah peringatan Lapar/Haus rendah bila ada. Kartu
  * semi-transparan (lihat CSS .aia-hud-peta-kartu): teks memakai
@@ -297,17 +273,17 @@ export function HudPeta({
               borderRadius: '50%',
               background: warnaKondisi,
               border: '2px solid rgba(255,255,255,0.9)',
-              boxShadow: '0 1px 3px rgba(10,35,55,0.45)',
+              boxShadow: '0 1px 3px rgba(22,50,79,0.45)',
               flex: 'none',
             }}
           />
         </span>
       )}
       <span className="aia-hud-peta-baris">
-        <BarKebutuhan label="Lapar" nilai={lapar} warna="#ff8a3d" />
+        <BarKebutuhan label="Lapar" nilai={lapar} warna={WARNA_BAR_LAPAR} />
       </span>
       <span className="aia-hud-peta-baris">
-        <BarKebutuhan label="Haus" nilai={haus} warna="#4fc3f7" />
+        <BarKebutuhan label="Haus" nilai={haus} warna={WARNA_BAR_HAUS} />
       </span>
       {ringkasanMisi && (
         <span
@@ -350,8 +326,8 @@ export function HudStatus({
   return (
     <>
       <div className="aia-hud">
-        <BarKebutuhan label="Lapar" nilai={lapar} warna="#e65100" />
-        <BarKebutuhan label="Haus" nilai={haus} warna="#1e88e5" />
+        <BarKebutuhan label="Lapar" nilai={lapar} warna={WARNA_BAR_LAPAR} />
+        <BarKebutuhan label="Haus" nilai={haus} warna={WARNA_BAR_HAUS} />
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Banknote aria-hidden="true" /> Rp
           <AngkaAnimasi nilai={uang} />

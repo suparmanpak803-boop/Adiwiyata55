@@ -29,9 +29,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Audio dialog per baris: nama berkas mengandung hash isi,
-        // jadi aman di-cache lama di HP pemain. Suara baris yang
-        // pernah didengar tampil seketika tanpa unduh ulang.
+        // Audio dialog per baris: nama berkas mengandung hash teks +
+        // sufiks versi (mis. -v2), jadi aman di-cache lama di HP
+        // pemain selama setiap perbaikan isi audio menaikkan versi
+        // nama berkasnya (lihat VERSI_AUDIO_DIALOG di suara-dialog.ts).
+        // Suara baris yang pernah didengar tampil seketika.
         source: '/game/audio-dialog/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },

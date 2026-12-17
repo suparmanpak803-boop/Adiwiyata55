@@ -3,7 +3,8 @@
 // Suara dialog NPC. Jalur utama: audio natural Bahasa Indonesia yang
 // dibuatkan per baris dialog statis (Supertonic 3, lisensi model
 // OpenRAIL-M; lihat catatan regenerasi di manifest) dan di-host di
-// /game/audio-dialog/, dimuat malas hanya saat baris itu tampil.
+// /game/audio-dialog/, dimuat malas saat baris itu tampil, dengan
+// preload satu baris ke depan supaya suara tidak tertinggal teks.
 // Baris dinamis tanpa berkas audio jatuh ke speechSynthesis bawaan
 // perangkat dengan profil nada/kecepatan per NPC. Suara berhenti
 // setiap kali baris berganti atau dialog ditutup, jadi tidak pernah
@@ -103,11 +104,43 @@ export function hashBarisDialog(npcId: string, teks: string): string {
   return h.toString(16).padStart(16, '0').slice(0, 12)
 }
 
+/** Versi berkas audio dialog. Nama berkas mengandung hash TEKS, bukan
+ * hash isi audio, dan header cache-nya immutable setahun: setiap
+ * perbaikan isi audio (mis. suara bersih 17 Des 2026 yang mengganti
+ * rekaman pembaca prompt dengan nama sama) WAJIB menaikkan versi ini
+ * dan mengganti nama berkas + manifest, supaya cache lama di HP
+ * pemain tidak menyajikan rekaman lama lagi (audit kode S5). */
+export const VERSI_AUDIO_DIALOG = 'v2'
+
 /** URL audio natural baris ini bila berkasnya ada, selain itu null. */
 export function urlAudioDialog(idNpc: string, teks: string): string | null {
   const id = normalisasiId(idNpc)
-  const kunci = `${id}-${hashBarisDialog(id, teks.trim())}`
+  const kunci = `${id}-${hashBarisDialog(id, teks.trim())}-${VERSI_AUDIO_DIALOG}`
   return AUDIO_DIALOG.has(kunci) ? `/game/audio-dialog/${kunci}.mp3` : null
+}
+
+// Elemen terpisah khusus preload baris berikutnya: tidak pernah
+// diputar dari sini, hanya menghangatkan cache peramban.
+let elemenPreload: HTMLAudioElement | null = null
+let urlPreloadTerakhir: string | null = null
+
+/** Muat duluan audio satu baris dialog (baris berikutnya) tanpa
+ * memutarnya dan tanpa mengganggu baris yang sedang bersuara. */
+export function preloadAudioDialog(idNpc: string, teks: string): void {
+  if (typeof window === 'undefined') return
+  const url = urlAudioDialog(idNpc, teks.trim())
+  if (!url || url === urlPreloadTerakhir) return
+  urlPreloadTerakhir = url
+  try {
+    if (!elemenPreload) {
+      elemenPreload = new Audio()
+      elemenPreload.preload = 'auto'
+    }
+    elemenPreload.src = url
+    elemenPreload.load()
+  } catch {
+    // Preload gagal: barisnya tetap dimuat saat tampil nanti.
+  }
 }
 
 // Satu elemen audio dipakai ulang untuk semua baris: baris baru selalu
@@ -235,16 +268,21 @@ export function useSuaraDialog(
   teks: string | null,
   aktif: boolean,
   volume = 1,
+  berikutnya?: { idNpc: string; teks: string } | null,
 ): void {
+  const berikutnyaId = berikutnya?.idNpc ?? null
+  const berikutnyaTeks = berikutnya?.teks ?? null
   useEffect(() => {
     if (!aktif || !kunci || !teks) {
       hentikanSuaraDialog()
       return
     }
     bacakanDialog(idNpc, teks, volume)
+    // Preload baris berikutnya selagi baris ini bersuara (audit kode S6).
+    if (berikutnyaId && berikutnyaTeks) preloadAudioDialog(berikutnyaId, berikutnyaTeks)
     return () => hentikanSuaraDialog()
     // teks sengaja tidak jadi dependensi: kunci sudah mewakili barisnya,
     // dan teks yang sama di baris berbeda tetap harus dibacakan ulang.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kunci, idNpc, aktif, volume])
+  }, [kunci, idNpc, aktif, volume, berikutnyaId, berikutnyaTeks])
 }

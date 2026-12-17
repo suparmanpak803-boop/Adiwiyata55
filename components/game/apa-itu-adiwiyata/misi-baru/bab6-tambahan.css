@@ -120,7 +120,7 @@
   background: var(--mb-navy-2);
   color: #fff;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 800;
 }
 .mb-perangkat-baris {
   display: flex;
@@ -176,8 +176,9 @@
 }
 .mb-main-judul {
   margin: 0;
+  font-family: var(--mb-display, var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif);
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 600;
   text-align: center;
 }
 .mb-main-petunjuk {
@@ -397,7 +398,7 @@
 }
 .mb-loket-nama {
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
   margin: 0 0 4px;
 }
 .mb-loket-info {
@@ -450,8 +451,9 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.7);
-  background: transparent;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 2px rgba(22, 50, 79, 0.55);
+  background: rgba(22, 50, 79, 0.35);
 }
 .mb-lokasi-titik.mb-lewat {
   background: var(--mb-kuning);
@@ -488,7 +490,7 @@
 .mb-ending-judul {
   margin: 6px 0;
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   color: #fff;
 }
@@ -526,7 +528,7 @@
 .mb-galeri-kartu h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.3;
 }
 .mb-galeri-kartu p {
@@ -554,7 +556,7 @@
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 800;
 }
 .mb-ending-ikon {
   width: 56px;
@@ -566,7 +568,7 @@
   align-items: center;
   justify-content: center;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   border: 3px solid #b98a00;
 }
 .mb-bagikan-teks {

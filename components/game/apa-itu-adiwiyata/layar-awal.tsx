@@ -17,8 +17,11 @@ import { hadiahBerikutnya, hariIniLokal } from '@/lib/apa-itu-adiwiyata/content/
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { hasProgress } from '@/lib/apa-itu-adiwiyata/storage'
 import { TUGAS_ORDER } from '@/lib/apa-itu-adiwiyata/types'
+import { TITIK_BAB_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { HadiahHarian } from './hadiah-harian'
 import { klik, playPop } from './suara'
+import { WARNA_MAGI } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
+import { fontLabelCanvas } from '@/lib/apa-itu-adiwiyata/font-canvas'
 
 /**
  * Hero sampul Layar Awal (R1) — digambar ke canvas sekali saat mount,
@@ -96,12 +99,20 @@ function HeroAwal() {
       rr(ctx, x - 4, y + 66, 92, 34, 17)
       ctx.fill()
       ctx.fillStyle = '#1c2b12'
-      ctx.font = 'bold 21px system-ui, sans-serif'
+      ctx.font = fontLabelCanvas(21)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(b.nama, x + 42, y + 84)
     })
-    // Chibi siswa di kiri, Magi di sampingnya.
+    // Chibi siswa di kiri, Magi di sampingnya, keduanya menapak di
+    // garis tanah rumput dengan bayangan alas.
+    ctx.fillStyle = 'rgba(20,40,25,0.22)'
+    ctx.beginPath()
+    ctx.ellipse(88, 334, 30, 7, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(148, 342, 17, 5, 0, 0, Math.PI * 2)
+    ctx.fill()
     ctx.save()
     ctx.translate(88, 296)
     ctx.scale(2.1, 2.1)
@@ -113,11 +124,36 @@ function HeroAwal() {
       'siswa',
     )
     ctx.restore()
-    ctx.fillStyle = '#8bc34a'
+    ctx.fillStyle = WARNA_MAGI.badan
     ctx.beginPath()
     ctx.ellipse(148, 332, 15, 11, 0, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = '#212121'
+    // Segmen + antena daun, sama dengan Magi peta/adegan.
+    ctx.strokeStyle = WARNA_MAGI.segmen
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(148, 326, 11, Math.PI * 0.2, Math.PI * 0.8)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(148, 333, 13, Math.PI * 0.2, Math.PI * 0.8)
+    ctx.stroke()
+    ctx.strokeStyle = WARNA_MAGI.daun
+    ctx.lineWidth = 2.4
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(143, 323)
+    ctx.quadraticCurveTo(138, 315, 136, 311)
+    ctx.moveTo(153, 323)
+    ctx.quadraticCurveTo(158, 315, 160, 311)
+    ctx.stroke()
+    ctx.fillStyle = WARNA_MAGI.daun
+    ctx.beginPath()
+    ctx.ellipse(135, 310, 5, 3, -0.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(161, 310, 5, 3, 0.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#26301f'
     ctx.beginPath()
     ctx.arc(143, 330, 1.8, 0, Math.PI * 2)
     ctx.fill()
@@ -139,6 +175,7 @@ export function LayarAwal({
   onLanjutkan,
   onMulaiBaru,
   onBukaPanduan,
+  misiBaru = false,
 }: {
   /** Masuk dunia dengan progres yang ada (atau mulai permainan baru yang masih kosong). */
   onLanjutkan: () => void
@@ -146,6 +183,9 @@ export function LayarAwal({
   onMulaiBaru: () => void
   /** Buka panduan Cara Bermain. */
   onBukaPanduan: () => void
+  /** Cerita baru Pekan Penilaian aktif: kartu Lanjutkan menyebut bab
+   * berikutnya cerita itu, bukan misi lama (R2). */
+  misiBaru?: boolean
 }) {
   const { save, dispatch } = useCampaign()
   const [tanyaBaru, setTanyaBaru] = useState(false)
@@ -166,6 +206,11 @@ export function LayarAwal({
   const nomorBerikut = berikut ? CHAPTER_ORDER.indexOf(berikut) + 1 : 0
   const pemberiBerikut = berikut ? pemberiMisi(berikut) : undefined
   const tahapBerikut = berikut ? save.chapters[berikut].stages.filter((s) => s.status === 'done').length : 0
+  // R2: tujuan cerita baru berikutnya untuk kartu Lanjutkan.
+  const babBerikutBaru = save.ceritaBaru?.babBerikut ?? 1
+  const titikBabBerikut = TITIK_BAB_BARU.find((t) => t.bab === babBerikutBaru)
+  const babBaruSelesai = save.ceritaBaru?.babSelesai.length ?? 0
+  const tambahanBaruSelesai = save.ceritaBaru?.misiTambahanSelesai.length ?? 0
   // Pemilih karakter: tampil untuk permainan baru, DAN kapan pun karakter
   // belum pernah dipilih (jenisKelamin null) walau sudah ada progres —
   // pemain yang dulu terlewat (klaim hadiah harian / dunia maju sebelum
@@ -204,7 +249,23 @@ export function LayarAwal({
       {progres ? (
         <section className="aia-card aia-spotlight la-spotlight" aria-label="Lanjutkan petualanganmu" style={{ marginTop: 12 }}>
           <span className="aia-kicker la-kicker">Lanjutkan petualanganmu</span>
-          {berikut ? (
+          {misiBaru ? (
+            <>
+              <strong style={{ fontSize: 17, lineHeight: 1.4 }}>
+                <Flag aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -2 }} />{' '}
+                {titikBabBerikut
+                  ? `Lanjutkan cerita Pekan Penilaian: ${titikBabBerikut.label}`
+                  : 'Cerita Pekan Penilaian: Hari Penilaian menunggu di plaza Gerbang'}
+              </strong>
+              <p className="aia-muted" style={{ marginBottom: 0 }}>
+                {titikBabBerikut
+                  ? 'Masuk dunia lalu berjalanlah ke titik bab itu di peta sekolah. '
+                  : 'Masuk dunia lalu datangi titik Hari Penilaian di plaza Gerbang. '}
+                Bab {babBaruSelesai}/6 · Misi tambahan {tambahanBaruSelesai}/8 · {save.coins} Koin
+                Hijau. Misi lama tetap bisa dimainkan selama masa peralihan.
+              </p>
+            </>
+          ) : berikut ? (
             <>
               <strong style={{ fontSize: 17, lineHeight: 1.4 }}>
                 <Flag aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -2 }} /> Lanjutkan: Misi{' '}
@@ -235,7 +296,9 @@ export function LayarAwal({
         </section>
       ) : (
         <p className="aia-muted" role="status">
-          Misi pertamamu: Misi 1 — {CHAPTERS.gerbang.judul}. Temui Pak Plastik di Gerbang.
+          {misiBaru
+            ? 'Cerita pertamamu: Bab 1 · Gerbang tergenang. Masuk dunia lalu berjalanlah ke titiknya di gerbang sekolah.'
+            : `Misi pertamamu: Misi 1 — ${CHAPTERS.gerbang.judul}. Temui Pak Plastik di Gerbang.`}
         </p>
       )}
       {tampilPemilih && (
@@ -354,9 +417,13 @@ export function LayarAwal({
               Mulai dari awal?
             </h3>
             <p className="aia-muted">
-              Mulai dari awal menghapus progres misi lama, koin, dan inventarismu.
-              Cerita baru Pekan Penilaian, galeri ending, dan lencana Perintis tetap
-              tersimpan di akunmu, jadi cerita itu tidak ikut tereset. Mau mengulang
+              Mulai dari awal menghapus progres misi lama, koin, uang, Koin Daun,
+              dan inventarismu, termasuk item penampilan berbayar yang sudah kamu
+              beli. Penampilan yang sedang kamu pakai dan preset outfitmu tetap
+              tersimpan, tetapi preset yang memakai item berbayar baru bisa dimuat
+              penuh sesudah item itu dibeli lagi. Cerita baru Pekan Penilaian,
+              galeri ending, dan lencana Perintis juga tetap tersimpan di akunmu,
+              jadi cerita itu tidak ikut tereset. Mau mengulang
               cerita dari Bab 1? Pakai Galeri Ending &gt; Ulang dari Bab 1 di dalam
               game; koin dan galerimu tetap, hadiah tidak diberikan dua kali. Yakin
               mulai dari awal?

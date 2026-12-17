@@ -473,6 +473,9 @@ export function normalisasiSave(value: unknown): CampaignSave {
     // field ini mendapat default dari gabungan di atas; bentuk rusak
     // diganti bagian itu saja, progres lain tetap utuh.
     merged.suaraDialog = (parsed as Partial<CampaignSave>).suaraDialog !== false
+    const kurangiAnimasiTersimpan = (parsed as Partial<CampaignSave>).kurangiAnimasi
+    merged.kurangiAnimasi =
+      typeof kurangiAnimasiTersimpan === 'boolean' ? kurangiAnimasiTersimpan : undefined
     const petaString = (v: unknown): Record<string, string> => {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
       const bersih: Record<string, string> = {}

@@ -48,10 +48,11 @@ export interface TitikBaru {
  * titik banjir Fase 2 di celah gerbang; Bab 6 di plaza gerbang
  * (kelas malam dimulai dari sana), Hari Penilaian di plaza juga. */
 export const TITIK_BAB_BARU: TitikBaru[] = [
-  // Bab 1: pil label di bawah barisan 5 bak (bak di y 301-334, papan
-  // namanya y 274-296) supaya tidak menutupi bak; titiknya di celah
-  // gerbang, jauh dari Pak Plastik (280,412) dan Bu Sari (600,400).
-  { jenis: 'bab', bab: 1, peta: 'gerbang', x: 445, y: 408, label: 'Bab 1 · Gerbang tergenang', labelPeta: 'Bab 1 · Gerbang', labelDy: -58, tombol: 'Masuk Bab 1: Gerbang Tergenang', warna: '#3e7ca5' },
+  // Bab 1: pil label di bawah label singkatan barisan 5 bak (bak di
+  // y 301-334, label singkatannya y 337-353, pil bab berpusat y 370)
+  // supaya tidak menutupi label bak; titiknya di celah gerbang, jauh
+  // dari Pak Plastik (280,412) dan Bu Sari (600,400).
+  { jenis: 'bab', bab: 1, peta: 'gerbang', x: 445, y: 408, label: 'Bab 1 · Gerbang tergenang', labelPeta: 'Bab 1 · Gerbang', labelDy: -38, tombol: 'Masuk Bab 1: Gerbang Tergenang', warna: '#3e7ca5' },
   { jenis: 'bab', bab: 2, peta: 'kantin', x: 320, y: 345, label: 'Bab 2 · Istirahat Chaos', labelPeta: 'Bab 2 · Istirahat Chaos', labelDy: -92, tombol: 'Masuk Bab 2: Istirahat Chaos', warna: '#ee964b' },
   { jenis: 'bab', bab: 3, peta: 'maggot', x: 460, y: 345, label: 'Bab 3 · Rumah Magi', labelPeta: 'Bab 3 · Rumah Magi', labelDy: -78, tombol: 'Masuk Bab 3: Rumah Magi', warna: '#4d8a4f' },
   { jenis: 'bab', bab: 4, peta: 'kebun', x: 210, y: 265, label: 'Bab 4 · Yang Ditanam, Yang Dirawat', labelPeta: 'Bab 4 · Kebun', labelDy: -78, tombol: 'Masuk Bab 4: Yang Ditanam, Yang Dirawat', warna: '#6a994e' },
@@ -110,7 +111,9 @@ export const TITIK_PENILAIAN_BARU: TitikBaru = {
  *   bab yang sudah selesai tidak tampil lagi di peta (ulang lewat
  *   Galeri Ending / Peta Bab), jadi titik bab berikutnya muncul
  *   sesudah bab sebelumnya selesai.
- * - Misi tambahan yang belum selesai tampil di petanya.
+ * - Misi tambahan tampil di petanya, termasuk yang sudah selesai:
+ *   bisa dimainkan ulang tanpa hadiah dan tanpa efek aspek kedua
+ *   kali (S2 audit 18 Des 2026); label tombolnya menyebut main lagi.
  * - Hari Penilaian tampil sesudah Bab 6 (babBerikut >= 7).
  * Tanpa ceritaBaru (belum mulai): Bab 1 + semua misi tambahan.
  */
@@ -121,7 +124,17 @@ export function titikBaruDiPeta(peta: PetaId, cerita: CeritaBaruSave | undefined
   const titikBab = TITIK_BAB_BARU.find((t) => t.bab === babBerikut)
   if (titikBab && titikBab.peta === peta) hasil.push(titikBab)
   for (const t of TITIK_TAMBAHAN_BARU) {
-    if (t.peta === peta && t.misiId && !tambahanSelesai.has(t.misiId)) hasil.push(t)
+    if (t.peta !== peta || !t.misiId) continue
+    if (tambahanSelesai.has(t.misiId)) {
+      const misi = MISI_TAMBAHAN_BARU.find((m) => m.id === t.misiId)
+      hasil.push({
+        ...t,
+        labelPeta: `${t.labelPeta} (ulang)`,
+        tombol: `Main lagi: ${misi?.judul ?? t.labelPeta} (tanpa hadiah)`,
+      })
+    } else {
+      hasil.push(t)
+    }
   }
   if (babBerikut >= 7 && TITIK_PENILAIAN_BARU.peta === peta) hasil.push(TITIK_PENILAIAN_BARU)
   return hasil

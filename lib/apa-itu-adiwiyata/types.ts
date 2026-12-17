@@ -255,6 +255,12 @@ export interface CampaignSave {
   /** Suara dialog NPC (speechSynthesis perangkat). Save lama -> true.
    * Tetap tunduk pada `muted` utama. */
   suaraDialog: boolean
+  /** Kurangi animasi di bab/misi cerita baru: ikut akun (bukan hanya
+   * perangkat ini). Undefined = pemain belum pernah memilih, jadi
+   * prefers-reduced-motion perangkat yang menentukan; sesudah pemain
+   * memilih (di bab atau Profil) pilihan akun ini yang menang di
+   * semua perangkat. */
+  kurangiAnimasi?: boolean
   /** Pilihan dialog NPC yang sudah dijawab: id NPC -> id opsi. */
   pilihanNpc: Record<string, string>
   /** Kedekatan tiap NPC dari jawaban dialog (poin, dihitung sekali). */

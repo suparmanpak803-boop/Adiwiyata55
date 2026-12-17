@@ -11,7 +11,13 @@ import { getPortalUser } from '@/lib/auth/access'
 import { pool } from '@/lib/db'
 import { allowRequest } from '@/lib/rate-limit'
 import { readJsonBody } from '@/lib/request-body'
-import { cekKenaikanKoin, isGameSaveValid, SAVE_VERSION, SIMPANAN_TIDAK_VALID } from '@/lib/game-save-validation'
+import {
+  cekSimpananServer,
+  isGameSaveValid,
+  normalisasiPenanda,
+  SAVE_VERSION,
+  SIMPANAN_TIDAK_VALID,
+} from '@/lib/game-save-validation'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -31,6 +37,32 @@ function tabelBelumAda(): NextResponse {
     { error: 'Sinkronisasi simpanan belum aktif. Minta admin mengetuk "Perbaiki tabel yang hilang" di Diagnostik.' },
     { status: 503, headers: NO_STORE },
   )
+}
+
+/**
+ * Kolom penanda_harian (P1 audit 18 Des 2026) dibuat sendiri oleh
+ * route ini (self-healing, tanpa migrasi manual pengguna): ALTER
+ * ... ADD COLUMN IF NOT EXISTS sekali per proses. Bila tabelnya
+ * belum ada, kegagalan diabaikan di sini dan jalur di bawah menjawab
+ * 503 tabelBelumAda seperti sebelumnya. Bila ALTER gagal karena izin,
+ * simpanan tetap dilayani tanpa penanda (batas lama dari waktu
+ * simpanan terakhir) dan kegagalannya dicatat ke log server.
+ */
+let kolomPenandaSiap: Promise<boolean> | null = null
+function pastikanKolomPenanda(): Promise<boolean> {
+  if (!kolomPenandaSiap) {
+    kolomPenandaSiap = pool
+      .query(`ALTER TABLE public.game_saves ADD COLUMN IF NOT EXISTS penanda_harian jsonb`)
+      .then(() => true)
+      .catch((cause: unknown) => {
+        kolomPenandaSiap = null
+        if (!isUndefinedTable(cause)) {
+          console.error('[api/game/save kolom penanda]', cause)
+        }
+        return false
+      })
+  }
+  return kolomPenandaSiap
 }
 
 /**
@@ -108,6 +140,17 @@ export async function GET() {
   if ('error' in auth) return auth.error
   const user = auth.user
 
+  // P4: GET simpanan juga dibatasi laju (60/menit per pengguna,
+  // cukup untuk pemuatan awal + penjaga bentrok sebelum tiap POST
+  // yang sendiri dibatasi 10/menit). Fail-open: gangguan tabel
+  // pembatas tidak boleh mengunci pemain dari simpanannya.
+  if (!(await allowRequest(`ambil-simpan:${user.id}`, 60, 60))) {
+    return NextResponse.json(
+      { error: 'Terlalu banyak permintaan simpanan. Coba lagi sebentar.' },
+      { status: 429, headers: NO_STORE },
+    )
+  }
+
   const saklar = await statusSaklar()
   const saklarError = saklarTidakAktif(saklar)
   if (saklarError) return saklarError
@@ -176,6 +219,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: SIMPANAN_TIDAK_VALID }, { status: 400, headers: NO_STORE })
   }
 
+  const penandaSiap = await pastikanKolomPenanda()
+
   const client = await pool.connect().catch((cause) => {
     console.error('[api/game/save database]', cause)
     return null
@@ -197,8 +242,14 @@ export async function POST(request: Request) {
     // Klien menangani 409 ini eksplisit di sync.ts (badan jawaban
     // `{ error: 'server-lebih-baru' }`): pengiriman state basi
     // dihentikan sampai game dibuka ulang.
-    const lama = await client.query<{ save: unknown; disimpan_pada: Date | string }>(
-      `SELECT "save", disimpan_pada FROM public.game_saves WHERE user_id = $1`,
+    const lama = await client.query<{
+      save: unknown
+      disimpan_pada: Date | string
+      penanda_harian?: unknown
+    }>(
+      penandaSiap
+        ? `SELECT "save", disimpan_pada, penanda_harian FROM public.game_saves WHERE user_id = $1`
+        : `SELECT "save", disimpan_pada FROM public.game_saves WHERE user_id = $1`,
       [user.id],
     )
     const barisLama = lama.rows[0]
@@ -210,48 +261,80 @@ export async function POST(request: Request) {
         { status: 409, headers: NO_STORE },
       )
     }
-    // K-3 (audit 7 Des 2026): tolak lonjakan Koin Hijau yang tidak
-    // mungkin didapat dari main — batas kenaikan harian dihitung dari
-    // ekonomi game (cekKenaikanKoin di lib/game-save-validation.ts),
-    // diskalakan hari sejak simpanan terakhir. Kiriman ditolak 409
-    // TANPA menimpa simpanan server (transaksi di-ROLLBACK), dan
-    // lonjakan dicatat ke log_aktivitas lewat pool terpisah supaya
-    // tidak ikut ter-rollback (pola `skor_mencurigakan` di
-    // /api/game/score). Koin yang berkurang (belanja) selalu lolos.
-    const cekKoin = cekKenaikanKoin(save, barisLama?.save ?? null, disimpanPadaLama)
-    if (!cekKoin.ok) {
+    // K-3 (audit 7 Des 2026) + P1/P2 (audit 18 Des 2026): server
+    // tidak percaya saldo dari klien. Kenaikan Koin Hijau di luar
+    // plafon sekali-jalan dibatasi sisa jatah harian WIB dari penanda
+    // server (bukan 500 baru tiap kiriman), kenaikan uang dan Koin
+    // Daun dibatasi jendela yang sama, penghitung arkade dijepit naik
+    // pada tanggal yang sama, dan id inventaris/preset tak dikenal
+    // dibuang (cekSimpananServer di lib/game-save-validation.ts).
+    // Kiriman yang melebihi batas ditolak 409 TANPA menimpa simpanan
+    // server (transaksi di-ROLLBACK) dan dicatat ke log_aktivitas
+    // lewat pool terpisah supaya tidak ikut ter-rollback (pola
+    // `skor_mencurigakan` di /api/game/score). Saldo yang berkurang
+    // (belanja) selalu lolos.
+    const hasilCek = cekSimpananServer(
+      save,
+      barisLama?.save ?? null,
+      disimpanPadaLama,
+      penandaSiap ? normalisasiPenanda(barisLama?.penanda_harian) : null,
+    )
+    if (!hasilCek.ok) {
       await pool
         .query(
           `INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'koin_mencurigakan', $2::jsonb)`,
           [
             user.id,
             JSON.stringify({
-              koinLama: cekKoin.koinLama,
-              koinBaru: cekKoin.koinBaru,
-              kenaikan: cekKoin.kenaikan,
-              batas: cekKoin.batas,
-              hari: cekKoin.hari,
+              alasan: hasilCek.alasan,
+              koinLama: hasilCek.cekKoin.koinLama,
+              koinBaru: hasilCek.cekKoin.koinBaru,
+              kenaikan: hasilCek.cekKoin.kenaikan,
+              batas: hasilCek.cekKoin.batas,
+              hari: hasilCek.cekKoin.hari,
+              kenaikanUang: hasilCek.kenaikanUang,
+              batasUang: hasilCek.batasUang,
+              kenaikanDaun: hasilCek.kenaikanDaun,
+              batasDaun: hasilCek.batasDaun,
             }),
           ],
         )
         .catch(() => undefined)
       await client.query('ROLLBACK')
       return NextResponse.json(
-        { error: 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.' },
+        {
+          error:
+            hasilCek.alasan === 'koin'
+              ? 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.'
+              : 'Kenaikan saldo melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.',
+        },
         { status: 409, headers: NO_STORE },
       )
     }
-    const result = await client.query<{ disimpan_pada: Date | string }>(
-      `INSERT INTO public.game_saves (user_id, "save", save_version, disimpan_pada, diperbarui_pada)
-       VALUES ($1, $2::jsonb, $3, now(), now())
-       ON CONFLICT (user_id) DO UPDATE SET
-         "save" = EXCLUDED."save",
-         save_version = EXCLUDED.save_version,
-         disimpan_pada = now(),
-         diperbarui_pada = now()
-       RETURNING disimpan_pada`,
-      [user.id, JSON.stringify(save), SAVE_VERSION],
-    )
+    const result = penandaSiap
+      ? await client.query<{ disimpan_pada: Date | string }>(
+          `INSERT INTO public.game_saves (user_id, "save", save_version, disimpan_pada, diperbarui_pada, penanda_harian)
+           VALUES ($1, $2::jsonb, $3, now(), now(), $4::jsonb)
+           ON CONFLICT (user_id) DO UPDATE SET
+             "save" = EXCLUDED."save",
+             save_version = EXCLUDED.save_version,
+             disimpan_pada = now(),
+             diperbarui_pada = now(),
+             penanda_harian = EXCLUDED.penanda_harian
+           RETURNING disimpan_pada`,
+          [user.id, JSON.stringify(hasilCek.save), SAVE_VERSION, JSON.stringify(hasilCek.penandaBaru)],
+        )
+      : await client.query<{ disimpan_pada: Date | string }>(
+          `INSERT INTO public.game_saves (user_id, "save", save_version, disimpan_pada, diperbarui_pada)
+           VALUES ($1, $2::jsonb, $3, now(), now())
+           ON CONFLICT (user_id) DO UPDATE SET
+             "save" = EXCLUDED."save",
+             save_version = EXCLUDED.save_version,
+             disimpan_pada = now(),
+             diperbarui_pada = now()
+           RETURNING disimpan_pada`,
+          [user.id, JSON.stringify(hasilCek.save), SAVE_VERSION],
+        )
     await client.query('COMMIT')
     // disimpan_pada adalah jam SERVER — dipakai aturan bentrok
     // "yang terbaru menang" (keputusan Fase 0 (c)).

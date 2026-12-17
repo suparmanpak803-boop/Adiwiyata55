@@ -29,6 +29,7 @@
 //   zona di Gerbang.
 import type { ChapterId, TugasKaderId } from '../types'
 import { WASTE_ITEMS } from '@/lib/waste-items'
+import { IDENTITAS_TOKOH } from './identitas-tokoh'
 
 export interface ZonaDunia {
   id: string
@@ -211,7 +212,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: 'biodiversitas',
         x: 600,
         y: 400,
-        warna: '#7b5ea7',
+        warna: IDENTITAS_TOKOH['Bu Sari'].baju,
         gerak: false,
       },
       {
@@ -221,7 +222,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: null,
         x: 360,
         y: 250,
-        warna: '#c0392b',
+        warna: IDENTITAS_TOKOH['Dimas'].baju,
         gerak: true,
         radiusGerak: 50,
       },
@@ -266,7 +267,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         aktivitas: 'trashketball',
         x: 110,
         y: 140,
-        warna: '#2e7fa8',
+        warna: IDENTITAS_TOKOH['Kak Bimo'].baju,
         gerak: false,
       },
     ]),
@@ -309,7 +310,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: 'kantin',
         x: 200,
         y: 220,
-        warna: '#e67e22',
+        warna: IDENTITAS_TOKOH['Kang Kantin'].baju,
         gerak: false,
       },
       {
@@ -357,7 +358,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: 'kompos',
         x: 230,
         y: 130,
-        warna: '#8b5a2b',
+        warna: IDENTITAS_TOKOH['Pak Kebun'].baju,
         gerak: false,
       },
       {
@@ -368,7 +369,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         tugasId: 'bank-sampah',
         x: 480,
         y: 160,
-        warna: '#43a047',
+        warna: IDENTITAS_TOKOH['Kak Bimo'].baju,
         gerak: false,
       },
       {
@@ -390,7 +391,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         tugasId: 'eco-communication',
         x: 600,
         y: 300,
-        warna: '#00acc1',
+        warna: IDENTITAS_TOKOH['Kak Naya'].baju,
         gerak: false,
       },
     ]),
@@ -474,7 +475,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: 'air-energi',
         x: 170,
         y: 160,
-        warna: '#3b7ea1',
+        warna: IDENTITAS_TOKOH['Mbak Rani'].baju,
         gerak: false,
       },
       {
@@ -507,7 +508,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         tugasId: 'inovasi-hijau',
         x: 200,
         y: 330,
-        warna: '#5e35b1',
+        warna: IDENTITAS_TOKOH['Kak Raka'].baju,
         gerak: false,
       },
       {
@@ -517,7 +518,7 @@ export const PETA: Record<PetaId, PetaDunia> = {
         chapterId: null,
         x: 500,
         y: 420,
-        warna: '#e75480',
+        warna: IDENTITAS_TOKOH['Sinta'].baju,
         gerak: true,
         radiusGerak: 50,
       },

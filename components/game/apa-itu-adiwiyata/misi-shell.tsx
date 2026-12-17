@@ -259,6 +259,9 @@ export function MisiShell({
     barisIntro?.teks ?? null,
     !save.muted && save.suaraDialog !== false,
     save.volumeEfek,
+    dialogAwal && introIdx !== null && introIdx + 1 < dialogAwal.length
+      ? { idNpc: dialogAwal[introIdx + 1].tokoh, teks: dialogAwal[introIdx + 1].teks }
+      : null,
   )
   useEffect(() => {
     if (!dialogShellTerbuka) return

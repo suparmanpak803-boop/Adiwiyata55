@@ -180,22 +180,19 @@ export function PetaBabBaru({
                 <div className="mb-baris-kecil">
                   Aspek {INFO_ASPEK.find((a) => a.id === misi?.aspek)?.nama ?? misi?.aspek}
                   {misi?.aksiWarga ? ' · aksi warga di luar sekolah' : ''}
+                  {selesai ? ' · sudah selesai, main lagi tanpa hadiah' : ''}
                 </div>
               </div>
-              {selesai ? (
-                <span className="mb-chip-status selesai">Selesai</span>
-              ) : (
-                <button
-                  type="button"
-                  className="mb-tombol-baris"
-                  onClick={() => {
-                    klik()
-                    onMasukTitik(titik)
-                  }}
-                >
-                  Mulai
-                </button>
-              )}
+              <button
+                type="button"
+                className="mb-tombol-baris"
+                onClick={() => {
+                  klik()
+                  onMasukTitik(titik)
+                }}
+              >
+                {selesai ? 'Main lagi' : 'Mulai'}
+              </button>
             </div>
           )
         })}

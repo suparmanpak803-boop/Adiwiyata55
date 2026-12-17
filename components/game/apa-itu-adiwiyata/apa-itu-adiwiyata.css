@@ -24,6 +24,10 @@
   --aia-terra: #c96f3b;
   --aia-merah: #b83232;
   --aia-amber: #92400e;
+  /* Token navy bersama UI game: sama dengan --mb-navy misi-baru dan
+     NAVY_GAME/NAVY_PIL identitas-tokoh.ts (pil nama, HUD, topbar). */
+  --aia-navy: #16324f;
+  --aia-navy-pil: rgba(22, 50, 79, 0.88);
   --aia-serif: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif;
   --aia-sans: var(--font-game-sans, 'Nunito'), 'Nunito', system-ui, sans-serif;
   --foreground: var(--aia-ink);
@@ -2744,8 +2748,8 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell {
   /* Audit tampilan 17 Des 2026: aksen navy diperkuat di lapisan UI
      (garis, bayangan, banner, chip); lapangan tetap hijau-krem. */
-  --jz-garis: #12275e;
-  --jz-bayang: #0a1a3f;
+  --jz-garis: var(--aia-navy);
+  --jz-bayang: #0d2038;
   --jz-kuning: #ffd54a;
   --jz-teks-kuning: #1c2b12;
 }
@@ -2790,7 +2794,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   padding: 8px 14px;
   border: 2px solid #f2b705;
   border-radius: 999px;
-  background: rgba(10, 26, 63, 0.92);
+  background: rgba(22, 50, 79, 0.92);
   box-shadow: 0 3px 0 var(--jz-bayang);
   color: #ffffff;
   font-family: var(--aia-serif);
@@ -2807,7 +2811,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 /* Panduan pemula Magi: bingkai gelap (bukan kuning) + bayangan keras. */
 .aia-panduan-pemula.jz-panduan {
   border: 2px solid #f2b705;
-  background: rgba(10, 26, 63, 0.94);
+  background: rgba(22, 50, 79, 0.94);
   color: #ffffff;
   box-shadow: 0 4px 0 var(--jz-bayang);
 }
@@ -3858,28 +3862,49 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   top: 132px !important;
 }
 
-/* Petunjuk pemula Magi (pemain baru, Gerbang): pindah ke bawah tengah,
-   supaya tidak menumpuk kartu HUD kiri atas. */
+/* Petunjuk pemula Magi (pemain baru, Gerbang): chip ringkas di kanan
+   bawah yang bisa ditutup — di bawah barisan label bak tengah peta,
+   di samping cincin joystick kiri bawah, dan tidak menumpuk HUD. */
 .aia-shell[data-layar='peta'] .aia-panduan-pemula.jz-panduan {
   top: auto;
-  left: 50%;
-  right: auto;
-  bottom: calc(120px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  left: auto;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   width: max-content;
-  max-width: min(480px, calc(100vw - 24px));
+  max-width: min(300px, calc(100vw - 148px));
+  padding: 6px 6px 6px 14px;
+  font-size: 13.5px;
+  line-height: 1.4;
   white-space: normal;
-  text-align: center;
+  text-align: left;
+}
+.jz-panduan-tutup {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.jz-panduan-tutup svg {
+  width: 20px;
+  height: 20px;
 }
 
-/* HP portrait: tooltip naik ke bottom 228px — di atas joystick (pusat
-   H-164 saat portal tampil, tepi atas H-216) + celah 12px — supaya
-   tidak lagi menumpuk joystick. Dulu bottom 76px di atas baris misi
-   yang kini sudah dihapus; dock 204px ikut dihapus (jelajah.tsx:
-   joystick kembali ke offset 0, portal ke bottom 12). */
-@media (pointer: coarse) {
+@media (max-width: 480px) {
+  /* HP sempit: chip panduan tetap di kanan joystick, teks membungkus. */
   .aia-shell[data-layar='peta'] .aia-panduan-pemula.jz-panduan {
-    bottom: calc(228px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 148px);
   }
 }
 
@@ -4662,13 +4687,13 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-hud-peta-kartu,
 .aia-menu-peta-tombol,
 .aia-menu-peta-daftar {
-  background: rgba(6, 15, 42, 0.9);
+  background: rgba(22, 50, 79, 0.92);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(247, 244, 213, 0.35);
   color: #f7f4d5;
   text-shadow: none;
-  box-shadow: 0 8px 24px rgba(6, 15, 42, 0.35);
+  box-shadow: 0 8px 24px rgba(22, 50, 79, 0.35);
 }
 .aia-menu-peta-item { color: #f7f4d5; }
 .aia-menu-peta-status { color: #cfd8ff; }
@@ -4677,7 +4702,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-menu-peta-item.active { background: rgba(242, 182, 50, 0.22); color: #ffd97a; }
 .aia-menu-peta-item.active .aia-menu-peta-status { color: #ffd97a; }
 .aia-hud-peta .aia-sinkron {
-  background: rgba(6, 15, 42, 0.88);
+  background: var(--aia-navy-pil);
   border: 1px solid rgba(247, 244, 213, 0.35);
   color: #f7f4d5;
   text-shadow: none;
@@ -4771,7 +4796,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   border-radius: 50%;
   background: #f2b705;
   border: 2px solid rgba(255,255,255,0.85);
-  box-shadow: 0 1px 3px rgba(10,35,55,0.45);
+  box-shadow: 0 1px 3px rgba(22,50,79,0.45);
   flex: none;
 }
 /* Bar Lapar/Haus di chip navy: trek terang supaya terbaca. */

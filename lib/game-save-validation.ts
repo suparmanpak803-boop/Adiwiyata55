@@ -20,6 +20,13 @@ import {
   HADIAH_KOIN_MISI_TAMBAHAN_BARU,
   MISI_TAMBAHAN_BARU,
 } from './apa-itu-adiwiyata/misi-baru/cerita-baru'
+import {
+  KATALOG_PENAMPILAN,
+  PETA_ID_LAMA,
+  SLOT_AKSESORIS,
+  normalisasiPenampilan,
+} from './apa-itu-adiwiyata/content/penampilan'
+import { GEAR, KOSTUM } from './apa-itu-adiwiyata/content/toko'
 
 export const SAVE_VERSION = 1 as const
 
@@ -395,6 +402,7 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   // Genre baru (visual novel + RPG + puzzle): field boleh tidak ada
   // (simpanan lama); bila ada, bentuknya harus benar.
   if (v.suaraDialog !== undefined && typeof v.suaraDialog !== 'boolean') return false
+  if (v.kurangiAnimasi !== undefined && typeof v.kurangiAnimasi !== 'boolean') return false
   if (v.pilihanNpc !== undefined && !isStringRecord(v.pilihanNpc, 100, 100)) return false
   if (v.dekatNpc !== undefined && !isNumberRecord(v.dekatNpc, 100, 0, 99)) return false
   if (
@@ -459,11 +467,12 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
 //   pemain ditolak 409 berulang. Id/nomor tidak dikenal diabaikan
 //   supaya plafon tidak bisa dinaikkan dengan mengarang registri.
 //
-// Aturan: kenaikan <= (plafon sekali-jalan baru - plafon lama) +
-// BATAS_KOIN_HARIAN x hari-sejak-simpanan-terakhir (dijepit 1..30
-// hari, sama dengan batas majukan dunia 30 hari). Pemain yang kembali
-// setelah berhari-hari boleh naik sebanyak hari yang berlalu —
-// hadiah harian/arkade/perawatan memang dibatasi per hari main.
+// Aturan (diperketat P1 audit 18 Des 2026): kenaikan <= (plafon
+// sekali-jalan baru - plafon lama) + sisa jatah harian WIB menurut
+// penanda server (kolom penanda_harian). Jatah tidak lagi diperbarui
+// pada tiap kiriman; pemain yang simpanannya tertunda berhari-hari
+// boleh menyusul sebanyak hari yang berlalu (dijepit 30 hari), tetapi
+// rata-rata kenaikannya tidak melebihi BATAS_KOIN_HARIAN per hari.
 // Simpanan pertama tidak punya pembanding: jendelanya 30 hari
 // (pemain bisa main offline sebulan sebelum sinkron pertama), jadi
 // plafonnya 8.790 + 500 x 30 = 23.790. Itu longgar tapi tetap menutup
@@ -500,15 +509,38 @@ export function plafonKoinSekali(save: unknown): number {
   if (!isRecord(save)) return 0
   let plafon = 0
   const terbaik = save.bestScores
+  // P2: registri hanya menaikkan plafon bila ada progres pendukungnya
+  // di simpanan yang sama. Skor tahap di bestScores harus didukung
+  // tahap yang tercatat selesai (atau bestScore tahap itu sendiri);
+  // mengarang bestScores saja tidak lagi menaikkan plafon.
+  const skorTahapDidukung = (
+    progres: unknown,
+    id: string,
+    tahap: number,
+    kunci: string,
+  ): number => {
+    const skor = skorTahapTerbaik(terbaik, kunci)
+    if (skor <= 0) return 0
+    const bab = isRecord(progres) && isRecord(progres[id]) ? progres[id] : null
+    const stages = bab && Array.isArray(bab.stages) ? bab.stages : []
+    const st = isRecord(stages[tahap]) ? stages[tahap] : null
+    if (!st) return 0
+    const terbaikTahap =
+      typeof st.bestScore === 'number' && Number.isFinite(st.bestScore)
+        ? Math.min(Math.max(0, Math.floor(st.bestScore)), SKOR_TAHAP_MAKS)
+        : 0
+    if (st.status === 'done') return Math.max(skor, terbaikTahap)
+    return Math.min(skor, terbaikTahap)
+  }
   for (const bab of CHAPTER_IDS) {
     for (let tahap = 0; tahap < 3; tahap++) {
-      const skor = skorTahapTerbaik(terbaik, `${bab}:${tahap}`)
+      const skor = skorTahapDidukung(save.chapters, bab, tahap, `${bab}:${tahap}`)
       plafon += skor * 2 + (skor > 0 ? 5 : 0)
     }
   }
   for (const tugas of TUGAS_IDS) {
     for (let tahap = 0; tahap < 3; tahap++) {
-      const skor = skorTahapTerbaik(terbaik, `tugas:${tugas}:${tahap}`)
+      const skor = skorTahapDidukung(save.tugas, tugas, tahap, `tugas:${tugas}:${tahap}`)
       plafon += skor * 2 + (skor > 0 ? 5 : 0)
     }
   }
@@ -531,10 +563,23 @@ export function plafonKoinSekali(save: unknown): number {
   // dinaikkan dengan mengarang registri.
   const ceritaBaru = isRecord(save.ceritaBaru) ? save.ceritaBaru : {}
   const hadiahBab = Array.isArray(ceritaBaru.hadiahBab) ? ceritaBaru.hadiahBab : []
+  // P2: hadiah bab hanya dihitung bila babnya punya progres
+  // pendukung: tercatat selesai, punya cuplikan awal, skor mini
+  // terbaik, atau pilihan cerita bab itu. Sesudah ulang dari bab
+  // awal, babSelesai menyusut tetapi cuplikan/miniTerbaik/pilihan
+  // tetap ada, jadi pemain sah tidak kehilangan plafonnya.
+  const babSelesai = new Set(Array.isArray(ceritaBaru.babSelesai) ? ceritaBaru.babSelesai : [])
+  const cuplikan = isRecord(ceritaBaru.cuplikan) ? ceritaBaru.cuplikan : {}
+  const miniTerbaik = isRecord(ceritaBaru.miniTerbaik) ? ceritaBaru.miniTerbaik : {}
+  const pilihanCerita = isRecord(ceritaBaru.pilihan) ? ceritaBaru.pilihan : {}
   for (const bab of new Set(hadiahBab)) {
-    if (typeof bab === 'number' && Number.isInteger(bab) && bab >= 1 && bab <= 6) {
-      plafon += HADIAH_KOIN_BAB_BARU
-    }
+    if (typeof bab !== 'number' || !Number.isInteger(bab) || bab < 1 || bab > 6) continue
+    const didukung =
+      babSelesai.has(bab) ||
+      isRecord(cuplikan[String(bab)]) ||
+      (typeof miniTerbaik[`bab${bab}`] === 'number' && (miniTerbaik[`bab${bab}`] as number) > 0) ||
+      Object.keys(pilihanCerita).some((k) => k.startsWith(`bab${bab}-`))
+    if (didukung) plafon += HADIAH_KOIN_BAB_BARU
   }
   const idMisiDikenal = new Set<string>(MISI_TAMBAHAN_BARU.map((m) => m.id))
   const misiSelesai = Array.isArray(ceritaBaru.misiTambahanSelesai)
@@ -547,8 +592,12 @@ export function plafonKoinSekali(save: unknown): number {
   }
   const idEndingDikenal = new Set<string>(ENDING_BARU.map((e) => e.id))
   const hadiahEnding = Array.isArray(ceritaBaru.hadiahEnding) ? ceritaBaru.hadiahEnding : []
+  // P2: hadiah ending hanya dihitung bila endingnya ada di galeri.
+  const endingDidapat = new Set(
+    Array.isArray(ceritaBaru.endingDidapat) ? ceritaBaru.endingDidapat : [],
+  )
   for (const id of new Set(hadiahEnding)) {
-    if (typeof id === 'string' && idEndingDikenal.has(id)) {
+    if (typeof id === 'string' && idEndingDikenal.has(id) && endingDidapat.has(id)) {
       plafon += HADIAH_KOIN_ENDING_BARU
     }
   }
@@ -561,13 +610,125 @@ function koinSaldo(save: unknown): number {
   return typeof koin === 'number' && Number.isFinite(koin) ? Math.floor(koin) : 0
 }
 
-/** Hari penuh sejak `disimpanPada` sampai `now`, dijepit 1..30. */
-function hariSejakSimpanan(disimpanPada: Date | string | null | undefined, now: Date): number {
-  if (disimpanPada === null || disimpanPada === undefined) return 1
-  const t = new Date(disimpanPada).getTime()
-  if (Number.isNaN(t)) return 1
-  const hari = Math.floor((now.getTime() - t) / 86_400_000)
-  return Math.min(JANELA_HARI_MAKS, Math.max(1, hari))
+/** Tanggal kalender WIB (UTC+7) YYYY-MM-DD dari waktu server. */
+export function tanggalWIB(now: Date): string {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+/** Selisih hari kalender dari `dari` ke `sampai` (YYYY-MM-DD), boleh negatif. */
+function selisihHariKalender(dari: string, sampai: string): number {
+  const a = Date.parse(`${dari}T00:00:00Z`)
+  const b = Date.parse(`${sampai}T00:00:00Z`)
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0
+  return Math.round((b - a) / 86_400_000)
+}
+
+/**
+ * Penanda harian server (P1, audit 18 Des 2026): total kenaikan
+ * harian yang SUDAH diberikan pada tanggal WIB `tanggal`, disimpan
+ * di kolom `penanda_harian` baris game_saves (dibuat sendiri oleh
+ * route, tanpa migrasi manual). Tanpa penanda ini batas 500/hari
+ * bisa dipakai ulang pada tiap kiriman karena jendela lama selalu
+ * minimal 1 hari.
+ */
+export interface PenandaHarian {
+  tanggal: string
+  /** Kenaikan Koin Hijau dari sumber harian yang sudah diberikan. */
+  koin: number
+  /** Kenaikan uang (Rp) yang sudah diberikan. */
+  uang: number
+  /** Kenaikan Koin Daun yang sudah diberikan. */
+  daun: number
+  /** Penghitung arkade tertinggi yang pernah diterima server. */
+  arkadeTanggal: string | null
+  arkadeKoin: number
+}
+
+/** Batas kenaikan uang per hari: uang saku Ibu 5.000 + hadiah harian
+ * 5.000 + setor bank sampah stok lama (dibatasi koin 500/hari, jadi
+ * maks sekitar 100 sampah x Rp500) — 75.000 memberi margin di atas
+ * permainan sah terberat. */
+export const BATAS_UANG_HARIAN = 75_000
+/** Batas kenaikan Koin Daun per hari: hadiah harian maks 25, ditambah
+ * sumber sekali-jalan yang bisa terkumpul dalam sehari speedrun
+ * (misi lama 14 x 20, bab sendiri 6 x 10, hadiah level maks 540) —
+ * 1.000 di atas total sah itu. */
+export const BATAS_DAUN_HARIAN = 1_000
+
+function penandaKosong(tanggal: string): PenandaHarian {
+  return { tanggal, koin: 0, uang: 0, daun: 0, arkadeTanggal: null, arkadeKoin: 0 }
+}
+
+/** Penanda dari JSONB mentah; null bila belum ada/rusak. */
+export function normalisasiPenanda(value: unknown): PenandaHarian | null {
+  if (!isRecord(value)) return null
+  if (!isTanggalValid(value.tanggal)) return null
+  const angka = (v: unknown, maks: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(maks, Math.floor(v))) : 0
+  return {
+    tanggal: value.tanggal,
+    koin: angka(value.koin, BATAS_KOIN_HARIAN),
+    uang: angka(value.uang, BATAS_UANG_HARIAN),
+    daun: angka(value.daun, BATAS_DAUN_HARIAN),
+    arkadeTanggal: isTanggalValid(value.arkadeTanggal) ? value.arkadeTanggal : null,
+    arkadeKoin: angka(value.arkadeKoin, 150),
+  }
+}
+
+interface JendelaHarian {
+  /** Sisa jatah kenaikan untuk kiriman ini. */
+  jatah: number
+  /** Hari kalender berlalu sejak penanda (0 = hari yang sama). */
+  hariBerlalu: number
+}
+
+/**
+ * Jatah kenaikan satu mata uang untuk kiriman ini. Penanda hari yang
+ * sama: sisa batas hari itu. Penanda beberapa hari lalu: sisa hari
+ * itu ditambah batas penuh tiap hari antaranya sampai hari ini,
+ * dijepit 30 hari — pemain yang simpanannya tertunda berhari-hari
+ * (server mati) tetap bisa menyusul, tetapi rata-rata kenaikannya
+ * tidak pernah melebihi batas per hari. Tanpa penanda (simpanan lama
+ * sebelum penanda ada): hari dihitung dari simpanan server terakhir.
+ */
+function jendelaHarian(
+  penanda: PenandaHarian | null,
+  terpakai: number,
+  batasPerHari: number,
+  disimpanPadaLama: Date | string | null | undefined,
+  hariIni: string,
+): JendelaHarian {
+  if (penanda) {
+    const hariBerlalu = Math.min(30, Math.max(0, selisihHariKalender(penanda.tanggal, hariIni)))
+    return {
+      jatah: Math.max(0, batasPerHari * (hariBerlalu + 1) - terpakai),
+      hariBerlalu,
+    }
+  }
+  const t = disimpanPadaLama ? new Date(disimpanPadaLama).getTime() : NaN
+  const hariBerlalu = Number.isNaN(t)
+    ? 0
+    : Math.min(30, Math.max(0, selisihHariKalender(tanggalWIB(new Date(t)), hariIni)))
+  return { jatah: batasPerHari * (hariBerlalu + 1), hariBerlalu }
+}
+
+/**
+ * Terpakai hari ini sesudah kenaikan `kenaikan` diterima: kenaikan
+ * diatribusikan dulu ke jatah hari-hari lalu, sisanya ke hari ini,
+ * supaya kiriman berikutnya di hari yang sama berbagi satu batas.
+ */
+function terpakaiSesudah(
+  penanda: PenandaHarian | null,
+  terpakai: number,
+  batasPerHari: number,
+  jendela: JendelaHarian,
+  kenaikan: number,
+): number {
+  if (jendela.hariBerlalu === 0 && penanda) {
+    return Math.min(batasPerHari, terpakai + Math.max(0, kenaikan))
+  }
+  const jatahHariLalu = Math.max(0, jendela.jatah - batasPerHari)
+  return Math.max(0, Math.min(batasPerHari, kenaikan - jatahHariLalu))
 }
 
 export type HasilCekKoin = {
@@ -577,6 +738,11 @@ export type HasilCekKoin = {
   hari: number
   koinLama: number
   koinBaru: number
+  /** Bagian kenaikan yang dihitung ke jatah harian (di luar plafon
+   * sekali-jalan). */
+  bagianHarian: number
+  /** Penanda harian baru bila kiriman diterima. */
+  penandaBaru: PenandaHarian
 }
 
 /**
@@ -585,23 +751,199 @@ export type HasilCekKoin = {
  * `saveLama = null` berarti simpanan pertama (belum ada baris server):
  * jendela 30 hari dipakai sebagai ganti hari sejak simpanan terakhir.
  * Murni (tidak menyentuh DB) supaya bisa diuji unit.
+ *
+ * P1: bagian kenaikan di luar plafon sekali-jalan dibatasi sisa
+ * jatah harian WIB menurut penanda server, bukan 500 baru pada tiap
+ * kiriman. Hadiah bab 60 + misi 30 + ending 100 masuk plafon
+ * sekali-jalan dan arkade 150 masuk jatah harian, jadi hari sah
+ * terberat tetap lolos dalam satu kiriman maupun beberapa kiriman.
  */
 export function cekKenaikanKoin(
   saveBaru: unknown,
   saveLama: unknown | null,
   disimpanPadaLama: Date | string | null | undefined,
   now = new Date(),
+  penanda: PenandaHarian | null = null,
 ): HasilCekKoin {
+  const hariIni = tanggalWIB(now)
   const koinBaru = koinSaldo(saveBaru)
   const plafonBaru = plafonKoinSekali(saveBaru)
   if (saveLama === null || saveLama === undefined) {
     const hari = JANELA_SIMAPAN_PERTAMA_HARI
     const batas = plafonBaru + BATAS_KOIN_HARIAN * hari
-    return { ok: koinBaru <= batas, kenaikan: koinBaru, batas, hari, koinLama: 0, koinBaru }
+    const penandaBaru = penandaKosong(hariIni)
+    // Saldo migrasi di atas plafon sekali-jalan dianggap sudah
+    // memakai jatah hari ini sebatas itu, supaya kiriman berikutnya
+    // hari ini tidak langsung dapat 500 lagi.
+    penandaBaru.koin = Math.max(0, Math.min(BATAS_KOIN_HARIAN, koinBaru - plafonBaru))
+    return {
+      ok: koinBaru <= batas,
+      kenaikan: koinBaru,
+      batas,
+      hari,
+      koinLama: 0,
+      koinBaru,
+      bagianHarian: penandaBaru.koin,
+      penandaBaru,
+    }
   }
   const koinLama = koinSaldo(saveLama)
   const kenaikan = koinBaru - koinLama
-  const hari = hariSejakSimpanan(disimpanPadaLama, now)
-  const batas = Math.max(0, plafonBaru - plafonKoinSekali(saveLama)) + BATAS_KOIN_HARIAN * hari
-  return { ok: kenaikan <= batas, kenaikan, batas, hari, koinLama, koinBaru }
+  const deltaPlafon = Math.max(0, plafonBaru - plafonKoinSekali(saveLama))
+  const bagianHarian = Math.max(0, kenaikan - deltaPlafon)
+  const jendela = jendelaHarian(penanda, penanda?.koin ?? 0, BATAS_KOIN_HARIAN, disimpanPadaLama, hariIni)
+  const penandaBaru: PenandaHarian = {
+    ...(penanda ?? penandaKosong(hariIni)),
+    tanggal: hariIni,
+    koin: terpakaiSesudah(penanda, penanda?.koin ?? 0, BATAS_KOIN_HARIAN, jendela, bagianHarian),
+  }
+  return {
+    ok: bagianHarian <= jendela.jatah,
+    kenaikan,
+    batas: deltaPlafon + jendela.jatah,
+    hari: jendela.hariBerlalu + 1,
+    koinLama,
+    koinBaru,
+    bagianHarian,
+    penandaBaru,
+  }
+}
+
+function saldoAngka(save: unknown, kunci: string): number {
+  if (!isRecord(save)) return 0
+  const nilai = save[kunci]
+  return typeof nilai === 'number' && Number.isFinite(nilai) ? Math.floor(nilai) : 0
+}
+
+/** Id inventaris yang dikenal katalog: gear, kostum toko, item Ruang
+ * Ganti, dan id aksesoris lama era v1 yang kepemilikannya tetap sah. */
+const ID_INVENTARIS_DIKENAL: Set<string> = (() => {
+  const ids = new Set<string>()
+  for (const g of GEAR) ids.add(g.id)
+  for (const k of KOSTUM) ids.add(k.id)
+  for (const daftar of Object.values(KATALOG_PENAMPILAN)) {
+    for (const item of daftar) ids.add(item.inventarisId)
+  }
+  for (const slot of SLOT_AKSESORIS) {
+    for (const lama of Object.keys(PETA_ID_LAMA[slot])) ids.add(`${slot}:${lama}`)
+  }
+  return ids
+})()
+
+export type HasilCekSimpanan = {
+  ok: boolean
+  /** Alasan penolakan untuk log/pesan: 'koin' | 'uang' | 'daun'. */
+  alasan?: 'koin' | 'uang' | 'daun'
+  /** Simpanan yang boleh disimpan: sama dengan kiriman, kecuali
+   * penghitung arkade dijepit naik dan id tak dikenal dibuang. */
+  save: CampaignSave
+  penandaBaru: PenandaHarian
+  cekKoin: HasilCekKoin
+  kenaikanUang: number
+  batasUang: number
+  kenaikanDaun: number
+  batasDaun: number
+}
+
+/**
+ * Pemeriksaan server menyeluruh atas satu kiriman simpanan (P1+P2):
+ * - kenaikan Koin Hijau dibatasi penanda harian WIB (cekKenaikanKoin);
+ * - kenaikan uang dan Koin Daun dibatasi jendela harian yang sama;
+ * - penghitung arkade harian tidak boleh turun pada tanggal yang
+ *   sama: nilai tersimpan dijepit naik ke tertinggi yang pernah
+ *   diterima server (bukan ditolak, supaya pemain sah yang reset
+ *   atau ganti perangkat tidak terkunci; koin arkade sesudah itu
+ *   tetap dibatasi jatah harian);
+ * - id inventaris dan pilihan penampilan/preset yang tidak dikenal
+ *   katalog dibuang/dinormalisasi ke bawaan, bukan menolak simpanan,
+ *   supaya simpanan lama pemain sah tidak terkunci.
+ * Murni: route yang membaca/menulis penanda ke DB.
+ */
+export function cekSimpananServer(
+  saveBaru: CampaignSave,
+  saveLama: unknown | null,
+  disimpanPadaLama: Date | string | null | undefined,
+  penanda: PenandaHarian | null,
+  now = new Date(),
+): HasilCekSimpanan {
+  const hariIni = tanggalWIB(now)
+  const cekKoin = cekKenaikanKoin(saveBaru, saveLama, disimpanPadaLama, now, penanda)
+  const penandaBaru: PenandaHarian = { ...cekKoin.penandaBaru }
+
+  // Uang dan Koin Daun: simpanan pertama (migrasi) tidak dibatasi
+  // terhadap nol; sesudah itu kenaikan per jendela harian dibatasi.
+  let kenaikanUang = 0
+  let batasUang = BATAS_UANG_HARIAN
+  let kenaikanDaun = 0
+  let batasDaun = BATAS_DAUN_HARIAN
+  let okUang = true
+  let okDaun = true
+  if (saveLama !== null && saveLama !== undefined) {
+    kenaikanUang = Math.max(0, saldoAngka(saveBaru, 'uang') - saldoAngka(saveLama, 'uang'))
+    const jendelaUang = jendelaHarian(penanda, penanda?.uang ?? 0, BATAS_UANG_HARIAN, disimpanPadaLama, hariIni)
+    batasUang = jendelaUang.jatah
+    okUang = kenaikanUang <= batasUang
+    penandaBaru.uang = terpakaiSesudah(penanda, penanda?.uang ?? 0, BATAS_UANG_HARIAN, jendelaUang, kenaikanUang)
+
+    kenaikanDaun = Math.max(0, saldoAngka(saveBaru, 'koinDaun') - saldoAngka(saveLama, 'koinDaun'))
+    const jendelaDaun = jendelaHarian(penanda, penanda?.daun ?? 0, BATAS_DAUN_HARIAN, disimpanPadaLama, hariIni)
+    batasDaun = jendelaDaun.jatah
+    okDaun = kenaikanDaun <= batasDaun
+    penandaBaru.daun = terpakaiSesudah(penanda, penanda?.daun ?? 0, BATAS_DAUN_HARIAN, jendelaDaun, kenaikanDaun)
+  }
+
+  // Penghitung arkade: jepit naik pada tanggal yang sama, dan jangan
+  // biarkan tanggalnya mundur melewati yang sudah diterima server.
+  const save: CampaignSave = { ...saveBaru }
+  const arkadeTanggalBaru = typeof save.arkadeTanggal === 'string' ? save.arkadeTanggal : null
+  const arkadeKoinBaru = Math.max(0, Math.min(150, Math.floor(save.arkadeKoinHariIni ?? 0)))
+  const lamaArkadeTanggal =
+    penanda?.arkadeTanggal ??
+    (isRecord(saveLama) && typeof saveLama.arkadeTanggal === 'string' ? saveLama.arkadeTanggal : null)
+  const lamaArkadeKoin =
+    penanda?.arkadeTanggal != null
+      ? penanda.arkadeKoin
+      : isRecord(saveLama)
+        ? Math.max(0, Math.min(150, Math.floor(saldoAngka(saveLama, 'arkadeKoinHariIni'))))
+        : 0
+  if (lamaArkadeTanggal && arkadeTanggalBaru && arkadeTanggalBaru < lamaArkadeTanggal) {
+    save.arkadeTanggal = lamaArkadeTanggal
+    save.arkadeKoinHariIni = lamaArkadeKoin
+  } else if (lamaArkadeTanggal && arkadeTanggalBaru === lamaArkadeTanggal) {
+    save.arkadeKoinHariIni = Math.max(arkadeKoinBaru, lamaArkadeKoin)
+  }
+  const arkadeTanggalTersimpan = typeof save.arkadeTanggal === 'string' ? save.arkadeTanggal : null
+  if (arkadeTanggalTersimpan) {
+    if (!penandaBaru.arkadeTanggal || arkadeTanggalTersimpan > penandaBaru.arkadeTanggal) {
+      penandaBaru.arkadeTanggal = arkadeTanggalTersimpan
+      penandaBaru.arkadeKoin = Math.max(0, Math.min(150, Math.floor(save.arkadeKoinHariIni ?? 0)))
+    } else if (arkadeTanggalTersimpan === penandaBaru.arkadeTanggal) {
+      penandaBaru.arkadeKoin = Math.max(
+        penandaBaru.arkadeKoin,
+        Math.max(0, Math.min(150, Math.floor(save.arkadeKoinHariIni ?? 0))),
+      )
+    }
+  }
+
+  // Inventaris/penampilan/preset: hanya id katalog yang disimpan.
+  save.inventaris = (save.inventaris ?? []).filter((id) => ID_INVENTARIS_DIKENAL.has(id))
+  if (save.penampilan) {
+    save.penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
+  }
+  if (save.kostumDipakai !== null && !KOSTUM.some((k) => k.id === save.kostumDipakai)) {
+    save.kostumDipakai = null
+  }
+
+  const ok = cekKoin.ok && okUang && okDaun
+  return {
+    ok,
+    ...(ok ? {} : { alasan: !cekKoin.ok ? ('koin' as const) : !okUang ? ('uang' as const) : ('daun' as const) }),
+    save,
+    penandaBaru,
+    cekKoin,
+    kenaikanUang,
+    batasUang,
+    kenaikanDaun,
+    batasDaun,
+  }
 }
