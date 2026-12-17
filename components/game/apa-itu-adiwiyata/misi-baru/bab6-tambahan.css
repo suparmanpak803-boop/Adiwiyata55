@@ -772,3 +772,21 @@ button.mb-galeri-kartu:active {
     transition: none !important;
   }
 }
+
+/* Loket dan temuan: gambar benda di atas label namanya. */
+.mb-loket-gambar {
+  width: 104px;
+  height: 104px;
+  display: block;
+  margin: 0 auto 2px;
+}
+.mb-titik-gambar {
+  width: 52px;
+  height: 52px;
+  display: block;
+  margin: 0 auto 4px;
+}
+
+/* Ide Claude: teks kartu galeri ending lebih terbaca di 360px. */
+.mb-galeri-kartu p { font-size: 13.5px; line-height: 1.55; }
+.mb-galeri-grid { gap: 10px; }

@@ -1493,3 +1493,306 @@
     min-height: 222px;
   }
 }
+
+/* ---------- sampul adegan penuh (18 Des 2026) ----------
+   Sampul Bab 1-6, Hari Penilaian, dan 8 misi tambahan memakai latar
+   adegan SVG sesuai tempat (sampul-bersama.tsx), bukan langit kosong.
+   Tokoh pemain adalah avatar Ruang Ganti sebenarnya dan tampil besar;
+   judul/tugas di bidang atas terbaca, tombol tetap jelas di bawah. */
+.mb-sampul {
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+  gap: 8px;
+  isolation: isolate;
+}
+.mb-sampul-latar {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.mb-sampul-latar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mb-sampul > *:not(.mb-sampul-latar) {
+  position: relative;
+  z-index: 2;
+}
+.mb-sampul-bab {
+  box-shadow: 0 3px 0 rgba(10, 34, 54, 0.35);
+}
+.mb-sampul-judul {
+  max-width: 12ch;
+  font-size: clamp(34px, 10vw, 50px);
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(10, 34, 54, 0.72), 0 0 26px rgba(10, 34, 54, 0.55);
+}
+.mb-sampul-tugas {
+  max-width: 30ch;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(10, 34, 54, 0.52);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.35;
+  text-shadow: none;
+  backdrop-filter: blur(2px);
+}
+.mb-sampul .mb-tokoh-baris {
+  margin-top: auto;
+  min-height: 0;
+  align-items: flex-end;
+  gap: 2px;
+}
+.mb-sampul .mb-avatar-besar {
+  width: clamp(196px, 56vw, 248px);
+  height: clamp(222px, 63vw, 282px);
+}
+.mb-sampul .mb-npc-wadah {
+  width: 104px;
+  height: 138px;
+}
+.mb-sampul .mb-sampul-magi {
+  width: 98px;
+  height: 132px;
+}
+.mb-sampul .mb-tokoh-nama {
+  font-size: 14px;
+  padding: 4px 14px;
+}
+.mb-sampul .mb-btn-utama {
+  min-width: min(240px, 78vw);
+  min-height: 58px;
+  font-size: 20px;
+}
+.mb-sampul .mb-btn-kecil {
+  background: rgba(10, 34, 54, 0.62);
+  border-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(2px);
+}
+@media (max-width: 400px) {
+  .mb-sampul {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .mb-sampul .mb-avatar-besar {
+    width: min(204px, 57vw);
+    height: min(232px, 65vw);
+  }
+  .mb-sampul .mb-npc-wadah,
+  .mb-sampul .mb-sampul-magi {
+    width: 86px;
+    height: 116px;
+  }
+}
+@media (max-height: 700px) {
+  .mb-sampul {
+    padding-top: 14px;
+    gap: 6px;
+  }
+  .mb-sampul-judul {
+    font-size: clamp(30px, 9vw, 42px);
+  }
+  .mb-sampul .mb-avatar-besar {
+    width: min(178px, 50vw);
+    height: min(202px, 57vw);
+  }
+  .mb-sampul .mb-npc-wadah,
+  .mb-sampul .mb-sampul-magi {
+    width: 80px;
+    height: 108px;
+  }
+}
+
+/* Sumbatan Bab 1: gambar sampah besar, label pendek di bawahnya,
+   tidak terpotong di ubin HP sempit. */
+.mb-sumbatan {
+  inset: 3%;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 1px 1px 2px;
+  background: rgba(253, 246, 227, 0.92);
+}
+.mb-sumbatan-gambar {
+  width: 82%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.mb-sumbatan-label {
+  max-width: 100%;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #16324f;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.mb-diangkat-gambar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.mb-diangkat-svg {
+  width: 92px;
+  height: 92px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- sapu kontras + panel hasil (18 Des 2026) ----------
+   Panel/dialog/kartu terang tidak boleh mewarisi teks putih dari
+   induk mini-game (.mb-main/.mb-mini). Semua permukaan terang
+   memaksa teks gelap AA; panel hasil terpusat dan padat. */
+.mb-panel,
+.mb-overlay-kartu,
+.mb-dialog,
+.mb-toast,
+.mb-pilihan,
+.mb-kartu,
+.mb-loket,
+.mb-titik,
+.mb-token,
+.mb-item-chip,
+.mb-chat-balon {
+  color: var(--mb-teks);
+}
+.mb-panel {
+  background: linear-gradient(180deg, #ffffff, #eef6fb);
+  box-shadow: 0 14px 34px rgba(10, 34, 54, 0.4);
+}
+.mb-panel p,
+.mb-panel li,
+.mb-panel small,
+.mb-overlay-kartu p,
+.mb-dialog p {
+  color: #24384c;
+}
+.mb-baris-hasil {
+  background: #e3f0f8;
+  border: 2px solid #b9d6e8;
+  color: #16324f;
+  line-height: 1.45;
+}
+.mb-baris-hasil .mb-ikon-bulat {
+  background: var(--mb-navy);
+  color: #fff;
+}
+.mb-main:has(> .mb-panel) {
+  justify-content: center;
+}
+.mb-main > .mb-panel {
+  width: 100%;
+  padding: 24px 20px;
+}
+.mb-main > .mb-panel h2 {
+  font-size: 28px;
+}
+.mb-rincian-skor {
+  color: #33506e;
+}
+.mb-kartu small,
+.mb-titik small,
+.mb-pilihan small {
+  color: #405a70;
+}
+.mb-kartu:disabled,
+.mb-token:disabled,
+.mb-titik:disabled {
+  opacity: 0.82;
+  color: #33506e;
+}
+/* Sampul: gradien atas halus, bukan bidang gelap terpotong. */
+.mb-sampul::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 34, 54, 0.42), rgba(10, 34, 54, 0.16) 55%, transparent);
+}
+
+/* Sapu visual 360px: judul bilah atas tidak terpotong, panggung
+   dialog tidak kosong, tokoh tidak terpotong tepi, petunjuk lanjut
+   dan label grup memenuhi AA. */
+.mb-topbar { gap: 6px; padding: 10px 8px; }
+.mb-topbar-judul { font-size: 13px; letter-spacing: 0; }
+.mb-topbar .mb-btn-kecil { padding: 8px 11px; }
+.mb-panggung::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 22%, rgba(255,255,255,0.35) 0 34px, transparent 36px),
+    radial-gradient(circle at 88% 30%, rgba(255,255,255,0.28) 0 26px, transparent 28px),
+    radial-gradient(circle at 72% 58%, rgba(255,255,255,0.16) 0 44px, transparent 46px),
+    repeating-linear-gradient(0deg, transparent 0 46px, rgba(22,50,79,0.07) 46px 48px);
+}
+.mb-panggung > * { position: relative; z-index: 1; }
+.mb-panggung .mb-tokoh-baris {
+  padding-left: 18px;
+  padding-right: 18px;
+  gap: 4px;
+}
+.mb-panggung .mb-avatar-besar { width: 154px; height: 196px; }
+.mb-panggung .mb-npc-wadah { width: 92px; height: 122px; }
+.mb-dialog-lanjut, .mb-petunjuk-sentuh, .mb-petunjuk-tombol { color: #46617a; }
+.mb-dialog-grup .mb-dialog-nama { background: #2f6b3a; }
+.mb-dialog-nama { background: #16324f; }
+@media (max-width: 380px) {
+  .mb-panggung .mb-avatar-besar { width: 138px; height: 176px; }
+  .mb-panggung .mb-npc-wadah { width: 82px; height: 110px; }
+  .mb-tokoh-nama { font-size: 12px; padding: 3px 9px; }
+}
+.mb-bak { font-size: 10.5px; overflow-wrap: anywhere; line-height: 1.15; padding-left: 1px; padding-right: 1px; }
+
+/* Grid saluran Bab 1: ubin tidak boleh bertumpuk di HP sempit. */
+.mb-grid-wadah { width: 100%; }
+.mb-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mb-ubin {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.mb-ubin > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mb-sumber, .mb-keluar {
+  flex-basis: 40px;
+  font-size: 9.5px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: #fff;
+}
+.mb-sumber { background: #46617a; }
+.mb-keluar { background: #256b4a; }
+.mb-sumbatan-label { font-size: 8.5px; padding: 0 3px; }
+.mb-sumbatan-gambar { width: 78%; }
+.mb-sumber span, .mb-keluar span { color: #fff; }
+
+/* Ide Claude InstaBox yang dipakai: watermark daun halus di tengah
+   panggung dialog dan margin tepi tokoh lebih aman. */
+.mb-panggung::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 190px;
+  height: 190px;
+  transform: translate(-50%, -50%) rotate(24deg);
+  border-radius: 100% 4px 100% 4px;
+  background: rgba(22, 50, 79, 0.07);
+  z-index: 0;
+  pointer-events: none;
+}
+.mb-panggung .mb-tokoh-baris { padding-left: 24px; padding-right: 24px; }
+.mb-topbar-judul { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; text-align: center; }

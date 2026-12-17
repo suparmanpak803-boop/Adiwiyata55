@@ -10,6 +10,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
+import { GambarSampah } from './gambar-sampah'
 import {
   HADIAH_KOIN_MISI_TAMBAHAN_BARU,
   freshCeritaBaru,
@@ -618,6 +621,7 @@ function MainBankSampah({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat
     <>
       <Toast baris={toast} />
       <div className="mb-loket">
+        <GambarSampah id={kini.nama} kelas="mb-loket-gambar" />
         <p className="mb-loket-nama">{kini.nama}</p>
         <p className="mb-loket-info">
           Setoran {idx + 1} dari {SETORAN.length} · Tertimbang sejauh ini {totalKg} kg
@@ -970,6 +974,7 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
       <>
         <Toast baris={toast} />
         <div className="mb-loket">
+          <GambarSampah id={item.id} kelas="mb-loket-gambar" />
           <p className="mb-loket-nama">{item.nama}</p>
           <p className="mb-loket-info">
             Item {idx + 1} dari {ITEM_DAPUR.length}. Masuk bak mana?
@@ -1351,6 +1356,7 @@ function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) =>
               onClick={() => ketuk(tempat)}
               aria-label={`${tempat.nama}${terbuka ? `: ${tempat.isi}` : ''}${diB3 ? ', sudah di bak B3' : ''}`}
             >
+              {terbuka && <GambarSampah id={tempat.isi} kelas="mb-titik-gambar" />}
               {tempat.nama}
               <small>
                 {!terbuka
@@ -1437,6 +1443,7 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
       <>
         <Toast baris={toast} />
         <div className="mb-loket">
+          <GambarSampah id="botol" kelas="mb-loket-gambar" />
           <p className="mb-loket-nama">Botol plastik kosong di tanganmu</p>
           <p className="mb-loket-info">Nasibnya ditentukan bak pertama yang ia masuki.</p>
         </div>
@@ -1614,8 +1621,8 @@ export function MisiTambahanBaru({
   const [momenDiabadikan, setMomenDiabadikan] = useState(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
   const naskahPenutup = useMemo(() => info.penutup(nama, tingkat), [info, nama, tingkat])
   const barisKini = fase === 'penutup' ? naskahPenutup[Math.min(idx, naskahPenutup.length - 1)] : null
@@ -1750,6 +1757,7 @@ export function MisiTambahanBaru({
           </div>
           <div className="mb-tanah" aria-hidden="true" />
           <div className="mb-sampul">
+            <LatarSampul jenis={misiId} />
             <span className="mb-sampul-bab">Misi tambahan</span>
             <h1 className="mb-sampul-judul">{info.judul}</h1>
             <p className="mb-sampul-tugas">{info.tugas}</p>
@@ -1761,7 +1769,7 @@ export function MisiTambahanBaru({
             <div className="mb-tokoh-baris" style={{ padding: 0 }}>
               {avatarPemain(true)}
               <div className="mb-tokoh">
-                <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+                <div className="mb-npc-wadah mb-sampul-magi">
                   <MagiSvg kondisi="biasa" />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>
@@ -1800,7 +1808,7 @@ export function MisiTambahanBaru({
               )}
               {avatarPemain()}
               <div className={kelasTokohBicara('Magi', barisKini.siapa, pembicaraDiPanggung)}>
-                <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+                <div className="mb-npc-wadah mb-sampul-magi">
                   <MagiSvg kondisi={tingkat === 'baik' ? 'mekar' : tingkat === 'buruk' ? 'lemas' : 'segar'} />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>

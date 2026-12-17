@@ -12,6 +12,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
+import { GambarSampah } from './gambar-sampah'
 import {
   skorMiniBab1,
   type PilihanBab1,
@@ -479,6 +482,7 @@ interface Sumbatan {
   id: string
   idx: number
   nama: string
+  labelPendek: string
   bakBenar: BakId
   koreksi: string
 }
@@ -490,6 +494,7 @@ const SUMBATAN: Sumbatan[] = [
     id: 'daun',
     idx: 6,
     nama: 'Gumpalan daun',
+    labelPendek: 'Daun',
     bakBenar: 'organik',
     koreksi: 'Daun itu organik, bisa jadi kompos. Bukan ke bak itu ya.',
   },
@@ -497,6 +502,7 @@ const SUMBATAN: Sumbatan[] = [
     id: 'botol',
     idx: 12,
     nama: 'Botol plastik',
+    labelPendek: 'Botol',
     bakBenar: 'anorganik',
     koreksi: 'Botol plastik masuk Anorganik. Plastik daur ulang di sana.',
   },
@@ -504,6 +510,7 @@ const SUMBATAN: Sumbatan[] = [
     id: 'sachet',
     idx: 14,
     nama: 'Sachet & sedotan',
+    labelPendek: 'Sachet',
     bakBenar: 'residu',
     koreksi: 'Sachet dan sedotan itu residu, bukan plastik daur ulang. Kecil, tapi baknya beda.',
   },
@@ -801,8 +808,8 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   const terkirim = useRef(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const naskah: Baris[] | null = useMemo(() => {
@@ -1256,6 +1263,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="gerbang" />
           <span className="mb-sampul-bab">Bab 1</span>
           <h1 className="mb-sampul-judul">Gerbang Tergenang</h1>
           <p className="mb-sampul-tugas">Cari tahu kenapa gerbang banjir.</p>
@@ -1386,7 +1394,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
             {avatarPemain()}
             {magiTampil && (
               <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-                <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+                <div className="mb-npc-wadah mb-sampul-magi">
                   <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>
@@ -1600,7 +1608,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
       )}
       <div className="mb-grid-wadah">
         <div className="mb-sumber" aria-hidden="true">
-          <span>GENANGAN</span>
+          <span>AIR MASUK</span>
           <span>→</span>
         </div>
         <div className="mb-grid" role="group" aria-label="Grid ubin saluran">
@@ -1621,8 +1629,8 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
                 <UbinSvg ubin={u} adaAir={basah.has(i)} />
                 {sumbatan && (
                   <span className={`mb-sumbatan${ajak === 'dimas' ? ' mb-terang' : ''}`}>
-                    <IkonSumbatan id={sumbatan.id} kelas="mb-sumbatan-ikon" />
-                    {sumbatan.nama}
+                    <GambarSampah id={sumbatan.id} kelas="mb-sumbatan-gambar" />
+                    <span className="mb-sumbatan-label">{sumbatan.labelPendek}</span>
                   </span>
                 )}
               </button>
@@ -1631,7 +1639,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         </div>
         <div className="mb-keluar" aria-hidden="true">
           <span>→</span>
-          <span>SALURAN KELUAR</span>
+          <span>KELUAR</span>
         </div>
       </div>
 
@@ -1681,7 +1689,10 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         </div>
       ) : diangkat ? (
         <>
-          <p className="mb-diangkat">{diangkat.nama} di tanganmu. Masuk bak mana?</p>
+          <div className="mb-diangkat-gambar">
+            <GambarSampah id={diangkat.id} kelas="mb-diangkat-svg" />
+            <p className="mb-diangkat">{diangkat.nama} di tanganmu. Masuk bak mana?</p>
+          </div>
           <div
             className={`mb-bak-nama-besar${bakDisentuh ? ' mb-bak-nama-aktif' : ''}`}
             role="status"

@@ -12,6 +12,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -564,8 +566,8 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
   const [momenDiabadikan, setMomenDiabadikan] = useState(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const bertahan = hasil.filter((h) => h.status !== 'layu').length
@@ -961,6 +963,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="kebun" />
           <span className="mb-sampul-bab">Bab 4</span>
           <h1 className="mb-sampul-judul">Yang Ditanam, Yang Dirawat</h1>
           <p className="mb-sampul-tugas">Tata bibit di kebun supaya bertahan sampai penilaian.</p>
@@ -1063,7 +1066,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           {avatarPemain()}
           {magiTampil && (
             <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-              <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+              <div className="mb-npc-wadah mb-sampul-magi">
                 <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
               </div>
               <span className="mb-tokoh-nama">Magi</span>

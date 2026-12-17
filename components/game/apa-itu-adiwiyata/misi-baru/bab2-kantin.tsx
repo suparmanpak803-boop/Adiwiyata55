@@ -13,6 +13,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
+import { GambarSampah } from './gambar-sampah'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -636,8 +639,8 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const terkirim = useRef(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const naskah: Baris[] | null = useMemo(() => {
@@ -1030,6 +1033,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="kantin" />
           <span className="mb-sampul-bab">Bab 2</span>
           <h1 className="mb-sampul-judul">Istirahat Chaos</h1>
           <p className="mb-sampul-tugas">Bereskan meja kantin sebelum istirahat habis.</p>
@@ -1140,7 +1144,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
           {avatarPemain()}
           {magiTampil && (
             <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-              <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+              <div className="mb-npc-wadah mb-sampul-magi">
                 <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
               </div>
               <span className="mb-tokoh-nama">Magi</span>
@@ -1313,7 +1317,11 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
                 aria-label={`${meja.nama}${beres ? ' sudah bersih' : `, ${sisa} item belum dipilah`}. Ketuk untuk mendatangi.`}
                 onClick={() => ketukMeja(meja, i)}
               >
-                <span className="mb-meja-isi" aria-hidden="true">{beres ? '✓' : '▭'}</span>
+                {beres ? (
+                  <span className="mb-meja-isi" aria-hidden="true">✓</span>
+                ) : (
+                  <GambarSampah id={meja.item.find((it) => sisaItem.has(it.id))?.id ?? 'botol'} kelas="mb-meja-gambar" />
+                )}
                 {meja.nama}
                 <span>{beres ? 'bersih' : `${sisa} item`}</span>
               </button>
@@ -1386,8 +1394,11 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
                     aria-pressed={itemTerpilih?.id === item.id}
                     onClick={() => ketukItem(item)}
                   >
-                    {item.nama}
-                    {item.perluKosongkan && botolKosong.has(item.id) ? ' (sudah kosong)' : ''}
+                    <GambarSampah id={item.id} kelas="mb-item-gambar" />
+                    <span className="mb-item-label">
+                      {item.nama}
+                      {item.perluKosongkan && botolKosong.has(item.id) ? ' (sudah kosong)' : ''}
+                    </span>
                   </button>
                 ))}
               </div>

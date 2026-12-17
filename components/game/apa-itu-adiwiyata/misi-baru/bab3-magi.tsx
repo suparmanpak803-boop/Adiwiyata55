@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -607,8 +609,8 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
   const terkirim = useRef(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const kasgotHasil = miniSelesai ? kasgot : kasgotTerbaik
@@ -941,6 +943,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="maggot" />
           <span className="mb-sampul-bab">Bab 3</span>
           <h1 className="mb-sampul-judul">Rumah Magi</h1>
           <p className="mb-sampul-tugas">Rawat Pos Maggot selama tiga hari.</p>

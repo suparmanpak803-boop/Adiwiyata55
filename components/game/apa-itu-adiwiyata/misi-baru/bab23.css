@@ -766,3 +766,28 @@
   0%, 100% { transform: translateY(0) scale(var(--mb-skala-magi)); }
   50% { transform: translateY(-3px) scale(var(--mb-skala-magi)); }
 }
+
+/* Item meja Bab 2: gambar sampah di atas, nama lengkap di bawah. */
+.mb-item-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: calc(50% - 4px);
+  min-height: 104px;
+  padding: 8px 6px 10px;
+  border-radius: 18px;
+  text-align: center;
+}
+.mb-item-gambar {
+  width: 62px;
+  height: 62px;
+}
+.mb-item-label {
+  max-width: 100%;
+  font-size: 13.5px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.mb-meja-gambar { width: 34px; height: 34px; }
+.mb-meja { font-size: 13px; }

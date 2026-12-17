@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -502,8 +504,8 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   const terkirim = useRef(false)
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const naskah: Baris[] | null = useMemo(() => {
@@ -840,9 +842,10 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
       <div className="mb-tanah" aria-hidden="true" />
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="lampu" />
           <span className="mb-sampul-bab">Bab 6</span>
-          <h1 className="mb-sampul-judul" style={{ color: '#fdf6e3' }}>Patroli Lampu</h1>
-          <p className="mb-sampul-tugas" style={{ color: '#ffe9a8' }}>
+          <h1 className="mb-sampul-judul">Patroli Lampu</h1>
+          <p className="mb-sampul-tugas">
             Kelilingi sekolah malam ini, matikan yang sia-sia menyala.
           </p>
           {pernahSelesaiBab && (
@@ -942,7 +945,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           ))}
           {avatarPemain()}
           <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-            <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+            <div className="mb-npc-wadah mb-sampul-magi">
               <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
             </div>
             <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>Magi</span>

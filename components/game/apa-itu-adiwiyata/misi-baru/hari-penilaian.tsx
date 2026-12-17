@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
 import { ENDING_BARU, HADIAH_KOIN_ENDING_BARU } from '@/lib/apa-itu-adiwiyata/misi-baru/cerita-baru'
 import { kondisiAspek, namaSekutuTampil } from '@/lib/apa-itu-adiwiyata/misi-baru/titik-baru'
 import { klik, plop, benar, koin, lencana, naikLevel } from '../suara'
@@ -655,8 +657,8 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const pernahPenilaian = cerita.endingDidapat.length > 0
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const lokasi = LOKASI[lokasiIdx]
@@ -818,7 +820,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
       )}
       {avatarPemain()}
       <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-        <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+        <div className="mb-npc-wadah mb-sampul-magi">
           <MagiBerubahSvg inovasi={cerita.aspek.inovasi} />
         </div>
         <span className="mb-tokoh-nama">Magi</span>
@@ -898,6 +900,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
           </div>
           <div className="mb-tanah" aria-hidden="true" />
           <div className="mb-sampul">
+            <LatarSampul jenis="penilaian" />
             <span className="mb-sampul-bab">Penutup cerita</span>
             <h1 className="mb-sampul-judul">Hari Penilaian</h1>
             <p className="mb-sampul-tugas">
@@ -906,7 +909,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             <div className="mb-tokoh-baris" style={{ padding: 0 }}>
               {avatarPemain(true)}
               <div className="mb-tokoh">
-                <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+                <div className="mb-npc-wadah mb-sampul-magi">
                   <MagiBerubahSvg inovasi={cerita.aspek.inovasi} />
                 </div>
                 <span className="mb-tokoh-nama">Magi</span>
@@ -1044,7 +1047,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
           <div className="mb-tokoh-baris" style={{ padding: 0 }}>
             {avatarPemain()}
             <div className="mb-tokoh">
-              <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+              <div className="mb-npc-wadah mb-sampul-magi">
                 <MagiBerubahSvg inovasi={cerita.aspek.inovasi} />
               </div>
               <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>Magi</span>

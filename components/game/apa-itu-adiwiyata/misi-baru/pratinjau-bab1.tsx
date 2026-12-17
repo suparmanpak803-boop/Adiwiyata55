@@ -14,6 +14,9 @@
 //   ?bab=7        sesudah Bab 6, titik Hari Penilaian di plaza
 //   ?layar=galeri|peta-bab|papan|hp|penilaian
 //   ?tambahan=<id misi tambahan>  langsung adegan misi tambahan itu
+//   ?sampul=bab1..bab6|penilaian|<id misi tambahan>  langsung sampulnya,
+//     dengan penampilan khas (hoodie, topi, kacamata, ransel) supaya
+//     terbukti avatar Ruang Ganti pemain yang tampil di sampul
 // Tanpa parameter: peta Gerbang, titik Bab 1, alur penuh seperti game.
 
 import { useEffect, useRef, useState } from 'react'
@@ -30,6 +33,11 @@ import { TITIK_BAB_BARU, type TitikBaru } from '@/lib/apa-itu-adiwiyata/misi-bar
 import type { PetaId } from '@/lib/apa-itu-adiwiyata/content/peta'
 import { Jelajah } from '../jelajah'
 import { Ensiklopedia } from '../ensiklopedia'
+import { Rumah } from '../rumah'
+import { RuangGanti } from '../ruang-ganti'
+import { TokoKantin } from '../toko-kantin'
+import { Leaderboard } from '../leaderboard'
+import { Profil } from '../profil'
 import { Bab1Gerbang } from './bab1-gerbang'
 import { Bab2Kantin } from './bab2-kantin'
 import { Bab3Magi } from './bab3-magi'
@@ -51,6 +59,11 @@ type LayarPratinjau =
   | 'papan'
   | 'hp'
   | 'ensiklopedia'
+  | 'rumah'
+  | 'ruang-ganti'
+  | 'toko'
+  | 'peringkat'
+  | 'profil'
 
 /** Keadaan cerita benih simulator: bab sebelum `babBerikut` dianggap
  * selesai sungguhan (sekutu + pin), cuplikan tiap bab tersedia untuk
@@ -102,15 +115,33 @@ function IsiPratinjau() {
     const babBerikut = Number.isFinite(babParam) ? Math.min(7, Math.max(1, babParam)) : 1
     const titikAwal = TITIK_BAB_BARU.find((t) => t.bab === Math.min(6, babBerikut))
     const benih = freshSave('Pratinjau')
+    benih.jenisKelamin = 'siswa'
+    benih.penampilan = {
+      ...benih.penampilan,
+      baju: 'hoodie',
+      kepala: 'topi-osis',
+      wajah: 'kacamata-bulat',
+      belakang: 'ransel-daur-ulang',
+      pinggang: 'ikat-pinggang-sekolah',
+    }
     benih.ceritaBaru = ceritaBenih(babBerikut)
     benih.petaAktif = babBerikut >= 7 ? 'gerbang' : (titikAwal?.peta ?? 'gerbang')
     dispatch({ type: 'LOAD', save: benih })
     const layarParam = params.get('layar')
     const tambahanParam = params.get('tambahan') as MisiTambahanBaruId | null
-    if (tambahanParam) {
+    const sampulParam = params.get('sampul')
+    if (sampulParam?.startsWith('bab')) {
+      setBabAktif(Math.min(6, Math.max(1, Number(sampulParam.slice(3)) || 1)))
+      setLayar('bab')
+    } else if (sampulParam === 'penilaian') {
+      setLayar('penilaian')
+    } else if (sampulParam) {
+      setTambahanAktif(sampulParam as MisiTambahanBaruId)
+      setLayar('tambahan')
+    } else if (tambahanParam) {
       setTambahanAktif(tambahanParam)
       setLayar('tambahan')
-    } else if (layarParam === 'galeri' || layarParam === 'peta-bab' || layarParam === 'papan' || layarParam === 'hp' || layarParam === 'penilaian' || layarParam === 'ensiklopedia') {
+    } else if (layarParam === 'galeri' || layarParam === 'peta-bab' || layarParam === 'papan' || layarParam === 'hp' || layarParam === 'penilaian' || layarParam === 'ensiklopedia' || layarParam === 'rumah' || layarParam === 'ruang-ganti' || layarParam === 'toko' || layarParam === 'peringkat' || layarParam === 'profil') {
       setLayar(layarParam)
     }
   }, [dispatch])
@@ -299,6 +330,11 @@ function IsiPratinjau() {
       {layar === 'papan' && <PapanKondisiBaru onExit={() => setLayar('peta-bab')} />}
       {layar === 'hp' && <HpSiswaBaru onExit={() => setLayar('peta-bab')} />}
       {layar === 'ensiklopedia' && <Ensiklopedia misiBaru />}
+      {layar === 'rumah' && <Rumah onBerangkat={() => setLayar('peta')} onOpenPanduan={() => {}} mintaPanduanPeta={0} />}
+      {layar === 'ruang-ganti' && <RuangGanti onTutup={() => setLayar('peta')} />}
+      {layar === 'toko' && <TokoKantin onExit={() => setLayar('peta')} />}
+      {layar === 'peringkat' && <Leaderboard />}
+      {layar === 'profil' && <Profil onOpenPanduan={() => {}} onOpenToko={() => setLayar('toko')} />}
     </div>
   )
 }

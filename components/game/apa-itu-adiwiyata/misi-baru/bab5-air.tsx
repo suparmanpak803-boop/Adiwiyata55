@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
+import { LatarSampul } from './sampul-bersama'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -671,8 +673,8 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   })
 
   const avatarHtml = useMemo(
-    () => svgAvatar(save.penampilan, save.jenisKelamin),
-    [save.penampilan, save.jenisKelamin],
+    () => svgAvatar(normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin), save.jenisKelamin),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
   )
 
   const naskah: Baris[] | null = useMemo(() => {
@@ -990,11 +992,12 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
 
       {fase === 'sampul' ? (
         <div className="mb-sampul">
+          <LatarSampul jenis="air" />
           <span className="mb-sampul-bab">Bab 5</span>
-          <h1 className="mb-sampul-judul" style={{ color: '#16324f', textShadow: '0 2px 0 rgba(255,255,255,0.8)' }}>
+          <h1 className="mb-sampul-judul">
             Detektif Tetes
           </h1>
-          <p className="mb-sampul-tugas" style={{ color: '#1e4468', textShadow: '0 1px 0 rgba(255,255,255,0.8)' }}>
+          <p className="mb-sampul-tugas">
             Cari sumber tetes yang membuat toren cepat kosong.
           </p>
           {pernahSelesaiBab && (
@@ -1096,7 +1099,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
           {avatarPemain()}
           {magiTampil && (
             <div className={kelasTokohBicara('Magi', barisKini?.siapa, pembicaraDiPanggung)}>
-              <div className="mb-npc-wadah" style={{ width: 62, height: 84 }}>
+              <div className="mb-npc-wadah mb-sampul-magi">
                 <MagiSvg kondisi={pinTampil ? 'mekar' : keputusan === 'nanti' && fase === 'penutup' ? 'lemas' : 'biasa'} />
               </div>
               <span className="mb-tokoh-nama">Magi</span>

@@ -93,7 +93,14 @@ export function Leaderboard() {
         {status === 'memuat' ? 'Memuat…' : 'Muat ulang peringkat'}
       </button>
 
-      {status === 'memuat' && <p className="aia-muted">Memuat peringkat bersama…</p>}
+      {status === 'memuat' && (
+        <div aria-label="Memuat peringkat bersama">
+          <p className="aia-muted">Memuat peringkat bersama…</p>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="aia-skeleton-baris" aria-hidden="true" />
+          ))}
+        </div>
+      )}
 
       {status === 'ok' && data && (
         <>

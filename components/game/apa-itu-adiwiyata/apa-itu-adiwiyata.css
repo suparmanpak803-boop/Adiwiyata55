@@ -4801,3 +4801,45 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 }
 /* Bar Lapar/Haus di chip navy: trek terang supaya terbaca. */
 .aia-hud-peta-kartu .aia-hud-bar { background: rgba(255,255,255,0.28); width: 56px; }
+
+/* Sapu visual HP: chip gelar membungkus, item toko tidak sempit,
+   tombol nonaktif tetap terbaca. */
+.aia-shell .aia-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+@media (max-width: 480px) {
+  .aia-shell .aia-toko-item {
+    flex-wrap: wrap;
+  }
+  .aia-shell .aia-toko-item > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .aia-shell .aia-toko-item .aia-btn {
+    margin-left: auto;
+  }
+}
+.aia-shell button:disabled {
+  opacity: 0.82;
+}
+
+/* Ide Claude: skeleton peringkat, tab Ruang Ganti ringkas,
+   Ensiklopedia tidak dinding teks. */
+.aia-skeleton-baris {
+  height: 48px;
+  margin: 8px 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(22,50,79,0.08), rgba(22,50,79,0.16), rgba(22,50,79,0.08));
+  animation: aia-skeleton 1.2s ease-in-out infinite;
+}
+@keyframes aia-skeleton { 50% { opacity: 0.55; } }
+@media (max-width: 480px) {
+  .aia-shell .aia-tabs button, .aia-shell [role="tab"] {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+}
+.aia-shell .aia-card p { line-height: 1.6; }
