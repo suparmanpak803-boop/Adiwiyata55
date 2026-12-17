@@ -28,9 +28,13 @@ export default async function middleware(request: NextRequest) {
   const respons = await middlewareAuth(request)
   if (request.nextUrl.pathname === '/') {
     const lokasi = respons.headers.get('location')
-    const adaVerifier = [...request.nextUrl.searchParams.keys()].some((kunci) =>
-      kunci.toLowerCase().includes('verifier'),
-    )
+    // Parameter alur auth apa pun (verifier, code, state, error) berarti
+    // ini callback login: respons middleware auth diteruskan utuh,
+    // tidak pernah diganti beranda publik (tinjauan Claude 18 Des 2026).
+    const adaVerifier = [...request.nextUrl.searchParams.keys()].some((kunci) => {
+      const k = kunci.toLowerCase()
+      return k.includes('verifier') || k === 'code' || k === 'state' || k === 'error'
+    })
     if (!adaVerifier && lokasi && new URL(lokasi, request.url).pathname === '/sign-in') {
       return NextResponse.next()
     }
