@@ -255,13 +255,8 @@ type Plastik = PilihanBab1['plastik']
 function naskahProlog(nama: string): Baris[] {
   return [
     { siapa: 'Ibu', teks: 'Tasmu sudah Ibu siapkan. Tumbler, kotak makan, payung lipat.' },
-    { siapa: 'Ibu', teks: 'Hari ini hujan lagi. Hati-hati di gerbang, biasanya tergenang.' },
-    { siapa: nama, teks: 'Bu, grup kelas ramai dari semalam. Katanya tiga minggu lagi ada penilaian.' },
-    { siapa: 'Ibu', teks: 'Penilaian Adiwiyata. Sekolahmu mau dilihat tim penilai.' },
     { siapa: 'Ibu', teks: 'Ingat ya, bumi ini kita pinjam dari generasi mendatang.' },
-    { siapa: 'Ibu', teks: 'Bukan cuma buat dinilai. Buat ditinggali.' },
     { siapa: 'Grup kelas · Sinta', teks: 'PENILAIAN MINGGU DEPAN. Kita harus kelihatan paling hijau.', grup: true },
-    { siapa: 'Grup kelas · Dimas', teks: 'Gerbang banjir lagi woy. Sepatuku resmi jadi akuarium.', grup: true },
     { siapa: 'Grup kelas · Raka', teks: 'Tenang, nanti juga surut sendiri.', grup: true },
     { siapa: nama, teks: '(Raka benar sih. Biasanya juga surut.)' },
   ]
@@ -272,10 +267,7 @@ function naskahGerbang(nama: string): Baris[] {
     { siapa: nama, teks: 'Botol siapa ini? Stikernya sudah pudar.' },
     { siapa: 'Raka', teks: 'Wah, rajin banget. Sekalian pel lantainya, dong.' },
     { siapa: 'Teman Raka', teks: 'Hahaha. Biarin aja, nanti juga ada yang beresin.' },
-    { siapa: nama, teks: '(...)' },
     { siapa: 'Magi', teks: 'Jangan dibuang lagi ya. Botol itu kasihan.' },
-    { siapa: 'Magi', teks: 'Dia sudah jalan jauh. Dari tangan orang, ke tanah, ke saluran.' },
-    { siapa: nama, teks: 'Kamu tahu ini botol siapa?' },
     { siapa: 'Magi', teks: 'Tahu. Tapi ceritanya panjang. Dan airnya naik terus, nih.' },
   ]
 }
@@ -303,9 +295,7 @@ const PETUNJUK = [
 
 function naskahDimasDatang(nama: string): Baris[] {
   return [
-    { siapa: 'Dimas', teks: 'Kamu juga kena banjir gerbang?' },
     { siapa: 'Dimas', teks: 'Tiap hujan deras begini. Kata Pak Kebun, salurannya mampet.' },
-    { siapa: nama, teks: 'Bukan cuma daun. Sampah kecil ikut menyumbat.' },
     { siapa: 'Dimas', teks: 'Mau kubantu angkat tutup salurannya? Berat, lho.' },
     { siapa: 'Magi', teks: 'Airnya sudah sampai mata kaki. Sepatuku tidak punya, jadi aku aman. Kamu tidak.' },
   ]
@@ -320,7 +310,6 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
   }
   return [
     { siapa: nama, teks: 'Bisa sendiri kok. Kamu masuk kelas saja.' },
-    { siapa: 'Dimas', teks: 'Yakin? Ya sudah. Jangan sampai hanyut ya.' },
     { siapa: 'Magi', teks: 'Sendiri itu cepat. Tapi capeknya juga sendiri.' },
   ]
 }

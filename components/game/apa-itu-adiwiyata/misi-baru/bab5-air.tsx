@@ -254,8 +254,6 @@ function naskahPembuka(nama: string, singgungan: string): Baris[] {
     { siapa: nama, teks: 'Musim kemarau begini, air memang cepat habis.' },
     { siapa: 'Sinta', teks: 'Tapi secepat itu? Teman-teman sampai antre wudu lama.' },
     { siapa: 'Magi', teks: 'Aku dengar bunyi tes... tes... dari arah tempat wudu.' },
-    { siapa: nama, teks: 'Keran yang menetes bisa membuang banyak air, ya.' },
-    { siapa: 'Sinta', teks: 'Makanya aku bawa buku catatan. Isinya setengah catatan, setengah coretan keran.' },
     { siapa: 'Sinta', teks: 'Mau kubantu? Aku tandai titik yang belum dicek.' },
   ]
 }
@@ -265,12 +263,10 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
     return [
       { siapa: nama, teks: 'Bantu ya, Sinta. Catatanmu pasti rapi.' },
       { siapa: 'Sinta', teks: 'Siap. Titik belum dicek kutandai kuning, dugaan yang mustahil kucoret dari catatan.' },
-      { siapa: 'Magi', teks: 'Detektif tetes berangkat! Aku bagian mendengar desis dan terlihat keren.' },
     ]
   }
   return [
     { siapa: nama, teks: 'Aku coba sendiri dulu. Kamu masuk kelas saja.' },
-    { siapa: 'Sinta', teks: 'Yakin? Ya sudah. Jangan sampai torennya kering.' },
     { siapa: 'Magi', teks: 'Sendiri itu cepat. Tapi titik ceknya tidak ada yang menandai.' },
   ]
 }

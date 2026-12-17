@@ -11,6 +11,7 @@ import { TUGAS } from '@/lib/apa-itu-adiwiyata/tugas'
 import { TUGAS_ORDER } from '@/lib/apa-itu-adiwiyata/types'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { JurnalMisi } from './jurnal-misi'
+import { PenandaMuatPanel } from './penanda-muat'
 import {
   jumlahMisiSelesai,
   jumlahTugasSelesai,
@@ -28,7 +29,7 @@ export function Misi({ misiBaru = false }: { misiBaru?: boolean }) {
   if (!hydrated) {
     return (
       <section className="aia-card" aria-label="Memuat misi">
-        <p className="aia-muted">Memuat misi...</p>
+        <PenandaMuatPanel judul="Misi" />
       </section>
     )
   }

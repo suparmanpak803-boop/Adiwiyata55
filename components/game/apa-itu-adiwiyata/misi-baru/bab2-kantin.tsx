@@ -220,7 +220,6 @@ function DeretPin({ jumlah }: { jumlah: number }) {
 type Fase =
   | 'sampul'
   | 'pembuka'
-  | 'kangDatang'
   | 'pilihAjak'
   | 'reaksiAjak'
   | 'mini'
@@ -250,28 +249,22 @@ type BakId = (typeof BAK)[number]['id']
 // ------------------------------------------------------------- naskah ----
 // Balon maksimal 2 baris: tiap baris di bawah ini pendek dengan sengaja.
 
+// Satu rangkaian pembuka saja (keluhan dialog dobel 18 Des 2026):
+// dulu pembuka lalu dialog Kang datang lagi sebelum pilihan ajak.
 function naskahPembuka(nama: string, singgungan: string, dimasIkut: boolean): Baris[] {
   const baris: Baris[] = [
     { siapa: 'Grup kelas · Kang Kantin', teks: 'KANTIN CHAOS. Jam istirahat nanti tolong ya.', grup: true },
     { siapa: 'Magi', teks: singgungan },
-    { siapa: nama, teks: 'Bel istirahat bunyi. Kantin langsung penuh.' },
     { siapa: 'Magi', teks: 'Lihat baknya. Semua bak isinya sama: campur.' },
   ]
   if (dimasIkut) {
     baris.push({ siapa: 'Dimas', teks: 'Aku bantu antrean di kasir. Kamu urus mejanya ya.' })
   }
-  baris.push({ siapa: nama, teks: 'Sampah kotor dan tercampur susah didaur ulang.' })
-  return baris
-}
-
-function naskahKangDatang(nama: string): Baris[] {
-  return [
+  baris.push(
     { siapa: 'Kang Kantin', teks: 'Aduh, istirahat baru lima menit, meja sudah seperti habis perang gorengan.' },
-    { siapa: 'Kang Kantin', teks: 'Anak-anak buru-buru. Sampah ditinggal begitu saja.' },
-    { siapa: nama, teks: 'Kang, saya bantu bereskan mejanya ya.' },
     { siapa: 'Kang Kantin', teks: 'Serius? Saya jaga kasir, tidak bisa keliling.' },
-    { siapa: 'Magi', teks: 'Enam meja, lima bak, satu bel yang tidak kenal ampun. Gas.' },
-  ]
+  )
+  return baris
 }
 
 function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
@@ -279,12 +272,10 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
     return [
       { siapa: nama, teks: 'Kang ikut keliling ya. Kasir biar antre sebentar.' },
       { siapa: 'Kang Kantin', teks: 'Oke. Saya tahan nampanmu. Combo-mu aman, gorenganmu jangan jatuh.' },
-      { siapa: 'Kang Kantin', teks: 'Sekalian saya tunjukkan bak mana yang paling penuh.' },
     ]
   }
   return [
     { siapa: nama, teks: 'Kang jaga kasir saja. Meja biar saya yang keliling.' },
-    { siapa: 'Kang Kantin', teks: 'Yakin? Enam meja itu banyak, lho.' },
     { siapa: 'Magi', teks: 'Sendiri itu cepat. Tapi capeknya juga sendiri.' },
   ]
 }
@@ -646,7 +637,6 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const naskah: Baris[] | null = useMemo(() => {
     switch (fase) {
       case 'pembuka': return naskahPembuka(nama, singgungan, dimasIkut)
-      case 'kangDatang': return naskahKangDatang(nama)
       case 'reaksiAjak': return naskahReaksiAjak(ajak, nama)
       case 'kangNilai': return naskahKangNilai(ajak, nama)
       case 'reaksiKeputusan': return naskahReaksiKeputusan(keputusan, ajak, nama)
@@ -691,8 +681,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
       return
     }
     switch (fase) {
-      case 'pembuka': keFase('kangDatang'); break
-      case 'kangDatang': keFase('pilihAjak'); break
+      case 'pembuka': keFase('pilihAjak'); break
       case 'reaksiAjak': keFase('mini'); break
       case 'kangNilai': keFase('pilihKeputusan'); break
       case 'reaksiKeputusan': keFase('plastikAwal'); break
@@ -963,8 +952,9 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const npcTampil: { nama: string; baju: string; rambut: string; kulit?: string; celemek?: boolean }[] = (() => {
     switch (fase) {
       case 'pembuka':
-        return dimasIkut ? [npcAdegan('Dimas')] : []
-      case 'kangDatang':
+        return dimasIkut
+          ? [npcAdegan('Dimas'), npcAdegan('Kang Kantin', { celemek: true })]
+          : [npcAdegan('Kang Kantin', { celemek: true })]
       case 'pilihAjak':
       case 'reaksiAjak':
       case 'kangNilai':

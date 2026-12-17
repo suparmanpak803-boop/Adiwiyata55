@@ -250,12 +250,9 @@ function naskahPembuka(nama: string, singgungan: string): Baris[] {
   return [
     { siapa: 'Magi', teks: singgungan },
     { siapa: 'Pak Kebun', teks: 'Pagi! Kebunnya masih sejuk, petaknya sudah kubersihkan.' },
-    { siapa: nama, teks: 'Pagi, Pak. Bibitnya sudah datang semua?' },
     { siapa: 'Pak Kebun', teks: 'Sudah. Enam bibit, tapi tempatnya tidak sama-sama enak.' },
-    { siapa: 'Magi', teks: 'Kasgot dari pos maggot kubawa ke sini. Keluargaku kerja lembur, tuh.' },
     { siapa: 'Pak Kebun', teks: 'Bagus. Menanam itu gampang, Nak. Merawatnya yang menentukan.' },
     { siapa: 'Pak Kebun', teks: 'Penilai datang sekitar dua minggu lagi. Tanaman harus sempat tumbuh dan bertahan sampai sana.' },
-    { siapa: nama, teks: 'Berarti hari ini harus ditata yang rapi, ya Pak.' },
     { siapa: 'Pak Kebun', teks: 'Mau kubantu? Aku bisa menandai tanaman yang kehausan.' },
   ]
 }
@@ -265,12 +262,10 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
     return [
       { siapa: nama, teks: 'Bantu ya, Pak. Saya belum hafal mana yang haus.' },
       { siapa: 'Pak Kebun', teks: 'Siap. Yang haus kutandai, kasgotnya kutambah segenggam dari stokku.' },
-      { siapa: 'Magi', teks: 'Tim kebun berangkat! Aku bagian menyemangati dan mengawasi ulat.' },
     ]
   }
   return [
     { siapa: nama, teks: 'Saya coba sendiri dulu, Pak. Biar belajar.' },
-    { siapa: 'Pak Kebun', teks: 'Boleh. Kalau bingung, panggil saja. Aku di dekat pohon.' },
     { siapa: 'Magi', teks: 'Sendiri itu cepat. Tapi tidak ada yang menandai yang haus.' },
   ]
 }

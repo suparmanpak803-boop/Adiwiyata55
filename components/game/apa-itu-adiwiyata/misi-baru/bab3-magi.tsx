@@ -219,7 +219,6 @@ function DeretPin({ jumlah }: { jumlah: number }) {
 type Fase =
   | 'sampul'
   | 'pembuka'
-  | 'raniDatang'
   | 'pilihAjak'
   | 'reaksiAjak'
   | 'mini'
@@ -249,23 +248,15 @@ type KondisiMagi = 'sehat' | 'kenyang' | 'lemas' | 'sakit'
 // ------------------------------------------------------------- naskah ----
 // Balon maksimal 2 baris: tiap baris di bawah ini pendek dengan sengaja.
 
+// Satu rangkaian pembuka saja (keluhan dialog dobel 18 Des 2026):
+// dulu pembuka lalu dialog Mbak Rani datang lagi sebelum pilihan ajak.
 function naskahPembuka(nama: string, singgungan: string): Baris[] {
   return [
     { siapa: 'Grup kelas · Mbak Rani', teks: 'Pos Maggot butuh pakan sore ini. Ada yang bisa bantu?', grup: true },
     { siapa: 'Magi', teks: singgungan },
-    { siapa: nama, teks: 'Sore keemasan di Pos Maggot. Baunya... khas. Seperti dapur yang lupa dibersihkan seminggu.' },
     { siapa: 'Magi', teks: 'Ini rumahku. Di bak besar itu keluargaku makan.' },
-    { siapa: 'Magi', teks: 'Sisa organik jadi pakan kami, lalu jadi kasgot.' },
-  ]
-}
-
-function naskahRaniDatang(nama: string): Baris[] {
-  return [
-    { siapa: 'Mbak Rani', teks: 'Kamu yang bantu kantin tadi ya? Pas sekali.' },
     { siapa: 'Mbak Rani', teks: 'Maggot butuh pakan organik, porsi pas, media lembap.' },
-    { siapa: nama, teks: 'Tiga hari saya rawat, Mbak. Ajarin caranya.' },
     { siapa: 'Mbak Rani', teks: 'Hati-hati: plastik, sabun, dan kimia bikin mereka sakit.' },
-    { siapa: 'Magi', teks: 'Aku percaya kamu. Keluargaku memang banyak, tapi sopan. Kebanyakan.' },
   ]
 }
 
@@ -274,12 +265,10 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
     return [
       { siapa: nama, teks: 'Mbak Rani temani tiga hari ini ya.' },
       { siapa: 'Mbak Rani', teks: 'Siap. Pakan tercemar saya tahan sebelum sampai ke Magi, sekali ini.' },
-      { siapa: 'Mbak Rani', teks: 'Kelembapan media juga saya bantu cek.' },
     ]
   }
   return [
     { siapa: nama, teks: 'Mbak istirahat saja. Tiga hari biar saya yang rawat.' },
-    { siapa: 'Mbak Rani', teks: 'Yakin? Catat saja apa yang kamu beri tiap hari.' },
     { siapa: 'Magi', teks: 'Sendiri itu cepat. Tapi capeknya juga sendiri.' },
   ]
 }
@@ -618,7 +607,6 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
   const naskah: Baris[] | null = useMemo(() => {
     switch (fase) {
       case 'pembuka': return naskahPembuka(nama, singgungan)
-      case 'raniDatang': return naskahRaniDatang(nama)
       case 'reaksiAjak': return naskahReaksiAjak(ajak, nama)
       case 'raniNilai': return naskahRaniNilai(ajak, nama, kasgotHasil)
       case 'reaksiKeputusan': return naskahReaksiKeputusan(keputusan, ajak, nama)
@@ -663,8 +651,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
       return
     }
     switch (fase) {
-      case 'pembuka': keFase('raniDatang'); break
-      case 'raniDatang': keFase('pilihAjak'); break
+      case 'pembuka': keFase('pilihAjak'); break
       case 'reaksiAjak': keFase('mini'); break
       case 'raniNilai': keFase('pilihKeputusan'); break
       case 'reaksiKeputusan': keFase('plastikAwal'); break
@@ -867,7 +854,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
 
   const npcTampil: { nama: string; baju: string; rambut: string; kulit?: string; kerudung?: boolean }[] = (() => {
     switch (fase) {
-      case 'raniDatang':
+      case 'pembuka':
       case 'pilihAjak':
       case 'reaksiAjak':
       case 'raniNilai':

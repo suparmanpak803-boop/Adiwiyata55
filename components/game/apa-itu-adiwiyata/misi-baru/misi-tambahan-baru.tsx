@@ -1788,7 +1788,6 @@ export function MisiTambahanBaru({
       {fase === 'main' && (
         <div className="mb-main mb-siang">
           <h2 className="mb-main-judul">{info.judul}</h2>
-          <p className="mb-main-petunjuk">{info.tugas}</p>
           {isiMain}
         </div>
       )}

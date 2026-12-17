@@ -248,7 +248,6 @@ function naskahPembuka(nama: string, singgungan: string): Baris[] {
   return [
     { siapa: 'Magi', teks: singgungan },
     { siapa: 'Magi', teks: 'Sekolah malam hari beda ya. Sepi, tapi lampunya seperti lagi rapat sendiri.' },
-    { siapa: nama, teks: 'Kelas kosong, AC menyala. Proyektor juga belum mati.' },
     { siapa: 'Magi', teks: 'Besok penilai datang. Malam ini kita patroli dulu.' },
     { siapa: 'Kak Naya', teks: 'Eh, kamu belum pulang? Aku lagi cek ruang OSIS.' },
     { siapa: 'Kak Naya', teks: 'Tiap malam begini. Yang menyala lebih banyak dari yang dipakai.' },
@@ -264,7 +263,6 @@ function naskahReaksiAjak(ajak: Ajak, nama: string): Baris[] {
   }
   return [
     { siapa: nama, teks: 'Bisa sendiri kok. Kak Naya pulang saja.' },
-    { siapa: 'Kak Naya', teks: 'Yakin? Hati-hati, ada ruang yang masih dipakai.' },
     { siapa: 'Magi', teks: 'Sendiri lagi. Senter kita cuma satu, dan itu pun aku yang pegang.' },
   ]
 }
