@@ -354,7 +354,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
             </Link>
           </p>
         )}
-        <p className="auth-security">Akun dan sesi dikelola secara aman oleh Neon Auth.</p>
+        <p className="auth-security">Akun dan sesi dikelola secara aman oleh Neon Auth. Baca <Link href="/privasi">Kebijakan Privasi</Link> situs ini.</p>
       </section>
     </main>
   )

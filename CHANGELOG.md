@@ -6,6 +6,12 @@ Waktu Indonesia Barat. Rincian keputusan ada di `prd.md` dan
 
 ## 18 Desember 2026
 
+- Halaman Kebijakan Privasi di `/privasi` terbit dengan keputusan
+  pemilik: data lulusan 12 bulan lalu dianonimkan, penghapusan akun
+  mandiri dan admin dengan tenggang 30 hari, foto laporan dihapus
+  12 bulan sesudah selesai dan foto yatim 30 hari, data game ikut
+  akun. Tautan privasi ditambah di footer dan halaman masuk.
+
 - Perbaikan temuan audit kekurangan web: beranda publik untuk tamu di
   akar situs (portal tetap untuk yang sudah login), pemisahan kunci
   unduhan cadangan/arsip (`BACKUP_SECRET`, kunci lama diterima selama

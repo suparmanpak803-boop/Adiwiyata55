@@ -31,6 +31,7 @@ const footerLinks: { label: string; href: string; section?: Section }[] = [
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen', section: 'dokumen' },
   { label: 'Video Edukasi', href: '/edukasi' },
   { label: 'Portal Adiwiyata', href: '/' },
+  { label: 'Kebijakan Privasi', href: '/privasi' },
 ]
 
 const navigation: { id: Section; label: string }[] = [

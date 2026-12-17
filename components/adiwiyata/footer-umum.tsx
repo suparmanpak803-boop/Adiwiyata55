@@ -24,6 +24,7 @@ const TAUTAN_FOOTER: { label: string; href: string }[] = [
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen' },
   { label: 'Video Edukasi', href: '/edukasi' },
   { label: 'Portal Adiwiyata', href: '/' },
+  { label: 'Kebijakan Privasi', href: '/privasi' },
 ]
 
 export function FooterUmum() {

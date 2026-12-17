@@ -39,5 +39,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     weekly(`${SITE_URL}/adiwiyata/publikasi`, 0.8, new Date('2026-11-27')),
     weekly(`${SITE_URL}/adiwiyata/dokumen`, 0.8, new Date('2026-11-27')),
     weekly(`${SITE_URL}/edukasi`, 0.8, new Date('2026-11-27')),
+    weekly(`${SITE_URL}/privasi`, 0.5, new Date('2026-12-18')),
   ]
 }
