@@ -832,7 +832,11 @@ const ID_INVENTARIS_DIKENAL: Set<string> = (() => {
 
 export type HasilCekSimpanan = {
   ok: boolean
-  /** Alasan penolakan untuk log/pesan: 'koin' | 'uang' | 'daun'. */
+  /** True bila saldo berlebih dijepit ke batas yang diizinkan.
+   * Progres/penyelesaian tetap disimpan; yang dikurangi hanya
+   * kenaikan saldo di atas batas, bukan seluruh simpanan. */
+  dijepit?: boolean
+  /** Alasan penjepitan untuk log: 'koin' | 'uang' | 'daun'. */
   alasan?: 'koin' | 'uang' | 'daun'
   /** Simpanan yang boleh disimpan: sama dengan kiriman, kecuali
    * penghitung arkade dijepit naik dan id tak dikenal dibuang. */
@@ -934,10 +938,29 @@ export function cekSimpananServer(
     save.kostumDipakai = null
   }
 
-  const ok = cekKoin.ok && okUang && okDaun
+  // Saldo berlebih dijepit, BUKAN menolak seluruh simpanan: menolak
+  // membuat penyelesaian misi yang sah ikut hilang dan mengulang
+  // sesudah muat ulang. Kenaikan yang diizinkan tetap masuk, sisanya
+  // dipotong, registri hadiah sekali-jalan tetap tercatat sehingga
+  // hadiah tidak bisa diklaim dobel besok.
+  const dijepit = !(cekKoin.ok && okUang && okDaun)
+  if (!cekKoin.ok) {
+    save.coins = Math.max(0, cekKoin.koinLama + cekKoin.batas)
+  }
+  if (!okUang && saveLama !== null && saveLama !== undefined) {
+    save.uang = Math.max(0, saldoAngka(saveLama, 'uang') + batasUang)
+  }
+  if (!okDaun && saveLama !== null && saveLama !== undefined) {
+    save.koinDaun = Math.max(0, saldoAngka(saveLama, 'koinDaun') + batasDaun)
+  }
   return {
-    ok,
-    ...(ok ? {} : { alasan: !cekKoin.ok ? ('koin' as const) : !okUang ? ('uang' as const) : ('daun' as const) }),
+    ok: true,
+    ...(dijepit
+      ? {
+          dijepit: true,
+          alasan: !cekKoin.ok ? ('koin' as const) : !okUang ? ('uang' as const) : ('daun' as const),
+        }
+      : {}),
     save,
     penandaBaru,
     cekKoin,

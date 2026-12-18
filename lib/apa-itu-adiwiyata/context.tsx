@@ -1120,7 +1120,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   const [statusSinkron, setStatusSinkron] = useState<StatusSinkron>(bacaStatusSinkron())
   const [gate, setGate] = useState<{ alasan: 'offline' | 'tidak-tersedia' | 'belum-login' } | null>(null)
   useEffect(() => langgananStatusSinkron(setStatusSinkron), [])
-  const mintaKirimRef = useRef<{ paksa: boolean } | null>(null)
+  const mintaKirimRef = useRef<{ paksa: boolean; segera: boolean } | null>(null)
   const timerKirimRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** Reset "Mulai dari Awal" yang belum dikonfirmasi server: kiriman
    * berikutnya (tonggak, interval, sembunyikan tab, flush Keluar)
@@ -1131,7 +1131,15 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   const dispatch = useCallback(
     (action: CampaignAction) => {
       if (AKSI_TONGGAK.has(action.type)) {
-        mintaKirimRef.current = { paksa: action.type === 'START_NEW' }
+        // Penyelesaian bab/misi/penilaian dan tahap lama dikirim
+        // segera tanpa jeda 2 detik: pemain yang langsung menutup
+        // tab atau memuat ulang sesudah panel hasil tidak boleh
+        // kehilangan penyelesaian itu.
+        const segera =
+          action.type.startsWith('SELESAI_') ||
+          action.type.startsWith('COMPLETE_') ||
+          action.type === 'FINISH_CAMPAIGN'
+        mintaKirimRef.current = { paksa: action.type === 'START_NEW', segera }
         if (action.type === 'START_NEW') paksaBelumTerkirimRef.current = true
       }
       // Audit A1: pil status berubah jadi belum tersimpan SEGERA saat
@@ -1174,9 +1182,14 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   // memakai saveRef supaya yang dikirim selalu versi terbaru.
   useEffect(() => {
     if (!hydrated || !mintaKirimRef.current) return
-    const { paksa } = mintaKirimRef.current
+    const { paksa, segera } = mintaKirimRef.current
     mintaKirimRef.current = null
-    if (timerKirimRef.current !== null) return
+    if (timerKirimRef.current !== null) {
+      if (!segera) return
+      // Kiriman penyelesaian tidak menunggu timer tonggak lama.
+      clearTimeout(timerKirimRef.current)
+      timerKirimRef.current = null
+    }
     timerKirimRef.current = setTimeout(() => {
       timerKirimRef.current = null
       // Baca penanda paksa saat timer berbunyi, bukan saat dijadwalkan:
@@ -1188,7 +1201,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           paksaBelumTerkirimRef.current = false
         }
       })
-    }, 2_000)
+    }, segera ? 0 : 2_000)
   }, [save, hydrated])
 
   // Pemuatan awal (server-saja + migrasi lokal satu kali): muat simpanan

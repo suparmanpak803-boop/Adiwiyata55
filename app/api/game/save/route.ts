@@ -194,7 +194,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    if (!(await allowRequest(`simpan:${user.id}`, 10, 60, { failClosed: true }))) {
+    if (!(await allowRequest(`simpan:${user.id}`, 30, 60, { failClosed: true }))) {
       return NextResponse.json({ error: 'Terlalu banyak pengiriman simpanan. Coba lagi sebentar.' }, { status: 429, headers: NO_STORE })
     }
   } catch (cause) {
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
   const saklarError = saklarTidakAktif(saklar)
   if (saklarError) return saklarError
 
-  const parsed = await readJsonBody<{ save?: unknown }>(request, 60_000)
+  const parsed = await readJsonBody<{ save?: unknown; basisDisimpanPada?: unknown }>(request, 60_000)
   if (!parsed.ok) {
     return NextResponse.json(
       { error: parsed.reason === 'too_large' ? 'Data terlalu besar.' : 'Data simpanan tidak valid.' },
@@ -254,7 +254,23 @@ export async function POST(request: Request) {
     )
     const barisLama = lama.rows[0]
     const disimpanPadaLama = barisLama?.disimpan_pada
-    if (disimpanPadaLama !== undefined && simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)) {
+    // Basis optimistis: klien menyebut disimpan_pada terakhir yang
+    // dikonfirmasi sesi ini. Bila baris server masih persis basis
+    // itu, tidak ada penulis lain — kiriman diterima tanpa
+    // membandingkan jam HP, menutup balapan simpanan sebelumnya
+    // yang mendarat sesudah dispatch penyelesaian. Basis berbeda
+    // berarti ada penulis lain: aturan jam lama yang menentukan.
+    const basisKlien =
+      typeof parsed.data?.basisDisimpanPada === 'string' ? parsed.data.basisDisimpanPada : null
+    const basisCocok =
+      basisKlien !== null &&
+      disimpanPadaLama !== undefined &&
+      tanggalISO(disimpanPadaLama) === tanggalISO(basisKlien)
+    if (
+      !basisCocok &&
+      disimpanPadaLama !== undefined &&
+      simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)
+    ) {
       await client.query('ROLLBACK')
       return NextResponse.json(
         { error: 'server-lebih-baru', disimpanPada: tanggalISO(disimpanPadaLama) },
@@ -268,18 +284,18 @@ export async function POST(request: Request) {
     // Daun dibatasi jendela yang sama, penghitung arkade dijepit naik
     // pada tanggal yang sama, dan id inventaris/preset tak dikenal
     // dibuang (cekSimpananServer di lib/game-save-validation.ts).
-    // Kiriman yang melebihi batas ditolak 409 TANPA menimpa simpanan
-    // server (transaksi di-ROLLBACK) dan dicatat ke log_aktivitas
-    // lewat pool terpisah supaya tidak ikut ter-rollback (pola
-    // `skor_mencurigakan` di /api/game/score). Saldo yang berkurang
-    // (belanja) selalu lolos.
+    // Kiriman yang melebihi batas saldonya dijepit ke batas yang
+    // diizinkan dan progresnya tetap disimpan — menolak seluruh
+    // simpanan membuat penyelesaian misi yang sah hilang dan
+    // mengulang. Penjepitan dicatat ke log_aktivitas lewat pool
+    // terpisah. Saldo yang berkurang (belanja) selalu lolos.
     const hasilCek = cekSimpananServer(
       save,
       barisLama?.save ?? null,
       disimpanPadaLama,
       penandaSiap ? normalisasiPenanda(barisLama?.penanda_harian) : null,
     )
-    if (!hasilCek.ok) {
+    if (hasilCek.dijepit) {
       await pool
         .query(
           `INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'koin_mencurigakan', $2::jsonb)`,
@@ -300,16 +316,6 @@ export async function POST(request: Request) {
           ],
         )
         .catch(() => undefined)
-      await client.query('ROLLBACK')
-      return NextResponse.json(
-        {
-          error:
-            hasilCek.alasan === 'koin'
-              ? 'Kenaikan Koin Hijau melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.'
-              : 'Kenaikan saldo melebihi batas wajar. Simpanan di akunmu tidak berubah; progres sesi ini belum tersimpan.',
-        },
-        { status: 409, headers: NO_STORE },
-      )
     }
     const result = penandaSiap
       ? await client.query<{ disimpan_pada: Date | string }>(
@@ -339,7 +345,11 @@ export async function POST(request: Request) {
     // disimpan_pada adalah jam SERVER — dipakai aturan bentrok
     // "yang terbaru menang" (keputusan Fase 0 (c)).
     return NextResponse.json(
-      { ok: true, disimpanPada: tanggalISO(result.rows[0]?.disimpan_pada) },
+      {
+        ok: true,
+        disimpanPada: tanggalISO(result.rows[0]?.disimpan_pada),
+        ...(hasilCek.dijepit ? { dijepit: true, save: hasilCek.save } : {}),
+      },
       { headers: NO_STORE },
     )
   } catch (cause) {

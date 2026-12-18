@@ -136,6 +136,17 @@ function ubahStatus(s: StatusSinkron): void {
  * disimpanPada server }. Dipakai supaya kiriman yang sama tidak dikirim
  * dua kali (hemat rate limit) — pengganti marker localStorage lama. */
 let terkirim: { updatedAt: string; disimpanPada: string | null } | null = null
+/** `disimpan_pada` server terakhir yang dikonfirmasi sesi ini (basis
+ * optimistis). Selama baris server masih persis basis ini, tidak ada
+ * penulis lain: kiriman berikutnya boleh langsung POST dengan basis
+ * itu dan server menerimanya tanpa membandingkan jam HP. Ini menutup
+ * balapan lama: simpanan sebelumnya yang mendarat di server sesudah
+ * dispatch penyelesaian membuat `updatedAt` penyelesaian tampak
+ * "tidak jelas lebih baru" (selisih di bawah toleransi 5 detik),
+ * lalu gabungan berbasis simpanan server membuang penyelesaian itu
+ * dan misi mengulang. Basis berubah hanya saat server mengonfirmasi
+ * kiriman kita atau simpanan server dimuat/digabung. */
+let basisServer: string | null = null
 /** True bila server terbukti lebih baru: pengiriman state memori yang
  * basi DIHENTIKAN sampai game dibuka ulang (simpanan server yang lebih
  * baru dimuat lewat `muatSimpananAwal`). */
@@ -236,8 +247,16 @@ function gabungCeritaBaru(
   if (!lain) return dasar
   const garis = !dasar.mulai && lain.mulai ? lain : dasar
   const cuplikan: CeritaBaru['cuplikan'] = { ...dasar.cuplikan, ...lain.cuplikan, ...garis.cuplikan }
+  // Penyelesaian bab tidak boleh hilang karena gabungan: babSelesai
+  // digabung dan babBerikut mengambil yang terjauh, walau variabel
+  // cerita lain utuh dari garis dasar.
+  const babSelesai = [...new Set([...(dasar.babSelesai ?? []), ...(lain.babSelesai ?? [])])].sort(
+    (a, b) => a - b,
+  )
   return {
     ...garis,
+    babSelesai,
+    babBerikut: Math.max(dasar.babBerikut ?? 1, lain.babBerikut ?? 1),
     cuplikan,
     miniTerbaik: gabungRekorMaks(dasar.miniTerbaik, lain.miniTerbaik),
     hadiahBab: gabungDaftar(dasar.hadiahBab, lain.hadiahBab),
@@ -315,9 +334,42 @@ export function gabungSimpanan(
   if (tampakReset(dasar) && !tampakReset(lain)) {
     return { ...dasar, ...bersama }
   }
+  // Penyelesaian bab/tugas lama juga digabung (tahap selesai dan
+  // skor terbaik tidak mundur), supaya gabungan konflik tidak
+  // membuat misi yang sudah selesai mengulang. Ekonomi tetap utuh
+  // dari dasar.
+  const gabungProgres = <T extends Record<string, { done: boolean; badgeEarned: boolean; stages: { status: string; bestScore: number }[] }>>(
+    a: T | undefined,
+    b: T | undefined,
+  ): T | undefined => {
+    if (!a) return b
+    if (!b) return a
+    const hasil = { ...a }
+    for (const [id, prB] of Object.entries(b)) {
+      const prA = hasil[id as keyof T]
+      if (!prA) {
+        hasil[id as keyof T] = prB as T[keyof T]
+        continue
+      }
+      hasil[id as keyof T] = {
+        ...prA,
+        done: prA.done || prB.done,
+        badgeEarned: prA.badgeEarned || prB.badgeEarned,
+        stages: prA.stages.map((st, i) => ({
+          ...st,
+          status: st.status === 'done' || prB.stages[i]?.status === 'done' ? 'done' : st.status,
+          bestScore: Math.max(st.bestScore, prB.stages[i]?.bestScore ?? 0),
+        })),
+      } as T[keyof T]
+    }
+    return hasil
+  }
   return {
     ...dasar,
     ...bersama,
+    chapters: gabungProgres(dasar.chapters, lain.chapters) ?? dasar.chapters,
+    tugas: gabungProgres(dasar.tugas, lain.tugas) ?? dasar.tugas,
+    bestScores: gabungRekorMaks(dasar.bestScores, lain.bestScores),
     badges: gabungDaftar(dasar.badges, lain.badges),
     unlockedCards: gabungDaftar(dasar.unlockedCards, lain.unlockedCards),
     species: gabungDaftar(dasar.species, lain.species),
@@ -389,6 +441,7 @@ async function tanganiServerLebihBaru(
   serverLebihBaru = false
   penerimaGabungan?.(gabungan)
   terkirim = null
+  basisServer = ambil.disimpanPada
   return kirimSimpanan(gabungan, { lewatiPenjagaBentrok: true })
 }
 
@@ -402,6 +455,7 @@ export function __resetSyncUntukTes(): void {
   percobaanGabung = 0
   gabungTerakhirPada = 0
   terkirim = null
+  basisServer = null
   generasiPerubahan = 0
   generasiTerkirim = 0
   serverLebihBaru = false
@@ -645,8 +699,13 @@ export async function kirimSimpanan(
   // yang JELAS lebih baru tetap ditolak; dalam toleransi 5 detik, kiriman
   // paksa diizinkan supaya reset yang diklik cepat setelah buka game
   // tidak ditolak sia-sia oleh jam yang hampir sama).
+  // Basis server yang sudah dikonfirmasi sesi ini: tidak perlu GET
+  // penjaga sama sekali. Server memeriksa basis itu di dalam
+  // transaksi; bila baris server sudah berubah oleh penulis lain,
+  // jawabannya 409 bentrok dan gabungan latar yang menangani.
+  // GET penjaga hanya untuk kiriman pertama tanpa basis.
   const ambil =
-    opsi?.paksa || opsi?.lewatiPenjagaBentrok
+    opsi?.paksa || opsi?.lewatiPenjagaBentrok || basisServer !== null
       ? null
       : (opsi?.serverDiketahui ?? (await ambilSimpananServer()))
   if (ambil !== null) {
@@ -669,6 +728,7 @@ export async function kirimSimpanan(
     if (ambil.hasil === 'ada') {
       if (simpananSama(save, ambil.save)) {
         terkirim = { updatedAt: save.updatedAt, disimpanPada: ambil.disimpanPada }
+        basisServer = ambil.disimpanPada
         batalkanUlang()
         percobaanUlang = 0
         percobaanGabung = 0
@@ -692,7 +752,7 @@ export async function kirimSimpanan(
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ save }),
+      body: JSON.stringify({ save, basisDisimpanPada: basisServer }),
       keepalive: opsi?.segera ?? false,
     })
   } catch (error) {
@@ -744,7 +804,9 @@ export async function kirimSimpanan(
         resetDiminta: opsi?.paksa === true && tampakReset(save),
       })
     }
-    batalkanUlang()
+    // Bukan bentrok: jangan telan diam-diam. Jadwalkan percobaan
+    // ulang berbackoff; interval provider tetap mencoba sesudahnya.
+    jadwalkanUlang()
     ubahStatus('belum-tersimpan')
     return { hasil: 'gagal' }
   }
@@ -760,12 +822,24 @@ export async function kirimSimpanan(
   }
   let disimpanPada: string | null = null
   try {
-    const data = (await res.json()) as { disimpanPada?: string | null }
+    const data = (await res.json()) as {
+      disimpanPada?: string | null
+      dijepit?: boolean
+      save?: unknown
+    }
     if (typeof data.disimpanPada === 'string') disimpanPada = data.disimpanPada
+    // Saldo berlebih dijepit server, progres tetap tersimpan. Pakai
+    // simpanan terkoreksi itu di layar supaya saldo tidak tampak
+    // lebih besar dari yang diakui server — hanya bila tidak ada
+    // perubahan lebih baru selama kiriman berjalan.
+    if (data.dijepit && isSaveValid(data.save) && generasiKirim === generasiPerubahan) {
+      penerimaGabungan?.(normalisasiSave(data.save))
+    }
   } catch {
     // Badan jawaban rusak tapi status ok: anggap terkirim, tanpa penanda jam.
   }
   terkirim = { updatedAt: save.updatedAt, disimpanPada }
+  if (disimpanPada) basisServer = disimpanPada
   batalkanUlang()
   percobaanUlang = 0
   percobaanGabung = 0
@@ -847,6 +921,7 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
       if (ulang.hasil === 'ada') {
         const serverBaru = normalisasiSave(ulang.save)
         terkirim = { updatedAt: serverBaru.updatedAt, disimpanPada: ulang.disimpanPada }
+        basisServer = ulang.disimpanPada
         serverLebihBaru = false
         hapusKunciLokalGame()
         catatTerkirim(generasiPerubahan)
@@ -856,6 +931,7 @@ export async function muatSimpananAwal(): Promise<KeputusanMuat> {
     return { hasil: 'gate', alasan: kirim.hasil === 'offline' ? 'offline' : 'tidak-tersedia' }
   }
   terkirim = { updatedAt: server.updatedAt, disimpanPada: ambil.disimpanPada }
+  basisServer = ambil.disimpanPada
   serverLebihBaru = false
   hapusKunciLokalGame()
   catatTerkirim(generasiPerubahan)

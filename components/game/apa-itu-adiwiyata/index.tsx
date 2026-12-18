@@ -880,9 +880,26 @@ function Shell() {
   }
 
   // Selesai/keluar cerita baru: kembali ke peta lokasi titiknya.
-  const kembaliDariBaru = (peta: PetaId, pesan: string | null) => {
-    if (pesan) setPesanMisi(pesan)
+  // Penyelesaian baru saja di-dispatch sebelum onSelesai dipanggil,
+  // jadi tunggu render berikutnya lalu flush dan tunggu konfirmasi
+  // server (maks 8 detik) sebelum dinyatakan selesai di peta.
+  // Gagal flush tidak menghilangkan progres: simpanan tetap di
+  // memori dan percobaan ulang latar + interval tetap berjalan,
+  // pesannya menyebut itu jujur.
+  const kembaliDariBaru = async (peta: PetaId, pesan: string | null) => {
     dispatch({ type: 'SET_PETA_AKTIF', peta })
+    await new Promise((resolve) => window.setTimeout(resolve, 80))
+    const status = await Promise.race([
+      simpanSekarang(),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000)),
+    ])
+    if (pesan) {
+      setPesanMisi(
+        status === 'tersimpan' || pesan.includes('tidak tersimpan') || pesan.includes('belum bisa dicatat')
+          ? pesan
+          : `${pesan} Simpanan sedang dicoba lagi di latar, jangan tutup tab dulu.`,
+      )
+    }
     setScreen('peta')
   }
 
@@ -906,7 +923,12 @@ function Shell() {
   // onChapterComplete hanya dipanggil saat bab selesai. `save` di closure
   // ini masih keadaan sebelum penyelesaian, jadi "baru selesai" artinya
   // save lama belum menandai bab ini selesai.
-  const keluarBab = (tamat: boolean, baruSelesai: boolean) => {
+  const keluarBab = async (tamat: boolean, baruSelesai: boolean) => {
+    await new Promise((resolve) => window.setTimeout(resolve, 80))
+    await Promise.race([
+      simpanSekarang(),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000)),
+    ])
     if (tamat) {
       setScreen('tamat')
       return
@@ -923,7 +945,12 @@ function Shell() {
   }
 
   // Keluar dari Misi Kader: kembali ke dunia; kabar bila baru selesai.
-  const keluarTugas = (baruSelesai: boolean) => {
+  const keluarTugas = async (baruSelesai: boolean) => {
+    await new Promise((resolve) => window.setTimeout(resolve, 80))
+    await Promise.race([
+      simpanSekarang(),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000)),
+    ])
     if (baruSelesai) {
       setPesanMisi(`Misi Tambahan selesai: ${TUGAS[activeTugas].judul}!`)
     }
@@ -1275,7 +1302,14 @@ function Shell() {
               'Kembali ke plaza Gerbang. Keliling penilaian yang belum selesai tidak tersimpan; masuk lagi berarti mulai dari sampul Hari Penilaian.',
             )
           }
-          onSelesai={(hasil) => {
+          onSelesai={async (hasil) => {
+            if (hasil !== 'ditolak') {
+              await new Promise((resolve) => window.setTimeout(resolve, 80))
+              await Promise.race([
+                simpanSekarang(),
+                new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000)),
+              ])
+            }
             if (hasil === 'ditolak') {
               kembaliDariBaru(
                 'gerbang',
