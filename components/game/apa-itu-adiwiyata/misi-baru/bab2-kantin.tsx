@@ -527,6 +527,14 @@ function IkonBak({ id, kelas }: { id: BakId; kelas?: string }) {
   )
 }
 
+// Gambar item meja: kertas berminyak digambar kertas kotor (tisu
+// bernoda), bukan tetes minyak; kertas bersih digambar kertas.
+function gambarItemKantin(id: string): string {
+  if (id.includes('kertas-berminyak')) return 'tisu'
+  if (id.includes('kertas')) return 'kertas'
+  return id
+}
+
 function SiswaMini({ baju, jeda }: { baju: string; jeda: string }) {
   return (
     <svg className="mb-siswa-mini" viewBox="0 0 100 132" aria-hidden="true" style={{ animationDelay: jeda }}>
@@ -605,7 +613,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const [mejaTerpilih, setMejaTerpilih] = useState<string | null>(null)
   const [itemTerpilih, setItemTerpilih] = useState<ItemMeja | null>(null)
   const [botolKosong, setBotolKosong] = useState<Set<string>>(new Set())
-  const [posisi, setPosisi] = useState<{ left: string; top: string }>({ left: '44%', top: '36%' })
+  const [posisi, setPosisi] = useState<{ left: string; top: string }>({ left: '46%', top: '40%' })
   const [waktu, setWaktu] = useState(WAKTU_AWAL)
   const [combo, setCombo] = useState(0)
   const [comboTerbaik, setComboTerbaik] = useState(0)
@@ -739,8 +747,8 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const terpilah = TOTAL_ITEM - sisaItem.size
 
   const posisiMeja = (i: number) => ({
-    left: `${6 + (i % 3) * 33}%`,
-    top: i < 3 ? '2%' : '46%',
+    left: `${19 + (i % 3) * 33}%`,
+    top: i < 3 ? '-3%' : '44%',
   })
 
   const ketukMeja = (meja: Meja, i: number) => {
@@ -993,7 +1001,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   )
 
   const panggung = (
-    <div className={`mb-panggung mb-kantin${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung mb-kantin${fase === 'hasil' ? ' mb123-hasil' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         <div className="mb-lampu-gantung" style={{ left: '16%' }} />
         <div className="mb-lampu-gantung" style={{ left: '50%' }} />
@@ -1003,10 +1011,10 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
         <>
           <div className="mb-spanduk-kantin" aria-hidden="true">KANTIN SMAN 55</div>
           <div className="mb-etalase" aria-hidden="true">
-            <span style={{ fontSize: 13, fontWeight: 800, color: '#8c4a2f' }}>roti</span>
-            <span style={{ fontSize: 13, fontWeight: 800, color: '#8c4a2f' }}>mie</span>
-            <span style={{ fontSize: 13, fontWeight: 800, color: '#8c4a2f' }}>jus</span>
-            <span style={{ fontSize: 13, fontWeight: 800, color: '#8c4a2f' }}>donat</span>
+            <span className="mb123-menu-label">roti</span>
+            <span className="mb123-menu-label">mie</span>
+            <span className="mb123-menu-label">jus</span>
+            <span className="mb123-menu-label">donat</span>
           </div>
           <div className="mb-antrean" aria-hidden="true">
             <SiswaMini baju="#2e7fa8" jeda="0s" />
@@ -1022,7 +1030,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
       {tampilDispenser && <div className="mb-dispenser" aria-hidden="true" />}
 
       {fase === 'sampul' ? (
-        <div className="mb-sampul">
+        <div className="mb-sampul mb123-sampul">
           <LatarSampul jenis="kantin" />
           <span className="mb-sampul-bab">Bab 2</span>
           <h1 className="mb-sampul-judul">Istirahat Chaos</h1>
@@ -1041,7 +1049,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb123-panel-hasil" role="status">
           <h2>Bab 2 selesai</h2>
           <p>Pengelolaan sampah kantin</p>
           <p className="mb-angka-besar">{sampahAwal} → {sampahAkhir}</p>
@@ -1053,54 +1061,54 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
           </p>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">{pratinjau.pinAkhir}</span>
+              <span className="mb-ikon-bulat mb123-ikon-pin">{pratinjau.pinAkhir}</span>
               Pin kenangan nomor {pratinjau.pinAkhir} terpasang. Dispenser isi ulang dan wadah pakai ulang mengurangi sampah dari sumbernya.
             </div>
           )}
           {keputusan === 'pintas' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="kertas" /></span>
               Label bak baru kinclong, tetapi isinya tetap campur di dalam.
             </div>
           )}
           {keputusan === 'nanti' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="kresek" /></span>
               Tumpukan tercampur menunggu petugas. Besok istirahat, chaos lagi.
             </div>
           )}
           {ajak === 'sekutu' ? (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">K</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Kang Kantin', { celemek: true })} /></span>
               Kang Kantin jadi sekutumu. Ia mengingatkan tumbler di kasir.
             </div>
           ) : (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">K</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Kang Kantin', { celemek: true })} /></span>
               Kang Kantin menyapa biasa saja. Ia tetap di kasir kali ini.
             </div>
           )}
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">B</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="botol" /></span>
             {botolBab1 === 'tinggal'
               ? 'Botol yang dulu ditinggalkan muncul lagi di meja kantin. Magi mengenalinya.'
               : 'Botol Pak Plastik masih di tasmu. Ceritanya belum selesai.'}
           </div>
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">M</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><MagiSvg /></span>
             Sisa organik kantin menunggu di Pos Maggot. Rumah Magi bab berikutnya.
           </div>
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">K</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="daun" /></span>
             {teksHadiahBab(pratinjau)}
           </div>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">L</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="tas kain" /></span>
               Lencana kebiasaan nyata terbuka: pilah sampahmu ke bak yang benar hari ini, dan bawa tumbler sendiri.
             </div>
           )}
-          <div className="mb-panel-aksi">
+          <div className="mb123-aksi-tempel">
             <button
               type="button"
               className="mb-btn-biru"
@@ -1114,8 +1122,6 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
             >
               {momenDiabadikan ? 'Momen diabadikan: antrean pilah pertama' : 'Abadikan momen kantin ini'}
             </button>
-          </div>
-          <div className="mb-panel-aksi">
             <button type="button" className="mb-btn-utama" onClick={selesaiBab}>
               Selesai
             </button>
@@ -1310,7 +1316,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
                 {beres ? (
                   <span className="mb-meja-isi" aria-hidden="true">✓</span>
                 ) : (
-                  <GambarSampah id={meja.item.find((it) => sisaItem.has(it.id))?.id ?? 'botol'} kelas="mb-meja-gambar" />
+                  <GambarSampah id={gambarItemKantin(meja.item.find((it) => sisaItem.has(it.id))?.id ?? 'botol')} kelas="mb-meja-gambar" />
                 )}
                 {meja.nama}
                 <span>{beres ? 'bersih' : `${sisa} item`}</span>
@@ -1384,7 +1390,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
                     aria-pressed={itemTerpilih?.id === item.id}
                     onClick={() => ketukItem(item)}
                   >
-                    <GambarSampah id={item.id} kelas="mb-item-gambar" />
+                    <GambarSampah id={gambarItemKantin(item.id)} kelas="mb-item-gambar" />
                     <span className="mb-item-label">
                       {item.nama}
                       {item.perluKosongkan && botolKosong.has(item.id) ? ' (sudah kosong)' : ''}
@@ -1405,7 +1411,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
             </div>
           )}
           <div className="mb-tumpukan-kertas" role="status">
-            <span className={`mb-kertas-lembar${kertasKotor ? ' mb-kotor' : ''}`} aria-hidden="true" />
+            <GambarSampah id={kertasKotor ? 'tisu' : 'kertas'} kelas="mb123-kertas-gambar" />
             {kertasKotor
               ? 'Tumpukan kertas bersih rusak kena kertas berminyak. Kertas berminyak itu residu.'
               : 'Tumpukan kertas bersih terjaga. Jauhkan kertas berminyak dari bak Kertas.'}
@@ -1431,9 +1437,6 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
               Ulangi dari awal
             </button>
           </div>
-          <p style={{ color: '#ffe3c2', fontSize: 13, fontWeight: 600, margin: 0, textAlign: 'center' }}>
-            Ketuk meja, ketuk item, lalu ketuk bak tujuan. Pilah beruntun tanpa salah untuk combo.
-          </p>
         </>
       )}
     </div>

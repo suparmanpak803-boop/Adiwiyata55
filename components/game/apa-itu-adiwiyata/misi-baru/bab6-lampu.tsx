@@ -425,6 +425,60 @@ const BINTANG = [
   { left: '12%', top: 66 }, { left: '90%', top: 70 },
 ]
 
+
+/** Ikon lampu ruang: menyala kuning berpendar, mati abu. */
+function LampuRuangSvg({ nyala }: { nyala: boolean }) {
+  return (
+    <svg className="mb6-ruang-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      {nyala && <circle cx="30" cy="26" r="20" fill="rgba(255,215,94,0.45)" />}
+      <circle cx="30" cy="26" r="13" fill={nyala ? '#ffd75e' : '#93a9b5'} stroke={nyala ? '#b98a00' : '#5a7186'} strokeWidth="3" />
+      <path d="M25 26 q5 -7 10 0 M25 32 q5 5 10 0" stroke={nyala ? '#8a5a00' : '#5a7186'} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <rect x="24" y="40" width="12" height="9" rx="3" fill="#5a7186" />
+      {nyala && <path d="M30 2 v6 M8 12 l5 5 M52 12 l-5 5" stroke="#f2b705" strokeWidth="4" strokeLinecap="round" />}
+    </svg>
+  )
+}
+
+/** Ikon perangkat patroli per jenisnya. */
+function PerangkatSvg({ id, mati }: { id: PerangkatId; mati: boolean }) {
+  const utama = mati ? '#7d97ab' : '#f2b705'
+  return (
+    <svg className="mb6-perangkat-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      {id === 'lampu' && (
+        <g>
+          {!mati && <circle cx="30" cy="26" r="20" fill="rgba(255,215,94,0.4)" />}
+          <circle cx="30" cy="26" r="13" fill={mati ? '#c3d2da' : '#ffd75e'} stroke="#8a5a00" strokeWidth="3" />
+          <rect x="24" y="40" width="12" height="9" rx="3" fill="#5a7186" />
+        </g>
+      )}
+      {id === 'ac' && (
+        <g>
+          <rect x="6" y="12" width="48" height="20" rx="7" fill="#eaf4fb" stroke="#2e7fa8" strokeWidth="3" />
+          <path d="M12 26 h36" stroke="#2e7fa8" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="47" cy="19" r="3" fill={utama} />
+          {!mati && <path d="M18 38 q-4 6 0 12 M30 38 q-4 6 0 12 M42 38 q-4 6 0 12" stroke="#57c4e8" strokeWidth="3.5" fill="none" strokeLinecap="round" />}
+        </g>
+      )}
+      {id === 'proyektor' && (
+        <g>
+          <rect x="10" y="20" width="34" height="22" rx="7" fill="#33506e" stroke="#16324f" strokeWidth="3" />
+          <circle cx="38" cy="31" r="8" fill={mati ? '#7d97ab' : '#ffe89a'} stroke="#16324f" strokeWidth="3" />
+          {!mati && <path d="M46 25 L58 16 L58 46 L46 37 Z" fill="rgba(255,232,154,0.55)" />}
+          <path d="M20 42 v8 M34 42 v8" stroke="#33506e" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      )}
+      {id === 'charger' && (
+        <g>
+          <rect x="22" y="22" width="18" height="24" rx="5" fill="#fdf6e3" stroke="#5a7186" strokeWidth="3" />
+          <path d="M27 22 v-9 M35 22 v-9" stroke="#5a7186" strokeWidth="4" strokeLinecap="round" />
+          <path d="M40 38 q12 2 10 12" stroke="#33506e" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M32 27 l-5 9 h6 l-4 8 l10 -11 h-6 Z" fill={utama} stroke="#8a5a00" strokeWidth="1.5" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
 // ------------------------------------------------------- komponen ----
 
 /** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
@@ -824,17 +878,20 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   )
 
   const panggung = (
-    <div className={`mb-panggung mb-malam${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung mb-malam mb6-panggung${fase === 'sampul' ? ' mb6-fase-sampul' : ''}${fase === 'hasil' ? ' mb6-fase-hasil' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-bulan" aria-hidden="true" />
       {BINTANG.map((b, i) => (
         <span key={i} className="mb-bintang" style={{ left: b.left, top: b.top }} aria-hidden="true" />
       ))}
       <div className="mb-senter" aria-hidden="true" />
-      {fase !== 'sampul' && (
-        <div className="mb-lampu-jendela" aria-hidden="true">
-          {jendelaNyala.map((nyala, i) => (
-            <span key={i} className={`mb-jendela${nyala ? ' mb-nyala' : ''}`} />
-          ))}
+      {fase !== 'sampul' && fase !== 'hasil' && (
+        <div className="mb6-gedung" aria-hidden="true">
+          <div className="mb-lampu-jendela">
+            {jendelaNyala.map((nyala, i) => (
+              <span key={i} className={`mb-jendela${nyala ? ' mb-nyala' : ''}`} />
+            ))}
+          </div>
+          <div className="mb6-gedung-pintu" />
         </div>
       )}
       <div className="mb-tanah" aria-hidden="true" />
@@ -860,7 +917,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb6-panel-hasil" role="status">
           <h2>Bab 6 selesai</h2>
           <p>Energi sekolah</p>
           <p className="mb-angka-besar">{energiAwal} → {energiAkhir}</p>
@@ -1038,7 +1095,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
   })()
 
   const areaMini = fase === 'mini' && (
-    <div className="mb-main">
+    <div className="mb-main mb6-mini">
       <h2 className="mb-main-judul">
         {tahapMini === 'rute' ? 'Susun rute patroli' : tahapMini === 'patroli' ? `Patroli: ${ruangKini?.nama ?? ''}` : 'Patroli selesai'}
       </h2>
@@ -1076,7 +1133,8 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
                 onClick={() => ketukRuangRute(i)}
               >
                 {urutan >= 0 && <span className="mb-ruang-urutan">{urutan + 1}</span>}
-                {ruang.nama}
+                <LampuRuangSvg nyala={!lampuMati} />
+                <span className="mb6-ruang-nama">{ruang.nama}</span>
                 <small>
                   {tahapMini === 'rute'
                     ? urutan >= 0
@@ -1101,7 +1159,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
             Ketuk enam ruang sesuai urutan kunjunganmu. Rute yang berurutan ke ruang
             sebelah lebih hemat langkah. Ketuk ruang terakhir untuk membatalkan.
           </p>
-          <div className="mb-aksi-baris">
+          <div className="mb-aksi-baris mb6-aksi-rute">
             <button type="button" className="mb-btn-utama" disabled={rute.length !== RUANG.length} onClick={mulaiPatroli}>
               Mulai patroli ({rute.length}/{RUANG.length})
             </button>
@@ -1150,16 +1208,17 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
                   aria-pressed={sudahMati}
                   onClick={() => ketukPerangkat(perangkat)}
                 >
-                  {NAMA_PERANGKAT[perangkat]}
+                  <PerangkatSvg id={perangkat} mati={sudahMati} />
+                  <span className="mb6-perangkat-teks">{NAMA_PERANGKAT[perangkat]}
                   <small>
                     {sudahMati ? 'Mati. Ketuk untuk menyalakan lagi.' : 'Menyala. Ketuk untuk mematikan.'}
                     {dipakai && ajak === 'sekutu' ? ' Masih dipakai, biarkan.' : ''}
-                  </small>
+                  </small></span>
                 </button>
               )
             })}
           </div>
-          <div className="mb-aksi-baris">
+          <div className="mb-aksi-baris mb6-aksi-sticky">
             <button type="button" className="mb-btn-utama" onClick={ruangBerikutnya}>
               {posisiRute < rute.length - 1 ? 'Ruang berikutnya' : 'Selesaikan patroli'}
             </button>

@@ -484,6 +484,83 @@ function TunasSvg({ status, kelas }: { status?: StatusTanaman; kelas?: string })
   )
 }
 
+
+/** Ikon bibit per tanaman untuk kartu baki: bentuk daun/buahnya beda. */
+function BibitSvg({ id }: { id: string }) {
+  return (
+    <svg className="mb45-bibit-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M18 50 L42 50 L38 58 L22 58 Z" fill="#7a5636" />
+      <path d="M30 50 L30 34" stroke="#4a6b3a" strokeWidth="4" strokeLinecap="round" />
+      {id === 'pakis' && (
+        <g stroke="#2f7a4a" strokeWidth="4" fill="none" strokeLinecap="round">
+          <path d="M30 36 Q16 30 10 14 M30 34 Q24 20 26 8 M30 34 Q38 20 36 8 M30 36 Q44 30 50 14" />
+          <path d="M18 24 l-6 -2 M22 16 l-6 -3 M42 24 l6 -2 M38 16 l6 -3" strokeWidth="3" />
+        </g>
+      )}
+      {id === 'sirih' && (
+        <g fill="#4d8a4f" stroke="#2f5c33" strokeWidth="2">
+          <path d="M30 36 C16 30 12 16 20 10 C27 5 32 14 30 24 C28 14 33 5 40 10 C48 16 44 30 30 36 Z" />
+          <path d="M30 24 C24 20 22 13 26 10 M30 24 C36 20 38 13 34 10" fill="none" stroke="#fdf6e3" strokeWidth="3" />
+        </g>
+      )}
+      {id === 'mint' && (
+        <g fill="#57a047" stroke="#2f5c33" strokeWidth="2">
+          <circle cx="20" cy="24" r="9" /><circle cx="40" cy="24" r="9" /><circle cx="30" cy="14" r="10" />
+          <path d="M24 20 l4 5 M36 20 l-4 5 M30 8 v10" stroke="#dff2d2" strokeWidth="2.5" fill="none" />
+        </g>
+      )}
+      {id === 'cabai' && (
+        <g>
+          <path d="M30 34 Q14 32 10 18 Q26 18 30 28 Q34 18 50 18 Q46 32 30 34 Z" fill="#3d7a3a" />
+          <path d="M22 30 q-4 12 4 18 q3 -10 0 -18 Z" fill="#c0392b" />
+          <path d="M38 30 q4 12 -4 18 q-3 -10 0 -18 Z" fill="#e76f51" />
+        </g>
+      )}
+      {id === 'tomat' && (
+        <g>
+          <path d="M30 32 Q14 30 10 16 Q26 16 30 26 Q34 16 50 16 Q46 30 30 32 Z" fill="#3d7a3a" />
+          <circle cx="21" cy="38" r="9" fill="#c0392b" /><circle cx="39" cy="38" r="9" fill="#e05252" />
+          <circle cx="18" cy="35" r="3" fill="#ffb3a0" /><circle cx="36" cy="35" r="3" fill="#ffb3a0" />
+        </g>
+      )}
+      {id === 'kemangi' && (
+        <g>
+          <path d="M30 38 Q12 36 8 22 Q24 22 30 32 Q36 22 52 22 Q48 36 30 38 Z" fill="#4d8a4f" />
+          <path d="M30 34 L30 10" stroke="#5a4a7a" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="30" cy="8" r="5" fill="#8e6cc8" /><circle cx="24" cy="16" r="4" fill="#8e6cc8" /><circle cx="36" cy="16" r="4" fill="#8e6cc8" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+function PetakKosongSvg() {
+  return (
+    <svg className="mb45-petak-kosong-ikon" viewBox="0 0 60 44" aria-hidden="true">
+      <ellipse cx="30" cy="32" rx="22" ry="9" fill="#54381f" />
+      <ellipse cx="30" cy="29" rx="15" ry="6" fill="#2f2013" />
+      <path d="M30 12 v14 M23 19 h14" stroke="#ffe89a" strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function AlatSvg({ id }: { id: 'kasgot' | 'mulsa' }) {
+  return id === 'kasgot' ? (
+    <svg className="mb45-alat-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M16 22 C12 38 16 52 30 52 C44 52 48 38 44 22 Z" fill="#8c5a3b" stroke="#54381f" strokeWidth="3" />
+      <path d="M20 22 Q30 12 40 22" fill="none" stroke="#54381f" strokeWidth="5" strokeLinecap="round" />
+      <ellipse cx="30" cy="38" rx="10" ry="7" fill="#54381f" />
+      <circle cx="25" cy="35" r="2.5" fill="#f3dfba" /><circle cx="34" cy="40" r="2.5" fill="#f3dfba" />
+    </svg>
+  ) : (
+    <svg className="mb45-alat-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M12 44 Q10 24 30 14 Q34 34 22 46 Z" fill="#c98a2e" stroke="#8a5a1e" strokeWidth="2.5" />
+      <path d="M48 44 Q50 24 30 14 Q26 34 38 46 Z" fill="#a9711f" stroke="#8a5a1e" strokeWidth="2.5" />
+      <path d="M16 50 Q30 40 44 50 L40 56 L20 56 Z" fill="#7a5636" />
+    </svg>
+  )
+}
+
 // ------------------------------------------------------- komponen ----
 
 /** Pembicara menonjol di lingkaran adegan (rasa main): yang bicara maju
@@ -927,7 +1004,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
   )
 
   const panggung = (
-    <div className={`mb-panggung mb-kebun-pagi${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung mb-kebun-pagi${fase === 'sampul' ? ' mb45-fase-sampul' : ''}${fase === 'hasil' ? ' mb45-fase-hasil' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         <div className="mb-kebun-matahari" />
         <div className="mb-awan" style={{ top: 26, left: '8%' }} />
@@ -976,7 +1053,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb45-panel-hasil" role="status">
           <h2>Bab 4 selesai</h2>
           <p>Hijau kebun sekolah</p>
           <p className="mb-angka-besar">
@@ -1214,7 +1291,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
             kelas={`mb45-tunas${langkah === 'hasilMini' ? (hasilPetak?.status === 'subur' ? ' mb45-besar' : hasilPetak?.status === 'bertahan' ? ' mb45-sedang' : ' mb45-kecil') : ''}`}
           />
         ) : (
-          <span className="mb45-petak-kosong">petak kosong</span>
+          <><PetakKosongSvg /><span className="mb45-petak-kosong">petak kosong</span></>
         )}
         <span className="mb45-petak-nama">{bibit ? bibit.nama : ' '}</span>
         <span className="mb45-chip-baris">
@@ -1308,6 +1385,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
                   aria-label={`Bibit ${bibit.nama}, suka ${bibit.suka}${sudah ? ', sudah tertanam' : ''}`}
                   onClick={() => ketukBibit(bibit)}
                 >
+                  <BibitSvg id={bibit.id} />
                   {bibit.nama}
                   <small className={bibit.suka === 'teduh' ? 'mb45-suka-teduh' : 'mb45-suka-panas'}>
                     suka {bibit.suka}
@@ -1322,7 +1400,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           </p>
           <button
             type="button"
-            className="mb-btn-utama mb45-btn-lebar"
+            className="mb-btn-utama mb45-btn-lebar mb45-lanjut-sticky"
             disabled={tertanam < 6}
             onClick={() => keLangkah('rawat')}
           >
@@ -1341,8 +1419,9 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
               aria-pressed={alat === 'kasgot'}
               onClick={() => { klik(); setAlat('kasgot') }}
             >
-              Kasgot · sisa {kasgotSisa}
-              <small>Pupuk dari pos maggot Bab 3, menyuburkan tanah.</small>
+              <AlatSvg id="kasgot" />
+              <span>Kasgot · sisa {kasgotSisa}
+              <small>Pupuk dari pos maggot Bab 3, menyuburkan tanah.</small></span>
             </button>
             <button
               type="button"
@@ -1350,8 +1429,9 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
               aria-pressed={alat === 'mulsa'}
               onClick={() => { klik(); setAlat('mulsa') }}
             >
-              Mulsa · sisa {mulsaSisa}
-              <small>Daun kering penutup tanah, menjaga lembap.</small>
+              <AlatSvg id="mulsa" />
+              <span>Mulsa · sisa {mulsaSisa}
+              <small>Daun kering penutup tanah, menjaga lembap.</small></span>
             </button>
           </div>
           {gridPetak}
@@ -1380,7 +1460,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
               Pindahkan ulat pelan-pelan ({3 - ulat}/3)
             </button>
           )}
-          <button type="button" className="mb-btn-utama mb45-btn-lebar" onClick={() => keLangkah('siram')}>
+          <button type="button" className="mb-btn-utama mb45-btn-lebar mb45-lanjut-sticky" onClick={() => keLangkah('siram')}>
             Lanjut ke waktu siram
           </button>
         </>
@@ -1421,7 +1501,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           </div>
           <button
             type="button"
-            className="mb-btn-utama mb45-btn-lebar"
+            className="mb-btn-utama mb45-btn-lebar mb45-lanjut-sticky"
             disabled={!waktu}
             onClick={lihatDuaMinggu}
           >
@@ -1449,7 +1529,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
                 .join(' ') || 'Tidak ada yang layu. Kebunnya hijau semua.'}
             </p>
             <p>Boleh diulang menata untuk hasil terbaik.</p>
-            <div className="mb-panel-aksi">
+            <div className="mb-panel-aksi mb45-aksi-sticky">
               <button type="button" className="mb-btn-utama" onClick={() => { klik(); keFase('lompatan') }}>
                 Lanjut
               </button>

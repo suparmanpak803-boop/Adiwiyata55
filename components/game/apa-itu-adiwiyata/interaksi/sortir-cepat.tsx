@@ -243,7 +243,7 @@ export function SortirCepat({
             {kini.ikon}
             <strong className="ix-sortir-label">{kini.label}</strong>
             <small className="aia-muted">
-              {kurangi ? 'Ketuk target yang benar (tombol 1–' + target.length + ' juga bisa).' : 'Cepat! Masukkan ke target yang benar (tombol 1–' + target.length + ' juga bisa).'}
+              {kurangi ? 'Ketuk target yang benar.' : 'Cepat! Masukkan ke target yang benar.'}
             </small>
           </>
         ) : (

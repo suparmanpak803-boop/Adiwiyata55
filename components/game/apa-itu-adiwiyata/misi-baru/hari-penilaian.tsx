@@ -183,6 +183,7 @@ function DeretPin({ jumlah }: { jumlah: number }) {
   if (jumlah <= 0) return null
   return (
     <span
+      className="mb-deret-pin"
       aria-label={`${jumlah} pin kenangan di tasmu`}
       style={{ display: 'flex', gap: 3, marginTop: 3, justifyContent: 'center' }}
     >
@@ -212,6 +213,39 @@ function DeretPin({ jumlah }: { jumlah: number }) {
   )
 }
 
+
+
+/** Dekor latar keliling penilaian: gedung sekolah + bendera tinggi +
+ *  bak pilah di sisi tanah, di belakang tokoh (bukan menimpa wajah). */
+function DekorPenilaianSvg() {
+  return (
+    <svg className="mb-penilaian-dekor" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M20 26 Q200 66 380 26" stroke="#16324f" strokeWidth="3.5" fill="none" />
+      {['#4d8a4f', '#f2b705', '#e76f51', '#2e7fa8', '#a13b3b', '#839958'].map((w, i) => (
+        <path key={w} d={`M${48 + i * 54} ${34 + Math.sin(i) * 6} L${72 + i * 54} ${38 + Math.sin(i + 1) * 6} L${60 + i * 54} ${66 + Math.sin(i) * 6} Z`} fill={w} stroke="rgba(62,45,28,0.35)" />
+      ))}
+      <g opacity="0.92">
+        <rect x="92" y="108" width="216" height="118" rx="9" fill="#fdf3d8" stroke="rgba(62,45,28,0.35)" strokeWidth="2.5" />
+        <path d="M80 108 L200 62 L320 108 Z" fill="#a13b3b" stroke="rgba(62,45,28,0.35)" strokeWidth="2.5" />
+        <rect x="158" y="78" width="84" height="20" rx="6" fill="#16324f" />
+        <text x="200" y="93" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">SMAN 55</text>
+        {[116, 150, 226, 260].map((x) => [128, 164].map((y) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width="24" height="26" rx="4" fill="#bfe3f2" stroke="rgba(62,45,28,0.35)" strokeWidth="2" />
+        )))}
+        <rect x="182" y="168" width="36" height="58" rx="6" fill="#2e7fa8" stroke="rgba(62,45,28,0.35)" strokeWidth="2.5" />
+      </g>
+      <circle cx="46" cy="128" r="34" fill="#4d8a4f" opacity="0.9" />
+      <circle cx="356" cy="128" r="34" fill="#4d8a4f" opacity="0.9" />
+      <path d="M42 226 L50 156 M350 226 L358 156" stroke="#7a5636" strokeWidth="9" strokeLinecap="round" />
+      {['#4d8a4f', '#3b7ea1', '#c98a2e', '#7a7a7a', '#a13b3b'].map((w, i) => (
+        <g key={w} transform={`translate(${118 + i * 42} 252) scale(0.72)`}>
+          <path d="M-15 -34 L15 -34 L12 0 L-12 0 Z" fill={w} stroke="rgba(62,45,28,0.35)" strokeWidth="2" />
+          <rect x="-17" y="-41" width="34" height="9" rx="4" fill={w} stroke="rgba(62,45,28,0.35)" strokeWidth="2" />
+        </g>
+      ))}
+    </svg>
+  )
+}
 
 interface Baris {
   siapa: string
@@ -791,8 +825,9 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const tokohBaris = (tampilPlastik: boolean) => {
     const sekutu = fase === 'keliling' && lokasi ? sekutuLokasi[lokasi.id] : undefined
     const sekutuTampil = sekutu && cerita.sekutu.includes(sekutu.nama) ? sekutu : undefined
+    const jumlahTokoh = 3 + (sekutuTampil || (tampilPlastik && cerita.hatiPlastik >= 4) ? 1 : 0)
     return (
-    <div className="mb-tokoh-baris">
+    <div className={`mb-tokoh-baris mb-penilaian-tokoh${jumlahTokoh >= 4 ? ' mb-tokoh-4' : ' mb-tokoh-3'}`}>
       <div className={kelasTokohBicara('Penilai', barisKini?.siapa, pembicaraDiPanggung)}>
         <div className="mb-npc-wadah">
           <NpcSvg {...npcAdegan('Penilai')} suasana={barisKini?.siapa === 'Penilai' ? 'senang' : 'biasa'} />
@@ -881,9 +916,13 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
       <LapisanPartikel ledakan={ledakan} />
       {fase !== 'sampul' && (
         <div className="mb-topbar">
-          <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
-            Jeda
-          </button>
+          {fase === 'hasil' ? (
+            <span aria-hidden="true" style={{ width: 44, flex: 'none' }} />
+          ) : (
+            <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
+              Jeda
+            </button>
+          )}
           <span className="mb-topbar-judul">Hari Penilaian</span>
           <button type="button" className="mb-btn-kecil" onClick={keluar}>
             Keluar
@@ -892,7 +931,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
       )}
 
       {fase === 'sampul' && (
-        <div className={`mb-panggung mb-cerah${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
+        <div className={`mb-panggung mb-cerah mb-penilaian-panggung mb-penilaian-sampul${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
           <div className="mb-langit-dekor" aria-hidden="true">
             <div className="mb-matahari" />
             <div className="mb-awan" style={{ top: 18, left: '6%' }} />
@@ -906,7 +945,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
             <p className="mb-sampul-tugas">
               Penilai berkeliling. Tiap lokasi memperlihatkan akibat pilihanmu.
             </p>
-            <div className="mb-tokoh-baris" style={{ padding: 0 }}>
+            <div className="mb-tokoh-baris mb-penilaian-sampul-tokoh" style={{ padding: 0 }}>
               {avatarPemain(true)}
               <div className="mb-tokoh">
                 <div className="mb-npc-wadah mb-sampul-magi">
@@ -940,11 +979,12 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
 
       {(fase === 'keliling' || fase === 'epilog') && barisKini && (
         <>
-          <div className={`mb-panggung mb-cerah${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
+          <div className={`mb-panggung mb-cerah mb-penilaian-panggung${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
             <div className="mb-langit-dekor" aria-hidden="true">
               <div className="mb-matahari" />
               <div className="mb-awan" style={{ top: 18, left: '6%' }} />
             </div>
+            <DekorPenilaianSvg />
             <div className="mb-tanah" aria-hidden="true" />
             <div className="mb-lokasi-baris" aria-hidden="true" style={{ position: 'relative', zIndex: 5, paddingTop: 12 }}>
               {LOKASI.map((l, i) => (
@@ -954,7 +994,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
                 />
               ))}
             </div>
-            <p className="mb-main-petunjuk" style={{ position: 'relative', zIndex: 5, color: '#16324f', padding: '8px 12px 0' }}>
+            <p className="mb-main-petunjuk" style={{ position: 'relative', zIndex: 5, color: '#16324f' }}>
               {fase === 'epilog' ? 'Di dekat gerbang' : `${lokasi?.nama ?? ''}${lokasi?.aspek ? ` · ${NAMA_ASPEK[lokasi.aspek]}: ${LABEL_KONDISI[kondisiAspek(cerita.aspek[lokasi.aspek])]}` : ''}`}
             </p>
             {tokohBaris(fase === 'epilog')}
@@ -978,7 +1018,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
                 ) : (
                   <button
                     type="button"
-                    className="mb-btn-kecil"
+                    className="mb-btn-kecil mb-lihat-dekat"
                     onClick={() => {
                       benar(lihatDekat.size + 1)
                       getarAman(25)
@@ -1038,13 +1078,13 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
       )}
 
       {fase === 'hasil' && penilaianDiterima && (
-        <div className="mb-main">
+        <div className="mb-main mb-penilaian-hasil">
           <div className="mb-ending-besar" role="status">
             <span className="mb-sampul-bab">Ending ceritamu</span>
             <h2 className="mb-ending-judul">{ending.judul}</h2>
             <p className="mb-ending-teks">{ending.teks}</p>
           </div>
-          <div className="mb-tokoh-baris" style={{ padding: 0 }}>
+          <div className="mb-tokoh-baris mb-ending-tokoh" style={{ padding: 0 }}>
             {avatarPemain()}
             <div className="mb-tokoh">
               <div className="mb-npc-wadah mb-sampul-magi">
@@ -1220,18 +1260,18 @@ export function GaleriEnding({
       }}
     >
       <div className="mb-topbar">
-        <span className="mb-topbar-judul">Galeri Ending</span>
+        <span className="mb-topbar-judul" style={{ fontSize: 22, fontWeight: 800 }}>Galeri Ending</span>
         <button type="button" className="mb-btn-kecil" onClick={() => { klik(); onExit() }}>
           Keluar
         </button>
       </div>
-      <div className="mb-main">
+      <div className="mb-main mb-galeri-main">
         <p className="mb-main-petunjuk">
           {didapat.size} dari {ENDING.length} ending sudah kamu dapat. Yang belum, tampil
           sebagai siluet dengan petunjuk.
         </p>
         <div className="mb-galeri-grid">
-          {ENDING.map((ending, i) => {
+          {[...ENDING].sort((a, b) => Number(didapat.has(b.id)) - Number(didapat.has(a.id))).map((ending) => { const i = ENDING.indexOf(ending)
             const punya = didapat.has(ending.id)
             const terakhir = cerita.endingTerakhir === ending.id
             return (
@@ -1247,7 +1287,7 @@ export function GaleriEnding({
                 {punya && (
                   <button
                     type="button"
-                    className="mb-token"
+                    className="mb-token mb-galeri-bagikan"
                     aria-pressed={endingBagikan === ending.id}
                     onClick={() => { klik(); setEndingBagikan(ending.id); setTersalin(false) }}
                   >
@@ -1296,6 +1336,7 @@ export function GaleriEnding({
             )}
             <textarea
               ref={teksRef}
+              rows={Math.min(14, Math.max(7, Math.ceil(teksBagikan.length / 38) + 2))}
               className="mb-bagikan-teks"
               value={teksBagikan}
               readOnly

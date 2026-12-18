@@ -28,6 +28,7 @@ export function idGambarSampah(idAtauNama: string): string {
   if (s.includes('daun')) return 'daun'
   if (s.includes('sachet')) return 'sachet'
   if (s.includes('sedotan')) return 'sedotan'
+  if (s.includes('jeruk')) return 'kulit-jeruk'
   if (s.includes('kulit') || s.includes('pisang')) return 'kulit-pisang'
   if (s.includes('kardus')) return 'kardus'
   if (s.includes('baterai')) return 'baterai'
@@ -91,6 +92,15 @@ function Isi({ id }: { id: string }) {
           <path d="M48 22 C44 44 30 58 14 66 C30 74 44 68 48 52 C52 68 66 74 82 66 C66 58 52 44 48 22 Z" fill="#f2c230" stroke={G} strokeWidth="2.5" />
           <path d="M48 30 C46 52 40 70 28 82 M48 30 C50 52 56 70 68 82 M48 34 L48 84" stroke="#d9a40f" strokeWidth="6" fill="none" strokeLinecap="round" />
           <rect x="42" y="12" width="12" height="14" rx="4" fill="#7a5636" />
+        </g>
+      )
+    case 'kulit-jeruk':
+      return (
+        <g>
+          <path d="M48 30 C30 34 18 50 20 66 C22 82 36 90 48 84 C60 90 74 82 76 66 C78 50 66 34 48 30 Z" fill="#f28c28" stroke={G} strokeWidth="2.5" />
+          <path d="M48 34 L48 80 M30 44 C38 56 40 68 36 80 M66 44 C58 56 56 68 60 80" stroke="#d96f0e" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M48 30 C50 20 58 14 68 14 C66 24 58 30 48 30 Z" fill="#4d8a4f" stroke={G} strokeWidth="2" />
+          {[[34,54],[48,62],[62,54]].map(([x,y],i)=>(<circle key={i} cx={x} cy={y} r="2.4" fill="#c25e08" />))}
         </g>
       )
     case 'kardus':

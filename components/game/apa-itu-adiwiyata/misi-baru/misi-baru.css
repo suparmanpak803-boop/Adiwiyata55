@@ -1816,3 +1816,439 @@
   .mb-sampul .mb-avatar-besar { width: 156px; height: 198px; }
   .mb-sampul .mb-sampul-magi { width: 88px; height: 118px; }
 }
+
+/* =====================================================================
+   Audit 18 Des 2026 sore — 8 misi tambahan + layar bersama misi.
+   Kelas lingkup mb8- di misi-tambahan-baru.tsx; spesifisitas dinaikkan
+   (.mb-root ...) supaya menang dari bab6-tambahan.css yang dimuat
+   sesudah berkas ini. Mekanik/hadiah/teks dialog tidak diubah.
+   ===================================================================== */
+
+/* overflow clip (bukan hidden) supaya sticky topbar/meter/tombol jalan. */
+.mb-root {
+  overflow-x: clip;
+}
+/* Topbar Jeda/Keluar selalu terlihat saat mini-game digulir. */
+.mb-root .mb-topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 40;
+  box-shadow: 0 3px 10px rgba(10, 34, 54, 0.35);
+}
+/* Tombol biru digelapkan: putih di atas #256b8f = 5,87:1 (>= 4,5). */
+.mb-root .mb-btn-biru {
+  background: #256b8f;
+}
+.mb8-topbar-spacer {
+  flex: none;
+  width: 66px;
+}
+/* Subjudul tahap pengganti judul misi dobel di mini-game. */
+.mb-root .mb8-main {
+  gap: 10px;
+  padding-top: 10px;
+}
+.mb-root .mb8-subjudul {
+  margin: 0 auto;
+  max-width: 34ch;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(22, 50, 79, 0.88);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* Ikon gambar bersama. */
+.mb-root .mb8-ikon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: block;
+}
+.mb-root .mb8-ikon-kecil {
+  width: 26px;
+  height: 26px;
+}
+.mb-root .mb8-ikon-titik {
+  width: 46px;
+  height: 46px;
+}
+.mb-root .mb8-ikon-opsi {
+  width: 46px;
+  height: 46px;
+}
+.mb-root .mb8-ikon-langkah {
+  width: 40px;
+  height: 40px;
+}
+.mb-root .mb8-ikon-bak {
+  width: 30px;
+  height: 30px;
+}
+.mb-root .mb8-token-ikon,
+.mb-root .mb8-token-bak {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 16px 8px 10px;
+}
+.mb-root .mb8-kartu-ikon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.mb-root .mb8-kartu-teks {
+  flex: 1;
+  min-width: 0;
+}
+.mb-root .mb8-kartu-teks small {
+  display: block;
+  margin-top: 2px;
+}
+
+/* Tombol utama sticky di bawah (Pensi, Warung): selalu terlihat. */
+.mb-root .mb8-aksi-sticky {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 26;
+  width: 100%;
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(22, 50, 79, 0.94);
+  box-shadow: 0 8px 20px rgba(10, 34, 54, 0.4);
+}
+.mb-root .mb8-aksi-sticky .mb-btn-utama {
+  width: 100%;
+  min-height: 54px;
+}
+
+/* Pensi: titik berikon padat, bekal terpasang tampil sebagai gambar. */
+.mb-root .mb8-titik-pensi {
+  min-height: 0;
+  padding: 9px 6px;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.mb-root .mb8-titik-pensi small {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #405a70;
+}
+.mb-root .mb8-bekal-terpasang {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 2px solid #b9d6c0;
+}
+
+/* Bank Sampah: tombol terima/tolak tidak jadi oval raksasa di 390px. */
+.mb-root .mb8-bank-aksi .mb-btn-utama,
+.mb-root .mb8-bank-aksi .mb-btn-biru {
+  min-height: 56px;
+  padding: 10px 18px;
+}
+@media (max-width: 430px) {
+  .mb-root .mb8-bank-aksi {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .mb-root .mb8-bank-aksi .mb-btn-utama,
+  .mb-root .mb8-bank-aksi .mb-btn-biru {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* Gang: warga beravatar wajah di kartu keluhan. */
+.mb-root .mb8-warga {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+}
+.mb-root .mb8-warga-avatar {
+  flex: none;
+  width: 82px;
+  height: 110px;
+}
+.mb-root .mb8-warga-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mb-root .mb8-warga-teks {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Warung: meter sticky di bawah topbar, kartu opsi padat berikon. */
+.mb-root .mb8-meter-sticky {
+  position: sticky;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  z-index: 24;
+  padding: 10px 12px;
+  border: 3px solid var(--mb-navy);
+  border-radius: 16px;
+  background: #fdf6e3;
+  color: var(--mb-teks);
+  box-shadow: 0 6px 16px rgba(10, 34, 54, 0.28);
+  font-size: 14.5px;
+}
+.mb-root .mb8-meter-sticky .mb-meter {
+  height: 12px;
+  background: #e3dcc4;
+  border-color: rgba(22, 50, 79, 0.35);
+}
+
+/* Dapur: token bak warna asli, titik air berikon. */
+.mb-root .mb8-token-bak {
+  font-size: 15px;
+}
+.mb-root .mb8-titik-air {
+  min-height: 0;
+  padding: 10px 8px;
+  gap: 4px;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.mb-root .mb8-titik-air small {
+  color: #405a70;
+  font-size: 12.5px;
+}
+
+/* Hoaks: alur padat, kartu sudah dicek satu baris centang terbaca. */
+.mb-root .mb8-chat-padat {
+  padding: 10px;
+  gap: 7px;
+}
+.mb-root .mb8-chat-padat .mb-chat-balon {
+  padding: 8px 11px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.mb-root .mb8-hoaks-kartu {
+  gap: 8px;
+}
+.mb-root .mb8-hoaks-kartu .mb-kartu {
+  min-height: 48px;
+  padding: 10px 14px;
+}
+.mb-root .mb8-hoaks-kartu .mb-kartu.mb-benar:disabled {
+  opacity: 1;
+  background: #dff0e2;
+  border-color: #2f6b3a;
+  color: #1e4630;
+}
+.mb-root .mb8-sudah-dicek {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e4630;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.mb-root .mb8-hoaks-hasil,
+.mb-root .mb8-hoaks-pilihan {
+  scroll-margin-top: 84px;
+}
+.mb-root .mb8-hoaks-pilihan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Barang Berbahaya: grid padat berikon, sublabel B3 besar dan gelap. */
+.mb-root .mb8-grid-cari {
+  gap: 8px;
+}
+.mb-root .mb8-titik-cari {
+  min-height: 0;
+  padding: 9px 7px;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.mb-root .mb8-titik-cari small {
+  color: #405a70;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.mb-root .mb8-titik-cari small.mb8-sub-b3 {
+  color: #6e2222;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.mb-root .mb8-gambar-cari {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 2px;
+}
+
+/* Perjalanan Botol: pilihan awal padat, langkah berikon. */
+.mb-root .mb8-loket-padat {
+  padding: 10px 14px;
+}
+.mb-root .mb8-gambar-padat {
+  width: 72px;
+  height: 72px;
+}
+.mb-root .mb8-langkah-teks {
+  flex: 1;
+  min-width: 0;
+}
+.mb-root .mb8-main .mb-jalur-item {
+  gap: 9px;
+  min-height: 56px;
+  padding: 8px 12px;
+}
+
+/* Sampul: teks latar utuh, tokoh tidak menutupi spanduk/papan. */
+.mb-root .mb8-sampul-pensi .mb-sampul-latar svg {
+  transform: translateY(-7%) scale(1.1);
+}
+.mb-root .mb8-sampul-warung .mb-sampul-latar svg {
+  transform: translateY(-8%) scale(1.1);
+}
+.mb-root .mb8-sampul-perjalanan-botol .mb-sampul-latar svg {
+  transform: translateY(-11%) scale(1.12);
+}
+.mb-root .mb8-sampul-pensi .mb-avatar-besar,
+.mb-root .mb8-sampul-warung .mb-avatar-besar,
+.mb-root .mb8-sampul-dapur .mb-avatar-besar,
+.mb-root .mb8-sampul-perjalanan-botol .mb-avatar-besar {
+  width: min(188px, 52vw);
+  height: min(214px, 59vw);
+}
+.mb-root .mb8-sampul-perjalanan-botol .mb-tokoh-baris {
+  justify-content: flex-start;
+  padding-left: 4px;
+}
+/* Dapur: baris tokoh digeser kanan, avatar tidak berdiri di wastafel. */
+.mb-root .mb8-sampul-dapur .mb-tokoh-baris {
+  justify-content: flex-end;
+  padding-right: 2px;
+}
+/* Hoaks: dekor sampul utuh, tidak terpotong tanggung di tepi 360px. */
+.mb-root .mb8-sampul-hoaks {
+  background: linear-gradient(180deg, #dcebf5 0%, #dcebf5 62%, #8a9a68 62%, #8a9a68 100%);
+}
+.mb-root .mb8-sampul-hoaks .mb-sampul-latar svg {
+  transform: scale(0.93);
+  transform-origin: 50% 42%;
+}
+@media (max-height: 700px) {
+  .mb-root .mb8-sampul-pensi .mb-avatar-besar,
+  .mb-root .mb8-sampul-warung .mb-avatar-besar,
+  .mb-root .mb8-sampul-dapur .mb-avatar-besar,
+  .mb-root .mb8-sampul-perjalanan-botol .mb-avatar-besar {
+    width: min(164px, 46vw);
+    height: min(186px, 52vw);
+  }
+}
+
+/* Dialog penutup: latar tempat misi masing-masing (bukan daun generik),
+   tokoh lebih besar dan naik ke tengah panggung. */
+.mb-root .mb8-penutup {
+  isolation: isolate;
+}
+.mb-root .mb8-penutup::before,
+.mb-root .mb8-penutup::after {
+  display: none;
+}
+.mb-root .mb8-penutup .mb-sampul-latar {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.mb-root .mb8-penutup .mb-sampul-latar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mb-root .mb8-penutup .mb-sampul-latar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 34, 54, 0.1), transparent 34%, transparent 72%, rgba(10, 34, 54, 0.22));
+}
+.mb-root .mb8-penutup-tokoh {
+  margin-top: auto;
+  padding: 0 18px 6dvh;
+  gap: 10px;
+  align-items: flex-end;
+}
+.mb-root .mb8-penutup .mb-avatar-wadah {
+  width: 152px;
+  height: 192px;
+}
+.mb-root .mb8-penutup .mb-npc-wadah {
+  width: 110px;
+  height: 146px;
+}
+@media (max-width: 380px) {
+  .mb-root .mb8-penutup .mb-avatar-wadah {
+    width: 134px;
+    height: 170px;
+  }
+  .mb-root .mb8-penutup .mb-npc-wadah {
+    width: 96px;
+    height: 128px;
+  }
+  .mb-root .mb8-penutup-tokoh {
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 6px;
+  }
+}
+
+/* Panel hasil: latar misi mengisi ruang, ikon koin/pin bergambar. */
+.mb-root .mb8-hasil {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  isolation: isolate;
+}
+.mb-root .mb8-hasil .mb-sampul-latar {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.mb-root .mb8-hasil .mb-sampul-latar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mb-root .mb8-panel-hasil {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+.mb-root .mb8-hasil .mb8-ikon-hasil {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  background: #e7f6e9;
+  border: 2px solid #b9d6c0;
+}
+.mb-root .mb8-ikon-hasil-svg {
+  width: 38px;
+  height: 38px;
+}
+
+.mb-root .mb8-titik-cari .mb8-ikon-titik {
+  width: 40px;
+  height: 40px;
+}

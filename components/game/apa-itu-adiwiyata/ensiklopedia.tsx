@@ -23,13 +23,28 @@ export function Ensiklopedia({ misiBaru = false }: { misiBaru?: boolean }) {
 
   const jumlahTerbuka = KARTU_ENSIKLOPEDIA.filter((k) => save.unlockedCards.includes(k.id)).length
 
+  const persen = KARTU_ENSIKLOPEDIA.length > 0 ? Math.round((jumlahTerbuka / KARTU_ENSIKLOPEDIA.length) * 100) : 0
   return (
     <div className="aia-stack">
-      <p className="aia-muted">
-        {misiBaru
-          ? `Dua kelompok kartu: enam aspek perilaku ramah lingkungan dari cerita Pekan Penilaian di atas, lalu ${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu pengetahuan Adiwiyata (termasuk 4 Pilar) di bawah. Keduanya terbuka dengan memainkan bab terkait.`
-          : `${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu terbuka. Mainkan bab terkait untuk membuka kartu baru.`}
-      </p>
+      <header className="ens-kepala">
+        <h2 className="aia-section-title ens-judul">
+          <BookOpen aria-hidden="true" /> Ensiklopedia
+        </h2>
+        <div className="ens-progres" aria-label={`Kartu terbuka ${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length}`}>
+          <span className="aia-chip done">{jumlahTerbuka}/{KARTU_ENSIKLOPEDIA.length} kartu terbuka</span>
+          <span className="aia-progress ens-bar" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label="Progres kartu ensiklopedia">
+            <span style={{ width: `${persen}%` }} />
+          </span>
+        </div>
+        <details className="ens-rincian">
+          <summary>Tentang ensiklopedia ini</summary>
+          <p className="aia-muted" style={{ margin: '6px 0 0' }}>
+            {misiBaru
+              ? `Dua kelompok kartu: enam aspek perilaku ramah lingkungan dari cerita Pekan Penilaian di atas, lalu ${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu pengetahuan Adiwiyata (termasuk 4 Pilar) di bawah. Keduanya terbuka dengan memainkan bab terkait.`
+              : `${jumlahTerbuka} dari ${KARTU_ENSIKLOPEDIA.length} kartu terbuka. Mainkan bab terkait untuk membuka kartu baru.`}
+          </p>
+        </details>
+      </header>
 
       {misiBaru && <EnsiklopediaAspekBaru />}
       {misiBaru && (

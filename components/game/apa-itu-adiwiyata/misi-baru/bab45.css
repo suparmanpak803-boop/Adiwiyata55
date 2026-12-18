@@ -844,3 +844,296 @@
     transition: none !important;
   }
 }
+
+/* =====================================================================
+   Perbaikan audit 18 Des sore Bab 4-5: dekor adegan selalu di belakang
+   tokoh/sampul/panel hasil (akar masalah: .mb-panggung > * di
+   misi-baru.css menurunkan z-index sampul/tokoh/panel ke 1, kalah dari
+   dekor z 2-3 di berkas ini). Selektor di bawah sengaja lebih spesifik.
+   ===================================================================== */
+
+/* Lapisan: dekor 0-1, tokoh/sampul 10, panel hasil 20 (paling atas). */
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-langit-dekor,
+.mb-root .mb-panggung.mb-air-bening > .mb-langit-dekor,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-tanah,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-lantai,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-dinding {
+  position: absolute;
+  z-index: 0;
+}
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-pohon,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-petak-latar,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-kering,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-papan,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-kebun-pot-baris,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-keran-latar,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-genangan,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-tetes-jatuh,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-stiker,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-tong,
+.mb-root .mb-panggung.mb-air-bening > .mb-air-kilas {
+  position: absolute;
+  z-index: 1;
+}
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-tokoh-baris,
+.mb-root .mb-panggung.mb-air-bening > .mb-tokoh-baris,
+.mb-root .mb-panggung.mb-kebun-pagi > .mb-sampul,
+.mb-root .mb-panggung.mb-air-bening > .mb-sampul {
+  position: relative;
+  z-index: 10;
+}
+.mb-root .mb-panggung.mb-kebun-pagi > .mb45-panel-hasil,
+.mb-root .mb-panggung.mb-air-bening > .mb45-panel-hasil {
+  position: relative;
+  z-index: 20;
+  margin: auto 12px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mb-root .mb-panggung.mb-air-bening > .mb-air-kilas-label {
+  position: absolute;
+  z-index: 12;
+  max-width: 94%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* Sampul: dekor panggung mati total (sampul punya adegan SVG sendiri),
+   judul/papan/toren di sampul-bersama tidak lagi ditimpa pohon/keran. */
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-langit-dekor,
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-kebun-pohon,
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-kebun-tanah,
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-air-dinding,
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-air-keran-latar,
+.mb-root .mb-panggung.mb45-fase-sampul > .mb-air-lantai {
+  display: none;
+}
+/* Hasil: dekor depan mati, tanah/lantai tinggal redup di belakang panel. */
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-pohon,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-petak-latar,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-kering,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-papan,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-pot-baris,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-keran-latar,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-genangan,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-tetes-jatuh,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-stiker,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-tong,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-kilas,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-kilas-label {
+  display: none;
+}
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-kebun-tanah,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-lantai,
+.mb-root .mb-panggung.mb45-fase-hasil > .mb-air-dinding {
+  opacity: 0.35;
+}
+/* Tombol Keluar sampul: latar pekat, teks putih. */
+.mb-root .mb-kebun-pagi .mb-sampul .mb-btn-kecil,
+.mb-root .mb-air-bening .mb-sampul .mb-btn-kecil,
+.mb-root .mb45-keluar-pekat {
+  background: #16324f;
+  color: #fff;
+  border-color: #fff;
+}
+
+/* Bab 4 dialog/beresin: papan jadwal di atas-kiri (tidak menimpa badan),
+   petak/pot di belakang kaki tokoh, label petak berpil terang. */
+.mb-root .mb-kebun-pohon {
+  right: 0;
+  top: 2%;
+  width: min(34%, 150px);
+  opacity: 0.95;
+}
+.mb-root .mb-kebun-tanah { height: 32%; }
+.mb-root .mb-kebun-petak-latar,
+.mb-root .mb-kebun-kering {
+  left: 4%;
+  right: 30%;
+  bottom: 4%;
+  height: 14%;
+}
+.mb-root .mb-kebun-petak-latar::after,
+.mb-root .mb-kebun-kering::after {
+  top: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: rgba(253, 246, 227, 0.92);
+  box-shadow: 0 1px 4px rgba(22, 50, 79, 0.3);
+}
+.mb-root .mb-kebun-papan {
+  left: 4%;
+  top: 12%;
+  bottom: auto;
+  max-width: 44%;
+}
+.mb-root .mb-kebun-pot-baris { bottom: 3%; }
+
+/* Bab 5 dialog/beresin/plastik: kotak keran dipadatkan ke atas,
+   genangan kecil di belakang label, tong di pojok atas (bukan Magi),
+   stiker tidak menimpa tokoh. */
+.mb-root .mb-air-dinding {
+  top: 4%;
+  height: 36%;
+}
+.mb-root .mb-air-keran-latar {
+  top: 6%;
+  width: min(54%, 230px);
+  opacity: 0.92;
+}
+.mb-root .mb-air-lantai { height: 28%; }
+.mb-root .mb-air-genangan {
+  left: 16%;
+  right: 16%;
+  bottom: 2.5%;
+  height: 7%;
+}
+.mb-root .mb-air-genangan.mb-besar {
+  left: 9%;
+  right: 9%;
+  height: 10%;
+}
+.mb-root .mb-air-tong {
+  right: 3%;
+  top: 11%;
+  bottom: auto;
+  width: min(21%, 84px);
+}
+.mb-root .mb-air-stiker {
+  left: 4%;
+  top: 15%;
+}
+
+/* Mini Bab 4: kartu bibit bergambar, petak kosong jelas, tunas teduh
+   terbaca (latar petak lebih terang + halo), alat bergambar. */
+.mb45-bibit {
+  min-height: 82px;
+  padding: 6px 3px;
+  gap: 2px;
+}
+.mb45-bibit-ikon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.mb45-bibit.mb-sudah-tanam .mb45-bibit-ikon { opacity: 0.55; }
+.mb45-petak { min-height: 94px; }
+.mb45-petak.mb45-teduh {
+  background: linear-gradient(180deg, #7d9b78 0 36%, #77552f 36% 100%);
+}
+.mb45-petak.mb45-teduh .mb45-tunas {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 2px rgba(22, 50, 79, 0.45));
+}
+.mb45-petak-kosong-ikon {
+  width: 38px;
+  height: 28px;
+  flex: none;
+}
+.mb45-petak-kosong {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: rgba(253, 246, 227, 0.92);
+  color: #54381f;
+  opacity: 1;
+}
+.mb45-petak-nama {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(22, 50, 79, 0.45);
+  color: #fff;
+}
+.mb45-petak.mb45-panas .mb45-petak-nama { background: rgba(84, 56, 31, 0.55); }
+.mb45-alat {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mb45-alat-ikon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+/* Mini Bab 5: titik cek bergambar keran/pipa + lencana ?/centang,
+   chip langkah sebaris (tidak turun sendiri), ceklist padat. */
+.mb45-langkah-3 {
+  flex-wrap: nowrap;
+}
+.mb45-langkah-3 .mb45-langkah-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 4px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.mb45-adegan { max-height: 262px; }
+.mb45-titik {
+  min-width: 66px;
+  min-height: 66px;
+  border-radius: 18px;
+  padding: 5px 6px 4px;
+}
+.mb45-titik-ikon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.mb45-titik-lencana {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #16324f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(13, 30, 48, 0.4);
+}
+.mb45-titik.mb-sudah .mb45-titik-lencana { background: #2f6b3a; }
+.mb45-titik small {
+  max-width: 82px;
+  line-height: 1.15;
+}
+.mb45-ceklist {
+  flex-wrap: nowrap;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.mb45-ceklist > span:first-child { min-width: 0; }
+
+/* Tombol lanjut mini sticky di bawah layar saat konten lebih tinggi
+   dari viewport; aksi hasil mini sama, beralas terang. */
+.mb45-lanjut-sticky {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 15;
+  box-shadow: 0 4px 0 #b98a00, 0 10px 22px rgba(10, 34, 54, 0.45);
+}
+.mb45-aksi-sticky {
+  position: sticky;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  z-index: 15;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 24px rgba(10, 34, 54, 0.35);
+}
+
+/* Sampul Bab 4-5: avatar sedikit lebih kecil supaya kepala tidak
+   menutup papan KEBUN SEKOLAH / HEMAT AIR di atasnya. */
+.mb-root .mb-kebun-pagi .mb-sampul .mb-avatar-besar,
+.mb-root .mb-air-bening .mb-sampul .mb-avatar-besar {
+  width: min(40vw, 150px);
+  height: auto;
+  aspect-ratio: 186 / 236;
+}

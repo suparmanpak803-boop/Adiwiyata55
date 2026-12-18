@@ -335,6 +335,64 @@ const INFO: Record<MisiTambahanId, InfoMisi> = {
 
 // ------------------------------------------------------------ visual ----
 
+
+/** Ikon gambar kecil misi tambahan (audit 18 Des sore): titik, bekal,
+ * opsi, tempat, dan langkah tampil bergambar, bukan kotak teks.
+ * Benda yang sudah ada gambarnya memakai GambarSampah. */
+function IkonMb8({ jenis, kelas = '' }: { jenis: string; kelas?: string }) {
+  const gambar: Record<string, string> = {
+    bak: 'bak', tumbler: 'tumbler', daun: 'daun', sedotan: 'sedotan',
+    sterofoam: 'styrofoam', kresek: 'kresek', 'botol-baru': 'botol',
+  }
+  if (gambar[jenis]) return <GambarSampah id={gambar[jenis]} kelas={`mb8-ikon ${kelas}`} />
+  const garis = '#33506e'
+  const isi: Record<string, React.ReactNode> = {
+    panggung: (<><path d="M6 6h36v26H6z" fill="#16324f" /><path d="M6 6l8 26H6zM42 6l-8 26h8z" fill="#a13b3b" /><circle cx="24" cy="17" r="5" fill="#f2b705" /><rect x="4" y="34" width="40" height="5" rx="2" fill="#7a5636" /></>),
+    stan: (<><path d="M8 18L14 7h20l6 11z" fill="#e76f51" /><path d="M18 18l3-11h6l3 11z" fill="#fdf6e3" /><rect x="11" y="20" width="26" height="18" rx="2" fill="#fdf3d8" stroke={garis} strokeWidth="2" /><rect x="8" y="34" width="32" height="5" rx="2" fill="#7a5636" /></>),
+    tribun: (<><rect x="6" y="34" width="36" height="6" rx="2" fill="#3b7ea1" /><rect x="10" y="25" width="28" height="6" rx="2" fill="#57a8c9" /><rect x="14" y="16" width="20" height="6" rx="2" fill="#bfe3f2" /><circle cx="18" cy="11" r="4" fill="#f2c79b" /><circle cx="30" cy="11" r="4" fill="#c98a5e" /></>),
+    isi: (<><rect x="15" y="10" width="18" height="30" rx="6" fill="#bfe3f2" stroke="#256b8f" strokeWidth="2.5" /><rect x="19" y="4" width="10" height="8" rx="2" fill="#256b8f" /><path d="M15 24h18v10a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z" fill="#57a8c9" /><path d="M24 15c3 4 3 6 0 8-3-2-3-4 0-8z" fill="#fff" /></>),
+    relawan: (<><circle cx="24" cy="13" r="7" fill="#f2c79b" /><path d="M17 11a7 7 0 0 1 14 0z" fill="#26301f" /><path d="M12 42c1-10 6-15 12-15s11 5 12 15z" fill="#4d8a4f" /><path d="M20 28h8l-1 10h-6z" fill="#f2b705" /></>),
+    keran: (<><path d="M10 12h18a8 8 0 0 1 8 8v4" fill="none" stroke={garis} strokeWidth="6" strokeLinecap="round" /><rect x="30" y="22" width="12" height="6" rx="2" fill="#93a9b5" /><path d="M36 32c4 5 4 8 0 10-4-2-4-5 0-10z" fill="#57a8c9" /><rect x="6" y="6" width="9" height="14" rx="2" fill="#93a9b5" /></>),
+    ember: (<><path d="M12 16h24l-3 24H15z" fill="#3b7ea1" /><path d="M12 16a12 6 0 0 1 24 0" fill="none" stroke={garis} strokeWidth="3" /><ellipse cx="24" cy="17" rx="11" ry="3.5" fill="#bfe3f2" /></>),
+    selang: (<><path d="M8 38c10-16 24-4 32-20" fill="none" stroke="#4d8a4f" strokeWidth="7" strokeLinecap="round" /><rect x="34" y="8" width="8" height="12" rx="2" transform="rotate(35 38 14)" fill="#93a9b5" /><path d="M14 30c3 4 3 6 0 8-3-2-3-4 0-8z" fill="#57a8c9" /></>),
+    tandon: (<><rect x="9" y="12" width="30" height="28" rx="7" fill="#57a8c9" stroke="#256b8f" strokeWidth="2.5" /><path d="M9 24h30v9a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7z" fill="#256b8f" opacity="0.55" /><path d="M34 12c5 3 7 7 6 12" fill="none" stroke="#57a8c9" strokeWidth="4" strokeLinecap="round" /></>),
+    lap: (<><path d="M10 10h28v24l-7 5-7-5-7 5-7-5z" fill="#fdf6e3" stroke={garis} strokeWidth="2.5" /><path d="M10 18h28M10 26h28" stroke="#bfe3f2" strokeWidth="4" /></>),
+    laci: (<><rect x="7" y="10" width="34" height="28" rx="3" fill="#c9a877" stroke="#7a5636" strokeWidth="2.5" /><path d="M7 24h34" stroke="#7a5636" strokeWidth="2.5" /><rect x="18" y="15" width="12" height="4" rx="2" fill="#7a5636" /><rect x="18" y="29" width="12" height="4" rx="2" fill="#7a5636" /></>),
+    rak: (<><rect x="8" y="6" width="32" height="36" rx="2" fill="#7a5636" /><rect x="12" y="10" width="6" height="14" fill="#a13b3b" /><rect x="19" y="10" width="6" height="14" fill="#3b7ea1" /><rect x="26" y="10" width="6" height="14" fill="#f2b705" /><rect x="12" y="27" width="6" height="12" fill="#4d8a4f" /><rect x="19" y="27" width="6" height="12" fill="#e76f51" /><rect x="26" y="27" width="6" height="12" fill="#7a4a6e" /></>),
+    gudang: (<><path d="M8 42V20l16-11 16 11v22z" fill="#93a9b5" stroke={garis} strokeWidth="2.5" /><rect x="17" y="26" width="14" height="16" fill="#5a7186" /><path d="M17 34h14" stroke="#bfe3f2" strokeWidth="3" /></>),
+    taman: (<><path d="M14 26h20l-3 16H17z" fill="#c46a4a" /><path d="M24 26c0-9-6-11-11-12 1 7 4 11 11 12zm0 0c0-10 6-13 12-13-1 8-5 12-12 13zm0 0V12" fill="#4d8a4f" stroke="#2f6b3a" strokeWidth="2" /></>),
+    uks: (<><rect x="9" y="7" width="30" height="34" rx="3" fill="#fdf6e3" stroke={garis} strokeWidth="2.5" /><path d="M20 14h8v7h7v8h-7v7h-8v-7h-7v-8h7z" fill="#a13b3b" /></>),
+    kantin: (<><path d="M8 18L14 7h20l6 11z" fill="#f2b705" /><rect x="11" y="20" width="26" height="18" rx="2" fill="#fdf3d8" stroke={garis} strokeWidth="2" /><circle cx="19" cy="29" r="4" fill="#e76f51" /><circle cx="29" cy="29" r="4" fill="#7fb069" /></>),
+    kelas: (<><rect x="6" y="18" width="36" height="7" rx="2" fill="#c9a877" stroke="#7a5636" strokeWidth="2" /><path d="M11 25v15M37 25v15" stroke="#7a5636" strokeWidth="4" strokeLinecap="round" /><rect x="18" y="9" width="13" height="9" rx="1.5" fill="#3b7ea1" /></>),
+    parkir: (<><rect x="10" y="6" width="28" height="36" rx="5" fill="#256b8f" /><path d="M14 34l3-9a4 4 0 0 1 4-3h6a4 4 0 0 1 4 3l3 9z" fill="#fff" /><circle cx="18" cy="36" r="3" fill="#16324f" /><circle cx="30" cy="36" r="3" fill="#16324f" /></>),
+    timbang: (<><rect x="10" y="34" width="28" height="7" rx="2" fill="#93a9b5" stroke={garis} strokeWidth="2" /><path d="M24 34V16M12 16h24" stroke={garis} strokeWidth="4" strokeLinecap="round" /><circle cx="24" cy="11" r="6" fill="#f2b705" stroke="#a97b00" strokeWidth="2" /></>),
+    cacah: (<><path d="M10 14l9 6-9 6zM26 10l10 8-11 5zM14 32l10-4 2 10zM30 28l9 3-6 8z" fill="#57a8c9" stroke="#256b8f" strokeWidth="2" strokeLinejoin="round" /></>),
+    leleh: (<><circle cx="15" cy="16" r="6" fill="#3b7ea1" /><circle cx="30" cy="13" r="5" fill="#57a8c9" /><circle cx="24" cy="27" r="7" fill="#256b8f" /><circle cx="36" cy="29" r="5" fill="#3b7ea1" /><circle cx="12" cy="33" r="5" fill="#57a8c9" /></>),
+    koin: (<><circle cx="24" cy="24" r="17" fill="#7fb069" stroke="#2f6b3a" strokeWidth="3" /><circle cx="24" cy="24" r="12.5" fill="none" stroke="#e7f6e9" strokeWidth="2" strokeDasharray="3 4" /><path d="M24 33c-6-2-8-8-6-14 6 0 10 3 11 8 1 4-2 6-5 6zm0 0c0-6 2-10 6-13" fill="#e7f6e9" /></>),
+    pin: (<><circle cx="24" cy="22" r="14" fill="#f2b705" stroke="#a97b00" strokeWidth="3" /><path d="M24 31c-5-2-7-7-5-12 5 0 9 3 10 7 1 4-2 5-5 5z" fill="#fdf6e3" /><path d="M18 34l-3 9 9-4 9 4-3-9" fill="#a13b3b" /></>),
+    centang: (<><circle cx="24" cy="24" r="17" fill="#4d8a4f" /><path d="M15 25l6 6 12-13" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></>),
+  }
+  return (
+    <svg className={`mb8-ikon ${kelas}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      {isi[jenis] ?? isi.pin}
+    </svg>
+  )
+}
+
+/** Bak berwarna warna bak asli sekolah (5 bak SMAN 55). */
+const WARNA_BAK: Record<string, string> = {
+  Organik: '#4d8a4f', Anorganik: '#3b7ea1', Kertas: '#c98a2e', Residu: '#7a7a7a', B3: '#a13b3b',
+}
+function IkonBakWarna({ warna, kelas = '' }: { warna: string; kelas?: string }) {
+  return (
+    <svg className={`mb8-ikon ${kelas}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path d="M11 15h26l-3.5 26a4 4 0 0 1-4 3.5h-11a4 4 0 0 1-4-3.5z" fill={warna} stroke="rgba(22,50,79,0.45)" strokeWidth="2" />
+      <rect x="8" y="9" width="32" height="7" rx="3" fill={warna} stroke="rgba(22,50,79,0.45)" strokeWidth="2" />
+      <path d="M18 22v15M24 22v16M30 22v15" stroke="rgba(255,255,255,0.55)" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function Toast({ baris }: { baris: Baris }) {
   return (
     <div className="mb-toast-terang" role="status">
@@ -466,12 +524,20 @@ function MainPensi({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: Ti
             <button
               key={titik.id}
               type="button"
-              className={`mb-titik${isi.length > 0 ? ' mb-terisi' : ''}`}
+              className={`mb-titik mb8-titik-pensi${isi.length > 0 ? ' mb-terisi' : ''}`}
               onClick={() => ketukTitik(titik.id)}
               aria-label={`${titik.nama}. ${isi.length ? `Terisi ${isi.map((b) => BEKAL_PENSI.find((x) => x.id === b)?.nama).join(', ')}` : 'Masih kosong'}`}
             >
-              {titik.nama}
+              <IkonMb8 jenis={titik.id === 'panggung' ? 'panggung' : titik.id === 'kantin' ? 'stan' : 'tribun'} kelas="mb8-ikon-titik" />
+              <span>{titik.nama}</span>
               <small>{titik.rawan}</small>
+              {isi.length > 0 ? (
+                <span className="mb8-bekal-terpasang" aria-hidden="true">
+                  {isi.map((b) => (
+                    <IkonMb8 key={b} jenis={b} kelas="mb8-ikon-kecil" />
+                  ))}
+                </span>
+              ) : null}
               <small>
                 {isi.length
                   ? isi.map((b) => BEKAL_PENSI.find((x) => x.id === b)?.nama).join(' + ')
@@ -493,10 +559,11 @@ function MainPensi({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: Ti
               <button
                 key={bekal.id}
                 type="button"
-                className={`mb-token${bekalDipilih === bekal.id ? ' mb-dipilih' : ''}`}
+                className={`mb-token mb8-token-ikon${bekalDipilih === bekal.id ? ' mb-dipilih' : ''}`}
                 aria-pressed={bekalDipilih === bekal.id}
                 onClick={() => { klik(); setBekalDipilih(bekal.id) }}
               >
+                <IkonMb8 jenis={bekal.id} kelas="mb8-ikon-kecil" />
                 {bekal.nama} (sisa {sisaBekal(bekal.id)})
               </button>
             ))}
@@ -505,7 +572,7 @@ function MainPensi({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: Ti
             {BEKAL_PENSI.find((b) => b.id === bekalDipilih)?.guna}. Titik isi ulang paling
             berguna di stan makanan. Relawan dan bak saling melengkapi.
           </p>
-          <div className="mb-aksi-baris">
+          <div className="mb-aksi-baris mb8-aksi-sticky">
             <button type="button" className="mb-btn-utama" disabled={!semuaTertata} onClick={jalanGelombang}>
               {gelombang === 0
                 ? semuaTertata
@@ -528,7 +595,7 @@ function MainPensi({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: Ti
               />
             </div>
           </div>
-          <div className="mb-aksi-baris">
+          <div className="mb-aksi-baris mb8-aksi-sticky">
             <button type="button" className="mb-btn-utama" onClick={jalanGelombang}>
               Gelombang {gelombang + 1} datang
             </button>
@@ -644,7 +711,7 @@ function MainBankSampah({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat
           </button>
         </div>
       ) : (
-        <div className="mb-aksi-baris">
+        <div className="mb-aksi-baris mb8-bank-aksi">
           <button type="button" className="mb-btn-utama" onClick={() => putuskan(true)}>
             Timbang dan terima
           </button>
@@ -735,10 +802,24 @@ function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string) => void; raya
   return (
     <>
       <Toast baris={toast} />
-      <div className="mb-loket">
-        <p className="mb-loket-nama">{warga.nama}</p>
-        <p className="mb-loket-info">&ldquo;{warga.keluhan}&rdquo;</p>
-        <p className="mb-loket-info">Warga {idx + 1} dari {WARGA_GANG.length}</p>
+      <div className="mb-loket mb8-warga">
+        <div className="mb8-warga-avatar" aria-hidden="true">
+          <NpcSvg
+            {...npcAdegan(warga.nama, warga.nama === 'Pak RT'
+              ? { topi: true, baju: '#4d8a4f' }
+              : warga.nama === 'Bu Wati'
+                ? { hijab: true, hijabWarna: '#ef6c9c', baju: '#c98a2e' }
+                : warga.nama === 'Bu Haji Aminah'
+                  ? { hijab: true, hijabWarna: '#fdf6e3', baju: '#7a4a6e' }
+                  : { baju: '#e76f51' })}
+            suasana="sedih"
+          />
+        </div>
+        <div className="mb8-warga-teks">
+          <p className="mb-loket-nama">{warga.nama}</p>
+          <p className="mb-loket-info">&ldquo;{warga.keluhan}&rdquo;</p>
+          <p className="mb-loket-info">Warga {idx + 1} dari {WARGA_GANG.length}</p>
+        </div>
       </div>
       <div className="mb-kartu-baris" role="group" aria-label="Pilihan alasan">
         {pilihan.map((alasan) => (
@@ -802,7 +883,7 @@ function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ra
           teks: `Kurangi kemasan plastik minimal ${TARGET_PLASTIK}%, tapi warung Ibu jangan sampai rugi.`,
         }}
       />
-      <div className="mb-meter-wadah">
+      <div className="mb-meter-wadah mb8-meter-sticky">
         <span>
           Kemasan plastik berkurang: {plastik}% (target {TARGET_PLASTIK}%)
           {plastikMentah > 100 ? '. Perubahanmu tumpang tindih, jadi angkanya berhenti di 100%.' : ''}
@@ -854,18 +935,21 @@ function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ra
           <button
             key={opsi.id}
             type="button"
-            className={`mb-kartu${dipilih.has(opsi.id) ? ' mb-dipilih' : ''}`}
+            className={`mb-kartu mb8-kartu-ikon${dipilih.has(opsi.id) ? ' mb-dipilih' : ''}`}
             aria-pressed={dipilih.has(opsi.id)}
             onClick={() => alih(opsi.id)}
           >
-            {opsi.nama}
-            <small>
-              Plastik -{opsi.plastik}% · Untung {opsi.untung >= 0 ? `+Rp${opsi.untung} ribu` : `-Rp${Math.abs(opsi.untung)} ribu`} per minggu. {opsi.catatan}
-            </small>
+            <IkonMb8 jenis={opsi.id === 'isiulang' ? 'isi' : opsi.id} kelas="mb8-ikon-opsi" />
+            <span className="mb8-kartu-teks">
+              {opsi.nama}
+              <small>
+                Plastik -{opsi.plastik}% · Untung {opsi.untung >= 0 ? `+Rp${opsi.untung} ribu` : `-Rp${Math.abs(opsi.untung)} ribu`} per minggu. {opsi.catatan}
+              </small>
+            </span>
           </button>
         ))}
       </div>
-      <div className="mb-aksi-baris">
+      <div className="mb-aksi-baris mb8-aksi-sticky">
         <button
           type="button"
           className="mb-btn-utama"
@@ -1006,7 +1090,14 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
         )}
         <div className="mb-token-baris" role="group" aria-label="Pilih bak">
           {BAK_DAPUR.map((bak) => (
-            <button key={bak} type="button" className="mb-token" onClick={() => pilihBak(bak)}>
+            <button
+              key={bak}
+              type="button"
+              className="mb-token mb8-token-bak"
+              style={{ borderColor: WARNA_BAK[bak], background: `${WARNA_BAK[bak]}24` }}
+              onClick={() => pilihBak(bak)}
+            >
+              <IkonBakWarna warna={WARNA_BAK[bak]} kelas="mb8-ikon-bak" />
               Bak {bak}
             </button>
           ))}
@@ -1025,11 +1116,12 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
           <button
             key={titik.id}
             type="button"
-            className={`mb-titik${ketemu.has(titik.id) ? ' mb-ketemu' : sudahDicek.has(titik.id) ? ' mb-terisi' : ''}`}
+            className={`mb-titik mb8-titik-air${ketemu.has(titik.id) ? ' mb-ketemu' : sudahDicek.has(titik.id) ? ' mb-terisi' : ''}`}
             disabled={sudahDicek.has(titik.id)}
             onClick={() => ketukTitikAir(titik)}
           >
-            {titik.nama}
+            <IkonMb8 jenis={titik.id} kelas="mb8-ikon-titik" />
+            <span>{titik.nama}</span>
             <small>{ketemu.has(titik.id) ? 'Boros air, ketemu' : sudahDicek.has(titik.id) ? 'Aman' : 'Ketuk untuk cek'}</small>
           </button>
         ))}
@@ -1089,6 +1181,23 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
     teks: 'Jangan langsung percaya, jangan langsung menolak. Cek dulu tiga hal ini.',
   })
   const semuaDicek = dicek.size >= SUMBER_HOAKS.length
+  const hasilCekRef = useRef<HTMLDivElement>(null)
+  const pilihanRef = useRef<HTMLDivElement>(null)
+  const cekSebelumnya = useRef(0)
+  // Sesudah cek, gulir ke hasil cek; sesudah semua dicek, gulir ke
+  // pilihan jawaban supaya pemain tidak tersesat di riwayat chat.
+  useEffect(() => {
+    const total = dicek.size + dicek2.size
+    if (total === cekSebelumnya.current) return
+    cekSebelumnya.current = total
+    const target = (semuaDicek || dicek2.size >= 2) && pilihanRef.current
+      ? pilihanRef.current
+      : hasilCekRef.current
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [dicek.size, dicek2.size, semuaDicek])
+  useEffect(() => {
+    if (ronde === 2) hasilCekRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [ronde])
 
   const cek = (sumber: (typeof SUMBER_HOAKS)[number]) => {
     if (dicek.has(sumber.id)) return
@@ -1133,7 +1242,7 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
     const semuaDicek2 = dicek2.size >= SUMBER2.length
     return (
       <>
-        <div className="mb-chat" aria-label="Grup kelas ronde dua">
+        <div className="mb-chat mb8-chat-padat" aria-label="Grup kelas ronde dua">
           <div className="mb-chat-balon mb-terusan">
             <b>Diteruskan berkali-kali</b>
             SEKOLAH SEBELAH DAPAT HADIAH KARENA BAKNYA WARNA-WARNI!! Kita kalah kalau bak kita biasa saja!!
@@ -1143,8 +1252,8 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
             Hah, serius? Kita ganti warna bak sekarang juga?
           </div>
         </div>
-        <Toast baris={toast} />
-        <div className="mb-kartu-baris" role="group" aria-label="Langkah cek fakta ronde dua">
+        <div ref={hasilCekRef} className="mb8-hoaks-hasil"><Toast baris={toast} /></div>
+        <div className="mb-kartu-baris mb8-hoaks-kartu" role="group" aria-label="Langkah cek fakta ronde dua">
           {SUMBER2.map((sumber) => (
             <button
               key={sumber.id}
@@ -1158,13 +1267,15 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
                 setToast({ siapa: 'Hasil cek', teks: sumber.hasil })
               }}
             >
-              {dicek2.has(sumber.id) ? 'Sudah dicek: ' : ''}{sumber.nama}
-              {dicek2.has(sumber.id) && <small>{sumber.hasil}</small>}
+              {dicek2.has(sumber.id) ? (
+                <span className="mb8-sudah-dicek"><IkonMb8 jenis="centang" kelas="mb8-ikon-kecil" /> Sudah dicek: {sumber.nama}</span>
+              ) : sumber.nama}
             </button>
           ))}
         </div>
         {semuaDicek2 && (
           <>
+            <div ref={pilihanRef} className="mb8-hoaks-pilihan">
             <p className="mb-main-petunjuk">Jawab pesan kedua ini dengan jujur, tanpa mengejek siapa pun.</p>
             <div className="mb-kartu-baris" role="group" aria-label="Pilihan jawaban ronde dua">
               {JAWABAN2.map((jawaban) => (
@@ -1196,6 +1307,7 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
                 </button>
               ))}
             </div>
+            </div>
           </>
         )}
       </>
@@ -1204,7 +1316,7 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
 
   return (
     <>
-      <div className="mb-chat" aria-label="Grup kelas">
+      <div className="mb-chat mb8-chat-padat" aria-label="Grup kelas">
         <div className="mb-chat-balon mb-terusan">
           <b>Diteruskan berkali-kali</b>
           PERCUMA PILAH SAMPAH!! Di sekolah ujungnya DICAMPUR LAGI jadi satu gunung!!
@@ -1219,8 +1331,8 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
           Tuh kan, ngapain capek-capek memilah.
         </div>
       </div>
-      <Toast baris={toast} />
-      <div className="mb-kartu-baris" role="group" aria-label="Langkah cek fakta">
+      <div ref={hasilCekRef} className="mb8-hoaks-hasil"><Toast baris={toast} /></div>
+      <div className="mb-kartu-baris mb8-hoaks-kartu" role="group" aria-label="Langkah cek fakta">
         {SUMBER_HOAKS.map((sumber) => (
           <button
             key={sumber.id}
@@ -1229,13 +1341,15 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
             disabled={dicek.has(sumber.id)}
             onClick={() => cek(sumber)}
           >
-            {dicek.has(sumber.id) ? 'Sudah dicek: ' : ''}{sumber.nama}
-            {dicek.has(sumber.id) && <small>{sumber.hasil}</small>}
+            {dicek.has(sumber.id) ? (
+              <span className="mb8-sudah-dicek"><IkonMb8 jenis="centang" kelas="mb8-ikon-kecil" /> Sudah dicek: {sumber.nama}</span>
+            ) : sumber.nama}
           </button>
         ))}
       </div>
       {semuaDicek && (
         <>
+          <div ref={pilihanRef} className="mb8-hoaks-pilihan">
           <p className="mb-main-petunjuk">Sekarang jawab di grup kelas. Pilih jawaban yang jujur.</p>
           <div className="mb-kartu-baris" role="group" aria-label="Pilihan jawaban">
             {JAWABAN_HOAKS.map((jawaban) => (
@@ -1249,6 +1363,7 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
                 {jawaban.teks}
               </button>
             ))}
+          </div>
           </div>
         </>
       )}
@@ -1344,7 +1459,7 @@ function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) =>
           </button>
         </div>
       )}
-      <div className="mb-grid-2" role="group" aria-label="Tempat pencarian">
+      <div className="mb-grid-2 mb8-grid-cari" role="group" aria-label="Tempat pencarian">
         {TEMPAT_CARI.map((tempat) => {
           const terbuka = dibuka.has(tempat.id)
           const diB3 = masukB3.has(tempat.id)
@@ -1352,13 +1467,15 @@ function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) =>
             <button
               key={tempat.id}
               type="button"
-              className={`mb-titik${diB3 ? ' mb-terisi' : terbuka && tempat.berbahaya ? ' mb-ketemu' : ''}`}
+              className={`mb-titik mb8-titik-cari${diB3 ? ' mb-terisi' : terbuka && tempat.berbahaya ? ' mb-ketemu' : ''}`}
               onClick={() => ketuk(tempat)}
               aria-label={`${tempat.nama}${terbuka ? `: ${tempat.isi}` : ''}${diB3 ? ', sudah di bak B3' : ''}`}
             >
-              {terbuka && <GambarSampah id={tempat.isi} kelas="mb-titik-gambar" />}
-              {tempat.nama}
-              <small>
+              {terbuka
+                ? <GambarSampah id={tempat.isi} kelas="mb-titik-gambar mb8-gambar-cari" />
+                : <IkonMb8 jenis={tempat.id} kelas="mb8-ikon-titik" />}
+              <span>{tempat.nama}</span>
+              <small className={terbuka && tempat.berbahaya && !diB3 ? 'mb8-sub-b3' : undefined}>
                 {!terbuka
                   ? 'Ketuk untuk mencari'
                   : diB3
@@ -1442,27 +1559,33 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
     return (
       <>
         <Toast baris={toast} />
-        <div className="mb-loket">
-          <GambarSampah id="botol" kelas="mb-loket-gambar" />
+        <div className="mb-loket mb8-loket-padat">
+          <GambarSampah id="botol" kelas="mb-loket-gambar mb8-gambar-padat" />
           <p className="mb-loket-nama">Botol plastik kosong di tanganmu</p>
           <p className="mb-loket-info">Nasibnya ditentukan bak pertama yang ia masuki.</p>
         </div>
         <div className="mb-kartu-baris" role="group" aria-label="Pilih jalan botol">
           <button
             type="button"
-            className="mb-kartu"
+            className="mb-kartu mb8-kartu-ikon"
             onClick={() => { klik(); setPilihanAwal('anorganik'); setTahap('urut') }}
           >
-            Masukkan ke bak Anorganik, bersih dan kosong
-            <small>Susun urutan perjalanannya sampai jadi botol baru.</small>
+            <IkonBakWarna warna={WARNA_BAK.Anorganik} kelas="mb8-ikon-opsi" />
+            <span className="mb8-kartu-teks">
+              Masukkan ke bak Anorganik, bersih dan kosong
+              <small>Susun urutan perjalanannya sampai jadi botol baru.</small>
+            </span>
           </button>
           <button
             type="button"
-            className="mb-kartu"
+            className="mb-kartu mb8-kartu-ikon"
             onClick={() => { klik(); setPilihanAwal('residu'); setTahap('residu') }}
           >
-            Buang tercampur sisa makanan ke bak Residu
-            <small>Lihat nasibnya bila botol itu jadi residu.</small>
+            <IkonBakWarna warna={WARNA_BAK.Residu} kelas="mb8-ikon-opsi" />
+            <span className="mb8-kartu-teks">
+              Buang tercampur sisa makanan ke bak Residu
+              <small>Lihat nasibnya bila botol itu jadi residu.</small>
+            </span>
           </button>
         </div>
       </>
@@ -1506,7 +1629,10 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
                 aria-label={urutan >= 0 ? `Langkah ${urutan + 1}: ${langkah.teks}` : langkah.teks}
               >
                 <span className="mb-ruang-urutan">{urutan >= 0 ? urutan + 1 : '?'}</span>
-                {langkah.teks}
+                {langkah.id === 'bak'
+                  ? <IkonBakWarna warna={WARNA_BAK.Anorganik} kelas="mb8-ikon-langkah" />
+                  : <IkonMb8 jenis={langkah.id === 'bank' ? 'timbang' : langkah.id === 'baru' ? 'botol-baru' : langkah.id} kelas="mb8-ikon-langkah" />}
+                <span className="mb8-langkah-teks">{langkah.teks}</span>
                 {salah === langkah.id && <small> (belum waktunya)</small>}
               </button>
             )
@@ -1616,6 +1742,11 @@ export function MisiTambahanBaru({
   )
   const [lanjutDialogKe, setLanjutDialogKe] = useState(sudahPernahHadiah ? 3 : 0)
   const terkirim = useRef(false)
+  const akarRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    akarRef.current?.scrollTo?.({ top: 0 })
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [fase, misiId])
   const kurangiAnimasi = kurangiAnimasiEfektif(save)
   const { ledakan, rayakan, ketukAksi } = useUmpanBalik(kurangiAnimasi)
   const [momenDiabadikan, setMomenDiabadikan] = useState(false)
@@ -1735,13 +1866,17 @@ export function MisiTambahanBaru({
   })()
 
   return (
-    <div className={`mb-root${kurangiAnimasi ? ' mb-reduced' : ''}`} onPointerDownCapture={ketukAksi}>
+    <div ref={akarRef} className={`mb-root mb8-root${kurangiAnimasi ? ' mb-reduced' : ''}`} onPointerDownCapture={ketukAksi}>
       <LapisanPartikel ledakan={ledakan} />
       {fase !== 'sampul' && (
-        <div className="mb-topbar">
-          <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
-            Jeda
-          </button>
+        <div className="mb-topbar mb8-topbar">
+          {fase !== 'hasil' ? (
+            <button type="button" className="mb-btn-kecil" onClick={() => { klik(); setJeda(true) }}>
+              Jeda
+            </button>
+          ) : (
+            <span className="mb8-topbar-spacer" aria-hidden="true" />
+          )}
           <span className="mb-topbar-judul">{info.judul}</span>
           <button type="button" className="mb-btn-kecil" onClick={keluar}>
             Keluar
@@ -1750,7 +1885,7 @@ export function MisiTambahanBaru({
       )}
 
       {fase === 'sampul' && (
-        <div className="mb-panggung mb-cerah">
+        <div className={`mb-panggung mb-cerah mb8-sampul mb8-sampul-${misiId}`}>
           <div className="mb-langit-dekor" aria-hidden="true">
             <div className="mb-matahari" />
             <div className="mb-awan" style={{ top: 18, left: '6%' }} />
@@ -1786,17 +1921,17 @@ export function MisiTambahanBaru({
       )}
 
       {fase === 'main' && (
-        <div className="mb-main mb-siang">
-          <h2 className="mb-main-judul">{info.judul}</h2>
+        <div className="mb-main mb-siang mb8-main">
+          <p className="mb8-subjudul">{info.tugas}</p>
           {isiMain}
         </div>
       )}
 
       {fase === 'penutup' && barisKini && (
         <>
-          <div className={`mb-panggung mb-cerah${!jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
-            <div className="mb-tanah" aria-hidden="true" />
-            <div className="mb-tokoh-baris">
+          <div className={`mb-panggung mb-cerah mb8-penutup mb8-penutup-${misiId}${!jeda ? ' mb-panggung-zona-dialog' : ''}`} onPointerDown={ketukPanggungDialog}>
+            <LatarSampul jenis={misiId} />
+            <div className="mb-tokoh-baris mb8-penutup-tokoh">
               {(barisKini.siapa === 'Ibu' || barisKini.siapa === 'Bu Sari') && (
                 <div className={kelasTokohBicara(barisKini.siapa, barisKini.siapa, pembicaraDiPanggung)}>
                   <div className="mb-npc-wadah">
@@ -1847,18 +1982,19 @@ export function MisiTambahanBaru({
       )}
 
       {fase === 'hasil' && (
-        <div className="mb-main">
-          <div className="mb-panel" role="status" style={{ margin: 0 }}>
+        <div className="mb-main mb8-hasil">
+          <LatarSampul jenis={misiId} />
+          <div className="mb-panel mb8-panel-hasil" role="status" style={{ margin: 0 }}>
             <h2>{info.judul} selesai</h2>
             <p>{hasil}</p>
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">+</span>
+              <span className="mb-ikon-bulat mb8-ikon-hasil"><IkonMb8 jenis="pin" kelas="mb8-ikon-hasil-svg" /></span>
               {sudahPernahHadiah
                 ? 'Main ulang: aspek dan aksi warga tidak berubah lagi.'
                 : info.efek}
             </div>
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">K</span>
+              <span className="mb-ikon-bulat mb8-ikon-hasil"><IkonMb8 jenis="koin" kelas="mb8-ikon-hasil-svg" /></span>
               {sudahPernahHadiah
                 ? `Hadiah ${HADIAH_KOIN_MISI_TAMBAHAN_BARU} Koin Hijau misi ini sudah pernah kamu terima, jadi tidak diberikan lagi.`
                 : `Hadiah misi: ${HADIAH_KOIN_MISI_TAMBAHAN_BARU} Koin Hijau.`}

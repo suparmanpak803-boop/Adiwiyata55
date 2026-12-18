@@ -454,6 +454,47 @@ function KeranLatarSvg() {
   )
 }
 
+
+/** Ikon titik cek: keran/pipa/genangan/selang sesuai titiknya. */
+function TitikCekSvg({ id }: { id: string }) {
+  if (id.startsWith('keran')) {
+    return (
+      <svg className="mb45-titik-ikon" viewBox="0 0 60 60" aria-hidden="true">
+        <rect x="10" y="10" width="30" height="10" rx="5" fill="#2e7fa8" />
+        <circle cx="25" cy="15" r="6" fill="#16324f" />
+        <path d="M25 20 L25 34 Q25 42 34 42 L42 42" stroke="#5a7186" strokeWidth="9" fill="none" strokeLinecap="round" />
+        <path d="M42 46 q6 8 0 13 q-6 -5 0 -13" fill="#57c4e8" stroke="#2e7fa8" strokeWidth="2" />
+      </svg>
+    )
+  }
+  if (id === 'bak-wudu') {
+    return (
+      <svg className="mb45-titik-ikon" viewBox="0 0 60 60" aria-hidden="true">
+        <rect x="8" y="26" width="44" height="26" rx="6" fill="#bfe3f2" stroke="#2e7fa8" strokeWidth="3" />
+        <path d="M14 26 L14 14 Q14 8 22 8 L34 8" stroke="#5a7186" strokeWidth="8" fill="none" strokeLinecap="round" />
+        <path d="M40 34 l5 6 l-6 4 l6 6" stroke="#c0392b" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M24 40 q5 7 0 11 q-5 -4 0 -11" fill="#57c4e8" />
+      </svg>
+    )
+  }
+  if (id === 'sambungan-selang') {
+    return (
+      <svg className="mb45-titik-ikon" viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M6 44 Q22 20 38 34 Q48 42 54 30" stroke="#4d8a4f" strokeWidth="9" fill="none" strokeLinecap="round" />
+        <rect x="27" y="24" width="14" height="16" rx="4" transform="rotate(38 34 32)" fill="#f2b705" stroke="#a97b00" strokeWidth="2.5" />
+        <path d="M14 50 q5 6 0 10 q-5 -4 0 -10" fill="#57c4e8" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="mb45-titik-ikon" viewBox="0 0 60 60" aria-hidden="true">
+      <ellipse cx="30" cy="42" rx="24" ry="11" fill="#57c4e8" stroke="#2e7fa8" strokeWidth="3" />
+      <ellipse cx="30" cy="40" rx="13" ry="6" fill="#bfe3f2" />
+      <path d="M30 12 q8 12 0 20 q-8 -8 0 -20" fill="#57c4e8" stroke="#2e7fa8" strokeWidth="2" />
+    </svg>
+  )
+}
+
 function TongSvg() {
   return (
     <svg viewBox="0 0 110 130" aria-hidden="true">
@@ -952,7 +993,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
   )
 
   const panggung = (
-    <div className={`mb-panggung mb-air-bening${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung mb-air-bening${fase === 'sampul' ? ' mb45-fase-sampul' : ''}${fase === 'hasil' ? ' mb45-fase-hasil' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         <div className="mb-awan" style={{ top: 20, left: '6%' }} />
         <div className="mb-awan" style={{ top: 54, right: '5%', width: 92 }} />
@@ -1005,12 +1046,12 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
           <button type="button" className="mb-btn-utama" onClick={() => { klik(); keFase('pembuka') }}>
             Mulai
           </button>
-          <button type="button" className="mb-btn-kecil" style={{ borderColor: 'rgba(22,50,79,0.55)', background: 'rgba(22,50,79,0.12)', color: '#16324f' }} onClick={keluar}>
+          <button type="button" className="mb-btn-kecil mb45-keluar-pekat" style={{ borderColor: '#ffffff', background: '#16324f', color: '#ffffff' }} onClick={keluar}>
             Keluar
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb45-panel-hasil" role="status">
           <h2>Bab 5 selesai</h2>
           <p>Air sekolah</p>
           <p className="mb-angka-besar">
@@ -1251,7 +1292,8 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
               aria-label={`Titik cek ${titik.label}${sudah ? ' (sudah dicek)' : ''}`}
               onClick={() => ketukTitik(titik)}
             >
-              {sudah ? '✓' : '?'}
+              <TitikCekSvg id={titik.id} />
+              <span className="mb45-titik-lencana" aria-hidden="true">{sudah ? '✓' : '?'}</span>
               <small>{titik.label}</small>
             </button>
           )
@@ -1265,7 +1307,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
         <span>Detektif tetes</span>
         <span className="mb-mini-skor">Petunjuk dicek {dicek.size}/{TITIK_CEK.length}</span>
       </div>
-      <div className="mb45-langkah" aria-hidden="true">
+      <div className="mb45-langkah mb45-langkah-3" aria-hidden="true">
         {(
           [
             ['jelajah', '1 · Cek keran'],
@@ -1367,7 +1409,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
           </div>
           <button
             type="button"
-            className="mb-btn-utama mb45-btn-lebar"
+            className="mb-btn-utama mb45-btn-lebar mb45-lanjut-sticky"
             disabled={!meteranDiamati}
             onClick={() => {
               klik()
@@ -1425,7 +1467,7 @@ export function Bab5Air({ onExit, onSelesai }: { onExit: () => void; onSelesai: 
                 ? ' Target bonus tercapai: detektif tetes sempurna.'
                 : ' Target bonus: cek semua titik, lalu tebak tepat pada tebakan pertama.'}
             </p>
-            <div className="mb-panel-aksi">
+            <div className="mb-panel-aksi mb45-aksi-sticky">
               <button type="button" className="mb-btn-utama" onClick={() => { klik(); keFase('temuan') }}>
                 Lanjut
               </button>

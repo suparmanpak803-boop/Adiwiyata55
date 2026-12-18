@@ -480,6 +480,10 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     rr(g, z.x + 5, z.y + 5, z.w - 10, z.h - 10, 10)
     g.stroke()
     if (sempit && !z.chapterId) continue
+    // Label zona yang sama dengan nama peta (Gerbang/Kantin) tidak digambar:
+    // pil titik bab ("Bab 1 · Gerbang") sudah menyebutnya, dua label sama
+    // bertumpuk dan saling menutup (audit 18 Des sore).
+    if (z.nama === peta.nama) continue
     g.font = sempit ? fontLabelCanvas(12) : fontLabelCanvas(14)
     const lebarTeks = g.measureText(z.nama).width
     const cx = z.x + z.w / 2
@@ -774,9 +778,10 @@ function gambarSampah(g: CanvasRenderingContext2D, x: number, y: number, i: numb
 // ------------------------------------------------------- Dunia Hidup ----
 
 /** Satu petak kebun: bedeng tanah + tanaman sesuai tahap + label nama. */
-function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: number; y: number }, kecil = false) {
+function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: number; y: number }, kecil = false, hanyaLabel = false) {
   const cx = pos.x
   const cy = pos.y - 2
+  if (!hanyaLabel) {
   // Bayangan alas di bawah bedeng.
   gambarBayangan(g, pos.x, pos.y + 12, 22, 5)
   // Bedeng tanah.
@@ -886,7 +891,9 @@ function gambarPetak(g: CanvasRenderingContext2D, petak: PetakKebun, pos: { x: n
     g.quadraticCurveTo(cx - 5, cy - 14, cx, cy - 22)
     g.fill()
   }
-  // Label nama tanaman di bawah petak.
+  }
+  // Label nama tanaman di bawah petak (digambar ulang di lapisan label
+  // sesudah aktor supaya tidak tertutup tokoh/semak).
   const nama = NAMA_TANAMAN[petak.jenis]
   g.font = kecil ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
   const lebarTeks = g.measureText(nama).width
@@ -975,7 +982,7 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
 
 /** Tempat Sampah Terpilah: papan nama + 5 bak warna-warni (sistem SMAN 55).
  * Digambar tiap frame di draw() supaya bisa disorot saat pemain dekat. */
-function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: { x: number; y: number }, kecil = false) {
+function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: { x: number; y: number }, kecil = false, hanyaLabel = false) {
   const cx = pos.x
   const cy = pos.y
   const lebarBak = 32
@@ -998,17 +1005,24 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
   g.textBaseline = 'middle'
   g.fillText(label, cx, cy - 35)
   // Sorot emas bila pemain dekat (tanda bisa dibuka).
-  if (disorot) {
+  if (disorot && !hanyaLabel) {
     g.strokeStyle = '#ffd54a'
     g.lineWidth = 3
     g.setLineDash([8, 5])
-    rr(g, x0 - 8, cy - 52, total + 16, 88, 12)
+    rr(g, x0 - 8, cy - 52, total + 16, 112, 12)
     g.stroke()
     g.setLineDash([])
   }
-  // 5 bak + singkatan di bawah tiap bak.
+  // 5 bak + nama utuh di bawah tiap bak, dua baris berselang-seling
+  // (Organik/Kertas/B3 di baris atas, Anorganik/Residu di bawahnya)
+  // supaya nama utuh tidak saling menimpa di layar 360px — singkatan
+  // lama terbaca "Org"/"Anorg" menimpa "Kertas" (audit 18 Des sore).
   let x = x0
+  let idxBak = 0
   for (const bak of BAK) {
+    const barisBawah = idxBak % 2 === 1
+    idxBak += 1
+    if (!hanyaLabel) {
     // Bayangan alas di bawah tiap bak supaya bak "menapak".
     gambarBayangan(g, x + lebarBak / 2, cy + 15, 14, 4)
     g.fillStyle = bak.warna
@@ -1037,22 +1051,31 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
     g.lineWidth = 1.5
     rr(g, x + 1, cy - 19, lebarBak - 2, 7, 3)
     g.stroke()
+    }
+    // Nama utuh bak di pil gelap; baris bawah dihubungkan garis kecil
+    // ke baknya supaya jelas bak mana yang dimaksud.
     g.font = fontLabelCanvas(11)
-    // Gelombang B: singkatan putih 9px di atas rumput #93cc6f hanya
-    // 1,89:1. Pil gelap yang sama dengan label zona/NPC (rgba 0,0,0,0.55)
-    // di belakang teks → putih di atas pil ≈7,5:1.
-    const lebarSingkatan = g.measureText(bak.singkatan).width
+    const lebarNamaBak = g.measureText(bak.nama).width
+    const labelBakY = barisBawah ? cy + 46 : cy + 26
+    if (barisBawah) {
+      g.strokeStyle = 'rgba(22,50,79,0.55)'
+      g.lineWidth = 1.5
+      g.beginPath()
+      g.moveTo(x + lebarBak / 2, cy + 15)
+      g.lineTo(x + lebarBak / 2, labelBakY - 9)
+      g.stroke()
+    }
     g.fillStyle = NAVY_PIL
-    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 3, cy + 25 - 8, lebarSingkatan + 6, 16, 8)
+    rr(g, x + lebarBak / 2 - lebarNamaBak / 2 - 4, labelBakY - 8, lebarNamaBak + 8, 16, 8)
     g.fill()
-    g.strokeStyle = 'rgba(255,255,255,0.35)'
-    g.lineWidth = 1
-    rr(g, x + lebarBak / 2 - lebarSingkatan / 2 - 3, cy + 25 - 8, lebarSingkatan + 6, 16, 8)
+    g.strokeStyle = bak.warna
+    g.lineWidth = 1.5
+    rr(g, x + lebarBak / 2 - lebarNamaBak / 2 - 4, labelBakY - 8, lebarNamaBak + 8, 16, 8)
     g.stroke()
     g.fillStyle = '#ffffff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText(bak.singkatan, x + lebarBak / 2, cy + 25)
+    g.fillText(bak.nama, x + lebarBak / 2, labelBakY)
     x += lebarBak + gap
   }
 }
@@ -3245,29 +3268,45 @@ export function Jelajah({
           ctx.globalAlpha = 0.55
           ctx.lineWidth = 3
           ctx.beginPath()
-          ctx.ellipse(titik.x, titik.y, 62 + denyut * 2, 23 + denyut, 0, 0, Math.PI * 2)
+          ctx.ellipse(titik.x, titik.y, 44 + denyut * 1.5, 16 + denyut * 0.7, 0, 0, Math.PI * 2)
           ctx.stroke()
           ctx.globalAlpha = 1
           ctx.fillStyle = titik.warna
           ctx.globalAlpha = 0.82
           ctx.beginPath()
-          ctx.ellipse(titik.x, titik.y, 52 + denyut, 18, 0, 0, Math.PI * 2)
+          ctx.ellipse(titik.x, titik.y, 36 + denyut, 13, 0, 0, Math.PI * 2)
           ctx.fill()
           ctx.globalAlpha = 1
           ctx.strokeStyle = '#ffffff'
           ctx.lineWidth = 3
           ctx.beginPath()
-          ctx.ellipse(titik.x, titik.y, 52 + denyut, 18, 0, 0, Math.PI * 2)
+          ctx.ellipse(titik.x, titik.y, 36 + denyut, 13, 0, 0, Math.PI * 2)
           ctx.stroke()
           ctx.strokeStyle = '#f2b705'
           ctx.lineWidth = 2.5
           ctx.setLineDash([9, 7])
           ctx.lineDashOffset = reducedRef.current ? 0 : -(t / 60)
           ctx.beginPath()
-          ctx.ellipse(titik.x, titik.y, 58 + denyut, 21, 0, 0, Math.PI * 2)
+          ctx.ellipse(titik.x, titik.y, 40 + denyut, 15, 0, 0, Math.PI * 2)
           ctx.stroke()
           ctx.setLineDash([])
           ctx.lineDashOffset = 0
+          // Penanda tengah supaya elips titik tidak kosong: lingkaran
+          // putih berisi bintang warna titik di titik berdirinya.
+          ctx.fillStyle = '#ffffff'
+          ctx.beginPath()
+          ctx.arc(titik.x, titik.y, 9, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.strokeStyle = titik.warna
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(titik.x, titik.y, 9, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.fillStyle = titik.warna
+          ctx.font = fontLabelCanvas(11)
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText('★', titik.x, titik.y + 0.5)
         }
       }
       // Sampah liar berkilau: hanya N titik pertama yang tampil, N =
@@ -3496,6 +3535,81 @@ export function Jelajah({
       })
       aktor.sort((a, b) => a.y - b.y)
       for (const a of aktor) a.gambar()
+      // Lapisan label di ATAS tokoh (audit 18 Des sore): label zona,
+      // portal, tanaman, dan bak digambar ulang sesudah aktor supaya
+      // tidak tertutup tokoh/semak/pil lain. Label NPC digambar paling
+      // akhir di lapisan ini (di dalam gambarNpc sudah ada, ini
+      // menegaskan ulang di atas label benda).
+      for (const z of peta.zona) {
+        if ((sempit && !z.chapterId) || z.nama === peta.nama) continue
+        ctx.font = sempit ? fontLabelCanvas(12) : fontLabelCanvas(14)
+        const lebarZona = ctx.measureText(z.nama).width
+        const cxZona = Math.max(jendelaX + lebarZona / 2 + 14, Math.min(jendelaX + vw - lebarZona / 2 - 14, z.x + z.w / 2))
+        const cyZona = Math.max(jendelaY + 16, z.y + 22)
+        ctx.fillStyle = NAVY_PIL
+        rr(ctx, cxZona - lebarZona / 2 - 10, cyZona - 13, lebarZona + 20, 24, 12)
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'
+        ctx.lineWidth = 1
+        rr(ctx, cxZona - lebarZona / 2 - 10, cyZona - 13, lebarZona + 20, 24, 12)
+        ctx.stroke()
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(z.nama, cxZona, cyZona + 1)
+      }
+      for (const portal of peta.portal) {
+        ctx.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
+        const lebarPortal = ctx.measureText(portal.label).width
+        const cxPortal = Math.max(
+          jendelaX + lebarPortal / 2 + 14,
+          Math.min(jendelaX + vw - lebarPortal / 2 - 14, portal.x + portal.w / 2),
+        )
+        const cyPortal = Math.max(
+          jendelaY + 15,
+          Math.min(jendelaY + vh - 15, portal.y + portal.h / 2),
+        )
+        // Hanya gambar ulang bila portal (sebagian) terlihat.
+        if (portal.x + portal.w < jendelaX || portal.x > jendelaX + vw || portal.y + portal.h < jendelaY || portal.y > jendelaY + vh) continue
+        ctx.fillStyle = NAVY_PIL
+        rr(ctx, cxPortal - lebarPortal / 2 - 8, cyPortal - 11, lebarPortal + 16, 22, 11)
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'
+        ctx.lineWidth = 1
+        rr(ctx, cxPortal - lebarPortal / 2 - 8, cyPortal - 11, lebarPortal + 16, 22, 11)
+        ctx.stroke()
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(portal.label, cxPortal, cyPortal + 1)
+      }
+      if (peta.id === 'kebun') {
+        for (const petak of dunia.petak) {
+          const posPetak = cariTitik(peta, petak.id)
+          if (posPetak) gambarPetak(ctx, petak, posPetak, sempit, true)
+        }
+      }
+      if (pilah) gambarTempatPilah(ctx, false, pilah, sempit, true)
+      // Label nama NPC di atas semua label benda.
+      for (const n of npcsRef.current) {
+        if (n.x < jendelaX - 20 || n.x > jendelaX + vw + 20 || n.y < jendelaY - 30 || n.y > jendelaY + vh + 20) continue
+        ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
+        const lebarNamaNpc = ctx.measureText(n.nama).width
+        const setengahPilNpc = lebarNamaNpc / 2 + 7
+        const cxNpc = Math.max(jendelaX + setengahPilNpc + 4, Math.min(jendelaX + vw - setengahPilNpc - 4, n.x))
+        const cyNpc = Math.max(jendelaY + 13, n.y - 31)
+        ctx.fillStyle = NAVY_PIL
+        rr(ctx, cxNpc - setengahPilNpc, cyNpc - 9, lebarNamaNpc + 14, 18, 9)
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+        ctx.lineWidth = 1
+        rr(ctx, cxNpc - setengahPilNpc, cyNpc - 9, lebarNamaNpc + 14, 18, 9)
+        ctx.stroke()
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(n.nama, cxNpc, cyNpc + 0.5)
+      }
       // Pin kenangan di tas avatar (hanya flag aktif): tas punggung
       // navy di sisi avatar dengan pin emas berbingkai putih berjajar
       // di tutupnya — terlihat sebagai benda yang dibawa, bukan titik
@@ -3566,7 +3680,10 @@ export function Jelajah({
           const pantul = reducedRef.current
             ? 0
             : Math.sin((t / 1000) * 4 + titik.x * 0.02) * 3.5
-          const labelY = titik.y + titik.labelDy
+          // Pil selalu di atas lencana nomor (lencana di titik.y-38,
+          // jari-jari 14): labelDy Bab 1 (-38) dulu segaris lencana
+          // sehingga pil tertutup lingkaran angka.
+          const labelY = Math.max(jendelaY + 18, Math.min(titik.y + titik.labelDy, titik.y - 70))
           // Audit playtest 17 Des 2026: di layar sempit label misi
           // tambahan hanya tampil saat tokoh dekat (lencana + tetap
           // terlihat); label bab dan Hari Penilaian selalu tampil.
@@ -3634,6 +3751,68 @@ export function Jelajah({
                 : '+'
           ctx.fillText(tanda, titik.x, ay + 1)
         }
+        // Penanda tepi: titik bab/Hari Penilaian yang terpotong atau di
+        // luar jendela kamera tetap punya penanda arah di tepi layar
+        // (audit: Kak Bimo/titik bab terpotong tanpa penanda).
+        for (const titik of titikBaruDiPeta(peta.id, cerita)) {
+          if (titik.jenis === 'tambahan') continue
+          const diDalam =
+            titik.x > jendelaX + 30 && titik.x < jendelaX + vw - 30 &&
+            titik.y > jendelaY + 30 && titik.y < jendelaY + vh - 30
+          if (diDalam) continue
+          const ex = Math.max(jendelaX + 24, Math.min(jendelaX + vw - 24, titik.x))
+          const ey = Math.max(jendelaY + 24, Math.min(jendelaY + vh - 24, titik.y))
+          const sudut = Math.atan2(titik.y - ey, titik.x - ex)
+          ctx.save()
+          ctx.translate(ex, ey)
+          ctx.fillStyle = '#f2b705'
+          ctx.strokeStyle = '#8d6e00'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(0, 0, 15, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+          ctx.fillStyle = '#5a3d00'
+          ctx.font = fontLabelCanvas(13)
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(titik.jenis === 'bab' ? String(titik.bab ?? '!') : '★', 0, 0.5)
+          ctx.rotate(sudut)
+          ctx.fillStyle = '#f2b705'
+          ctx.beginPath()
+          ctx.moveTo(24, 0)
+          ctx.lineTo(15, -6)
+          ctx.lineTo(15, 6)
+          ctx.closePath()
+          ctx.fill()
+          ctx.stroke()
+          ctx.restore()
+        }
+        // Penanda tepi yang sama untuk NPC penjaga arkade/misi yang
+        // badannya terpotong tepi (mis. Kak Bimo di tepi kanan).
+        for (const n of npcsRef.current) {
+          const terpotong =
+            n.x < jendelaX + 18 || n.x > jendelaX + vw - 18 ||
+            n.y < jendelaY + 24 || n.y > jendelaY + vh - 18
+          const jauh =
+            n.x < jendelaX - 90 || n.x > jendelaX + vw + 90 ||
+            n.y < jendelaY - 90 || n.y > jendelaY + vh + 90
+          if (!terpotong || jauh) continue
+          const ex = Math.max(jendelaX + 20, Math.min(jendelaX + vw - 20, n.x))
+          const ey = Math.max(jendelaY + 20, Math.min(jendelaY + vh - 20, n.y))
+          const sudut = Math.atan2(n.y - ey, n.x - ex)
+          ctx.save()
+          ctx.translate(ex, ey)
+          ctx.rotate(sudut)
+          ctx.fillStyle = 'rgba(22,50,79,0.85)'
+          ctx.beginPath()
+          ctx.moveTo(14, 0)
+          ctx.lineTo(2, -8)
+          ctx.lineTo(2, 8)
+          ctx.closePath()
+          ctx.fill()
+          ctx.restore()
+        }
         // Pil keadaan Magi di atas namanya (gambar Magi sendiri sudah
         // berubah; pil ini penegas teksnya).
         if (peta.id === 'maggot') {
@@ -3680,26 +3859,30 @@ export function Jelajah({
       if (coarseRef.current) {
         const joy = joyRef.current
         const aman = insetAman()
-        const cx = joy.aktif ? joy.cx : 84 + aman.kiri
-        const cy = joy.aktif ? joy.cy : view.h - aman.bawah - (portalRef.current ? 164 : 84)
-        const kuat = joy.aktif ? 1 : 0.45
+        // Bayangan joystick diam dibuat kecil di pojok (jari-jari 36,
+        // lebih redup) supaya tidak menutupi tokoh di kiri bawah
+        // seperti Pak Plastik; saat disentuh ukurannya penuh.
+        const cx = joy.aktif ? joy.cx : 52 + aman.kiri
+        const cy = joy.aktif ? joy.cy : view.h - aman.bawah - (portalRef.current ? 132 : 52)
+        const jariJoy = joy.aktif ? JARI_JOYSTICK : 36
+        const kuat = joy.aktif ? 1 : 0.32
         // Cincin luar tegas (garis 3px) + cincin dalam tipis supaya area
         // joystick terbaca sebagai kontrol, bukan noda di peta.
         ctx.globalAlpha = 0.22 * kuat
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
-        ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
+        ctx.arc(cx, cy, jariJoy, 0, Math.PI * 2)
         ctx.fill()
         ctx.globalAlpha = 0.75 * kuat
         ctx.strokeStyle = '#16324f'
         ctx.lineWidth = 3
         ctx.beginPath()
-        ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2)
+        ctx.arc(cx, cy, jariJoy, 0, Math.PI * 2)
         ctx.stroke()
         ctx.globalAlpha = 0.35 * kuat
         ctx.lineWidth = 1.5
         ctx.beginPath()
-        ctx.arc(cx, cy, JARI_JOYSTICK - 8, 0, Math.PI * 2)
+        ctx.arc(cx, cy, jariJoy - 7, 0, Math.PI * 2)
         ctx.stroke()
         // Knob mengikuti jempol (dibatasi jari-jari di onPointerMove);
         // saat aktif lebih pekat + garis tepi kuning supaya arah terbaca.
@@ -3708,13 +3891,13 @@ export function Jelajah({
         ctx.globalAlpha = joy.aktif ? 0.8 : 0.32
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
-        ctx.arc(kx, ky, 22, 0, Math.PI * 2)
+        ctx.arc(kx, ky, joy.aktif ? 22 : 15, 0, Math.PI * 2)
         ctx.fill()
         ctx.globalAlpha = joy.aktif ? 0.7 : 0.35
         ctx.strokeStyle = '#f2b705'
         ctx.lineWidth = 2.5
         ctx.beginPath()
-        ctx.arc(kx, ky, 22, 0, Math.PI * 2)
+        ctx.arc(kx, ky, joy.aktif ? 22 : 15, 0, Math.PI * 2)
         ctx.stroke()
         ctx.globalAlpha = 1
       }
@@ -4988,7 +5171,7 @@ export function Jelajah({
                 <li>Pungut sampah liar, lalu pilah di Tempat Sampah Terpilah di Gerbang.</li>
               </ul>
             )}
-            <div className="aia-actions">
+            <div className="aia-actions pd-aksi">
               <button type="button" className="aia-btn aia-btn-aksi" style={{ minHeight: 52, fontSize: 16 }} onClick={tutupPetunjuk}>
                 Mengerti
               </button>

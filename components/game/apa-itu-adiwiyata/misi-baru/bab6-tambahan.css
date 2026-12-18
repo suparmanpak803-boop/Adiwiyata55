@@ -790,3 +790,376 @@ button.mb-galeri-kartu:active {
 /* Ide Claude: teks kartu galeri ending lebih terbaca di 360px. */
 .mb-galeri-kartu p { font-size: 13.5px; line-height: 1.55; }
 .mb-galeri-grid { gap: 10px; }
+
+/* =====================================================================
+   Perbaikan audit 18 Des sore Bab 6 + Hari Penilaian + galeri.
+   Selektor berawalan kelas khusus (mb6-/mb-penilaian-/mb-galeri-)
+   supaya misi tambahan yang ikut mengimpor berkas ini tidak berubah.
+   ===================================================================== */
+
+/* --- Bab 6 panggung: gedung sekolah sungguhan di belakang jendela
+   (bukan jendela melayang), bulan bebas di atas atap, ruang kosong
+   dialog berkurang, tokoh di atas dekor, panel hasil teratas. --- */
+.mb-root .mb6-panggung > .mb-bulan,
+.mb-root .mb6-panggung > .mb-bintang,
+.mb-root .mb6-panggung > .mb-senter,
+.mb-root .mb6-panggung > .mb-tanah {
+  position: absolute;
+  z-index: 0;
+}
+.mb-root .mb6-panggung > .mb-tokoh-baris,
+.mb-root .mb6-panggung > .mb-sampul {
+  position: relative;
+  z-index: 10;
+}
+.mb-root .mb6-panggung > .mb6-panel-hasil {
+  position: relative;
+  z-index: 20;
+  margin: auto 12px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mb-root .mb6-panggung.mb6-fase-sampul > .mb-bulan,
+.mb-root .mb6-panggung.mb6-fase-sampul > .mb-bintang,
+.mb-root .mb6-panggung.mb6-fase-sampul > .mb-senter,
+.mb-root .mb6-panggung.mb6-fase-sampul > .mb-tanah {
+  display: none;
+}
+.mb-root .mb6-panggung.mb6-fase-hasil > .mb-bulan,
+.mb-root .mb6-panggung.mb6-fase-hasil > .mb-bintang,
+.mb-root .mb6-panggung.mb6-fase-hasil > .mb-senter,
+.mb-root .mb6-panggung.mb6-fase-hasil > .mb-tanah {
+  opacity: 0.35;
+}
+.mb6-gedung {
+  position: relative;
+  z-index: 1;
+  margin: 66px 16px 0;
+  padding: 16px 12px 0;
+  border: 3px solid #33506e;
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, rgba(30, 68, 104, 0.92), rgba(18, 41, 74, 0.94));
+  box-shadow: 0 10px 24px rgba(4, 12, 24, 0.45);
+}
+.mb6-gedung::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: -22px;
+  height: 24px;
+  background: #0d2038;
+  clip-path: polygon(7% 100%, 50% 0, 93% 100%);
+}
+.mb6-gedung .mb-lampu-jendela {
+  padding: 2px 0 0;
+  gap: 10px;
+}
+.mb6-gedung .mb-jendela {
+  width: 38px;
+  height: 50px;
+}
+.mb6-gedung-pintu {
+  width: 46px;
+  height: 58px;
+  margin: 12px auto 0;
+  border: 3px solid #33506e;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #1e4468, #12294a);
+}
+.mb-root .mb6-panggung .mb-tanah { height: 30%; }
+
+/* --- Bab 6 mini: label ruang tidak meluap (Perpustakaan), ikon lampu
+   ruang + ikon perangkat, garis rute di belakang kartu/teks. --- */
+.mb6-mini .mb-jalur-svg { z-index: 0; }
+.mb6-mini .mb-denah {
+  position: relative;
+  z-index: 2;
+}
+.mb6-mini .mb-ruang {
+  min-width: 0;
+  overflow: hidden;
+  gap: 3px;
+  padding: 8px 4px;
+}
+.mb6-ruang-ikon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.mb6-ruang-nama {
+  max-width: 100%;
+  font-size: clamp(12px, 3.7vw, 14.5px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.mb6-mini .mb-ruang small {
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mb6-mini .mb-perangkat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mb6-perangkat-ikon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.mb6-perangkat-teks { min-width: 0; }
+
+/* Tombol rute/patroli: bukan oval raksasa, tidak terpotong —
+   grid dua tombol + sticky di bawah layar. */
+.mb6-mini .mb6-aksi-rute {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 15;
+  padding: 8px;
+  border-radius: 20px;
+  background: rgba(13, 32, 56, 0.94);
+  box-shadow: 0 10px 24px rgba(4, 12, 24, 0.5);
+}
+.mb6-mini .mb6-aksi-rute .mb-btn-utama,
+.mb6-mini .mb6-aksi-rute .mb-btn-biru {
+  flex: none;
+  min-width: 0;
+  min-height: 54px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: normal;
+}
+.mb6-mini .mb6-aksi-sticky {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 15;
+  padding: 8px;
+  border-radius: 20px;
+  background: rgba(13, 32, 56, 0.94);
+  box-shadow: 0 10px 24px rgba(4, 12, 24, 0.5);
+}
+.mb6-mini .mb6-aksi-sticky .mb-btn-utama {
+  flex: 1 1 auto;
+  border-radius: 16px;
+}
+
+/* --- Hari Penilaian: dekor belakang tokoh, 4 tokoh muat 360/390,
+   label utuh, tombol Lihat kontras pekat. --- */
+.mb-root .mb-penilaian-panggung > .mb-langit-dekor,
+.mb-root .mb-penilaian-panggung > .mb-tanah {
+  position: absolute;
+  z-index: 0;
+}
+.mb-penilaian-dekor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 15%;
+  width: 100%;
+  height: 50%;
+  z-index: 0;
+  pointer-events: none;
+}
+.mb-root .mb-penilaian-panggung > .mb-tokoh-baris,
+.mb-root .mb-penilaian-panggung > .mb-sampul,
+.mb-root .mb-penilaian-panggung > .mb-lokasi-baris,
+.mb-root .mb-penilaian-panggung > .mb-main-petunjuk {
+  position: relative;
+  z-index: 10;
+}
+.mb-root .mb-penilaian-panggung .mb-tanah { height: 34%; }
+.mb-root .mb-penilaian-sampul > .mb-langit-dekor,
+.mb-root .mb-penilaian-sampul > .mb-tanah {
+  display: none;
+}
+.mb-root .mb-penilaian-panggung .mb-lokasi-baris { padding-top: 10px; }
+.mb-root .mb-penilaian-panggung > .mb-main-petunjuk {
+  align-self: center;
+  margin-top: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(253, 246, 227, 0.92);
+  box-shadow: 0 2px 8px rgba(22, 50, 79, 0.25);
+}
+.mb-penilaian-tokoh {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mb-penilaian-tokoh .mb-tokoh {
+  min-width: 0;
+}
+.mb-penilaian-tokoh .mb-tokoh-nama {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.mb-tokoh-4 {
+  gap: 2px;
+  padding-left: 6px;
+  padding-right: 6px;
+  justify-content: space-between;
+}
+.mb-tokoh-4 .mb-tokoh { flex: 1 1 0; }
+.mb-tokoh-4 .mb-npc-wadah {
+  width: min(19.5vw, 78px);
+  height: auto;
+  aspect-ratio: 92 / 122;
+}
+.mb-tokoh-4 .mb-avatar-wadah {
+  width: min(21.5vw, 86px);
+  height: auto;
+  aspect-ratio: 122 / 156;
+}
+.mb-tokoh-4 .mb-tokoh-nama {
+  font-size: clamp(10.5px, 3vw, 12px);
+  padding: 2px 5px;
+}
+.mb-tokoh-4 .mb-tokoh-bicara { transform: translateY(-4px) scale(1.02); }
+.mb-tokoh-3 {
+  gap: 6px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.mb-tokoh-3 .mb-npc-wadah {
+  width: min(23vw, 92px);
+  height: auto;
+  aspect-ratio: 92 / 122;
+}
+.mb-tokoh-3 .mb-avatar-wadah {
+  width: min(27vw, 108px);
+  height: auto;
+  aspect-ratio: 122 / 156;
+}
+.mb-root .mb-lihat-dekat {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 3px solid #fff;
+  background: #16324f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 rgba(10, 34, 54, 0.55), 0 8px 18px rgba(10, 34, 54, 0.35);
+}
+/* Pin tas menempel di badan/tas (bukan melayang di tepi), deret pin
+   beralas pil supaya terbaca sebagai koleksi di bawah nama. */
+.mb-root .mb-penilaian-panggung .mb-pin-tas,
+.mb-root .mb-penilaian-hasil .mb-pin-tas,
+.mb-root .mb6-panggung .mb-pin-tas {
+  left: auto;
+  right: 4px;
+  bottom: 46px;
+}
+.mb-deret-pin {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(22, 50, 79, 0.55);
+  box-shadow: 0 2px 6px rgba(10, 34, 54, 0.3);
+}
+/* Sampul penilaian: avatar + Magi muat berdampingan, tidak terpotong. */
+.mb-penilaian-sampul-tokoh {
+  gap: 12px;
+  max-width: 100%;
+}
+.mb-root .mb-penilaian-sampul-tokoh .mb-avatar-besar {
+  width: min(40vw, 152px);
+  height: auto;
+  aspect-ratio: 186 / 236;
+}
+.mb-root .mb-penilaian-sampul-tokoh .mb-sampul-magi {
+  width: min(24vw, 96px);
+  height: auto;
+  aspect-ratio: 104 / 138;
+}
+
+/* --- Hasil ending: padat, halo gelap Magi jadi bayangan tanah terang,
+   kartu aspek 3 kolom tidak terpotong, aksi sticky. --- */
+.mb-penilaian-hasil {
+  gap: 9px;
+  padding-top: 10px;
+}
+.mb-penilaian-hasil .mb-ending-judul { font-size: 25px; }
+.mb-penilaian-hasil .mb-ending-teks {
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+.mb-ending-tokoh {
+  min-height: 0;
+  gap: 16px;
+}
+.mb-ending-tokoh .mb-tokoh::before {
+  bottom: 30px;
+  width: 64%;
+  height: 12px;
+  background: radial-gradient(ellipse at center, rgba(191, 227, 242, 0.4), transparent 70%);
+}
+.mb-ending-tokoh .mb-avatar-wadah {
+  width: 96px;
+  height: auto;
+  aspect-ratio: 122 / 156;
+}
+.mb-ending-tokoh .mb-npc-wadah {
+  width: 80px;
+  height: auto;
+  aspect-ratio: 92 / 122;
+}
+.mb-penilaian-hasil .mb-aspek-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.mb-penilaian-hasil .mb-aspek-kartu {
+  min-width: 0;
+  padding: 8px 9px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.mb-penilaian-hasil .mb-panel { padding: 14px 14px 10px; }
+.mb-penilaian-hasil .mb-baris-hasil {
+  padding: 7px 10px;
+  margin: 6px 0;
+  font-size: 13.5px;
+}
+.mb-penilaian-hasil .mb-panel-aksi {
+  position: sticky;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  z-index: 15;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 24px rgba(10, 34, 54, 0.35);
+}
+
+/* --- Galeri: tombol bagikan bukan oval 3 baris, textarea utuh. --- */
+.mb-galeri-main .mb-galeri-kartu .mb-galeri-bagikan {
+  width: 100%;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 8px 6px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mb-galeri-main textarea.mb-bagikan-teks {
+  min-height: 168px;
+  height: auto;
+  field-sizing: content;
+  max-height: 46dvh;
+  overflow-y: auto;
+}

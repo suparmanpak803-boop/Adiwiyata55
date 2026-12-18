@@ -262,6 +262,42 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
     g.arc(px, py, 9, 0, Math.PI * 2)
     g.fill()
   }
+  // Kursi + taplak + mangkuk makanan supaya meja terbaca sebagai meja
+  // makan, bukan kotak cokelat (audit 18 Des sore).
+  g.fillStyle = '#6d4c41'
+  for (const [kx, ky] of [[252, 228], [252, 256], [386, 228], [386, 256]] as const) {
+    rr(g, kx, ky, 16, 20, 4)
+    g.fill()
+    g.fillStyle = '#8d6e63'
+    rr(g, kx + 2, ky + 2, 12, 7, 3)
+    g.fill()
+    g.fillStyle = '#6d4c41'
+  }
+  g.fillStyle = '#fdf6e3'
+  rr(g, 292, 228, 66, 36, 6)
+  g.fill()
+  g.strokeStyle = '#d9c49a'
+  g.lineWidth = 1.5
+  rr(g, 292, 228, 66, 36, 6)
+  g.stroke()
+  for (const [px, py] of [[300, 246], [350, 246]] as const) {
+    g.strokeStyle = '#b0bec5'
+    g.beginPath()
+    g.arc(px, py, 9, 0, Math.PI * 2)
+    g.stroke()
+    g.fillStyle = '#f4d35e'
+    g.beginPath()
+    g.arc(px, py, 5.5, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.fillStyle = '#4d8a4f'
+  g.beginPath()
+  g.arc(325, 246, 7, 0, Math.PI * 2)
+  g.fill()
+  g.fillStyle = '#e76f51'
+  g.beginPath()
+  g.arc(325, 246, 3, 0, Math.PI * 2)
+  g.fill()
   label('Meja Makan', 325, 298)
 
   // Pintu di dinding bawah: daun pintu + kenop + label.
@@ -275,6 +311,91 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   g.arc(342, 460, 3, 0, Math.PI * 2)
   g.fill()
   label('Ke Sekolah', 320, 432)
+
+  // Dekor dinding + sudut supaya ruangan terasa dihuni: jam, lukisan,
+  // rak buku, tanaman pot, keset pintu.
+  g.fillStyle = '#ffffff'
+  g.beginPath()
+  g.arc(452, 62, 17, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = '#6d4c41'
+  g.lineWidth = 3
+  g.beginPath()
+  g.arc(452, 62, 17, 0, Math.PI * 2)
+  g.stroke()
+  g.strokeStyle = '#37474f'
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(452, 62)
+  g.lineTo(452, 50)
+  g.moveTo(452, 62)
+  g.lineTo(460, 66)
+  g.stroke()
+  g.fillStyle = '#fdf6e3'
+  rr(g, 416, 120, 72, 52, 4)
+  g.fill()
+  g.strokeStyle = '#6d4c41'
+  g.lineWidth = 3
+  rr(g, 416, 120, 72, 52, 4)
+  g.stroke()
+  g.fillStyle = '#93cc6f'
+  g.beginPath()
+  g.moveTo(420, 168)
+  g.lineTo(444, 138)
+  g.lineTo(462, 156)
+  g.lineTo(474, 144)
+  g.lineTo(484, 168)
+  g.closePath()
+  g.fill()
+  g.fillStyle = '#ffd54a'
+  g.beginPath()
+  g.arc(432, 134, 6, 0, Math.PI * 2)
+  g.fill()
+  g.fillStyle = '#8d6e63'
+  rr(g, 92, 330, 92, 12, 3)
+  g.fill()
+  for (const [bx, bw, warnaBuku] of [[98, 10, '#a13b3b'], [110, 8, '#3b7ea1'], [120, 11, '#4d8a4f'], [133, 8, '#c98a2e'], [143, 10, '#6a1b9a'], [155, 9, '#00897b']] as const) {
+    g.fillStyle = warnaBuku
+    g.fillRect(bx, 330 - 26, bw, 26)
+  }
+  g.fillStyle = '#b5651d'
+  g.beginPath()
+  g.moveTo(566, 428)
+  g.lineTo(598, 428)
+  g.lineTo(592, 456)
+  g.lineTo(572, 456)
+  g.closePath()
+  g.fill()
+  g.strokeStyle = '#4d8a4f'
+  g.lineWidth = 3
+  for (const sudut of [-0.7, -0.35, 0, 0.35, 0.7]) {
+    g.beginPath()
+    g.moveTo(582, 428)
+    g.quadraticCurveTo(582 + Math.sin(sudut) * 18, 404, 582 + Math.sin(sudut) * 26, 392 + Math.abs(sudut) * 16)
+    g.stroke()
+  }
+  g.fillStyle = '#4d8a4f'
+  rr(g, 292, 404, 56, 16, 4)
+  g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.5)'
+  g.lineWidth = 1.5
+  rr(g, 296, 407, 48, 10, 3)
+  g.stroke()
+  // Magnet + catatan di kulkas, sandaran kasur.
+  for (const [mx, my, warnaMagnet] of [[536, 56, '#e53935'], [552, 64, '#f2b705'], [542, 92, '#3b7ea1']] as const) {
+    g.fillStyle = warnaMagnet
+    g.beginPath()
+    g.arc(mx, my, 4, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.fillStyle = '#fff9c4'
+  g.fillRect(556, 86, 20, 24)
+  g.strokeStyle = '#d9c49a'
+  g.lineWidth = 1
+  g.strokeRect(556, 86, 20, 24)
+  g.fillStyle = '#6d4c41'
+  rr(g, 38, 40, 124, 14, 6)
+  g.fill()
 
   // Ibu: berdiri di samping meja. Rupanya sama dengan Ibu adegan
   // Bab 1 dari tabel identitas bersama: baju oranye, celemek krem
@@ -1169,8 +1290,8 @@ export function Rumah({
         className="rm-kanvas-wrap"
         style={{
           position: 'relative',
-          height: 'min(62vh, 480px)',
-          minHeight: 360,
+          height: 'min(80dvh, 640px)',
+          minHeight: 420,
           borderRadius: 16,
           overflow: 'hidden',
           touchAction: 'none',
@@ -1202,7 +1323,7 @@ export function Rumah({
           <button
             type="button"
             className="aia-btn aia-btn-primary"
-            style={{ position: 'absolute', right: 12, bottom: 12, zIndex: 4 }}
+            style={{ position: 'absolute', right: 12, bottom: 88, zIndex: 4 }}
             onClick={() => jalankanAksi(dekat)}
             aria-label={`${labelAksi(dekat)} — ${dekat.nama}`}
           >
@@ -1344,16 +1465,16 @@ export function Rumah({
             <p className="aia-muted">
               {isDesktop
                 ? 'Gerakkan tokoh dengan tombol WASD/panah, atau klik peta untuk berjalan ke titik itu. Dekati objek lalu tekan E untuk berinteraksi.'
-                : 'Gerakkan tokoh dengan joystick kiri bawah atau tombol WASD/panah. Dekati objek lalu ketuk tombol Aksi.'}{' '}
+                : 'Sentuh dan geser di separuh kiri layar untuk berjalan, atau ketuk titik tujuan. Dekati objek lalu ketuk tombol Aksi.'}{' '}
               Kasur untuk istirahat (Lapar +30, Haus +30) 1x sehari, kulkas untuk minum (Haus +30) dengan jeda 30 menit,
               lemari untuk Ruang Ganti (ganti rambut, baju, dan aksesoris),
               dan Ibu memberimu uang saku Rp5.000 + sarapan 1x sehari. Pintu di bawah membawamu berangkat ke sekolah.
             </p>
-            <div className="aia-actions">
-              <button type="button" className="aia-btn aia-btn-aksi" onClick={tutupPetunjuk}>
+            <div className="aia-actions pd-aksi">
+              <button type="button" className="aia-btn aia-btn-aksi" style={{ minHeight: 52, fontSize: 16 }} onClick={tutupPetunjuk}>
                 Mengerti
               </button>
-              <button type="button" className="aia-btn aia-btn-ghost" onClick={bukaPanduanLengkap}>
+              <button type="button" className="aia-btn aia-btn-ghost" style={{ minHeight: 52, fontSize: 16 }} onClick={bukaPanduanLengkap}>
                 Panduan lengkap
               </button>
             </div>

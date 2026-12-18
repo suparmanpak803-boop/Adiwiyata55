@@ -16,6 +16,7 @@ import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/cont
 import { svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { LatarSampul } from './sampul-bersama'
+import { GambarSampah } from './gambar-sampah'
 import {
   HADIAH_DAUN_SENDIRI_BAB_BARU,
   pratinjauHasilBab,
@@ -505,6 +506,23 @@ function skorMiniBab3(selesai: boolean, poinHari: number, kasgot: number): numbe
 
 // --------------------------------------------------------- visual ----
 
+// Gambar pilihan pakan Magi dari gambar sampah bersama: benda
+// terlihat, bukan kotak teks saja.
+function gambarPakan(id: string): string {
+  const peta: Record<string, string> = {
+    sayur: 'sayur',
+    'kulit-buah': 'buah',
+    'campur-plastik': 'kresek',
+    ampas: 'ampas',
+    bersabun: 'tisu',
+    'buah-busuk': 'buah',
+    semprot: 'semprot',
+    'nasi-sayur': 'sisa makanan',
+    'kulit-pisang': 'kulit pisang',
+  }
+  return peta[id] ?? id
+}
+
 function PohonSore({ gaya }: { gaya: React.CSSProperties }) {
   return (
     <svg className="mb-pohon-sore" style={gaya} viewBox="0 0 74 118" aria-hidden="true">
@@ -904,7 +922,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
   )
 
   const panggung = (
-    <div className={`mb-panggung mb-maggot${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung mb-maggot${fase === 'hasil' ? ' mb123-hasil' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         <div className="mb-matahari-sore" />
         <div className="mb-awan" style={{ top: 34, right: '6%', background: 'rgba(255,255,255,0.75)' }} />
@@ -929,12 +947,12 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
       {tampilKasgot && <div className="mb-kasgot-tumpuk" aria-hidden="true" />}
 
       {fase === 'sampul' ? (
-        <div className="mb-sampul">
+        <div className="mb-sampul mb123-sampul">
           <LatarSampul jenis="maggot" />
           <span className="mb-sampul-bab">Bab 3</span>
           <h1 className="mb-sampul-judul">Rumah Magi</h1>
           <p className="mb-sampul-tugas">Rawat Pos Maggot selama tiga hari.</p>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+          <div className="mb123-sampul-tokoh" style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
             {pernahSelesaiBab && (
             <p style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 8px' }}>
               Kamu sudah pernah menyelesaikan bab ini. Dialog bisa dilewati, mini-game bisa dikejar skor terbaiknya.
@@ -951,7 +969,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb123-panel-hasil" role="status">
           <h2>Bab 3 selesai</h2>
           <p>Inovasi Pos Maggot</p>
           <p className="mb-angka-besar">{inovasiAwal} → {inovasiAkhir}</p>
@@ -963,52 +981,52 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
           </p>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">{pratinjau.pinAkhir}</span>
+              <span className="mb-ikon-bulat mb123-ikon-pin">{pratinjau.pinAkhir}</span>
               Pin kenangan nomor {pratinjau.pinAkhir} terpasang. Jadwal setor dan catatan panen membuat Pos Maggot hidup terus.
             </div>
           )}
           {keputusan === 'pintas' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><MagiSvg /></span>
               Maggot pinjaman tampil kinclong untuk pameran. Maggot sendiri tetap menunggu pakan.
             </div>
           )}
           {keputusan === 'nanti' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="sisa makanan" /></span>
               Sisa organik menumpuk di pojok dan mulai bau. Magi menunggu.
             </div>
           )}
           {ajak === 'sekutu' ? (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">R</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Mbak Rani', { kerudung: true })} /></span>
               Mbak Rani jadi sekutumu. Ia memegang catatan panen kasgot.
             </div>
           ) : (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">R</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Mbak Rani', { kerudung: true })} /></span>
               Mbak Rani menyapa biasa saja. Kamu merawat Magi sendiri kali ini.
             </div>
           )}
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">K</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="ampas" /></span>
             Kasgot terkumpul {kasgotHasil} genggam. Besok dibawa ke kebun sekolah untuk Bab 4.
           </div>
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">M</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><MagiSvg kondisi={kondisi} /></span>
             {labelKondisi} dan lebih besar dari tiga hari lalu. Rumahnya terawat.
           </div>
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">K</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="daun" /></span>
             {teksHadiahBab(pratinjau)}
           </div>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">L</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="tas kain" /></span>
               Lencana kebiasaan nyata terbuka: coba satu cara baru mengurangi sampah minggu ini, lalu ceritakan ke satu teman.
             </div>
           )}
-          <div className="mb-panel-aksi">
+          <div className="mb123-aksi-tempel">
             <button
               type="button"
               className="mb-btn-biru"
@@ -1022,8 +1040,6 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
             >
               {momenDiabadikan ? 'Momen diabadikan: Magi tumbuh lebih besar' : 'Abadikan momen Magi ini'}
             </button>
-          </div>
-          <div className="mb-panel-aksi">
             <button type="button" className="mb-btn-utama" onClick={selesaiBab}>
               Selesai
             </button>
@@ -1173,6 +1189,11 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
   })()
 
   const siapBeriMakan = menuTerpilih !== null && porsi !== null && lembap !== null && !perluRawat && !kejadian
+  const kurangPilih = [
+    menuTerpilih === null ? 'pakan' : null,
+    porsi === null ? 'porsi' : null,
+    lembap === null ? 'kelembapan' : null,
+  ].filter((x): x is string => x !== null)
   const areaMini = fase === 'mini' && (
     <div className="mb-mini mb-mini-maggot">
       <div className="mb-mini-info">
@@ -1186,7 +1207,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
         {toast.teks}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center' }}>{magiTokoh}</div>
+      <div className="mb123-magi-mini">{magiTokoh}</div>
 
       <div className="mb-meter-baris" aria-label="Kondisi Magi">
         <div className="mb-meter">
@@ -1302,7 +1323,8 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
                   peringatanRani(menu)
                 }}
               >
-                {menu.nama}
+                <GambarSampah id={gambarPakan(menu.id)} kelas="mb123-pilih-gambar" />
+                <span>{menu.nama}</span>
                 <small>{menu.kecil}</small>
               </button>
             ))}
@@ -1318,7 +1340,11 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
                 aria-pressed={porsi === p.id}
                 onClick={() => { klik(); setPorsi(p.id) }}
               >
-                {p.nama}
+                <GambarSampah
+                  id="bak"
+                  kelas={`mb123-pilih-gambar ${p.id === 'sedikit' ? 'mb123-ember-kecil' : p.id === 'sedang' ? 'mb123-ember-sedang' : 'mb123-ember-besar'}`}
+                />
+                <span>{p.nama}</span>
                 <small>{p.kecil}</small>
               </button>
             ))}
@@ -1334,21 +1360,31 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
                 aria-pressed={lembap === l.id}
                 onClick={() => { klik(); setLembap(l.id) }}
               >
-                {l.nama}
+                <GambarSampah
+                  id={l.id === 'kering' ? 'daun' : 'minyak'}
+                  kelas={`mb123-pilih-gambar ${l.id === 'lembap' ? 'mb123-ember-sedang' : ''}`}
+                />
+                <span>{l.nama}</span>
                 <small>{l.kecil}</small>
               </button>
             ))}
           </div>
 
-          <button
-            type="button"
-            className="mb-btn-utama"
-            disabled={!siapBeriMakan}
-            style={{ opacity: siapBeriMakan ? 1 : 0.55 }}
-            onClick={beriMakan}
-          >
-            Beri makan Magi
-          </button>
+          <div className="mb123-beri-makan-tempel">
+            <p className={`mb123-kurang-pilih${kurangPilih.length === 0 ? ' mb123-siap' : ''}`} role="status">
+              {kurangPilih.length > 0
+                ? `Masih kurang: pilih ${kurangPilih.join(', ')} dulu.`
+                : 'Siap. Ketuk Beri makan Magi.'}
+            </p>
+            <button
+              type="button"
+              className={`mb-btn-utama${siapBeriMakan ? '' : ' mb123-nonaktif'}`}
+              disabled={!siapBeriMakan}
+              onClick={beriMakan}
+            >
+              Beri makan Magi
+            </button>
+          </div>
           <div className="mb-mini-aksi">
             <button type="button" className="mb-btn-kecil" onClick={ulangMini}>
               Ulangi dari Hari 1

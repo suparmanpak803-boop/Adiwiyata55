@@ -305,7 +305,13 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
               >
                 <AvatarMini
                   jenisKelamin={jenisKelamin}
-                  penampilan={{ ...penampilan, [kategori]: item.id }}
+                  penampilan={
+                    kategori === 'rambut' || kategori === 'warnaRambut'
+                      ? // Pratinjau rambut tanpa topi OSIS/hijab supaya gaya
+                        // rambutnya benar-benar terlihat beda (audit 18 Des).
+                        { ...penampilan, kepala: null, hijab: null, [kategori]: item.id }
+                      : { ...penampilan, [kategori]: item.id }
+                  }
                   belakang={kategori === 'belakang'}
                 />
                 <strong>{item.nama}</strong>
@@ -605,6 +611,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
           </div>
 
           <div className="rg-kanan">
+            <div className="rg-tab-bungkus">
             <div className="rg-tab" role="tablist" aria-label="Kategori penampilan">
               {TAB.map((t) => (
                 <button
@@ -626,6 +633,8 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                   {t.label}
                 </button>
               ))}
+            </div>
+            <span className="rg-geser-isyarat" aria-hidden="true">Geser ›</span>
             </div>
 
             {pesan && (

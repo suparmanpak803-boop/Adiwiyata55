@@ -791,3 +791,627 @@
 }
 .mb-meja-gambar { width: 34px; height: 34px; }
 .mb-meja { font-size: 13px; }
+
+/* =====================================================================
+   Perbaikan audit tampilan 18 Des 2026 sore — Bab 1-3 saja.
+   Akar masalah dekor menimpa panel/tokoh dan petunjuk elips raksasa:
+   aturan .mb-panggung > * di misi-baru.css mengubah semua anak
+   panggung jadi position:relative z-index:1, mengalahkan posisi
+   absolut dekor (spesifisitas lebih tinggi). Di bawah ini posisi
+   absolut dekor dipulihkan dengan selektor lebih spesifik, panel
+   hasil jadi lapisan teratas, dan dekor diredupkan di fase hasil.
+   Berkas ini juga diimpor Bab 1; semua aturan hanya menyasar kelas
+   Bab 1-3 / kelas baru mb123-.
+   ===================================================================== */
+
+/* Sticky (bak Bab 2, tombol Beri makan Bab 3, aksi panel hasil)
+   butuh leluhur tanpa scroll container: overflow-x clip tidak
+   membuat scroll container seperti hidden. */
+.mb-root {
+  overflow-x: clip;
+}
+
+/* --- lapisan panggung: dekor absolut di belakang, tokoh di tengah,
+       panel hasil dan petunjuk di atas --- */
+.mb-root .mb-panggung > .mb-langit-dekor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.mb-root .mb-panggung > .mb-gerbang,
+.mb-root .mb-panggung > .mb-tanah,
+.mb-root .mb-panggung > .mb-genangan,
+.mb-root .mb-panggung > .mb-karpet,
+.mb-root .mb-panggung > .mb-saringan,
+.mb-root .mb-panggung > .mb-spanduk-kantin,
+.mb-root .mb-panggung > .mb-etalase,
+.mb-root .mb-panggung > .mb-antrean,
+.mb-root .mb-panggung > .mb-tumpukan,
+.mb-root .mb-panggung > .mb-label-baru,
+.mb-root .mb-panggung > .mb-dispenser,
+.mb-root .mb-panggung > .mb-pohon-sore,
+.mb-root .mb-panggung > .mb-pos,
+.mb-root .mb-panggung > .mb-bak-maggot-besar,
+.mb-root .mb-panggung > .mb-kasgot-tumpuk {
+  position: absolute;
+  z-index: 1;
+}
+.mb-root .mb-panggung > .mb-hujan-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.mb-root .mb-panggung > .mb-tokoh-baris {
+  position: relative;
+  z-index: 5;
+}
+.mb-root .mb-panggung > .mb-sampul {
+  position: relative;
+  z-index: 5;
+}
+.mb-root .mb-panggung > .mb-panel {
+  position: relative;
+  z-index: 30;
+}
+.mb-root .mb-panggung > .mb-petunjuk {
+  position: absolute;
+  z-index: 9;
+}
+
+/* Fase hasil: dekor mati/diredupkan, tidak menimpa panel. */
+.mb-root .mb-panggung.mb123-hasil > .mb-gerbang,
+.mb-root .mb-panggung.mb123-hasil > .mb-genangan,
+.mb-root .mb-panggung.mb123-hasil > .mb-karpet,
+.mb-root .mb-panggung.mb123-hasil > .mb-saringan,
+.mb-root .mb-panggung.mb123-hasil > .mb-spanduk-kantin,
+.mb-root .mb-panggung.mb123-hasil > .mb-etalase,
+.mb-root .mb-panggung.mb123-hasil > .mb-antrean,
+.mb-root .mb-panggung.mb123-hasil > .mb-tumpukan,
+.mb-root .mb-panggung.mb123-hasil > .mb-label-baru,
+.mb-root .mb-panggung.mb123-hasil > .mb-dispenser,
+.mb-root .mb-panggung.mb123-hasil > .mb-pos,
+.mb-root .mb-panggung.mb123-hasil > .mb-bak-maggot-besar,
+.mb-root .mb-panggung.mb123-hasil > .mb-kasgot-tumpuk,
+.mb-root .mb-panggung.mb123-hasil > .mb-pohon-sore {
+  opacity: 0.14;
+  animation: none;
+  pointer-events: none;
+}
+
+/* Bab 2: siswa latar kecil, tembus pandang, di belakang tokoh utama
+   (bukan berdiri di kepala Kang Kantin/avatar). */
+.mb-root .mb-panggung > .mb-antrean {
+  bottom: 27%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.mb-antrean .mb-siswa-mini {
+  width: 26px;
+  height: 40px;
+}
+.mb-etalase {
+  top: 23%;
+  height: 56px;
+  align-items: center;
+  padding-bottom: 0;
+}
+.mb123-menu-label {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.92);
+  color: #5a2d16;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Bab 3: bak maggot diperkecil dan digeser ke belakang tokoh,
+   tidak lagi menutupi kepala avatar/Mbak Rani. */
+.mb-root .mb-panggung > .mb-bak-maggot-besar {
+  bottom: 31%;
+  width: min(56%, 215px);
+  height: 62px;
+  opacity: 0.96;
+}
+.mb-root .mb-panggung > .mb-kasgot-tumpuk {
+  bottom: 7%;
+  width: 68px;
+  height: 42px;
+}
+.mb-root .mb-panggung > .mb-tumpukan,
+.mb-root .mb-panggung > .mb-dispenser,
+.mb-root .mb-panggung > .mb-label-baru {
+  opacity: 0.92;
+}
+
+/* Dialog: tokoh diperbesar, ruang kosong tengah berkurang. */
+.mb-root .mb-panggung > .mb-tokoh-baris {
+  min-height: 216px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+.mb-root .mb-panggung > .mb-tokoh-baris .mb-avatar-wadah {
+  width: 128px;
+  height: 164px;
+}
+.mb-root .mb-panggung > .mb-tokoh-baris .mb-npc-wadah {
+  width: 96px;
+  height: 128px;
+}
+.mb-root .mb-panggung > .mb-tokoh-baris .mb-sampul-magi {
+  width: 80px;
+  height: 106px;
+}
+@media (max-width: 380px) {
+  .mb-root .mb-panggung > .mb-tokoh-baris {
+    min-height: 204px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .mb-root .mb-panggung > .mb-tokoh-baris .mb-avatar-wadah {
+    width: 120px;
+    height: 154px;
+  }
+  .mb-root .mb-panggung > .mb-tokoh-baris .mb-npc-wadah {
+    width: 90px;
+    height: 120px;
+  }
+  .mb-root .mb-panggung > .mb-tokoh-baris .mb-sampul-magi {
+    width: 74px;
+    height: 98px;
+  }
+}
+
+/* Bab 1 investigasi: panggung dipadatkan supaya panel Tugas dan
+   tombol Lanjut terlihat di 360x740 tanpa gulir. */
+.mb-root .mb-panggung.mb123-investigasi > .mb-tokoh-baris {
+  min-height: 168px;
+}
+.mb-root .mb-panggung.mb123-investigasi > .mb-tokoh-baris .mb-avatar-wadah {
+  width: 104px;
+  height: 134px;
+}
+.mb-root .mb-panggung.mb123-investigasi > .mb-tokoh-baris .mb-sampul-magi {
+  width: 68px;
+  height: 90px;
+}
+
+/* Bab 1 petunjuk "?": lingkaran tetap 56x56, label utuh di bawahnya. */
+.mb-root .mb-panggung > .mb-petunjuk {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  max-width: 56px;
+  max-height: 56px;
+  padding: 0;
+  flex: none;
+}
+.mb-petunjuk .mb-petunjuk-label {
+  top: calc(100% + 5px);
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(10, 34, 54, 0.4);
+}
+
+/* --- sampul Bab 1-3: avatar lebih kecil, kaki menapak di tanah,
+       tulisan latar tidak tertutup; latar dilebarkan supaya papan
+       tepi (SISA ORGANIK, bak kantin) tidak terpotong crop slice --- */
+.mb-root .mb-panggung > .mb-sampul.mb123-sampul {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  gap: 7px;
+}
+.mb123-sampul .mb-sampul-latar {
+  inset: 0 -14%;
+}
+.mb123-sampul .mb-tokoh-baris,
+.mb123-sampul > .mb-tokoh,
+.mb123-sampul > .mb123-sampul-tokoh {
+  margin-top: auto;
+}
+.mb123-sampul .mb-avatar-besar {
+  width: min(148px, 42vw);
+  height: min(188px, 53vw);
+}
+.mb123-sampul .mb-sampul-magi {
+  width: 76px;
+  height: 100px;
+}
+.mb123-sampul .mb-btn-utama {
+  width: min(260px, 80vw);
+  min-width: 0;
+  min-height: 54px;
+}
+@media (max-height: 700px) {
+  .mb123-sampul .mb-avatar-besar {
+    width: min(132px, 38vw);
+    height: min(168px, 48vw);
+  }
+}
+
+/* --- panel hasil Bab 1-3: padat, ikon bergambar, aksi menempel --- */
+.mb-root .mb-panggung > .mb-panel.mb123-panel-hasil {
+  margin: auto 10px;
+  padding: 14px 14px 10px;
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mb123-panel-hasil h2 {
+  font-size: 23px;
+  margin-bottom: 2px;
+}
+.mb123-panel-hasil p {
+  margin: 3px 0;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.mb123-panel-hasil .mb-angka-besar {
+  font-size: 29px;
+  line-height: 1.15;
+}
+.mb123-panel-hasil .mb-bar-aspek {
+  height: 14px;
+  margin: 4px 0;
+}
+.mb123-panel-hasil .mb-baris-hasil {
+  gap: 9px;
+  padding: 7px 10px;
+  margin: 6px 0;
+  font-size: 14px;
+  line-height: 1.38;
+}
+.mb123-panel-hasil .mb-ikon-bulat {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+}
+.mb123-panel-hasil .mb-ikon-bulat.mb123-ikon-gambar {
+  background: #fdf6e3;
+  border: 2px solid #b9d6e8;
+}
+.mb123-panel-hasil .mb-ikon-bulat.mb123-ikon-pin {
+  background: radial-gradient(circle at 35% 32%, #ffe89a, #f2b705 72%);
+  border: 2px solid #a97b00;
+  color: #6b4e00;
+}
+.mb123-ikon-gambar svg,
+.mb123-ikon-gambar img {
+  width: 32px;
+  height: 32px;
+  display: block;
+  object-fit: contain;
+}
+.mb123-aksi-tempel {
+  position: sticky;
+  bottom: -10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px -14px -10px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), #ffffff 32%);
+  box-shadow: 0 -8px 18px rgba(10, 34, 54, 0.14);
+}
+.mb123-aksi-tempel .mb-btn-utama,
+.mb123-aksi-tempel .mb-btn-biru {
+  width: 100%;
+  min-height: 50px;
+}
+
+/* --- mini bersama Bab 1-3: pil status tidak terpotong --- */
+.mb-mini-info {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.mb-mini-info .mb-mini-skor {
+  max-width: 100%;
+  white-space: normal;
+  text-align: right;
+  line-height: 1.3;
+}
+.mb-mini .mb-toast {
+  min-height: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
+/* Label bak utuh satu baris (Anorganik tidak patah) di semua mini. */
+.mb-root .mb-bak {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
+  padding-left: 1px;
+  padding-right: 1px;
+}
+.mb-root .mb-bak .mb-bak-isi {
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+/* --- Bab 1 mini aliran: ubin >=44px, label sumbatan utuh kontras,
+       AIR MASUK/KELUAR vertikal satu baris tidak patah --- */
+.mb-mini .mb-grid-wadah {
+  gap: 5px;
+}
+.mb-mini .mb-sumber,
+.mb-mini .mb-keluar {
+  flex: 0 0 30px;
+  padding: 6px 2px;
+  gap: 6px;
+}
+.mb123-aliran-label {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #fff;
+}
+.mb-mini .mb-sumber .mb123-aliran-label {
+  transform: rotate(180deg);
+}
+.mb-mini .mb-grid {
+  gap: 4px;
+}
+.mb-mini .mb-ubin {
+  min-width: 44px;
+  min-height: 44px;
+}
+.mb-mini .mb-sumbatan-label {
+  max-width: 100%;
+  padding: 1px 5px;
+  background: #16324f;
+  color: #fff;
+  font-size: 9.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+/* --- Bab 2 mini kantin: padat supaya bak tujuan terlihat saat
+       nampan tampil di 360x740, bak juga menempel di bawah --- */
+.mb-mini-kantin {
+  gap: 7px;
+  padding-top: 8px;
+}
+.mb-mini-kantin .mb-lantai-kantin {
+  min-height: 0;
+  padding: 8px;
+}
+.mb-mini-kantin .mb-meja-baris {
+  gap: 7px;
+}
+.mb-mini-kantin .mb-meja {
+  min-height: 62px;
+  padding: 4px 2px;
+  gap: 1px;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.mb-mini-kantin .mb-meja-gambar {
+  width: 28px;
+  height: 28px;
+}
+.mb-mini-kantin .mb-avatar-bergerak {
+  width: 36px;
+  height: 46px;
+  z-index: 6;
+}
+.mb-mini-kantin .mb-nampan {
+  padding: 8px 10px;
+}
+.mb-mini-kantin .mb-nampan-judul {
+  margin-bottom: 6px;
+  font-size: 14.5px;
+}
+.mb-mini-kantin .mb-item-chip {
+  min-height: 82px;
+  padding: 6px 6px 7px;
+}
+.mb-mini-kantin .mb-item-gambar {
+  width: 44px;
+  height: 44px;
+}
+.mb-mini-kantin .mb-item-chip:only-child {
+  width: 100%;
+  min-height: 64px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  text-align: left;
+}
+.mb-mini-kantin .mb-tumpukan-kertas {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.mb123-kertas-gambar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+}
+.mb-mini-kantin .mb-bak-baris {
+  position: sticky;
+  bottom: 6px;
+  z-index: 20;
+  margin: 0;
+  padding: 7px;
+  border-radius: 16px;
+  background: rgba(22, 50, 79, 0.96);
+  box-shadow: 0 8px 20px rgba(10, 34, 54, 0.45);
+}
+.mb-mini-kantin .mb-bak {
+  min-height: 60px;
+}
+
+/* --- Bab 3 mini rawat Magi: padat, pilihan bergambar, kata tidak
+       patah di tengah, label bar di luar track kontras baik --- */
+.mb-mini-maggot {
+  gap: 7px;
+  padding-top: 8px;
+}
+.mb123-magi-mini {
+  display: flex;
+  justify-content: center;
+}
+.mb123-magi-mini .mb-magi-besar-wadah {
+  width: 54px !important;
+  height: 72px !important;
+}
+.mb123-magi-mini .mb-status-magi {
+  font-size: 11.5px;
+  padding: 1px 9px;
+}
+.mb-mini-maggot .mb-meter-baris {
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(22, 50, 79, 0.72);
+}
+.mb-mini-maggot .mb-meter {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.mb-mini-maggot .mb-meter .mb-meter-label {
+  flex: none;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.mb-mini-maggot .mb-meter-rel {
+  height: 15px;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+.mb-mini-maggot .mb-meter > span:last-child {
+  justify-self: end;
+  min-width: 38px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #16324f;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+}
+.mb-mini-maggot .mb-hari-kartu {
+  padding: 10px;
+  gap: 7px;
+}
+.mb-mini-maggot .mb-pilih-label {
+  font-size: 13px;
+}
+.mb-mini-maggot .mb-pilih-baris3 {
+  gap: 6px;
+}
+.mb-mini-maggot .mb-pilih-kecil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 0;
+  padding: 7px 4px 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.mb-mini-maggot .mb-pilih-kecil small {
+  font-size: 11.5px;
+  line-height: 1.3;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.mb123-pilih-gambar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+}
+.mb123-pilih-gambar.mb123-ember-kecil {
+  width: 28px;
+  height: 28px;
+  margin-top: 14px;
+}
+.mb123-pilih-gambar.mb123-ember-sedang {
+  width: 36px;
+  height: 36px;
+  margin-top: 6px;
+}
+.mb123-pilih-gambar.mb123-ember-besar {
+  width: 46px;
+  height: 46px;
+}
+.mb123-beri-makan-tempel {
+  position: sticky;
+  bottom: 6px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px -10px -10px;
+  padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+  border-radius: 0 0 13px 13px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), #ffffff 35%);
+  box-shadow: 0 -8px 18px rgba(10, 34, 54, 0.16);
+}
+.mb123-beri-makan-tempel .mb-btn-utama {
+  width: 100%;
+  min-height: 52px;
+}
+.mb123-kurang-pilih {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  color: #8c4a2f;
+}
+.mb123-kurang-pilih.mb123-siap {
+  color: #2f6b3a;
+}
+.mb123-beri-makan-tempel .mb-btn-utama.mb123-nonaktif,
+.mb123-beri-makan-tempel .mb-btn-utama:disabled {
+  background: #d7e6ef;
+  color: #46617a;
+  box-shadow: none;
+  border: 2px dashed #93a9b5;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb123-sampul *,
+  .mb123-panel-hasil *,
+  .mb-mini-kantin .mb-bak-baris,
+  .mb123-beri-makan-tempel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 340px) {
+  .mb-mini .mb-sumber,
+  .mb-mini .mb-keluar {
+    flex-basis: 26px;
+  }
+  .mb-root .mb-bak {
+    font-size: 9.5px;
+  }
+  .mb-mini-maggot .mb-meter {
+    grid-template-columns: 86px minmax(0, 1fr) 40px;
+    font-size: 12px;
+  }
+}

@@ -5,6 +5,7 @@
 // enam aspek. Runner hanya merender layar ini bila flag aktif, jadi
 // tanpa flag game live tidak berubah.
 
+import { useEffect } from 'react'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import {
   HUBUNGAN_ASPEK_PILAR,
@@ -32,6 +33,11 @@ import { klik } from '../suara'
 import './layar-baru.css'
 
 function Kepala({ judul, sub, onExit }: { judul: string; sub: string; onExit: () => void }) {
+  // Layar bersama selalu mulai dari atas, posisi scroll layar
+  // sebelumnya tidak terbawa.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
   return (
     <div className="mb-layar-kepala">
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -79,16 +85,27 @@ export function PetaBabBaru({
   return (
     <div className="mb-layar">
       <Kepala judul="Peta Bab" sub="Pekan Penilaian: enam bab, delapan misi tambahan, satu Hari Penilaian." onExit={onExit} />
-      <section className="mb-kartu" aria-label="Ringkasan progres">
-        <h3>Progresmu</h3>
-        {ringkasan.baris.map((baris) => (
-          <p key={baris} style={{ margin: '4px 0' }}>{baris}</p>
-        ))}
+      <section className="mb-kartu" aria-label="Ringkasan progres" style={{ padding: '10px 14px' }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <strong>Progresmu</strong>
+          <span className="mb-chip-status selesai">{babSelesai.size}/6 bab</span>
+          <span className="mb-chip-status selesai">{tambahanSelesai.size}/8 misi</span>
+          <span className="mb-chip-status terkunci">{babBerikut >= 7 ? 'Hari Penilaian' : `Berikutnya Bab ${babBerikut}`}</span>
+        </div>
+        <div aria-hidden="true" style={{ height: 10, borderRadius: 999, background: '#dbe7dc', marginTop: 8, overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${Math.round(((babSelesai.size + tambahanSelesai.size) / 14) * 100)}%`, background: '#4d8a4f', borderRadius: 999 }} />
+        </div>
         <p style={{ margin: '8px 0 0', fontWeight: 700 }}>{ringkasan.langkahBerikut}</p>
-        <p className="mb-baris-kecil">
-          Bab selesai bisa diulang lewat Galeri Ending. Mengulang tidak memberi hadiah dua
-          kali, tetapi pilihan barumu mengubah keadaan sekolah dan ending berikutnya.
-        </p>
+        <details>
+          <summary style={{ cursor: 'pointer', fontWeight: 700, minHeight: 44, display: 'flex', alignItems: 'center' }}>Rincian progres</summary>
+          {ringkasan.baris.map((baris) => (
+            <p key={baris} style={{ margin: '4px 0' }}>{baris}</p>
+          ))}
+          <p className="mb-baris-kecil">
+            Bab selesai bisa diulang lewat Galeri Ending. Mengulang tidak memberi hadiah dua
+            kali, tetapi pilihan barumu mengubah keadaan sekolah dan ending berikutnya.
+          </p>
+        </details>
       </section>
       <section className="mb-kartu" aria-label="Bab utama">
         <h3>Bab utama</h3>
@@ -238,8 +255,18 @@ export function PapanKondisiBaru({ onExit }: { onExit: () => void }) {
           const kondisi = kondisiAspek(cerita?.aspek[info.id] ?? 40)
           return (
             <article className="mb-aspek" key={info.id} aria-label={`${info.nama}: ${kondisi}`}>
-              <div className={`mb-aspek-visual ${kondisi}`} aria-hidden="true">
-                <span>{info.lokasi}</span>
+              <div className={`mb-aspek-visual ${kondisi}`} aria-hidden="true" style={{ position: 'relative', overflow: 'hidden' }}>
+                <svg viewBox="0 0 200 72" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0 }}>
+                  <rect width="200" height="72" fill={kondisi === 'asri' ? '#bfe3c0' : kondisi === 'kumuh' ? '#cbb9a0' : '#cfe0ea'} />
+                  <rect y="52" width="200" height="20" fill={kondisi === 'asri' ? '#6fae6a' : '#9a8a72'} />
+                  {info.bab === 1 && <g><rect x="78" y="14" width="44" height="40" fill="#8a5a3b" /><path d="M70 16 L100 2 L130 16 Z" fill="#a13b3b" /><rect x="92" y="32" width="16" height="22" fill="#5d4037" /></g>}
+                  {info.bab === 2 && <g>{['#4d8a4f','#3b7ea1','#c98a2e','#7a7a7a','#a13b3b'].map((w,i)=>(<g key={w}><rect x={34+i*28} y="30" width="22" height="26" rx="3" fill={w} /><rect x={32+i*28} y="25" width="26" height="7" rx="3" fill={w} /></g>))}</g>}
+                  {info.bab === 3 && <g><rect x="62" y="28" width="76" height="28" rx="6" fill="#3b7ea1" /><ellipse cx="100" cy="28" rx="38" ry="8" fill="#5d4037" /><circle cx="86" cy="24" r="5" fill="#f2e3b3" /><circle cx="104" cy="22" r="6" fill="#f2e3b3" /><circle cx="118" cy="25" r="4" fill="#f2e3b3" /></g>}
+                  {info.bab === 4 && <g>{[45,85,125,160].map((x,i)=>(<g key={x}><rect x={x-3} y="38" width="6" height="18" fill="#7a5636" /><circle cx={x} cy="30" r={15-i} fill="#4d8a4f" /></g>))}</g>}
+                  {info.bab === 5 && <g><rect x="88" y="8" width="24" height="30" rx="4" fill="#7fb3c8" /><path d="M100 38 L100 48 M88 48 L112 48" stroke="#3b7ea1" strokeWidth="6" strokeLinecap="round" /><path d="M100 52 q6 8 0 12 q-6 -4 0 -12" fill="#3b7ea1" /></g>}
+                  {info.bab === 6 && <g><rect x="55" y="18" width="90" height="38" fill="#f2e3b3" /><path d="M48 20 L100 4 L152 20 Z" fill="#a13b3b" />{[68,92,116].map((x)=>(<rect key={x} x={x} y="28" width="16" height="16" fill="#ffd95e" stroke="#c98a2e" />))}</g>}
+                </svg>
+                <span style={{ position: 'absolute', left: 8, bottom: 6, width: 'auto', maxWidth: '80%' }}>{info.lokasi}</span>
               </div>
               <div className="mb-baris-judul">{info.nama}</div>
               <div className="mb-baris-kecil">
@@ -343,14 +370,17 @@ export function EnsiklopediaAspekBaru() {
           babnya kamu mainkan, sama seperti kartu lainnya di halaman ini, dan tidak
           terkunci lagi saat kamu mengulang bab.
         </p>
-        <p>{HUBUNGAN_PILAR_ASPEK}</p>
-        <p>
-          Cara membacanya: kartu 4 Pilar Adiwiyata di bawah menjelaskan rangka
-          programnya, kartu enam aspek di sini menjelaskan perilaku sehari-hari yang
-          mengisi rangka itu. Tiap kartu aspek menyebut pilar yang paling terkait.
-          Fakta dunia nyata dicek ke sumber resmi; angka yang belum terverifikasi
-          ditandai jelas dan tidak diklaim sebagai fakta.
-        </p>
+        <details>
+          <summary style={{ cursor: 'pointer', fontWeight: 700, minHeight: 44, display: 'flex', alignItems: 'center' }}>Cara membaca kartu aspek</summary>
+          <p>{HUBUNGAN_PILAR_ASPEK}</p>
+          <p>
+            Kartu 4 Pilar Adiwiyata di bawah menjelaskan rangka programnya, kartu enam
+            aspek di sini menjelaskan perilaku sehari-hari yang mengisi rangka itu.
+            Tiap kartu aspek menyebut pilar yang paling terkait. Fakta dunia nyata
+            dicek ke sumber resmi; angka yang belum terverifikasi ditandai jelas dan
+            tidak diklaim sebagai fakta.
+          </p>
+        </details>
         {jumlahTerbuka < INFO_ASPEK.length && babBerikut >= 1 && babBerikut <= 6 && (
           <p>
             <strong>Kartu berikutnya:</strong> selesaikan Bab {babBerikut} untuk membuka

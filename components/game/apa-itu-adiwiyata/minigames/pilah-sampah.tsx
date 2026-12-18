@@ -44,9 +44,25 @@ function TombolBisukan() {
 import type { Carryover, TongSampah } from '@/lib/apa-itu-adiwiyata/types'
 import { benar, getar, koin, lepas, lempar, nyawa, plop, salah, setSuaraMuted } from '../suara'
 import type { MiniGameSlotProps } from '../misi-shell'
-import { EfekBenar, EfekSalah, SortirCepat, TanganPenunjuk, ThrowAim } from '../interaksi'
+import { EfekBenar, EfekSalah, SortirCepat, ThrowAim } from '../interaksi'
 import { GambarBenda } from '../misi-baru/gambar-sampah'
 import type { ItemSortir, TargetSortir } from '../interaksi'
+
+/** Gambar item pilah: kulit jeruk digambar sendiri (kulit oranye
+ * beruas) karena pemetaan gambar bersama menganggap semua "kulit"
+ * sebagai kulit pisang — gambar dan label harus cocok. */
+function GambarItemPilah({ id, kelas }: { id: string; kelas: string }) {
+  if (id !== 'kulit-jeruk') return <GambarBenda id={id} kelas={kelas} />
+  return (
+    <svg viewBox="0 0 96 96" className={kelas} role="img" aria-label="Kulit jeruk">
+      <path d="M48 30 C36 44 20 50 10 46 C16 66 32 78 48 70 C64 78 80 66 86 46 C76 50 60 44 48 30 Z" fill="#f08c1e" stroke="rgba(62,45,28,0.4)" strokeWidth="2.5" />
+      <path d="M48 38 C44 54 38 68 28 78 M48 38 C52 54 58 68 68 78 M48 40 L48 82" stroke="#c96a08" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d="M48 30 C40 42 26 48 14 46 M48 30 C56 42 70 48 82 46" stroke="#ffe3b3" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M48 30 C48 20 54 14 62 12 C62 22 56 28 48 30 Z" fill="#4d8a4f" stroke="rgba(62,45,28,0.4)" strokeWidth="2" />
+      <rect x="44" y="18" width="8" height="14" rx="3" fill="#7a5636" />
+    </svg>
+  )
+}
 
 type Fase = 'main' | 'selesai' | 'gagal'
 
@@ -208,7 +224,7 @@ export function PilahSampah({
         id: item.id,
         label: item.nama,
         target: item.tong,
-        ikon: <GambarBenda id={item.id} kelas="gambar-benda" />,
+        ikon: <GambarItemPilah id={item.id} kelas="gambar-benda" />,
       })),
     [deck],
   )
@@ -546,14 +562,13 @@ export function PilahSampah({
 
       {fase === 'main' && saatIni && gestur && (
         <>
-          {spec.tutorial && (
-            <div style={{ textAlign: 'center', marginBottom: 8 }}>
-              <TanganPenunjuk label="Ketuk bak yang benar sebelum sampah lewat!" />
-            </div>
-          )}
-
-          <div className="mg1-bak-row" aria-label="Lima bak sampah">
-            {TONG.map((tong) => (
+          {/* Satu instruksi saja (di bawah arena); legenda hanya bak
+              yang jadi tombol jawaban tahap ini supaya Residu/B3
+              tidak membingungkan sebelum tahapnya. */}
+          <div className="mg1-bak-row" aria-label="Bak jawaban tahap ini">
+            {tongTersedia.map((tongId) => {
+              const tong = infoTong(tongId)
+              return (
               <span key={tong.id} className="mg1-bak-chip" style={{ borderColor: tong.warna }}>
                 <svg viewBox="0 0 40 34" aria-hidden="true">
                   <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill={tong.warna} />
@@ -562,8 +577,14 @@ export function PilahSampah({
                 </svg>
                 {tong.nama}
               </span>
-            ))}
+              )
+            })}
           </div>
+          {tahap < 2 && (
+            <p className="aia-muted" style={{ textAlign: 'center', margin: 0, fontSize: 12.5 }}>
+              Bak jawaban tahap ini. Tahap berikutnya baknya bertambah.
+            </p>
+          )}
           <SortirCepat
             key={`sortir-${ronde}`}
             item={deckSortir}
@@ -583,7 +604,7 @@ export function PilahSampah({
                 : 'styrofoam, tisu, masker dan bungkus berminyak masuk Residu; sisanya seperti tahap 1.'}
             </p>
           )}
-          <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
+          <p className="aia-muted mg1-hint ps-hint-sentuh" style={{ textAlign: 'center', margin: 0 }}>
             Sampah berjalan di ban — ketuk bak yang benar sebelum waktunya habis!
           </p>
         </>
@@ -620,12 +641,6 @@ export function PilahSampah({
               tampil={umpan?.jenis === 'benar'}
               label={umpan?.poin ? `+${umpan.poin} poin` : 'Benar!'}
             />
-            {spec.tutorial && (
-              <div style={{ textAlign: 'center', marginBottom: 8 }}>
-                <TanganPenunjuk label={tahap === 2 ? 'Bidik baknya, lalu lempar!' : 'Seret sampah ke bak yang benar'} />
-              </div>
-            )}
-
             {!modeSatuKetukan && tahap === 2 && (
               <>
                 <div
@@ -677,7 +692,7 @@ export function PilahSampah({
                 <ThrowAim
                   key={`${saatIni.id}-${idx}`}
                   label={saatIni.nama}
-                  ikon={<GambarBenda id={saatIni.id} kelas="gambar-benda" />}
+                  ikon={<GambarItemPilah id={saatIni.id} kelas="gambar-benda" />}
                   targetLabel={aim ? namaTong(aim) : namaTong(tongTersedia[0])}
                   disabled={aim === null || resolving}
                   terjeda={terjeda}
@@ -710,7 +725,7 @@ export function PilahSampah({
                       setDipilih((v) => !v)
                     }}
                   >
-                    <GambarBenda id={saatIni.id} kelas="gambar-benda-besar" />
+                    <GambarItemPilah id={saatIni.id} kelas="gambar-benda-besar" />
                     <strong style={{ display: 'block', marginTop: 8, fontSize: 18 }}>{saatIni.nama}</strong>
                     <small className="aia-muted">
                       {dipilih ? 'Sudah dipilih — ketuk bak yang benar' : 'Ketuk untuk memilih'}

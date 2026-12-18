@@ -71,27 +71,38 @@ export function Leaderboard() {
 
   return (
     <div className="aia-stack">
-      <h3 className="aia-section-title">Peringkat individu</h3>
-      <p className="aia-muted">
-        Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game semua pemain yang sudah
-        masuk — bukan total yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang
-        Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama
-        mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang
-        menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;.
+      <div className="pr-kepala">
+        <h3 className="aia-section-title" style={{ margin: 0 }}>Peringkat individu</h3>
+        <span className="aia-chip done">Saldomu: {save.coins} Koin Hijau</span>
+      </div>
+      <p className="aia-muted" style={{ margin: 0 }}>
+        Berdasarkan <strong>saldo</strong> Koin Hijau saat ini — belanja bisa menurunkan peringkat.
       </p>
-      <button
-        type="button"
-        className="aia-btn aia-btn-ghost"
-        aria-pressed={sembunyikanNama}
-        onClick={() => dispatch({ type: 'SET_HIDE_NAME', hideName: !save.hideName })}
-      >
-        {sembunyikanNama ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
-        {sembunyikanNama ? 'Tampilkan namaku' : 'Sembunyikan namaku'}
-      </button>
-      <button type="button" className="aia-btn aia-btn-ghost" onClick={() => void muat()} disabled={status === 'memuat'}>
-        <RefreshCw aria-hidden="true" />
-        {status === 'memuat' ? 'Memuat…' : 'Muat ulang peringkat'}
-      </button>
+      <details className="pr-rincian">
+        <summary>Aturan peringkat</summary>
+        <p className="aia-muted" style={{ margin: '6px 0 0' }}>
+          Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game semua pemain yang sudah
+          masuk — bukan total yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang
+          Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama
+          mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang
+          menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;.
+        </p>
+      </details>
+      <div className="pr-tombol">
+        <button
+          type="button"
+          className="aia-btn aia-btn-ghost"
+          aria-pressed={sembunyikanNama}
+          onClick={() => dispatch({ type: 'SET_HIDE_NAME', hideName: !save.hideName })}
+        >
+          {sembunyikanNama ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          {sembunyikanNama ? 'Tampilkan namaku' : 'Sembunyikan namaku'}
+        </button>
+        <button type="button" className="aia-btn aia-btn-ghost" onClick={() => void muat()} disabled={status === 'memuat'}>
+          <RefreshCw aria-hidden="true" />
+          {status === 'memuat' ? 'Memuat…' : 'Muat ulang'}
+        </button>
+      </div>
 
       {status === 'memuat' && (
         <div aria-label="Memuat peringkat bersama">

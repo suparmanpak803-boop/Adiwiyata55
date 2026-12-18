@@ -17,6 +17,10 @@ import {
   Leaf,
   Sandwich,
   Shirt,
+  Soup,
+  Citrus,
+  GlassWater,
+  Coffee,
   Sun,
   TreePine,
   UtensilsCrossed,
@@ -51,6 +55,23 @@ function hariIniLokal(): string {
   const bulan = String(d.getMonth() + 1).padStart(2, '0')
   const tanggal = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${bulan}-${tanggal}`
+}
+
+/** Ikon gambar tiap makanan/minuman supaya kartu tidak hanya teks. */
+function IkonItem({ id }: { id: string }) {
+  const Ikon =
+    id === 'nasi-lauk' ? Soup
+    : id === 'roti-isi' ? Sandwich
+    : id === 'buah-potong' ? Apple
+    : id === 'air-mineral' ? GlassWater
+    : id === 'jus-buah' ? Citrus
+    : id === 'es-teh' ? Coffee
+    : UtensilsCrossed
+  return (
+    <span className="tk-ikon-item" aria-hidden="true">
+      <Ikon />
+    </span>
+  )
 }
 
 function Bar({ label, nilai, warna }: { label: string; nilai: number; warna: string }) {
@@ -218,37 +239,46 @@ export function TokoKantin({
 
   return (
     <div className="aia-stack tk-toko">
+      {/* Bilah atas menempel: jalan keluar selalu terlihat tanpa
+          menggulir seluruh toko (audit 18 Des sore). */}
+      <div className="tk-bilah-atas">
+        <button type="button" className="aia-btn tk-kembali" onClick={onExit}>
+          <ArrowLeft aria-hidden="true" /> Kembali ke dunia
+        </button>
+        <span className="tk-bilah-saldo" aria-label={`Saldo: ${formatRp(uang)}, ${koinDaun} Koin Daun, ${koinHijau} Koin Hijau`}>
+          <Banknote aria-hidden="true" /> {formatRp(uang)}
+          <Leaf aria-hidden="true" /> {koinDaun}
+          <Coins aria-hidden="true" /> {koinHijau}
+        </span>
+      </div>
       <section className="aia-card" aria-label="Toko Kantin">
         <span className="aia-kicker">Kantin Sekolah</span>
         <h2 className="aia-section-title tk-judul" style={{ marginTop: 0 }}>
           Toko Kantin
         </h2>
-        <p className="aia-muted" style={{ marginTop: 0 }}>
-          Beli makanan dan minuman pakai uang, gear dan kostum pakai Koin Daun, dan item Eco-Shop pakai Koin Hijau.
-          Koin Hijau didapat dari tahap dan epilog misi, merawat dunia, memilah dan menyetor sampah, game
-          arkade, Teka-Teki Bak, hadiah harian, dan klaim hadiah naik level di jurnal misi. Uang dan Koin Daun
-          didapat antara lain dari menyelesaikan misi dan hadiah harian.
-          {punyaPinDuta && !lemas && ' Kamu punya Pin Duta — harga kantin diskon 25%.'}
+        <p className="aia-muted" style={{ marginTop: 0, marginBottom: 8 }}>
+          Makanan/minuman pakai uang, gear/kostum pakai Koin Daun, Eco-Shop pakai Koin Hijau.
+          {punyaPinDuta && !lemas && ' Pin Duta aktif — harga kantin diskon 25%.'}
           {punyaPinDuta && lemas && ' Kamu lemas — diskon Duta tidak berlaku sampai lapar dan hausmu pulih.'}
-          {pinDutaKedaluwarsa && ' Pin Dutamu sudah kedaluwarsa — beli lagi di Eco-Shop supaya diskon 25% aktif 10 menit.'}
+          {pinDutaKedaluwarsa && ' Pin Dutamu kedaluwarsa — beli lagi di Eco-Shop untuk diskon 25% selama 10 menit.'}
         </p>
+        <details className="tk-rincian-uang">
+          <summary>Dari mana dapat uang dan koin?</summary>
+          <p className="aia-muted" style={{ margin: '6px 0 0' }}>
+            Koin Hijau didapat dari tahap dan epilog misi, merawat dunia, memilah dan menyetor sampah, game
+            arkade, Teka-Teki Bak, hadiah harian, dan klaim hadiah naik level di jurnal misi. Uang dan Koin Daun
+            didapat antara lain dari menyelesaikan misi dan hadiah harian.
+          </p>
+        </details>
         <div className="aia-progress-row">
           <Bar label="Lapar" nilai={lapar} warna="#e65100" />
           <Bar label="Haus" nilai={haus} warna="#1e88e5" />
         </div>
-        <div className="aia-progress-row">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Banknote aria-hidden="true" /> {formatRp(uang)}
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Leaf aria-hidden="true" /> {koinDaun} Koin Daun
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Coins aria-hidden="true" /> {koinHijau} Koin Hijau
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Award aria-hidden="true" /> Skor Adiwiyata: {skorAdiwiyata}
-          </span>
+        <div className="tk-mata-uang" aria-label="Saldo mata uang">
+          <span><Banknote aria-hidden="true" /> {formatRp(uang)}</span>
+          <span><Leaf aria-hidden="true" /> {koinDaun} Koin Daun</span>
+          <span><Coins aria-hidden="true" /> {koinHijau} Koin Hijau</span>
+          <span><Award aria-hidden="true" /> Skor {skorAdiwiyata}</span>
         </div>
         {pesan && (
           <p className="aia-muted" role="status" style={{ marginBottom: 0 }}>
@@ -266,7 +296,8 @@ export function TokoKantin({
             const hargaBayar = hargaKantin(item.harga)
             return (
               <div key={item.id} className="aia-toko-item" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-                <div>
+                <IkonItem id={item.id} />
+                <div className="tk-item-teks">
                   <strong>{item.nama}</strong> — Lapar +{item.lapar}
                   {punyaPinDuta && !lemas && (
                     <span className="aia-chip done"> Diskon Duta 25%</span>
@@ -309,7 +340,8 @@ export function TokoKantin({
             const hargaBayar = hargaKantin(item.harga)
             return (
               <div key={item.id} className="aia-toko-item" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-                <div>
+                <IkonItem id={item.id} />
+                <div className="tk-item-teks">
                   <strong>{item.nama}</strong> — Haus +{item.haus}
                   {punyaPinDuta && !lemas && (
                     <span className="aia-chip done"> Diskon Duta 25%</span>

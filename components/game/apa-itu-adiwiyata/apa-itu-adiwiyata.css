@@ -4857,3 +4857,240 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 }
 .aia-shell .aia-card p { line-height: 1.6; }
 .ix-sortir-ban > svg, .ix-sortir-ban > img { width: 88px; height: 88px; object-fit: contain; }
+
+/* ==========================================================================
+   Audit 18 Des sore — layar pendukung: toko, ruang ganti 360, profil,
+   peringkat, ensiklopedia, panduan konsisten, pilah sampah.
+   ========================================================================== */
+
+/* Toko: bilah atas menempel (Kembali selalu terlihat) + saldo ringkas. */
+.aia-shell .tk-bilah-atas {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--foreground);
+}
+.aia-shell .tk-bilah-atas .tk-kembali { min-height: 44px; white-space: nowrap; }
+.aia-shell .tk-bilah-saldo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.aia-shell .tk-bilah-saldo svg { width: 16px; height: 16px; }
+@media (max-width: 420px) {
+  .aia-shell .tk-bilah-saldo { font-size: 12px; gap: 3px; }
+  .aia-shell .tk-bilah-atas .tk-kembali { padding: 8px 10px; font-size: 13px; }
+}
+/* Baris mata uang: grid 2x2 rapi, tidak membungkus janggal. */
+.aia-shell .tk-mata-uang {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.aia-shell .tk-mata-uang > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line, rgba(22, 50, 79, 0.25));
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.aia-shell .tk-mata-uang svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.aia-shell .tk-rincian-uang summary,
+.aia-shell .ens-rincian summary,
+.aia-shell .pr-rincian summary,
+.aia-shell .prf-rincian summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+/* Kartu makanan/minuman bergambar ikon, ruang kosong dikurangi. */
+.aia-shell .tk-toko .aia-toko-item { align-items: center; }
+.aia-shell .tk-ikon-item {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 2px solid var(--foreground);
+  background: color-mix(in srgb, #f2b705 22%, var(--card));
+  color: var(--foreground);
+}
+.aia-shell .tk-ikon-item svg { width: 28px; height: 28px; }
+.aia-shell .tk-item-teks { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 480px) {
+  .aia-shell .tk-toko .aia-card { padding: 14px 14px 16px; }
+  .aia-shell .tk-toko .aia-toko-item { padding: 10px; gap: 10px; }
+  .aia-shell .tk-ikon-item { width: 46px; height: 46px; }
+}
+
+/* Ensiklopedia: judul + progres ringkas di atas. */
+.aia-shell .ens-kepala { display: grid; gap: 8px; }
+.aia-shell .ens-judul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 24px;
+}
+.aia-shell .ens-progres { display: flex; align-items: center; gap: 10px; }
+.aia-shell .ens-bar { flex: 1 1 auto; }
+
+/* Peringkat: kepala ringkas, tombol sejajar, daftar naik. */
+.aia-shell .pr-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.aia-shell .pr-tombol { display: flex; gap: 8px; }
+.aia-shell .pr-tombol .aia-btn { flex: 1 1 0; min-height: 44px; padding: 8px 6px; font-size: 13.5px; }
+
+/* Profil: kepala avatar+nama, navigasi seksi, rumus pil. */
+.aia-shell .prf-kepala {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: 24px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--aia-leaf, #4d8a4f) 16%, var(--card)), var(--card));
+  box-shadow: 0 4px 0 var(--foreground);
+}
+.aia-shell .prf-avatar {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid var(--foreground);
+  background: linear-gradient(180deg, #dff3d8, #fdf6df);
+  line-height: 0;
+}
+.aia-shell .prf-avatar-svg { width: 100%; height: 100%; }
+.aia-shell .prf-nama { margin: 2px 0; font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.aia-shell .prf-nav {
+  position: sticky;
+  top: 8px;
+  z-index: 25;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 6px 2px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+.aia-shell .prf-nav::-webkit-scrollbar { display: none; }
+.aia-shell .prf-nav-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.aia-shell .prf-nav-isyarat { flex: 0 0 auto; font-size: 12px; font-weight: 700; opacity: 0.65; }
+.aia-shell .prf-baris-judul {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.aia-shell .prf-rumus-pil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.aia-shell .prf-rumus-pil > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, rgba(22, 50, 79, 0.25));
+  font-weight: 700;
+  font-size: 13px;
+}
+.aia-shell .prf-rumus-pil svg { width: 16px; height: 16px; }
+.aia-shell [id^='profil-'] { scroll-margin-top: 76px; }
+
+/* Ruang Ganti 360: katalog terlihat di layar pertama, X kanan atas,
+   tombol sejajar, chip kategori ada isyarat geser. */
+.aia-shell .rg-tab-bungkus { position: relative; }
+.aia-shell .rg-tab { mask-image: linear-gradient(90deg, #000 86%, transparent); padding-right: 52px; }
+.aia-shell .rg-geser-isyarat {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--card);
+  font-size: 11.5px;
+  font-weight: 800;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .aia-shell .rg-panel { padding: 14px 14px 16px; max-height: 96dvh; }
+  .aia-shell .rg-kepala { flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .aia-shell .rg-kepala .aia-kicker { display: none; }
+  .aia-shell .rg-kepala > div:first-child { min-width: 0; flex: 1 1 auto; }
+  .aia-shell .rg-kepala .aia-chip { font-size: 12px; white-space: nowrap; }
+  .aia-shell .rg-tutup { margin-left: auto; flex: 0 0 auto; }
+  .aia-shell .rg-isi { gap: 8px; margin-top: 8px; }
+  .aia-shell .rg-pratinjau { align-self: stretch; }
+  .aia-shell .rg-panggung { width: fit-content; margin: 0 auto; padding: 4px 10px 0; }
+  .aia-shell .rg-svg-besar { width: 118px; }
+  .aia-shell .rg-pratinjau-tombol { flex-wrap: nowrap; margin-top: 8px; }
+  .aia-shell .rg-pratinjau-tombol .rg-kecil-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .aia-shell .rg-pratinjau > p { margin-top: 4px; }
+  .aia-shell .rg-mini { width: 64px; }
+  .aia-shell .rg-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+  .aia-shell .rg-subjudul { margin: 8px 0 6px; }
+}
+
+/* Panduan rumah/peta: tombol Mengerti + Panduan lengkap selalu sejajar. */
+.aia-shell .pd-aksi { display: flex; flex-wrap: nowrap; gap: 10px; }
+.aia-shell .pd-aksi .aia-btn { flex: 1 1 0; justify-content: center; }
+
+/* Pilah Sampah: di HP petunjuk keyboard + instruksi arena disembunyikan
+   (satu instruksi sentuh di bawah arena); di desktop hint sentuh hilang. */
+@media (pointer: coarse) {
+  .aia-shell .ix-sortir-ban small { display: none; }
+}
+@media (pointer: fine) {
+  .aia-shell .ps-hint-sentuh { display: none; }
+}

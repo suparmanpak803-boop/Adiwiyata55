@@ -269,7 +269,7 @@ function Adegan({ jenis }: { jenis: JenisSampul }) {
       return (
         <g>
           <Langit />
-          <GedungSekolah x={312} y={388} s={0.58} />
+          <GedungSekolah x={288} y={388} s={0.52} />
           <Pohon x={48} y={442} s={1.25} />
           <Tanah warnaAtas="#8fbf74" warnaBawah="#557c46" jalan={false} />
           {[0, 1, 2].map((r) => (
@@ -284,8 +284,8 @@ function Adegan({ jenis }: { jenis: JenisSampul }) {
               ))}
             </g>
           ))}
-          <Papan x={200} y={392} teks="KEBUN SEKOLAH" lebar={158} warna="#4d8a4f" />
-          <g transform="translate(342 548)">
+          <Papan x={200} y={296} teks="KEBUN SEKOLAH" lebar={158} warna="#4d8a4f" />
+          <g transform="translate(300 486) scale(0.85)">
             <path d="M-24 -28 L24 -28 L18 18 L-18 18 Z" fill="#2e7fa8" stroke={GARIS} strokeWidth="2.5" />
             <path d="M24 -20 L52 -42 M-24 -18 C-44 -34 -34 -52 -18 -46" stroke="#2e7fa8" strokeWidth="8" fill="none" strokeLinecap="round" />
           </g>
@@ -295,9 +295,9 @@ function Adegan({ jenis }: { jenis: JenisSampul }) {
       return (
         <g>
           <Langit />
-          <GedungSekolah x={112} y={398} s={0.66} />
+          <GedungSekolah x={128} y={398} s={0.6} />
           <Tanah warnaAtas="#9fc7a8" warnaBawah="#5d8a72" />
-          <g transform="translate(292 438)">
+          <g transform="translate(266 438)">
             <path d="M-58 -238 L58 -238 L48 -142 L-48 -142 Z" fill="#2e7fa8" stroke={GARIS} strokeWidth="3" />
             <ellipse cx="0" cy="-238" rx="58" ry="15" fill="#57a8c9" stroke={GARIS} strokeWidth="2.5" />
             <text x="0" y="-188" textAnchor="middle" fontSize="19" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">TOREN</text>
@@ -309,8 +309,8 @@ function Adegan({ jenis }: { jenis: JenisSampul }) {
             ))}
           </g>
           <ellipse cx="198" cy="548" rx="104" ry="26" fill="rgba(87,196,232,0.55)" />
-          <Papan x={82} y={478} teks="HEMAT AIR" lebar={122} warna="#2e7fa8" />
-          <Pohon x={370} y={448} s={0.95} />
+          <Papan x={200} y={292} teks="HEMAT AIR" lebar={124} warna="#2e7fa8" />
+          <Pohon x={334} y={448} s={0.9} />
         </g>
       )
     case 'lampu':
@@ -340,12 +340,12 @@ function Adegan({ jenis }: { jenis: JenisSampul }) {
           <Pohon x={34} y={446} s={1.1} />
           <Pohon x={368} y={446} s={1.1} />
           <Tanah />
-          <path d="M28 250 Q200 306 372 250" stroke="#16324f" strokeWidth="4" fill="none" />
+          <path d="M28 190 Q200 240 372 190" stroke="#16324f" strokeWidth="4" fill="none" />
           {['#4d8a4f', '#f2b705', '#e76f51', '#2e7fa8', '#a13b3b', '#839958'].map((w, i) => (
-            <path key={w} d={`M${52 + i * 54} ${262 + Math.sin(i) * 8} L${78 + i * 54} ${268 + Math.sin(i + 1) * 8} L${65 + i * 54} ${302 + Math.sin(i) * 8} Z`} fill={w} stroke={GARIS} />
+            <path key={w} d={`M${52 + i * 54} ${202 + Math.sin(i) * 8} L${78 + i * 54} ${208 + Math.sin(i + 1) * 8} L${65 + i * 54} ${240 + Math.sin(i) * 8} Z`} fill={w} stroke={GARIS} />
           ))}
           <BakLima x={104} y={550} s={0.92} />
-          <Papan x={200} y={438} teks="ADIWIYATA" lebar={140} warna="#4d8a4f" />
+          <Papan x={200} y={292} teks="ADIWIYATA" lebar={140} warna="#4d8a4f" />
         </g>
       )
     case 'pensi':

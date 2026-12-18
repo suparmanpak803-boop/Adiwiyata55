@@ -4,12 +4,12 @@
 // dan pengaturan suara (slider Musik/Efek + Mute semua).
 // Pengaturan suara tersimpan di save kampanye; provider sudah memanggil
 // syncSettings otomatis setiap pengaturan berubah.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Award, Banknote, BookOpen, Coins, Flame, Footprints, Leaf, Store, Sun, TreePine, Volume2, VolumeX } from 'lucide-react'
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { ECO_SHOP, GEAR, KOSTUM, SKOR_MISI_PERTAMA, SKOR_PANEL_SURYA, SKOR_POHON, teksSisaBuff } from '@/lib/apa-itu-adiwiyata/content/toko'
-import { setAktif } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { setAktif, svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { HadiahHarian } from './hadiah-harian'
 import { KoleksiSpesies } from './koleksi-spesies'
@@ -43,6 +43,15 @@ export function Profil({
   const gelarSetAktif = setAktif(
     normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
   )
+  const htmlAvatar = useMemo(
+    () =>
+      svgAvatar(
+        normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
+        save.jenisKelamin,
+        { kelas: 'prf-avatar-svg' },
+      ),
+    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
+  )
   const gearDimiliki = GEAR.filter((g) => inventaris.includes(g.id))
   const kostumDimiliki = KOSTUM.filter((k) => inventaris.includes(k.id))
   /** Rincian Skor Adiwiyata (bisa dihitung dari save): pohon ×5, panel +20,
@@ -60,8 +69,48 @@ export function Profil({
   const ikonEco = (id: string) =>
     id === 'sepatu-eco' ? <Footprints aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -3 }} /> : id === 'pin-duta' ? <Award aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -3 }} /> : <Sun aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -3 }} />
 
+  const seksiProfil: { id: string; label: string }[] = [
+    { id: 'profil-skor', label: 'Skor' },
+    { id: 'profil-kantong', label: 'Kantong' },
+    { id: 'profil-hadiah', label: 'Hadiah' },
+    { id: 'profil-lencana', label: 'Lencana' },
+    { id: 'profil-nama', label: 'Nama' },
+    { id: 'profil-suara', label: 'Suara' },
+    { id: 'profil-akses', label: 'Akses' },
+  ]
   return (
     <div className="aia-stack">
+      <header className="prf-kepala">
+        <span
+          className="prf-avatar"
+          role="img"
+          aria-label="Avatar karaktermu dari Ruang Ganti"
+          dangerouslySetInnerHTML={{ __html: htmlAvatar }}
+        />
+        <div className="prf-kepala-teks">
+          <span className="aia-kicker">Profil pemain</span>
+          <h2 className="aia-section-title prf-nama">{save.nickname.trim() || 'Pemain Adiwiyata'}</h2>
+          <p className="aia-muted" style={{ margin: 0 }}>
+            {save.jenisKelamin === 'siswi' ? 'Siswi' : 'Siswa'} · Skor Adiwiyata {save.skorAdiwiyata ?? 0}
+          </p>
+        </div>
+      </header>
+      <nav className="prf-nav" aria-label="Lompat ke seksi profil">
+        {seksiProfil.map((seksi) => (
+          <button
+            key={seksi.id}
+            type="button"
+            className="prf-nav-btn"
+            onClick={() => {
+              klik()
+              document.getElementById(seksi.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          >
+            {seksi.label}
+          </button>
+        ))}
+        <span className="prf-nav-isyarat" aria-hidden="true">Geser ›</span>
+      </nav>
       <div className="aia-stats">
         <span className="aia-stat">
           <Coins aria-hidden="true" /> {save.coins} Koin Hijau
@@ -77,24 +126,30 @@ export function Profil({
         ))}
       </div>
 
-      <section className="aia-card">
-        <h3 className="aia-section-title" style={{ marginTop: 0 }}>
-          Skor Adiwiyata
-        </h3>
-        <div className="aia-stats">
-          <span className="aia-stat">
-            <Award aria-hidden="true" /> Skor Adiwiyata: {save.skorAdiwiyata ?? 0}
-          </span>
+      <section className="aia-card" id="profil-skor">
+        <div className="prf-baris-judul">
+          <h3 className="aia-section-title" style={{ margin: 0 }}>
+            <Award aria-hidden="true" /> Skor Adiwiyata
+          </h3>
+          <span className="aia-chip done">{save.skorAdiwiyata ?? 0}</span>
         </div>
-        <p className="aia-muted" style={{ marginTop: 8, marginBottom: 0 }}>
-          Pohon ditanam: {save.pohonDitanam ?? 0} × {SKOR_POHON} = {skorPohon} · Panel Surya:{' '}
-          {save.panelSurya ? `+${SKOR_PANEL_SURYA}` : 'belum dibeli'} · Misi utama selesai pertama kali:{' '}
-          {misiUtamaSelesai} × {SKOR_MISI_PERTAMA} = {skorMisi}. Skor naik dari pohon, Panel Surya, dan misi utama
-          yang pertama kali selesai — ulangan misi tidak menambah skor.
-        </p>
+        <div className="prf-rumus-pil" aria-label="Rincian skor">
+          <span><TreePine aria-hidden="true" /> Pohon {skorPohon}</span>
+          <span><Sun aria-hidden="true" /> Panel {skorPanel}</span>
+          <span><BookOpen aria-hidden="true" /> Misi {skorMisi}</span>
+        </div>
+        <details className="prf-rincian">
+          <summary>Cara skor dihitung</summary>
+          <p className="aia-muted" style={{ margin: '6px 0 0' }}>
+            Pohon ditanam: {save.pohonDitanam ?? 0} × {SKOR_POHON} = {skorPohon} · Panel Surya:{' '}
+            {save.panelSurya ? `+${SKOR_PANEL_SURYA}` : 'belum dibeli'} · Misi utama selesai pertama kali:{' '}
+            {misiUtamaSelesai} × {SKOR_MISI_PERTAMA} = {skorMisi}. Skor naik dari pohon, Panel Surya, dan misi utama
+            yang pertama kali selesai — ulangan misi tidak menambah skor.
+          </p>
+        </details>
       </section>
 
-      <section className="aia-card">
+      <section className="aia-card" id="profil-kantong">
         <h3 className="aia-section-title" style={{ marginTop: 0 }}>
           Kantong &amp; Koleksi
         </h3>
@@ -202,12 +257,12 @@ export function Profil({
         )}
       </section>
 
-      <HadiahHarian />
+      <div id="profil-hadiah"><HadiahHarian /></div>
 
       {/* B-1: galeri Lencana + Koleksi Spesies dulunya kode mati (tidak
           diimpor di mana pun) — kini tersambung di Profil supaya pemain
           yang sudah punya lencana/spesies bisa melihatnya. */}
-      <section className="aia-card">
+      <section className="aia-card" id="profil-lencana">
         <h3 className="aia-section-title" style={{ marginTop: 0 }}>
           Lencana
         </h3>
@@ -218,7 +273,7 @@ export function Profil({
         <KoleksiSpesies />
       </section>
 
-      <section className="aia-card">
+      <section className="aia-card" id="profil-nama">
         <h3 className="aia-section-title" style={{ marginTop: 0 }}>
           Nama panggilan
         </h3>
@@ -312,7 +367,7 @@ export function Profil({
         )}
       </section>
 
-      <section className="aia-card">
+      <section className="aia-card" id="profil-suara">
         <h3 className="aia-section-title" style={{ marginTop: 0 }}>
           Pengaturan suara
         </h3>
@@ -384,7 +439,7 @@ export function Profil({
         </div>
       </section>
 
-      <section className="aia-card">
+      <section className="aia-card" id="profil-akses">
         <h3 className="aia-section-title" style={{ marginTop: 0 }}>
           Aksesibilitas
         </h3>

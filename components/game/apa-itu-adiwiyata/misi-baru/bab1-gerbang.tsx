@@ -29,6 +29,7 @@ import { klik, plop, benar, salah, koin } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import { MagiSvg, NpcSvg, npcAdegan, type NpcAdegan } from './tokoh-bersama'
 import './misi-baru.css'
+import './bab23.css'
 
 // ---- umpan balik berlapis (perbaikan rasa main) ----
 // Squash and stretch, partikel, dan getar memakai Web Animations +
@@ -277,19 +278,19 @@ const PETUNJUK = [
     id: 'genangan',
     label: 'Genangan',
     teks: 'Airnya tidak mengalir. Diam saja, makin tinggi.',
-    gaya: { left: '8%', bottom: '16%' } as const,
+    gaya: { left: '6%', bottom: '36%' } as const,
   },
   {
     id: 'saluran',
     label: 'Saluran',
     teks: 'Salurannya tertutup daun dan lumpur. Ada bunyi gluk-gluk.',
-    gaya: { right: '10%', bottom: '30%' } as const,
+    gaya: { right: '7%', bottom: '46%' } as const,
   },
   {
     id: 'jejak',
     label: 'Jejak sampah',
     teks: 'Sachet, sedotan, tutup botol. Kecil-kecil, tapi banyak.',
-    gaya: { left: '38%', top: '30%' } as const,
+    gaya: { left: '41%', top: '24%' } as const,
   },
 ] as const
 
@@ -1214,7 +1215,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
   )
 
   const panggung = (
-    <div className={`mb-panggung${diRumah ? ' mb-rumah' : ''}${cerah ? ' mb-cerah' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
+    <div className={`mb-panggung${diRumah ? ' mb-rumah' : ''}${cerah ? ' mb-cerah' : ''}${fase === 'hasil' ? ' mb123-hasil' : ''}${fase === 'investigasi' ? ' mb123-investigasi' : ''}${naskah && barisKini && !jeda ? ' mb-panggung-zona-dialog' : ''}${fase.startsWith('pilih') ? ' mb-dekor-berhenti' : ''}`} onPointerDown={ketukPanggungDialog}>
       <div className="mb-langit-dekor" aria-hidden="true">
         {cerah && <div className="mb-matahari" />}
         {!diRumah && (
@@ -1251,7 +1252,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
       {hujanTampil && <Hujan deras={fase === 'mini' ? derasHujan : 2} berhenti={jeda || kurangiAnimasi || fase.startsWith('pilih')} />}
 
       {fase === 'sampul' ? (
-        <div className="mb-sampul">
+        <div className="mb-sampul mb123-sampul">
           <LatarSampul jenis="gerbang" />
           <span className="mb-sampul-bab">Bab 1</span>
           <h1 className="mb-sampul-judul">Gerbang Tergenang</h1>
@@ -1270,7 +1271,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
           </button>
         </div>
       ) : fase === 'hasil' ? (
-        <div className="mb-panel" role="status">
+        <div className="mb-panel mb123-panel-hasil" role="status">
           <h2>Bab 1 selesai</h2>
           <p>Kebersihan gerbang</p>
           <p className="mb-angka-besar">{bersihAwal} → {bersihAkhir}</p>
@@ -1282,50 +1283,50 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
           </p>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">{pratinjau.pinAkhir}</span>
+              <span className="mb-ikon-bulat mb123-ikon-pin">{pratinjau.pinAkhir}</span>
               Pin kenangan nomor {pratinjau.pinAkhir} terpasang di tasmu. Saringan saluran akan bekerja saat hujan berikutnya.
             </div>
           )}
           {keputusan === 'pintas' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="minyak" /></span>
               Karpet di gerbang masih basah. Air di bawahnya belum ke mana-mana.
             </div>
           )}
           {keputusan === 'nanti' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">~</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="minyak" /></span>
               Genangan masih bertahan dan sepatumu basah. Besok hujan lagi, kita lihat saja.
             </div>
           )}
           {ajak === 'dimas' ? (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">D</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Dimas')} /></span>
               Dimas jadi sekutumu. Ia akan membantu di kantin nanti.
             </div>
           ) : (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">D</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><NpcSvg {...npcAdegan('Dimas')} /></span>
               Dimas menyapa biasa saja. Ia tidak ikut membantu kali ini.
             </div>
           )}
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">B</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="botol" /></span>
             {botol === 'simpan'
               ? 'Botol Pak Plastik tersimpan di tasmu. Ceritanya belum selesai.'
               : 'Botol yang ditinggalkan akan muncul lagi di saluran. Magi pasti mengenalinya.'}
           </div>
           {keputusan === 'beresin' && (
             <div className="mb-baris-hasil">
-              <span className="mb-ikon-bulat">L</span>
+              <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="tas kain" /></span>
               Lencana kebiasaan nyata terbuka: pungut satu sampah di jalanmu hari ini, walau bukan sampahmu.
             </div>
           )}
           <div className="mb-baris-hasil">
-            <span className="mb-ikon-bulat">K</span>
+            <span className="mb-ikon-bulat mb123-ikon-gambar"><GambarSampah id="daun" /></span>
             {teksHadiahBab(pratinjau)}
           </div>
-          <div className="mb-panel-aksi">
+          <div className="mb123-aksi-tempel">
             <button
               type="button"
               className="mb-btn-biru"
@@ -1339,8 +1340,6 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
             >
               {momenDiabadikan ? 'Momen diabadikan: gerbang sesudah hujan' : 'Abadikan momen gerbang ini'}
             </button>
-          </div>
-          <div className="mb-panel-aksi">
             <button type="button" className="mb-btn-utama" onClick={selesaiBab}>
               Selesai
             </button>
@@ -1597,7 +1596,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
       )}
       <div className="mb-grid-wadah">
         <div className="mb-sumber" aria-hidden="true">
-          <span>AIR MASUK</span>
+          <span className="mb123-aliran-label">AIR MASUK</span>
           <span>→</span>
         </div>
         <div className="mb-grid" role="group" aria-label="Grid ubin saluran">
@@ -1628,7 +1627,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         </div>
         <div className="mb-keluar" aria-hidden="true">
           <span>→</span>
-          <span>KELUAR</span>
+          <span className="mb123-aliran-label">KELUAR</span>
         </div>
       </div>
 
