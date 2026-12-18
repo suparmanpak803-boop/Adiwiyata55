@@ -23,6 +23,7 @@ import type { TugasKaderId } from '@/lib/apa-itu-adiwiyata/types'
 import { warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
 import type { TongSampah } from '@/lib/apa-itu-adiwiyata/types'
 import { EfekBenar, EfekSalah, KuisKilat, SortirCepat, TanganPenunjuk } from '../interaksi'
+import { GambarBenda } from '../misi-baru/gambar-sampah'
 import { TahapTidakTersedia } from '../tahap-tidak-tersedia'
 import { benar, getar, koin, nyawa, playPop, salah, setSuaraMuted } from '../suara'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
@@ -235,7 +236,7 @@ function PilahGestur({
         id: it.nama,
         label: it.nama,
         target: it.kelompok,
-        ikon: <Package aria-hidden="true" style={{ width: 40, height: 40, color: 'var(--green)' }} />,
+        ikon: <GambarBenda id={it.nama} kelas="gambar-benda" />,
       })),
     [tahap],
   )
@@ -792,7 +793,7 @@ function PilahAnorganik({
 
           <AdeganBankSampah />
           <div className="aia-card mg2-kartu" style={{ textAlign: 'center' }}>
-            <Package aria-hidden="true" style={{ width: 44, height: 44, color: 'var(--green)' }} />
+            <GambarBenda id={item.nama} kelas="gambar-benda-besar" />
             <strong style={{ display: 'block', marginTop: 8, fontSize: 18 }}>{item.nama}</strong>
             <p className="aia-muted" style={{ margin: '4px 0 0' }}>
               Masuk kelompok apa?

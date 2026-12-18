@@ -47,6 +47,8 @@ import { Bab6Lampu } from './bab6-lampu'
 import { MisiTambahanBaru } from './misi-tambahan-baru'
 import { GaleriEnding, HariPenilaian } from './hari-penilaian'
 import { HpSiswaBaru, PapanKondisiBaru, PetaBabBaru } from './layar-baru'
+import { TasPagi } from '../minigames/tas-pagi'
+import { PilahSampah } from '../minigames/pilah-sampah'
 import '../apa-itu-adiwiyata.css'
 
 type LayarPratinjau =
@@ -64,6 +66,8 @@ type LayarPratinjau =
   | 'toko'
   | 'peringkat'
   | 'profil'
+  | 'tangkap'
+  | 'pilah'
 
 /** Keadaan cerita benih simulator: bab sebelum `babBerikut` dianggap
  * selesai sungguhan (sekutu + pin), cuplikan tiap bab tersedia untuk
@@ -141,7 +145,7 @@ function IsiPratinjau() {
     } else if (tambahanParam) {
       setTambahanAktif(tambahanParam)
       setLayar('tambahan')
-    } else if (layarParam === 'galeri' || layarParam === 'peta-bab' || layarParam === 'papan' || layarParam === 'hp' || layarParam === 'penilaian' || layarParam === 'ensiklopedia' || layarParam === 'rumah' || layarParam === 'ruang-ganti' || layarParam === 'toko' || layarParam === 'peringkat' || layarParam === 'profil') {
+    } else if (layarParam === 'galeri' || layarParam === 'peta-bab' || layarParam === 'papan' || layarParam === 'hp' || layarParam === 'penilaian' || layarParam === 'ensiklopedia' || layarParam === 'rumah' || layarParam === 'ruang-ganti' || layarParam === 'toko' || layarParam === 'peringkat' || layarParam === 'profil' || layarParam === 'tangkap' || layarParam === 'pilah') {
       setLayar(layarParam)
     }
   }, [dispatch])
@@ -335,6 +339,8 @@ function IsiPratinjau() {
       {layar === 'toko' && <TokoKantin onExit={() => setLayar('peta')} />}
       {layar === 'peringkat' && <Leaderboard />}
       {layar === 'profil' && <Profil onOpenPanduan={() => {}} onOpenToko={() => setLayar('toko')} />}
+      {layar === 'tangkap' && <TasPagi chapterId="gerbang" stageIndex={1} onStageComplete={() => setLayar('peta')} />}
+      {layar === 'pilah' && <PilahSampah chapterId="kantin" stageIndex={0} onStageComplete={() => setLayar('peta')} />}
     </div>
   )
 }

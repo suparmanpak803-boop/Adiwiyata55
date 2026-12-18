@@ -45,6 +45,7 @@ import type { Carryover, TongSampah } from '@/lib/apa-itu-adiwiyata/types'
 import { benar, getar, koin, lepas, lempar, nyawa, plop, salah, setSuaraMuted } from '../suara'
 import type { MiniGameSlotProps } from '../misi-shell'
 import { EfekBenar, EfekSalah, SortirCepat, TanganPenunjuk, ThrowAim } from '../interaksi'
+import { GambarBenda } from '../misi-baru/gambar-sampah'
 import type { ItemSortir, TargetSortir } from '../interaksi'
 
 type Fase = 'main' | 'selesai' | 'gagal'
@@ -207,7 +208,7 @@ export function PilahSampah({
         id: item.id,
         label: item.nama,
         target: item.tong,
-        ikon: <Package aria-hidden="true" style={{ width: 40, height: 40, color: 'var(--green)' }} />,
+        ikon: <GambarBenda id={item.id} kelas="gambar-benda" />,
       })),
     [deck],
   )
@@ -676,7 +677,7 @@ export function PilahSampah({
                 <ThrowAim
                   key={`${saatIni.id}-${idx}`}
                   label={saatIni.nama}
-                  ikon={<Package aria-hidden="true" style={{ width: 28, height: 28 }} />}
+                  ikon={<GambarBenda id={saatIni.id} kelas="gambar-benda" />}
                   targetLabel={aim ? namaTong(aim) : namaTong(tongTersedia[0])}
                   disabled={aim === null || resolving}
                   terjeda={terjeda}
@@ -709,7 +710,7 @@ export function PilahSampah({
                       setDipilih((v) => !v)
                     }}
                   >
-                    <Package aria-hidden="true" style={{ width: 44, height: 44, color: 'var(--green)' }} />
+                    <GambarBenda id={saatIni.id} kelas="gambar-benda-besar" />
                     <strong style={{ display: 'block', marginTop: 8, fontSize: 18 }}>{saatIni.nama}</strong>
                     <small className="aia-muted">
                       {dipilih ? 'Sudah dipilih — ketuk bak yang benar' : 'Ketuk untuk memilih'}

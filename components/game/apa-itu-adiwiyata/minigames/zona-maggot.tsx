@@ -47,6 +47,7 @@ import {
   TanganPenunjuk,
   TangkapJatuh,
 } from '../interaksi'
+import { GambarBenda } from '../misi-baru/gambar-sampah'
 import {
   benar,
   koin,
@@ -340,7 +341,6 @@ function FasePakan({
 
       <div className="aia-zone-grid" role="group" aria-label="Pilihan pakan">
         {PAKAN.map((pakan) => {
-          const Ikon = IKON_PAKAN[pakan.id]
           const sudah = diberi.includes(pakan.id)
           return (
             <button
@@ -350,7 +350,7 @@ function FasePakan({
               disabled={sudah || diberi.length >= 5}
               onClick={() => beri(pakan)}
             >
-              <Ikon aria-hidden="true" /> {pakan.nama}
+              <GambarBenda id={pakan.nama} kelas="gambar-benda-kecil" /> {pakan.nama}
               {mudah && pakan.benar && !sudah ? ' · Cocok' : ''}
               {sudah ? ' · Sudah diberi' : ''}
             </button>
@@ -417,10 +417,12 @@ function FasePakanGestur({ tambahSkor, onSelesai, onGagal, onSalah, perbesarTarg
 
   const objek = useMemo(
     () =>
-      [...PAKAN].sort(() => Math.random() - 0.5).map((pakan) => {
-        const Ikon = IKON_PAKAN[pakan.id]
-        return { id: pakan.id, label: pakan.nama, benar: pakan.benar, ikon: <Ikon aria-hidden="true" /> }
-      }),
+      [...PAKAN].sort(() => Math.random() - 0.5).map((pakan) => ({
+        id: pakan.id,
+        label: pakan.nama,
+        benar: pakan.benar,
+        ikon: <GambarBenda id={pakan.nama} />,
+      })),
     [],
   )
 
@@ -523,7 +525,22 @@ function FasePakanGestur({ tambahSkor, onSelesai, onGagal, onSalah, perbesarTarg
         </p>
       )}
 
-      <TangkapJatuh objek={objek} modeSatuKetukan={perbesarTarget} disabled={selesai} terjeda={terjeda} onSelesai={selesaiTangkap} />
+      <TangkapJatuh
+        latar={
+          <svg viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="360" height="340" fill="#dff0e2" />
+            <circle cx="316" cy="44" r="26" fill="#f2b705" opacity=".85" />
+            <ellipse cx="70" cy="42" rx="40" ry="13" fill="#ffffff" opacity=".9" />
+            <path d="M0 250 Q100 214 200 242 T360 234 L360 340 L0 340 Z" fill="#9ccc8a" />
+            <rect x="24" y="196" width="92" height="58" rx="10" fill="#8a5a2b" />
+            <rect x="18" y="184" width="104" height="18" rx="8" fill="#6e4420" />
+            <g fill="#fdf6e3"><ellipse cx="48" cy="222" rx="13" ry="8" /><ellipse cx="74" cy="232" rx="13" ry="8" /><ellipse cx="96" cy="218" rx="12" ry="8" /></g>
+            <circle cx="306" cy="176" r="36" fill="#4d8a4f" /><rect x="301" y="200" width="10" height="50" fill="#7a5a3a" />
+            <rect x="126" y="10" width="108" height="24" rx="12" fill="rgba(255,253,246,.94)" />
+            <text x="180" y="27" fontFamily="Nunito, sans-serif" fontSize="13" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pos maggot</text>
+          </svg>
+        }
+        objek={objek} modeSatuKetukan={perbesarTarget} disabled={selesai} terjeda={terjeda} onSelesai={selesaiTangkap} />
 
       {petunjuk && <EfekSalah tampil petunjuk={petunjuk} />}
 

@@ -10,6 +10,21 @@ const G = 'rgba(62,45,28,0.4)'
 
 export function idGambarSampah(idAtauNama: string): string {
   const s = idAtauNama.toLowerCase()
+  if (s.includes('tumbler')) return 'tumbler'
+  if (s.includes('lunch')) return 'lunch-box'
+  if (s.includes('tas kain')) return 'tas-kain'
+  if (s.includes('styrofoam')) return 'styrofoam'
+  if (s.includes('ransel') || s === 'tas') return 'ransel'
+  if (s.includes('bak')) return 'bak'
+  if (s.includes('daging')) return 'daging'
+  if (s.includes('minyak') || s.includes('jelantah')) return 'minyak'
+  if (s.includes('buah') || s.includes('apel')) return 'buah'
+  if (s.includes('rumput')) return 'rumput'
+  if (s.includes('ranting')) return 'ranting'
+  if (s.includes('cabai')) return 'cabai'
+  if (s.includes('tomat')) return 'tomat'
+  if (s.includes('terong')) return 'terong'
+  if (s.includes('bayam') || s.includes('kangkung') || s.includes('sawi') || s.includes('sayur')) return 'sayur'
   if (s.includes('daun')) return 'daun'
   if (s.includes('sachet')) return 'sachet'
   if (s.includes('sedotan')) return 'sedotan'
@@ -185,6 +200,144 @@ function Isi({ id }: { id: string }) {
           <rect x="18" y="36" width="24" height="32" rx="8" fill="#2e7fa8" />
         </g>
       )
+
+    case 'tumbler':
+      return (
+        <g>
+          <rect x="34" y="10" width="28" height="14" rx="6" fill="#16324f" stroke={G} strokeWidth="2" />
+          <path d="M48 10 q14 -8 20 2" stroke="#16324f" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M32 24 L64 24 L60 82 Q59 90 51 90 L45 90 Q37 90 36 82 Z" fill="#2e7fa8" stroke={G} strokeWidth="2.5" />
+          <path d="M33 40 L63 40 L61 66 L35 66 Z" fill="#7fb069" />
+          <path d="M42 30 L40 84" stroke="rgba(255,255,255,0.75)" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="48" cy="53" r="8" fill="#fdf6e3" />
+          <path d="M48 47 q6 5 0 12 q-6 -7 0 -12" fill="#4d8a4f" />
+        </g>
+      )
+    case 'lunch-box':
+      return (
+        <g>
+          <rect x="14" y="34" width="68" height="42" rx="12" fill="#e76f51" stroke={G} strokeWidth="2.5" />
+          <rect x="10" y="24" width="76" height="18" rx="9" fill="#f2b705" stroke={G} strokeWidth="2.5" />
+          <rect x="40" y="14" width="16" height="14" rx="6" fill="#16324f" />
+          <path d="M14 58 L82 58" stroke="rgba(62,45,28,0.35)" strokeWidth="4" />
+          <circle cx="34" cy="67" r="7" fill="#fdf6e3" />
+          <circle cx="62" cy="67" r="7" fill="#7fb069" />
+          <path d="M22 30 L74 30" stroke="rgba(255,255,255,0.7)" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      )
+    case 'tas-kain':
+      return (
+        <g>
+          <path d="M34 34 C34 16 62 16 62 34" stroke="#8a5a2b" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <path d="M24 34 L72 34 L78 86 Q78 92 70 92 L26 92 Q18 92 18 86 Z" fill="#f4e3c1" stroke={G} strokeWidth="2.5" />
+          <path d="M24 34 L72 34 L74 50 L22 50 Z" fill="#7fb069" />
+          <path d="M48 58 q14 8 0 24 q-14 -16 0 -24" fill="#4d8a4f" />
+          <path d="M48 62 L48 80" stroke="#2f5d33" strokeWidth="3" />
+          <path d="M28 54 L26 88 M68 54 L70 88" stroke="rgba(138,90,43,0.4)" strokeWidth="3" />
+        </g>
+      )
+    case 'styrofoam':
+      return (
+        <g>
+          <path d="M16 40 L80 40 L74 78 Q73 86 65 86 L31 86 Q23 86 22 78 Z" fill="#f7f7f2" stroke={G} strokeWidth="2.5" />
+          <rect x="12" y="28" width="72" height="16" rx="8" fill="#ffffff" stroke={G} strokeWidth="2.5" />
+          <path d="M26 58 L70 58 M30 72 L66 72" stroke="#d8d8ce" strokeWidth="5" strokeLinecap="round" />
+          {[[34,50],[52,50],[64,66],[40,66]].map(([x,y],i)=>(<circle key={i} cx={x} cy={y} r="3" fill="#e3e3d8" />))}
+        </g>
+      )
+    case 'ransel':
+      return (
+        <g>
+          <path d="M36 22 C36 10 60 10 60 22" stroke="#16324f" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <rect x="24" y="20" width="48" height="66" rx="16" fill="#236b4d" stroke={G} strokeWidth="2.5" />
+          <rect x="34" y="52" width="28" height="26" rx="9" fill="#f2b705" stroke={G} strokeWidth="2" />
+          <path d="M24 40 L72 40" stroke="rgba(255,255,255,0.55)" strokeWidth="4" />
+          <circle cx="48" cy="65" r="6" fill="#16324f" />
+        </g>
+      )
+
+    case 'bak':
+      return (
+        <g>
+          <path d="M24 30 L72 30 L66 84 Q65 90 58 90 L38 90 Q31 90 30 84 Z" fill="#3b7ea1" stroke={G} strokeWidth="2.5" />
+          <rect x="18" y="20" width="60" height="14" rx="7" fill="#2c6280" stroke={G} strokeWidth="2" />
+          <path d="M38 44 L40 78 M48 44 L48 78 M58 44 L56 78" stroke="rgba(255,255,255,.55)" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="48" cy="60" r="9" fill="#fdf6e3" />
+          <path d="M48 53 q7 6 0 14 q-7 -8 0 -14" fill="#4d8a4f" />
+        </g>
+      )
+    case 'daging':
+      return (
+        <g>
+          <path d="M24 62 C14 40 34 20 56 26 C80 32 86 56 70 72 C54 88 32 84 24 62 Z" fill="#c94f4f" stroke={G} strokeWidth="2.5" />
+          <path d="M36 44 q14 -10 28 2 M34 62 q16 8 32 -4" stroke="#f3b8b8" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <circle cx="72" cy="76" r="10" fill="#fdf6e3" stroke={G} strokeWidth="2" />
+          <circle cx="82" cy="68" r="8" fill="#fdf6e3" stroke={G} strokeWidth="2" />
+        </g>
+      )
+    case 'minyak':
+      return (
+        <g>
+          <path d="M48 12 C48 12 22 44 22 62 a26 24 0 0 0 52 0 C74 44 48 12 48 12 Z" fill="#f2b705" stroke={G} strokeWidth="2.5" />
+          <path d="M36 58 a12 14 0 0 0 10 16" stroke="rgba(255,255,255,0.8)" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <ellipse cx="48" cy="90" rx="26" ry="5" fill="rgba(242,183,5,0.45)" />
+        </g>
+      )
+    case 'buah':
+      return (
+        <g>
+          <path d="M48 34 C40 24 22 28 20 48 C18 70 36 90 48 84 C60 90 78 70 76 48 C74 28 56 24 48 34 Z" fill="#d64541" stroke={G} strokeWidth="2.5" />
+          <path d="M48 32 q2 -14 12 -18" stroke="#7a5636" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <path d="M58 16 q16 -6 20 8 q-14 8 -20 -8" fill="#4d8a4f" stroke={G} strokeWidth="2" />
+          <ellipse cx="36" cy="50" rx="7" ry="14" fill="rgba(255,255,255,0.55)" transform="rotate(-14 36 50)" />
+        </g>
+      )
+    case 'rumput':
+      return (
+        <g strokeLinecap="round" fill="none">
+          {[24,36,48,60,72].map((x,i)=>(<path key={i} d={`M${x} 90 C ${x-8} 60 ${x+(i%2?10:-10)} 38 ${x+(i%2?16:-14)} 16`} stroke={i%2?'#5d9b52':'#3f7a45'} strokeWidth="7" />))}
+          <ellipse cx="48" cy="90" rx="34" ry="6" fill="#8a5a2b" />
+        </g>
+      )
+    case 'ranting':
+      return (
+        <g strokeLinecap="round" fill="none">
+          <path d="M20 84 C38 62 58 40 80 16" stroke="#7a5636" strokeWidth="10" />
+          <path d="M44 56 L28 40 M60 38 L74 44 M52 46 L46 26" stroke="#8a5a2b" strokeWidth="7" />
+          <circle cx="26" cy="36" r="9" fill="#7fb069" /><circle cx="78" cy="48" r="8" fill="#4d8a4f" /><circle cx="44" cy="20" r="8" fill="#a98a3b" />
+        </g>
+      )
+    case 'cabai':
+      return (
+        <g>
+          <path d="M62 22 C78 44 70 76 38 90 C56 66 54 44 44 30 C52 24 58 22 62 22 Z" fill="#d64541" stroke={G} strokeWidth="2.5" />
+          <path d="M44 30 q10 -14 26 -14 q-4 12 -14 16" fill="#4d8a4f" stroke={G} strokeWidth="2" />
+          <path d="M56 38 q8 22 -6 40" stroke="rgba(255,255,255,0.6)" strokeWidth="5" fill="none" strokeLinecap="round" />
+        </g>
+      )
+    case 'tomat':
+      return (
+        <g>
+          <circle cx="48" cy="58" r="32" fill="#d64541" stroke={G} strokeWidth="2.5" />
+          <path d="M48 28 l6 10 12 -4 -8 10 12 4 -14 4 -2 12 -6 -10 -8 10 -1 -13 -14 -3 12 -6 -7 -11 12 5 z" fill="#4d8a4f" stroke={G} strokeWidth="2" />
+          <ellipse cx="34" cy="50" rx="7" ry="13" fill="rgba(255,255,255,0.55)" transform="rotate(-16 34 50)" />
+        </g>
+      )
+    case 'terong':
+      return (
+        <g>
+          <path d="M58 30 C80 44 78 78 52 90 C30 80 30 46 44 34 C48 30 54 28 58 30 Z" fill="#6c3483" stroke={G} strokeWidth="2.5" />
+          <path d="M42 36 q8 -16 26 -12 q-2 14 -14 18 q-8 2 -12 -6" fill="#4d8a4f" stroke={G} strokeWidth="2" />
+          <path d="M48 48 q-6 22 6 34" stroke="rgba(255,255,255,0.5)" strokeWidth="6" fill="none" strokeLinecap="round" />
+        </g>
+      )
+    case 'sayur':
+      return (
+        <g>
+          {[30,48,66].map((x,i)=>(<path key={i} d={`M${x} 88 C ${x-16} 62 ${x-12} 30 ${x} 12 C ${x+12} 30 ${x+16} 62 ${x} 88 Z`} fill={i===1?'#4d8a4f':'#7fb069'} stroke={G} strokeWidth="2" />))}
+          <path d="M48 20 L48 84" stroke="#2f5d33" strokeWidth="3" />
+        </g>
+      )
     default:
       return (
         <g>
@@ -205,4 +358,36 @@ export function GambarSampah({ id, kelas }: { id: string; kelas?: string }) {
       <Isi id={idGambarSampah(id)} />
     </svg>
   )
+}
+
+
+// Gambar benda mini-game lama: pakai PNG sampah kiriman pengguna di
+// public/game/sampah/ bila ada padanannya, selain itu ilustrasi SVG
+// GambarSampah di atas. Benda tampil sebagai gambar, bukan kotak teks.
+const PNG_BENDA: [string, string][] = [
+  ['kulit pisang', 'kulit-pisang'], ['kulit jeruk', 'kulit-jeruk'],
+  ['sisa nasi', 'sisa-nasi'], ['nasi', 'sisa-nasi'],
+  ['daun kering', 'daun-kering'], ['kardus', 'kardus'], ['ranting', 'ranting'],
+  ['baterai', 'baterai'], ['lampu', 'lampu-neon'], ['masker', 'masker'],
+  ['sedotan', 'sedotan'], ['styrofoam', 'styrofoam'],
+  ['kertas basah', 'kertas-remuk'], ['kertas hvs', 'kertas-baris'],
+  ['koran', 'koran'], ['majalah', 'buku-terbuka'], ['buku', 'buku-terbuka'],
+  ['kaleng', 'kaleng-minuman'], ['toples kaca', 'kaca-pecah'], ['botol kaca', 'kaca-pecah'],
+  ['obat', 'obat-blister'], ['tisu', 'tisu'], ['kotak susu', 'kotak-susu'],
+  ['bungkus snack', 'bungkus-snack-merah'], ['bungkus plastik', 'kantong-plastik'],
+  ['kantong plastik', 'kantong-plastik'], ['gelas plastik', 'gelas-boba'],
+  ['botol', 'botol-plastik'], ['ampas', 'sisa-nasi'], ['popok', 'tisu-basah'],
+  ['sisa sayur', 'daun-hijau'], ['sayur sisa', 'daun-hijau'],
+]
+
+export function GambarBenda({ id, kelas }: { id: string; kelas?: string }) {
+  const s = id.toLowerCase()
+  const png = PNG_BENDA.find(([kunci]) => s.includes(kunci))?.[1]
+  if (png) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className={kelas} src={`/game/sampah/${png}.png`} alt="" aria-hidden="true" draggable={false} />
+    )
+  }
+  return <GambarSampah id={id} kelas={kelas} />
 }

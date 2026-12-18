@@ -10,7 +10,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Coins, Wind, X } from 'lucide-react'
 import { benar, getar, klik, koin, salah, tik } from '../suara'
 import { clamp, useKurangiAnimasi } from './util'
 import { EfekBenar, EfekSalah } from './umpan-balik'
@@ -30,6 +30,8 @@ export interface TangkapJatuhProps {
   disabled?: boolean
   /** Jeda: bekukan jatuhnya objek & kemunculan objek berikutnya. */
   terjeda?: boolean
+  /** Latar adegan di dalam arena (rumah, pos maggot, dll). */
+  latar?: ReactNode
   onSelesai: (skor: number) => void
 }
 
@@ -45,6 +47,7 @@ export function TangkapJatuh({
   modeSatuKetukan = false,
   disabled = false,
   terjeda = false,
+  latar,
   onSelesai,
 }: TangkapJatuhProps) {
   const kurangi = useKurangiAnimasi()
@@ -257,13 +260,11 @@ export function TangkapJatuh({
   return (
     <div className="aia-stack">
 
-      <div className="aia-stats" aria-label="Progres tangkapan">
-        <span className="aia-stat">
-          Tertangkap {hitung.benar}/{totalBenar} benar
-        </span>
-        <span className="aia-stat">Salah tangkap {hitung.salah}</span>
-        <span className="aia-stat">Terlewat {hitung.terlewat}</span>
-        <span className="aia-stat">Skor {skorSementara}</span>
+      <div className="ix-tangkap-chip" aria-label={`Tertangkap ${hitung.benar} dari ${totalBenar} benar, salah tangkap ${hitung.salah}, terlewat ${hitung.terlewat}, skor ${skorSementara}`}>
+        <span><Check aria-hidden="true" /> {hitung.benar}/{totalBenar}</span>
+        <span><X aria-hidden="true" /> {hitung.salah}</span>
+        <span><Wind aria-hidden="true" /> {hitung.terlewat}</span>
+        <span><Coins aria-hidden="true" /> {skorSementara}</span>
       </div>
 
       <div
@@ -284,6 +285,7 @@ export function TangkapJatuh({
           }
         }}
       >
+        <div className="ix-tangkap-latar" aria-hidden="true">{latar}</div>
         <EfekBenar tampil={umpan === 'benar'} label="Tertangkap!" />
         {jatuh && (
           <div
@@ -292,7 +294,7 @@ export function TangkapJatuh({
             aria-hidden="true"
           >
             {jatuh.objek.ikon ?? <span style={{ fontSize: 22 }}>●</span>}
-            {jatuh.objek.label}
+            <span className="ix-tangkap-nama">{jatuh.objek.label}</span>
           </div>
         )}
         <div className="ix-tangkap-tanah" aria-hidden="true" />
@@ -301,15 +303,25 @@ export function TangkapJatuh({
           style={{ left: `${keranjangX}%`, width: `${lebarKeranjang}%` }}
           aria-hidden="true"
         >
-          <svg viewBox="0 0 40 34" aria-hidden="true">
-            <path d="M6 6h28l-3 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3L6 6z" fill="#2f7d4f" />
-            <rect x="4" y="2" width="32" height="6" rx="3" fill="#215837" />
-            <path d="M14 12v16M20 12v16M26 12v16" stroke="rgba(255,255,255,.45)" strokeWidth="2" fill="none" />
+          <svg viewBox="0 0 96 72" aria-hidden="true">
+            <path d="M28 26 C28 6 68 6 68 26" stroke="#8a5a2b" strokeWidth="7" fill="none" strokeLinecap="round" />
+            <path d="M10 26 L86 26 L78 64 Q77 70 70 70 L26 70 Q19 70 18 64 Z" fill="#c98a4e" stroke="#6e4420" strokeWidth="3" />
+            <path d="M13 38 L83 38 M16 52 L80 52" stroke="#8a5a2b" strokeWidth="5" />
+            <path d="M28 26 L32 70 M48 26 L48 70 M68 26 L64 70" stroke="rgba(110,68,32,.55)" strokeWidth="5" />
+            <rect x="6" y="20" width="84" height="12" rx="6" fill="#a96f35" stroke="#6e4420" strokeWidth="3" />
+            <path d="M18 26 L78 26" stroke="rgba(255,255,255,.45)" strokeWidth="3" />
           </svg>
         </div>
       </div>
 
-      <div className="aia-actions" style={{ justifyContent: 'space-between' }}>
+      <p className="ix-tangkap-petunjuk">
+        {selesai
+          ? 'Selesai! Semua objek sudah jatuh.'
+          : kurangi
+            ? 'Gerakkan keranjang untuk menangkap objek yang benar.'
+            : 'Geser di arena atau ketuk Kiri/Kanan mengikuti benda yang jatuh.'}
+      </p>
+      <div className="ix-tangkap-tombol">
         <button
           type="button"
           className="ix-btn ix-tangkap-panah"
@@ -319,13 +331,6 @@ export function TangkapJatuh({
         >
           <ChevronLeft aria-hidden="true" /> Kiri
         </button>
-        <p className="aia-muted" style={{ margin: 0, textAlign: 'center' }}>
-          {selesai
-            ? 'Selesai! Semua objek sudah jatuh.'
-            : kurangi
-              ? 'Gerakkan keranjang untuk menangkap objek yang benar.'
-              : 'Gerakkan keranjang mengikuti objek yang jatuh!'}
-        </p>
         <button
           type="button"
           className="ix-btn ix-tangkap-panah"

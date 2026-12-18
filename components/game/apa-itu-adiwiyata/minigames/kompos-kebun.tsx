@@ -41,6 +41,7 @@ import {
   TanganPenunjuk,
   TapSpam,
 } from '../interaksi'
+import { GambarBenda } from '../misi-baru/gambar-sampah'
 import type { LapisanMenara, ObjekPanen } from '../interaksi'
 import {
   benar,
@@ -204,14 +205,14 @@ const MAKS_HIJAU = TARGET_LAPIS / 4
 // Urutan 8 lapis untuk SusunMenara: cokelat dan hijau berselang-seling,
 // memakai 5 bahan lama (id unik per lapis supaya kartu kandidat tidak tertukar).
 const URUTAN_LAPIS: LapisanMenara[] = [
-  { id: 'lapis-1', label: 'Daun kering', jenis: 'cokelat', ikon: <Leaf aria-hidden="true" /> },
-  { id: 'lapis-2', label: 'Sisa sayur', jenis: 'hijau', ikon: <Salad aria-hidden="true" /> },
-  { id: 'lapis-3', label: 'Kardus sobek', jenis: 'cokelat', ikon: <Package aria-hidden="true" /> },
-  { id: 'lapis-4', label: 'Potongan rumput', jenis: 'hijau', ikon: <Sprout aria-hidden="true" /> },
-  { id: 'lapis-5', label: 'Ranting', jenis: 'cokelat', ikon: <GitBranch aria-hidden="true" /> },
-  { id: 'lapis-6', label: 'Sisa sayur', jenis: 'hijau', ikon: <Salad aria-hidden="true" /> },
-  { id: 'lapis-7', label: 'Daun kering', jenis: 'cokelat', ikon: <Leaf aria-hidden="true" /> },
-  { id: 'lapis-8', label: 'Potongan rumput', jenis: 'hijau', ikon: <Sprout aria-hidden="true" /> },
+  { id: 'lapis-1', label: 'Daun kering', jenis: 'cokelat', ikon: <GambarBenda id="Daun kering" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-2', label: 'Sisa sayur', jenis: 'hijau', ikon: <GambarBenda id="Sisa sayur" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-3', label: 'Kardus sobek', jenis: 'cokelat', ikon: <GambarBenda id="Kardus sobek" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-4', label: 'Potongan rumput', jenis: 'hijau', ikon: <GambarBenda id="Potongan rumput" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-5', label: 'Ranting', jenis: 'cokelat', ikon: <GambarBenda id="Ranting" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-6', label: 'Sisa sayur', jenis: 'hijau', ikon: <GambarBenda id="Sisa sayur" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-7', label: 'Daun kering', jenis: 'cokelat', ikon: <GambarBenda id="Daun kering" kelas="gambar-benda-kecil" /> },
+  { id: 'lapis-8', label: 'Potongan rumput', jenis: 'hijau', ikon: <GambarBenda id="Potongan rumput" kelas="gambar-benda-kecil" /> },
 ]
 
 // ------------------------------------------- Versi tombol (mode satu-ketukan) ----
@@ -389,7 +390,6 @@ function FaseLapis({
 
           <div className="aia-zone-grid" role="group" aria-label="Pilihan bahan kompos">
             {BAHAN.map((bahan) => {
-              const Ikon = IKON_BAHAN[bahan.id]
               return (
                 <button
                   key={bahan.id}
@@ -398,7 +398,7 @@ function FaseLapis({
                   disabled={lapis.length >= TARGET_LAPIS}
                   onClick={() => tambah(bahan)}
                 >
-                  <Ikon aria-hidden="true" /> {bahan.nama}
+                  <GambarBenda id={bahan.nama} kelas="gambar-benda-kecil" /> {bahan.nama}
                   {mudah && bahan.jenis === 'cokelat' && jumlahHijau >= MAKS_HIJAU ? ' · Disarankan' : ''}
                 </button>
               )
@@ -494,7 +494,7 @@ function FaseLapisGestur({ tambahSkor, onSelesai, perbesarTarget, terjeda = fals
               key="perbaiki-cokelat"
               label="Tambah bahan cokelat"
               jumlahKetukan={5}
-              ikon={<Leaf aria-hidden="true" />}
+              ikon={<GambarBenda id="daun kering" kelas="gambar-benda" />}
               terjeda={terjeda}
               onSelesai={perbaikiCokelatSelesai}
             />
@@ -595,7 +595,7 @@ function KartuTanaman({
   return (
     <div className="aia-card mg1-tanaman" aria-label={`Tanaman ${nama}`}>
       <strong>
-        <Sprout aria-hidden="true" /> {nama}
+        <GambarBenda id={nama} kelas="gambar-benda-kecil" /> {nama}
       </strong>
       <p className="aia-muted" style={{ margin: '4px 0' }}>
         {butuh ?? 'Segar.'}
@@ -875,10 +875,10 @@ const SAYUR = ['Cabai merah', 'Kangkung', 'Tomat', 'Bayam', 'Terong', 'Sawi']
 // Objek untuk PanenKetuk: 6 sayur matang lama + 3 sayur muda yang belum
 // matang sebagai pengecoh (ketuk hanya yang matang).
 const OBJEK_PANEN: ObjekPanen[] = [
-  ...SAYUR.map((nama) => ({ id: nama, label: nama, matang: true, ikon: <Sprout aria-hidden="true" /> })),
-  { id: 'cabai-kecil', label: 'Cabai kecil', matang: false, ikon: <Sprout aria-hidden="true" /> },
-  { id: 'tomat-hijau', label: 'Tomat hijau', matang: false, ikon: <Sprout aria-hidden="true" /> },
-  { id: 'bayam-muda', label: 'Bayam muda', matang: false, ikon: <Sprout aria-hidden="true" /> },
+  ...SAYUR.map((nama) => ({ id: nama, label: nama, matang: true, ikon: <GambarBenda id={nama} kelas="gambar-benda" /> })),
+  { id: 'cabai-kecil', label: 'Cabai kecil', matang: false, ikon: <GambarBenda id="Cabai kecil" kelas="gambar-benda" /> },
+  { id: 'tomat-hijau', label: 'Tomat hijau', matang: false, ikon: <GambarBenda id="Tomat hijau" kelas="gambar-benda" /> },
+  { id: 'bayam-muda', label: 'Bayam muda', matang: false, ikon: <GambarBenda id="Bayam muda" kelas="gambar-benda" /> },
 ]
 
 // ------------------------------------------- Versi tombol (mode satu-ketukan) ----
@@ -963,7 +963,7 @@ function FasePanenSayur({
                   onClick={() => panenSayur(i)}
                   aria-label={`${nama}: ${sudahDipanen ? 'sudah dipanen' : sudahMatang ? 'matang, ketuk untuk panen' : 'belum matang'}`}
                 >
-                  {sudahDipanen ? <Check aria-hidden="true" /> : <Sprout aria-hidden="true" />} {nama}
+                  {sudahDipanen ? <Check aria-hidden="true" /> : <GambarBenda id={nama} kelas="gambar-benda-kecil" />} {nama}
                   {sudahDipanen ? ' · Dipanen' : sudahMatang ? ' · Matang!' : ' · Tumbuh...'}
                 </button>
               )

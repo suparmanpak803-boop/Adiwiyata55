@@ -1796,3 +1796,23 @@
 }
 .mb-panggung .mb-tokoh-baris { padding-left: 24px; padding-right: 24px; }
 .mb-topbar-judul { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; text-align: center; }
+
+
+/* Sampul: tokoh pemain besar dan jelas (avatar Ruang Ganti asli),
+   halo lembut di belakangnya, nama terbaca, Magi seimbang. */
+.mb-sampul .mb-avatar-besar { width: 186px; height: 236px; }
+.mb-sampul .mb-tokoh-baris { gap: 18px; align-items: flex-end; }
+.mb-sampul .mb-sampul-magi { width: 104px; height: 138px; }
+.mb-sampul .mb-avatar-wadah::before {
+  content: '';
+  position: absolute;
+  inset: 6% -14% 2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255,253,246,.75), rgba(255,253,246,0) 68%);
+  z-index: -1;
+}
+.mb-sampul .mb-tokoh-nama { font-size: 13.5px; padding: 3px 14px; }
+@media (max-height: 700px) {
+  .mb-sampul .mb-avatar-besar { width: 156px; height: 198px; }
+  .mb-sampul .mb-sampul-magi { width: 88px; height: 118px; }
+}

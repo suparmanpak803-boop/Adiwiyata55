@@ -2411,8 +2411,8 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .ix-ritme-nilai.Meleset { border-color: #b83232; background: #fee2e2; color: #7f1d1d; }
 
 /* --- SortirCepat: ban berjalan jadi kartu + target jadi kartu bak --- */
-.ix-sortir-ban { position: relative; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px; border: 2px solid var(--foreground); border-radius: 20px; background: repeating-linear-gradient(90deg, var(--card) 0 26px, color-mix(in srgb, var(--aia-leaf) 12%, var(--card)) 26px 28px); color: var(--foreground); box-shadow: 0 6px 0 var(--foreground); }
-.ix-sortir-label { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 22px; font-weight: 600; }
+.ix-sortir-ban { position: relative; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px; border: 2px solid var(--foreground); border-radius: 20px; background: linear-gradient(180deg, #dff3e2 0 62%, #c3d4c9 62% 100%), repeating-linear-gradient(90deg, transparent 0 26px, rgba(38,48,31,.18) 26px 28px); background-blend-mode: multiply; color: var(--foreground); box-shadow: 0 6px 0 var(--foreground); }
+.ix-sortir-label { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 17px; font-weight: 600; }
 .ix-sortir-target { min-height: 64px; min-width: 64px; padding: 12px 10px; border-radius: 16px; border: 2px solid var(--foreground); background: var(--card); color: var(--foreground); font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 4px 0 var(--foreground); }
 .ix-sortir-target:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--foreground); }
 @media (hover: hover) { .ix-sortir-target:hover:not(:disabled) { transform: translateY(-1px); } }
@@ -2447,14 +2447,27 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .ix-tahan-tengah { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
 .ix-tahan-persen { font-family: var(--font-game-display, 'Fredoka'), 'Fredoka', sans-serif; font-size: 20px; font-weight: 600; }
 
-/* --- TangkapJatuh: arena langit + matahari + rumput, keranjang jadi bak hijau --- */
-.ix-tangkap-area { position: relative; height: 320px; border: 2px solid #26301f; border-radius: 18px; overflow: hidden; background-color: #eef7e6; background-image: radial-gradient(circle at 88% 10%, #f2b705 0 22px, rgba(242, 183, 5, .25) 23px 32px, transparent 33px), radial-gradient(ellipse 62px 14px at 24% 12%, rgba(255, 255, 255, .95), transparent 70%), radial-gradient(ellipse 48px 11px at 62% 7%, rgba(255, 255, 255, .9), transparent 70%), linear-gradient(180deg, #b7e2ee 0, #eef7e6 100%); touch-action: none; box-shadow: 0 6px 0 var(--foreground); }
-.ix-tangkap-objek { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; min-height: 56px; padding: 6px; border-radius: 14px; border: 2px solid #26301f; background: #fffdf6; color: #26301f; font-weight: 700; font-size: 13px; pointer-events: none; box-shadow: 0 3px 0 #26301f; }
-.ix-tangkap-keranjang { position: absolute; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; min-height: 48px; pointer-events: none; }
-.ix-tangkap-keranjang svg { width: 100%; height: 48px; }
-.ix-tangkap-tanah { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #5d9b52; }
+/* --- TangkapJatuh: arena adegan tempat, benda gambar besar tanpa kotak,
+   keranjang anyaman, chip skor ringkas satu baris, tombol sejajar --- */
+.ix-tangkap-chip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ix-tangkap-chip > span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 4px 6px; border-radius: 999px; background: var(--muted); color: var(--foreground); font-size: 14px; font-weight: 800; white-space: nowrap; }
+.ix-tangkap-chip svg { width: 15px; height: 15px; color: var(--green); flex: none; }
+.ix-tangkap-area { position: relative; height: 340px; border: 2px solid #26301f; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #a8dcf0 0, #dff3e2 72%, #bfe3b8 100%); touch-action: none; box-shadow: 0 6px 0 var(--foreground); }
+.ix-tangkap-latar { position: absolute; inset: 0; pointer-events: none; }
+.ix-tangkap-latar svg { width: 100%; height: 100%; display: block; }
+.ix-tangkap-objek { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 1px; width: 84px; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(20,40,25,.3)); }
+.ix-tangkap-objek > svg, .ix-tangkap-objek > img { width: 64px; height: 64px; object-fit: contain; }
+.ix-tangkap-nama { padding: 1px 8px; border-radius: 999px; background: rgba(255,253,246,.94); border: 1.5px solid rgba(38,48,31,.55); color: #26301f; font-size: 11px; font-weight: 800; line-height: 1.35; text-align: center; max-width: 96px; }
+.ix-tangkap-keranjang { position: absolute; bottom: 14px; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(20,40,25,.35)); }
+.ix-tangkap-keranjang svg { width: 100%; height: auto; max-height: 64px; }
+.ix-tangkap-tanah { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: linear-gradient(180deg, #6db35f, #4d8a4f); border-top: 3px solid rgba(255,255,255,.65); }
 .ix-tangkap-area:focus-visible { outline: 3px solid var(--aia-leaf, #236b4d); outline-offset: 2px; }
-.ix-tangkap-panah { min-width: 56px; min-height: 48px; }
+.ix-tangkap-petunjuk { margin: 0; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--muted-foreground, inherit); }
+.ix-tangkap-tombol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ix-tangkap-panah { min-height: 52px; width: 100%; }
+.gambar-benda { width: 56px; height: 56px; object-fit: contain; }
+.gambar-benda-besar { width: 84px; height: 84px; object-fit: contain; }
+.gambar-benda-kecil { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; }
 
 /* --- SliderLever: lintasan tebal berbingkai, pegangan solar bundar --- */
 .ix-tuas-lintasan { position: relative; height: 20px; border-radius: 999px; border: 2px solid var(--foreground); background: var(--card); touch-action: none; cursor: pointer; }
@@ -4843,3 +4856,4 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   }
 }
 .aia-shell .aia-card p { line-height: 1.6; }
+.ix-sortir-ban > svg, .ix-sortir-ban > img { width: 88px; height: 88px; object-fit: contain; }

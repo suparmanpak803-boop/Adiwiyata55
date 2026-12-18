@@ -1116,15 +1116,21 @@ function Shell() {
         // tampil. Keluar kembali ke portal (`/`), tempat game ini dibuka.
         <div className="aia-bar-atas" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <PenandaSinkron />
-          <button
-            type="button"
-            className="aia-btn aia-btn-ghost aia-keluar-atas"
-            style={{ minHeight: 44 }}
-            onClick={bukaDialogKeluar}
-            aria-label="Keluar dari game"
-          >
-            <LogOut aria-hidden="true" /> Keluar
-          </button>
+          {/* Layar bab/misi baru punya tombol Keluar sendiri di sampul
+              dan bar atasnya (kembali ke peta). Keluar global di sini
+              disembunyikan di layar itu supaya tidak ada dua tombol
+              Keluar yang membingungkan. */}
+          {screen !== 'bab-baru' && screen !== 'tambahan-baru' && screen !== 'penilaian-baru' && (
+            <button
+              type="button"
+              className="aia-btn aia-btn-ghost aia-keluar-atas"
+              style={{ minHeight: 44 }}
+              onClick={bukaDialogKeluar}
+              aria-label="Keluar dari game"
+            >
+              <LogOut aria-hidden="true" /> Keluar
+            </button>
+          )}
         </div>
       )}
       {tanyaKeluar && (

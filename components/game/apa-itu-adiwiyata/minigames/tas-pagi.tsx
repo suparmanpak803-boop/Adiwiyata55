@@ -47,6 +47,7 @@ function TombolBisukan() {
 }
 import type { MiniGameSlotProps } from '../misi-shell'
 import { DragDrop, EfekBenar, EfekSalah, TanganPenunjuk, TangkapJatuh, ThrowAim } from '../interaksi'
+import { GambarBenda } from '../misi-baru/gambar-sampah'
 import type { ObjekJatuh } from '../interaksi'
 
 type Zona = 'tas' | 'tinggalkan'
@@ -134,45 +135,82 @@ function bersihPetunjuk(teks: string): string {
   return teks.replace(/^Magi:\s*"/, '').replace(/"$/, '').trim()
 }
 
-/** Adegan pagi di rumah: langit, matahari, awan, rumah, pohon, ransel. */
-function AdeganPagi() {
+/** Adegan pagi di rumah: latar arena penuh (langit, rumah, pohon, pagar,
+ *  jalan setapak, rumput) atau spanduk ringkas untuk tahap bukan tangkap. */
+function AdeganPagi({ penuh = false }: { penuh?: boolean }) {
+  const isi = (
+    <>
+      <defs>
+        <linearGradient id="mg1-langit-tas" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8fd0ec" />
+          <stop offset="1" stopColor="#eef7e6" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="360" height="340" fill="url(#mg1-langit-tas)" />
+      <circle cx="316" cy="44" r="26" fill="#f2b705" />
+      <circle cx="316" cy="44" r="38" fill="#f2b705" opacity=".25" />
+      <g fill="#ffffff" opacity=".94">
+        <ellipse cx="66" cy="42" rx="38" ry="13" />
+        <ellipse cx="92" cy="32" rx="24" ry="10" />
+        <ellipse cx="196" cy="28" rx="30" ry="10" />
+        <ellipse cx="252" cy="58" rx="26" ry="9" />
+      </g>
+      <path d="M0 236 Q90 196 190 228 T360 220 L360 340 L0 340 Z" fill="#9ccc8a" />
+      <path d="M0 282 Q120 252 240 278 T360 272 L360 340 L0 340 Z" fill="#6db35f" />
+      <g>
+        <rect x="26" y="168" width="104" height="76" fill="#fffdf6" stroke="#26301f" strokeWidth="3" />
+        <polygon points="14,172 78,124 142,172" fill="#c96f3b" stroke="#26301f" strokeWidth="3" strokeLinejoin="round" />
+        <rect x="64" y="198" width="28" height="46" fill="#2e7fa8" stroke="#26301f" strokeWidth="3" />
+        <circle cx="86" cy="222" r="3.5" fill="#f2b705" />
+        <rect x="36" y="186" width="20" height="20" fill="#b7e2ee" stroke="#26301f" strokeWidth="3" />
+        <path d="M46 186 L46 206 M36 196 L56 196" stroke="#26301f" strokeWidth="2" />
+        <rect x="102" y="186" width="20" height="20" fill="#b7e2ee" stroke="#26301f" strokeWidth="3" />
+      </g>
+      <g>
+        <rect x="300" y="196" width="10" height="52" fill="#7a5a3a" />
+        <circle cx="305" cy="168" r="38" fill="#4d8a4f" />
+        <circle cx="332" cy="188" r="24" fill="#5d9b52" />
+        <circle cx="278" cy="190" r="22" fill="#7fb069" />
+        <circle cx="296" cy="156" r="5" fill="#e76f51" />
+        <circle cx="318" cy="178" r="5" fill="#e76f51" />
+      </g>
+      <g stroke="#8a5a2b" strokeWidth="5" strokeLinecap="round">
+        <path d="M150 252 L286 252" />
+        <path d="M150 268 L286 268" />
+      </g>
+      <g fill="#a96f35">
+        {[158, 186, 214, 242, 270].map((x) => (
+          <rect key={x} x={x} y="240" width="9" height="42" rx="4" />
+        ))}
+      </g>
+      <path d="M120 340 L168 262 L206 262 L238 340 Z" fill="#e8d9b8" opacity=".9" />
+      <g fill="#4d8a4f">
+        {[30, 70, 250, 320, 180].map((x, i) => (
+          <path key={x} d={`M${x} 322 q4 -18 10 -22 q2 12 -2 22 q8 -14 14 -16 q0 12 -6 16 Z`} opacity={0.75 + i * 0.05} />
+        ))}
+      </g>
+      <g>
+        <circle cx="52" cy="300" r="5" fill="#e76f51" />
+        <circle cx="282" cy="306" r="5" fill="#f2b705" />
+        <circle cx="330" cy="292" r="5" fill="#e76f51" />
+      </g>
+    </>
+  )
+  if (penuh) {
+    return (
+      <svg viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {isi}
+        <rect x="118" y="10" width="124" height="24" rx="12" fill="rgba(255,253,246,.94)" />
+        <text x="180" y="27" fontFamily="Nunito, sans-serif" fontSize="13" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pagi di rumah</text>
+      </svg>
+    )
+  }
   return (
     <div className="mg1-scene" aria-hidden="true">
-      <svg viewBox="0 0 360 110">
-        <defs>
-          <linearGradient id="mg1-langit-tas" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#b7e2ee" />
-            <stop offset="1" stopColor="#eef7e6" />
-          </linearGradient>
-        </defs>
-        <rect x="0" y="0" width="360" height="78" fill="url(#mg1-langit-tas)" />
-        <circle cx="312" cy="26" r="18" fill="#f2b705" />
-        <circle cx="312" cy="26" r="25" fill="#f2b705" opacity=".25" />
-        <g fill="#ffffff" opacity=".92">
-          <ellipse cx="70" cy="24" rx="30" ry="10" />
-          <ellipse cx="90" cy="18" rx="20" ry="8" />
-          <ellipse cx="200" cy="16" rx="24" ry="8" />
-        </g>
-        <rect x="0" y="78" width="360" height="32" fill="#5d9b52" />
-        <rect x="0" y="78" width="360" height="3" fill="#ffffff" opacity=".85" />
-        <g>
-          <rect x="40" y="48" width="62" height="30" fill="#fffdf6" stroke="#26301f" strokeWidth="2" />
-          <polygon points="32,50 71,26 110,50" fill="#c96f3b" stroke="#26301f" strokeWidth="2" strokeLinejoin="round" />
-          <rect x="62" y="60" width="16" height="18" fill="#2e7fa8" stroke="#26301f" strokeWidth="2" />
-          <rect x="46" y="54" width="12" height="12" fill="#b7e2ee" stroke="#26301f" strokeWidth="2" />
-        </g>
-        <g>
-          <rect x="292" y="56" width="6" height="22" fill="#7a5a3a" />
-          <circle cx="295" cy="46" r="20" fill="#4d8a4f" />
-          <circle cx="310" cy="54" r="13" fill="#5d9b52" />
-        </g>
-        <g>
-          <rect x="150" y="58" width="34" height="22" rx="8" fill="#236b4d" stroke="#26301f" strokeWidth="2" />
-          <rect x="158" y="50" width="18" height="10" rx="5" fill="#236b4d" stroke="#26301f" strokeWidth="2" />
-          <rect x="160" y="66" width="14" height="8" rx="4" fill="#f2b705" />
-        </g>
-        <rect x="118" y="86" width="124" height="18" rx="9" fill="#ffffff" />
-        <text x="180" y="99" fontFamily="Nunito, sans-serif" fontSize="11" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pagi di rumah</text>
+      <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice">
+        {isi}
+        <rect x="118" y="112" width="124" height="24" rx="12" fill="#ffffff" />
+        <text x="180" y="129" fontFamily="Nunito, sans-serif" fontSize="13" fontWeight="800" fill="#1d2b1d" textAnchor="middle">Pagi di rumah</text>
       </svg>
     </div>
   )
@@ -258,15 +296,12 @@ export function TasPagi({
   // Deck yang sama, dipetakan ke objek jatuh TangkapJatuh.
   const deckTangkap: ObjekJatuh[] = useMemo(
     () =>
-      deck.map(({ barang, kunci }) => {
-        const IkonBarang = barang.ikon
-        return {
-          id: kunci,
-          label: barang.nama,
-          benar: barang.benar,
-          ikon: <IkonBarang aria-hidden="true" style={{ width: 28, height: 28, color: 'var(--green)' }} />,
-        }
-      }),
+      deck.map(({ barang, kunci }) => ({
+        id: kunci,
+        label: barang.nama,
+        benar: barang.benar,
+        ikon: <GambarBenda id={barang.nama} />,
+      })),
     [deck],
   )
 
@@ -642,8 +677,8 @@ export function TasPagi({
               <TanganPenunjuk label="Gerakkan keranjang, tangkap yang bisa dipakai ulang!" />
             </div>
           )}
-          <AdeganPagi />
           <TangkapJatuh
+            latar={<AdeganPagi penuh />}
             key={`tangkap-${ronde}`}
             objek={deckTangkap}
             intervalMs={INTERVAL_TANGKAP_MS[tahap] + (modeMudah ? 600 : 0)}
@@ -659,9 +694,6 @@ export function TasPagi({
               jatuh.
             </p>
           )}
-          <p className="aia-muted mg1-hint" style={{ textAlign: 'center', margin: 0 }}>
-            Gerakkan keranjang ke kiri-kanan. Tangkap barang guna ulang, biarkan barang sekali pakai jatuh ke tanah.
-          </p>
         </>
       )}
 
@@ -792,11 +824,7 @@ export function TasPagi({
                         color: zona === 'tas' ? '#fff' : 'var(--foreground)',
                       }}
                     >
-                      {zona === 'tas' ? (
-                        <Backpack aria-hidden="true" style={{ width: 24, height: 24 }} />
-                      ) : (
-                        <Trash2 aria-hidden="true" style={{ width: 24, height: 24 }} />
-                      )}
+                      <GambarBenda id={zona === 'tas' ? 'ransel' : 'bak sampah'} kelas="gambar-benda-kecil" />
                       <strong>{zona === 'tas' ? 'Tas' : 'Tinggalkan'}</strong>
                       <small style={{ fontWeight: 400 }}>
                         {aim === zona ? 'Sudah dibidik — lempar sekarang!' : 'Ketuk untuk membidik'}
@@ -807,7 +835,7 @@ export function TasPagi({
                 <ThrowAim
                   key={saatIni.kunci}
                   label={saatIni.barang.nama}
-                  ikon={<IkonBarang aria-hidden="true" style={{ width: 28, height: 28 }} />}
+                  ikon={<GambarBenda id={saatIni.barang.nama} kelas="gambar-benda" />}
                   targetLabel={aim === 'tinggalkan' ? 'Tinggalkan' : 'Tas'}
                   disabled={aim === null || resolving}
                   petunjukPilih="Pilih dulu: Tas atau Tinggalkan di atas."
@@ -840,7 +868,7 @@ export function TasPagi({
                       setDipilih((v) => !v)
                     }}
                   >
-                    <IkonBarang aria-hidden="true" style={{ width: 44, height: 44, color: 'var(--green)' }} />
+                    <GambarBenda id={saatIni.barang.nama} kelas="gambar-benda-besar" />
                     <strong style={{ display: 'block', marginTop: 8, fontSize: 18 }}>{saatIni.barang.nama}</strong>
                     <small className="aia-muted">
                       {dipilih ? 'Sudah dipilih — ketuk Tas atau Tinggalkan' : 'Ketuk untuk memilih'}
@@ -868,7 +896,7 @@ export function TasPagi({
                       color: '#fff',
                     }}
                   >
-                    <Backpack aria-hidden="true" style={{ width: 24, height: 24 }} />
+                    <GambarBenda id="ransel" kelas="gambar-benda-kecil" />
                     <strong>Tas</strong>
                     <small style={{ fontWeight: 400 }}>Bawa ke sekolah</small>
                   </button>
@@ -892,7 +920,7 @@ export function TasPagi({
                       color: 'var(--foreground)',
                     }}
                   >
-                    <Trash2 aria-hidden="true" style={{ width: 24, height: 24 }} />
+                    <GambarBenda id="bak sampah" kelas="gambar-benda-kecil" />
                     <strong>Tinggalkan</strong>
                     <small style={{ fontWeight: 400 }}>Sekali pakai</small>
                   </button>
