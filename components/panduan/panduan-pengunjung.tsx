@@ -1,0 +1,117 @@
+'use client'
+
+// Panduan pengunjung baru: tombol bantuan bulat di kiri bawah (berlawanan
+// sudut dari Magi yang bawaannya kanan bawah), kartu sudut pembuka
+// otomatis sekali untuk pengunjung pertama, dan popup lima langkah yang
+// dimuat malas. Tidak tampil di halaman masuk/daftar, lupa/reset kata
+// sandi, game, dan admin. Flag localStorage panduan-adiwiyata-v1
+// memastikan kartu sudut hanya tampil sekali; tombol bantuan selalu bisa.
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
+import { CircleHelp, Leaf, X } from 'lucide-react'
+
+const PanduanPopup = dynamic(() => import('./panduan-popup'), { ssr: false })
+
+const KUNCI_FLAG = 'panduan-adiwiyata-v1'
+const HALAMAN_TANPA_PANDUAN = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
+
+function halamanPublik(pathname: string): boolean {
+  if (HALAMAN_TANPA_PANDUAN.includes(pathname)) return false
+  if (pathname === '/game' || pathname.startsWith('/game/')) return false
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return false
+  return true
+}
+
+export function PanduanPengunjung() {
+  const pathname = usePathname()
+  const tampil = halamanPublik(pathname)
+  const [popupBuka, setPopupBuka] = useState(false)
+  const [kartuSudut, setKartuSudut] = useState(false)
+  const [pengumuman, setPengumuman] = useState('')
+  const pembukaRef = useRef<HTMLElement | null>(null)
+  const sudahDijadwalkan = useRef(false)
+
+  const bukaPopup = useCallback((pembuka: HTMLElement | null) => {
+    pembukaRef.current = pembuka
+    setKartuSudut(false)
+    setPopupBuka(true)
+  }, [])
+
+  const tutupPopup = useCallback(() => {
+    setPopupBuka(false)
+    pembukaRef.current?.focus()
+  }, [])
+
+  // Pembuka otomatis pengunjung pertama: sekitar 4 detik sesudah halaman
+  // publik dimuat, hanya bila belum ada flag dan tidak ada dialog lain
+  // terbuka. Storage terblokir berarti lewati pembuka otomatis.
+  useEffect(() => {
+    if (!tampil || sudahDijadwalkan.current) return
+    sudahDijadwalkan.current = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let berhenti = false
+    const cobaTampil = (sisaCoba: number) => {
+      if (berhenti) return
+      if (document.querySelector('dialog[open], .panduan-latar')) {
+        if (sisaCoba > 0) timer = setTimeout(() => cobaTampil(sisaCoba - 1), 1500)
+        return
+      }
+      try {
+        if (window.localStorage.getItem(KUNCI_FLAG)) return
+        window.localStorage.setItem(KUNCI_FLAG, '1')
+      } catch {
+        return
+      }
+      setKartuSudut(true)
+      setPengumuman('Baru di sini? Lihat cara situs ini bekerja dalam 5 langkah singkat.')
+    }
+    timer = setTimeout(() => cobaTampil(20), 4000)
+    return () => {
+      berhenti = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [tampil])
+
+  if (!tampil) return null
+
+  return (
+    <>
+      <button
+        aria-label="Cara menggunakan situs"
+        className="panduan-bantuan"
+        onClick={(event) => bukaPopup(event.currentTarget)}
+        type="button"
+      >
+        <CircleHelp aria-hidden="true" />
+        <span className="panduan-bantuan-label">Cara menggunakan situs</span>
+      </button>
+      {kartuSudut && !popupBuka && (
+        <div className="panduan-sudut">
+          <span className="panduan-sudut-ikon" aria-hidden="true"><Leaf /></span>
+          <div className="panduan-sudut-isi">
+            <p>Baru di sini? Lihat cara situs ini bekerja dalam 5 langkah singkat.</p>
+            <button
+              className="panduan-sudut-utama"
+              onClick={(event) => bukaPopup(event.currentTarget)}
+              type="button"
+            >
+              Tunjukkan caranya
+            </button>
+          </div>
+          <button
+            aria-label="Tutup ajakan panduan"
+            className="panduan-sudut-tutup"
+            onClick={() => setKartuSudut(false)}
+            type="button"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <span aria-live="polite" className="sr-only">{pengumuman}</span>
+      {popupBuka && <PanduanPopup onTutup={tutupPopup} />}
+    </>
+  )
+}
