@@ -22,6 +22,7 @@ import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/cont
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
+import { asetPixel, gambarPropPixel, gambarSpritePixel, isiTilePixel, muatAsetPixel, pixelAktif, TILE } from '@/lib/apa-itu-adiwiyata/pixel'
 import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import {
   buatAwan,
@@ -364,16 +365,17 @@ function pandangSempit(viewW: number): boolean {
  * Surya baru dibeli (dirty-flag di update(), via panelStatisRef), pohon
  * baru ditanam (dirty-flag yang sama, via pohonStatisRef), atau
  * lebar pandang melewati ambang 480px (di atur()). */
-function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohonDitanam = 0): HTMLCanvasElement {
+function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohonDitanam = 0, pixel = false): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = peta.lebar
   c.height = peta.tinggi
   const g = c.getContext('2d')
   if (!g) return c
 
-  // Rumput + petak halus.
+  // Rumput + petak halus. Mode pixel: tile rumput sungguhan.
   g.fillStyle = '#93cc6f'
   g.fillRect(0, 0, peta.lebar, peta.tinggi)
+  const pixelSiap = pixel && isiTilePixel(g, 0, 0, peta.lebar, peta.tinggi, TILE.rumput, 0, 48)
   const petak = 60
   g.fillStyle = 'rgba(255,255,255,0.05)'
   for (let y = 0; y < peta.tinggi; y += petak) {
@@ -426,6 +428,10 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   g.fillStyle = 'rgba(233,212,166,0.6)'
   g.fillRect(0, peta.tinggi / 2 - 26, peta.lebar, 52)
   g.fillRect(peta.lebar / 2 - 26, 0, 52, peta.tinggi)
+  if (pixelSiap) {
+    isiTilePixel(g, 0, peta.tinggi / 2 - 26, peta.lebar, 52, TILE.paving, 0, 48)
+    isiTilePixel(g, peta.lebar / 2 - 26, 0, 52, peta.tinggi, TILE.paving, 0, 48)
+  }
   const acakJalan = mulberry32(20261203 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
   g.fillStyle = 'rgba(141,110,99,0.5)'
   for (let i = 0; i < 60; i += 1) {
@@ -637,7 +643,9 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   // Pohon hias di tepi peta (benih dari id peta supaya tiap peta beda).
   const benihPohon = 20261124 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0)
   for (const t of posisiPohon(peta, benihPohon)) {
-    gambarPohon(g, t.x, t.y, t.r)
+    if (!(pixelSiap && gambarPropPixel(g, t.r > 20 ? 'pohonBesar' : 'pohonKecil', t.x, t.y + 16, t.r / 22))) {
+      gambarPohon(g, t.x, t.y, t.r)
+    }
   }
 
   // C-41: pohon hasil tanam (TANAM_POHON) — hanya di Taman, di zona
@@ -650,7 +658,9 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     const jumlah = Math.min(pohonDitanam, POHON_DITANAM_POSISI.length)
     for (let i = 0; i < jumlah; i += 1) {
       const t = POHON_DITANAM_POSISI[i]
-      gambarPohon(g, t.x, t.y, 22 - i)
+      if (!(pixelSiap && gambarPropPixel(g, 'pohonKecil', t.x, t.y + 16, (22 - i) / 22))) {
+        gambarPohon(g, t.x, t.y, 22 - i)
+      }
     }
   }
 
@@ -2130,6 +2140,9 @@ export function Jelajah({
    * lapisan): dipakai atur() untuk membangun ulang hanya bila lebar
    * melewati ambang 480px. */
   const sempitRef = useRef<boolean | null>(null)
+  // Mode pixel (bawaan aktif, rollback ?pixel=0): hanya cara gambar.
+  const pixelRef = useRef(false)
+  const pixelStatisRef = useRef(false)
   const viewRef = useRef({ w: 0, h: 0 })
   const dprRef = useRef(1)
   const playerRef = useRef<PemainState>({
@@ -2612,12 +2625,15 @@ export function Jelajah({
           sempit,
           saveRef.current.panelSurya,
           saveRef.current.pohonDitanam ?? 0,
+          pixelRef.current,
         )
         panelStatisRef.current = saveRef.current.panelSurya
         pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
       }
       sempitRef.current = sempit
     }
+    pixelRef.current = pixelAktif()
+    if (pixelRef.current) muatAsetPixel()
     atur()
     const ro = new ResizeObserver(atur)
     ro.observe(wrap)
@@ -2722,6 +2738,7 @@ export function Jelajah({
       pandangSempit(viewRef.current.w),
       saveRef.current.panelSurya,
       saveRef.current.pohonDitanam ?? 0,
+      pixelRef.current,
     )
     panelStatisRef.current = saveRef.current.panelSurya
     pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
@@ -2736,6 +2753,7 @@ export function Jelajah({
       pandangSempit(viewRef.current.w),
       saveRef.current.panelSurya,
       saveRef.current.pohonDitanam ?? 0,
+      pixelRef.current,
     )
     panelStatisRef.current = saveRef.current.panelSurya
     pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
@@ -2752,6 +2770,16 @@ export function Jelajah({
       // — pemain tidak perlu pindah peta dulu. Di peta lain pun aman:
       // bangunStatis hanya menggambar panel/pohon bila titiknya ada
       // (hanya Taman). Dua banding per frame; tidak ada alokasi.
+      if (pixelRef.current && !pixelStatisRef.current && asetPixel('tileset') && asetPixel('props')) {
+        pixelStatisRef.current = true
+        staticRef.current = bangunStatis(
+          petaRef.current,
+          pandangSempit(viewRef.current.w),
+          saveRef.current.panelSurya,
+          saveRef.current.pohonDitanam ?? 0,
+          true,
+        )
+      }
       if (
         panelStatisRef.current !== saveRef.current.panelSurya ||
         pohonStatisRef.current !== (saveRef.current.pohonDitanam ?? 0)
@@ -2763,6 +2791,7 @@ export function Jelajah({
           pandangSempit(viewRef.current.w),
           saveRef.current.panelSurya,
           saveRef.current.pohonDitanam ?? 0,
+          pixelRef.current,
         )
         sempitRef.current = pandangSempit(viewRef.current.w)
       }
@@ -3480,7 +3509,66 @@ export function Jelajah({
         const adaMisi = adaMisiBab || adaMisiTugas
         aktor.push({
           y: n.y,
-          gambar: () =>
+          gambar: () => {
+            // Mode pixel: sprite NPC/Magi + label nama + tanda misi.
+            if (pixelRef.current) {
+              const namaSprite = n.nama === 'Magi' ? 'magi' : 'npc'
+              gambarBayangan(ctx, n.x, n.y + 13, 12, 4)
+              if (n.id === dekatId) {
+                ctx.strokeStyle = '#ffd54a'
+                ctx.lineWidth = 3
+                ctx.beginPath()
+                ctx.arc(n.x, n.y, 22, 0, Math.PI * 2)
+                ctx.stroke()
+              }
+              const berhasil = gambarSpritePixel(
+                ctx,
+                namaSprite,
+                n.x,
+                n.y + 16,
+                n.nama === 'Magi' ? 44 : 62,
+                'bawah',
+                !reduced,
+                n.fase,
+              )
+              if (berhasil) {
+                const tampilLabel =
+                  !sempit || Math.hypot(p.x - n.x, p.y - n.y) < 190 || n.id === dekatId
+                if (tampilLabel) {
+                  ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
+                  const lebarNama = ctx.measureText(n.nama).width
+                  const setengahPil = lebarNama / 2 + 7
+                  const pusatX = Math.max(
+                    jendelaX + setengahPil + 4,
+                    Math.min(jendelaX + vw - setengahPil - 4, n.x),
+                  )
+                  const pusatY = Math.max(jendelaY + 14, n.y - 52)
+                  ctx.fillStyle = NAVY_PIL
+                  rr(ctx, pusatX - setengahPil, pusatY - 9, lebarNama + 14, 18, 9)
+                  ctx.fill()
+                  ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+                  ctx.lineWidth = 1
+                  rr(ctx, pusatX - setengahPil, pusatY - 9, lebarNama + 14, 18, 9)
+                  ctx.stroke()
+                  ctx.textAlign = 'center'
+                  ctx.textBaseline = 'middle'
+                  ctx.fillStyle = '#ffffff'
+                  ctx.fillText(n.nama, pusatX, pusatY + 0.5)
+                  if (adaMisi) {
+                    ctx.fillStyle = '#ffd54a'
+                    ctx.beginPath()
+                    ctx.arc(pusatX, pusatY - 20, 9, 0, Math.PI * 2)
+                    ctx.fill()
+                    ctx.strokeStyle = '#8d6e00'
+                    ctx.lineWidth = 1.5
+                    ctx.stroke()
+                    ctx.fillStyle = '#4e342e'
+                    ctx.fillText('!', pusatX, pusatY - 20)
+                  }
+                }
+                return
+              }
+            }
             gambarNpc(
               ctx,
               n,
@@ -3494,7 +3582,8 @@ export function Jelajah({
                 ? keadaanMagi(saveSekarang.ceritaBaru).tingkat
                 : null,
               { x: jendelaX, y: jendelaY, w: vw, h: vh },
-            ),
+            )
+          },
         })
       }
       aktor.push({
@@ -3512,6 +3601,26 @@ export function Jelajah({
               ? 0
               : Math.max(-1, Math.min(1, velGambar.x / KECEPATAN)) * 0.09 +
                 Math.sin(p.fase) * 0.04 * Math.min(1, kecepatanGambar / KECEPATAN)
+          // Mode pixel: sprite sesuai jenis + hijab Ruang Ganti.
+          if (pixelRef.current) {
+            const penampilanPixel = normalisasiPenampilan(
+              saveSekarang.penampilan,
+              saveSekarang.kostumDipakai,
+              saveSekarang.jenisKelamin,
+            )
+            const namaSprite =
+              saveSekarang.jenisKelamin === 'siswa'
+                ? 'cowok'
+                : penampilanPixel.hijab
+                  ? 'hijab'
+                  : 'cewek'
+            gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
+            if (
+              gambarSpritePixel(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak && !reduced, p.fase)
+            ) {
+              return
+            }
+          }
           ctx.save()
           ctx.translate(p.x, p.y + 16)
           ctx.rotate(miring)
