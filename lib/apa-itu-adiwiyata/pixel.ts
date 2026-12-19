@@ -30,26 +30,27 @@ export interface OpsiHidup {
 
 export type SpritePixel = 'cewek' | 'cowok' | 'hijab' | 'magi' | 'npc'
 
-// Karakter chibi (keputusan pengguna 20 Des 2026: pixel lama jelek,
-// ganti chibi) di atas peta pixel yang dipertahankan. Rollback karakter
-// pixel lama per kunjungan: ?karakter=pixel. Tileset/props tetap pixel.
+// Karakter CHIBI PIXEL ART gaya RPG web itch.io (koreksi pengguna
+// 20 Des 2026: chibi yang dimaksud sprite pixel kecil kepala besar,
+// bukan chibi halus besar). Rollback per kunjungan: ?karakter=chibi
+// (chibi halus), ?karakter=pixel (pixel lama). Tileset/props tetap.
 function folderKarakter(): string {
   try {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('karakter') === 'pixel') {
-      return '/pixel-game-lama'
-    }
+    const k = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('karakter') : null
+    if (k === 'pixel') return '/pixel-game-lama'
+    if (k === 'chibi') return '/chibi-game'
   } catch { /* abaikan */ }
-  return '/chibi-game'
+  return '/chibi-pixel-game'
 }
 
 const BERKAS: Record<SpritePixel | 'tileset' | 'props', string> = {
   tileset: '/pixel-game/tileset.png',
   props: '/pixel-game/props.png',
-  cewek: '/chibi-game/cewek.png',
-  cowok: '/chibi-game/cowok.png',
-  hijab: '/chibi-game/hijab.png',
-  magi: '/chibi-game/magi.png',
-  npc: '/chibi-game/npc.png',
+  cewek: '/chibi-pixel-game/cewek.png',
+  cowok: '/chibi-pixel-game/cowok.png',
+  hijab: '/chibi-pixel-game/hijab.png',
+  magi: '/chibi-pixel-game/magi.png',
+  npc: '/chibi-pixel-game/npc.png',
 }
 
 const cache = new Map<string, HTMLImageElement>()
@@ -62,7 +63,7 @@ export function muatAsetPixel(): void {
   const folder = folderKarakter()
   for (const [nama, src] of Object.entries(BERKAS)) {
     const img = new Image()
-    img.src = src.startsWith('/chibi-game/') ? src.replace('/chibi-game', folder) : src
+    img.src = src.startsWith('/chibi-pixel-game/') ? src.replace('/chibi-pixel-game', folder) : src
     cache.set(nama, img)
   }
 }
@@ -115,17 +116,17 @@ export function gambarSpritePixel(
   const selH = img.naturalHeight / 4
   // Idle hidup: napas naik-turun 1px, snap bulat supaya tidak shimmer.
   const napas = bergerak || fase === 1 ? 0 : Math.round(Math.sin(fase * 2.2))
-  // Chibi digambar halus (bukan pixelated); peta tetap pixel.
-  g.imageSmoothingEnabled = true
-  g.imageSmoothingQuality = 'high'
+  // Chibi pixel digambar nearest-neighbor supaya pikselnya tegas.
+  g.imageSmoothingEnabled = false
   g.drawImage(img, kolom * selW, baris * selH, selW, selH, Math.round(x - lebar / 2), Math.round(y - tinggi + napas), lebar, tinggi)
   return true
 }
 
-/** Overlay wajah chibi: mata besar sudah tergambar di sprite, overlay
- * hanya kedip (kelopak), ekspresi mulut, blush, keringat. Halus membulat,
- * bukan blok pixel. Hanya arah bawah/samping; belakang tanpa wajah.
- * Koordinat anatomi chibi: mata y=24, mulut y=32,5 dari atas sel 80. */
+/** Overlay wajah chibi pixel: mata tergambar di sprite, overlay blok
+ * pixel untuk kedip (kelopak), alis emosi, mulut ekspresi/bicara,
+ * blush, keringat. Grid 1,6 unit = 1 px native sprite. Hanya arah
+ * bawah/samping; belakang tanpa wajah. Anatomi: mata y=24/80 dari
+ * atas sel, mulut y=32,5/80. */
 export function gambarWajahPixel(
   g: CanvasRenderingContext2D, x: number, y: number, tinggi: number,
   arah: string, ekspresi: EkspresiHidup, detik: number, benih: number,
@@ -133,80 +134,73 @@ export function gambarWajahPixel(
 ): void {
   if (arah === 'atas') return
   const s = tinggi / 80
-  const X = (dx: number) => x + dx * s
-  const Y = (dy: number) => y + dy * s
+  const q = (v: number) => Math.round(v / 1.6) * 1.6
+  const blok = (dx: number, dy: number, w: number, h: number, warna: string) => {
+    g.fillStyle = warna
+    g.fillRect(Math.round(x + q(dx) * s), Math.round(y + q(dy) * s),
+      Math.max(1, Math.round(q(w) * s)), Math.max(1, Math.round(q(h) * s)))
+  }
   const samping = arah === 'kiri' ? -1 : arah === 'kanan' ? 1 : 0
   const mataY = -56
   const buka = ekspresi === 'ngantuk' || ekspresi === 'lelah' ? 0.2 : keterbukaanMata(detik, benih)
-  const kelopak = (cx: number) => {
-    // Tutup mata tergambar dengan kelopak warna kulit + garis bulu mata.
-    g.fillStyle = '#ffd6b2'
-    g.beginPath(); g.ellipse(X(cx), Y(mataY), 3.6 * s, 4.8 * s, 0, 0, Math.PI * 2); g.fill()
-    g.strokeStyle = '#40261a'; g.lineWidth = Math.max(1, 1.15 * s); g.lineCap = 'round'
-    g.beginPath(); g.arc(X(cx), Y(mataY - 1.6), 3.1 * s, Math.PI * 0.18, Math.PI * 0.82); g.stroke()
-  }
   const mataCx = samping === 0 ? [-7.2, 7.2] : [samping * 6.5]
-  if (buka < 0.35 || ekspresi === 'tertawa' || ekspresi === 'senang') mataCx.forEach(kelopak)
-  // Alis emosi: garis miring lembut di atas mata.
-  g.strokeStyle = '#4a3220'; g.lineWidth = Math.max(1, 1.05 * s); g.lineCap = 'round'
+  if (buka < 0.35 || ekspresi === 'tertawa') {
+    for (const cx of mataCx) {
+      blok(cx - 3.2, mataY - 4.8, 6.4, 9.6, '#ffd6b2')
+      blok(cx - 3.2, mataY - 0.8, 6.4, 1.6, '#40261a')
+      blok(cx - 3.2, mataY - 2.4, 1.6, 1.6, '#40261a')
+      blok(cx + 1.6, mataY - 2.4, 1.6, 1.6, '#40261a')
+    }
+  }
+  // Alis emosi blok pixel di atas mata.
   const alis = (cx: number, miring: number) => {
     const naik = ekspresi === 'kaget' || ekspresi === 'takut' ? -1.6 : 0
-    g.beginPath()
-    g.moveTo(X(cx - 3.4), Y(-62.5 + naik + miring))
-    g.quadraticCurveTo(X(cx), Y(-64 + naik), X(cx + 3.4), Y(-62.5 + naik - miring))
-    g.stroke()
+    blok(cx - 3.2, -64 + naik + miring, 3.2, 1.6, '#4a3220')
+    blok(cx, -64 + naik - miring, 3.2, 1.6, '#4a3220')
   }
   if (ekspresi === 'marah' || ekspresi === 'kesal' || ekspresi === 'fokus' || ekspresi === 'sedih') {
-    const m = ekspresi === 'sedih' ? -1.5 : 1.5
+    const m = ekspresi === 'sedih' ? -1.6 : 1.6
     if (samping === 0) { alis(-7.2, -m); alis(7.2, m) } else alis(samping * 6.5, samping * m)
   } else if (ekspresi === 'kaget' || ekspresi === 'takut') {
     mataCx.forEach((cx) => alis(cx, 0))
   }
-  // Mulut ekspresi: tutup mulut tergambar, gambar ulang membulat.
+  // Mulut ekspresi blok pixel: tutup mulut tergambar, gambar ulang.
   const mx = samping === 0 ? 0 : samping * 10.5
   const my = -47.5
-  g.fillStyle = '#ffd6b2'
-  g.beginPath(); g.ellipse(X(mx), Y(my), 4.4 * s, 3.2 * s, 0, 0, Math.PI * 2); g.fill()
-  g.strokeStyle = '#964a3a'; g.fillStyle = '#8a4636'
-  g.lineWidth = Math.max(1, 1.1 * s); g.lineCap = 'round'
-  const busurMulut = (r: number, dari: number, ke: number, dy = 0) => {
-    g.beginPath(); g.arc(X(mx), Y(my + dy), r * s, dari, ke); g.stroke()
-  }
+  blok(mx - 4.8, my - 3.2, 9.6, 6.4, '#ffd6b2')
   if (opsi.bicara) {
     const bukaMulut = Math.abs(Math.sin(detik * 11 + benih)) > 0.45
-    g.beginPath(); g.ellipse(X(mx), Y(my + 0.6), 2.1 * s, (bukaMulut ? 2.7 : 1.1) * s, 0, 0, Math.PI * 2); g.fill()
+    blok(mx - 1.6, my - 1.6, 3.2, bukaMulut ? 4.8 : 1.6, '#8a4636')
   } else if (ekspresi === 'tertawa' || ekspresi === 'antusias' || ekspresi === 'berhasil') {
-    g.beginPath(); g.ellipse(X(mx), Y(my + 0.8), 3.4 * s, 2.9 * s, 0, 0, Math.PI); g.fill()
-    g.fillStyle = '#ffffff'; g.fillRect(X(mx - 3.4), Y(my + 0.4), 6.8 * s, 1.5 * s)
-  } else if (ekspresi === 'kaget' || ekspresi === 'takut') {
-    g.beginPath(); g.ellipse(X(mx), Y(my + 0.8), 2.2 * s, 2.9 * s, 0, 0, Math.PI * 2); g.fill()
+    blok(mx - 3.2, my - 1.6, 6.4, 3.2, '#8a4636')
+    blok(mx - 3.2, my - 1.6, 6.4, 1.6, '#ffffff')
+  } else if (ekspresi === 'kaget' || ekspresi === 'takut' || ekspresi === 'ngantuk') {
+    blok(mx - 1.6, my - 1.6, 3.2, 4.8, '#8a4636')
   } else if (ekspresi === 'sedih' || ekspresi === 'gagal') {
-    busurMulut(3.1, Math.PI * 1.18, Math.PI * 1.82, 3.4)
+    blok(mx - 3.2, my + 1.6, 1.6, 1.6, '#964a3a')
+    blok(mx - 1.6, my, 3.2, 1.6, '#964a3a')
+    blok(mx + 1.6, my + 1.6, 1.6, 1.6, '#964a3a')
   } else if (ekspresi === 'marah' || ekspresi === 'kesal') {
-    g.beginPath(); g.moveTo(X(mx - 3), Y(my + 0.8)); g.lineTo(X(mx + 3), Y(my + 0.8)); g.stroke()
+    blok(mx - 3.2, my, 6.4, 1.6, '#964a3a')
   } else if (ekspresi === 'usil' || ekspresi === 'bangga') {
-    busurMulut(3.2, Math.PI * 0.08, Math.PI * 0.72, -0.8)
-  } else if (ekspresi === 'ngantuk') {
-    g.beginPath(); g.ellipse(X(mx), Y(my + 0.8), 2.4 * s, 2.2 * s, 0, 0, Math.PI * 2); g.fill()
+    blok(mx - 3.2, my, 4.8, 1.6, '#964a3a')
+    blok(mx + 1.6, my - 1.6, 1.6, 1.6, '#964a3a')
   } else {
-    busurMulut(3.2, Math.PI * 0.16, Math.PI * 0.84, -1.2)
+    blok(mx - 3.2, my - 1.6, 1.6, 1.6, '#964a3a')
+    blok(mx - 1.6, my, 3.2, 1.6, '#964a3a')
+    blok(mx + 1.6, my - 1.6, 1.6, 1.6, '#964a3a')
   }
   if (ekspresi === 'malu' || ekspresi === 'senang' || ekspresi === 'tertawa') {
-    g.fillStyle = 'rgba(248,150,150,.55)'
     for (const cx of samping === 0 ? [-11, 11] : [samping * 3]) {
-      g.beginPath(); g.ellipse(X(cx), Y(-50.5), 3.4 * s, 2.1 * s, 0, 0, Math.PI * 2); g.fill()
+      blok(cx - 3.2, -51.2, 6.4, 3.2, 'rgba(248,150,150,.55)')
     }
   }
   if (ekspresi === 'takut' || ekspresi === 'lelah' || opsi.lingkungan === 'basah') {
-    g.fillStyle = '#7ec8e8'
     const ty = -64 + ((detik * 14 + benih) % 9)
-    g.beginPath(); g.ellipse(X(14.5), Y(ty), 1.7 * s, 2.8 * s, 0, 0, Math.PI * 2); g.fill()
+    blok(13.6, ty, 1.6, 3.2, '#7ec8e8')
   }
   if (opsi.lingkungan === 'silau') {
-    g.strokeStyle = 'rgba(38,50,56,.6)'; g.lineWidth = Math.max(1, 1.4 * s)
-    for (const cx of mataCx) {
-      g.beginPath(); g.moveTo(X(cx - 3.4), Y(mataY + 0.6)); g.lineTo(X(cx + 3.4), Y(mataY + 0.6)); g.stroke()
-    }
+    for (const cx of mataCx) blok(cx - 3.2, mataY, 6.4, 1.6, 'rgba(38,50,56,.6)')
   }
 }
 
@@ -238,21 +232,38 @@ export function gambarLapisanItemPixel(
     g.fillStyle = warna
     g.fillRect(Math.round(x + dx * s), Math.round(y + dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)))
   }
-  // Bentuk membulat chibi: tas/aksesori bukan blok warna lagi.
-  const rr2 = (dx: number, dy: number, w: number, h: number, r: number, warna: string, garis?: string) => {
+  // Bentuk blok pixel bertangga (grid sprite 1,6 unit = 1 px native):
+  // tas/aksesori menyatu dengan sprite chibi pixel, bukan membulat halus.
+  const q = (v: number) => Math.round(v / 1.6) * 1.6
+  const rr2 = (dx: number, dy: number, w: number, h: number, _r: number, warna: string, garis?: string) => {
     g.fillStyle = warna
-    g.beginPath(); g.roundRect(x + dx * s, y + dy * s, w * s, h * s, r * s); g.fill()
-    if (garis) { g.strokeStyle = garis; g.lineWidth = Math.max(1, 0.9 * s); g.stroke() }
+    const X = Math.round(x + q(dx) * s), Y = Math.round(y + q(dy) * s)
+    const Wd = Math.max(2, Math.round(q(w) * s)), Hd = Math.max(2, Math.round(q(h) * s))
+    const potong = Math.max(1, Math.round(1.6 * s))
+    g.fillRect(X + potong, Y, Wd - potong * 2, Hd)
+    g.fillRect(X, Y + potong, Wd, Hd - potong * 2)
+    if (garis) { g.fillStyle = garis; g.fillRect(X + potong, Y, Wd - potong * 2, potong); g.fillRect(X, Y + potong, potong, Hd - potong * 2); g.fillRect(X + Wd - potong, Y + potong, potong, Hd - potong * 2) }
   }
   const el2 = (cx: number, cy: number, rx: number, ry: number, warna: string) => {
     g.fillStyle = warna
-    g.beginPath(); g.ellipse(x + cx * s, y + cy * s, rx * s, ry * s, 0, 0, Math.PI * 2); g.fill()
+    for (let dy = -ry; dy < ry; dy += 1.6) {
+      const t = (dy + 0.8) / ry
+      const setengah = rx * Math.sqrt(Math.max(0, 1 - t * t))
+      g.fillRect(Math.round(x + q(cx - setengah) * s), Math.round(y + q(cy + dy) * s),
+        Math.max(2, Math.round(q(setengah * 2) * s)), Math.max(1, Math.round(1.6 * s)))
+    }
   }
   const garis2 = (titik: [number, number][], warna: string, lebar = 1.6) => {
-    g.strokeStyle = warna; g.lineWidth = Math.max(1, lebar * s); g.lineCap = 'round'; g.lineJoin = 'round'
-    g.beginPath()
-    titik.forEach(([dx, dy], i) => i === 0 ? g.moveTo(x + dx * s, y + dy * s) : g.lineTo(x + dx * s, y + dy * s))
-    g.stroke()
+    g.fillStyle = warna
+    const tebal = Math.max(2, Math.round(q(lebar) * s))
+    for (let i = 0; i + 1 < titik.length; i++) {
+      const [x1, y1] = titik[i], [x2, y2] = titik[i + 1]
+      const langkah = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.6))
+      for (let j = 0; j <= langkah; j++) {
+        g.fillRect(Math.round(x + q(x1 + ((x2 - x1) * j) / langkah) * s - tebal / 2),
+          Math.round(y + q(y1 + ((y2 - y1) * j) / langkah) * s - tebal / 2), tebal, tebal)
+      }
+    }
   }
   const warnaDari = (id: string) => {
     let n = 0
@@ -330,14 +341,14 @@ export function gambarLapisanItemPixel(
     if (penampilan.wajah.includes('masker')) rr2(-9.5, -52, 19, 8.5, 3.6, w, 'rgba(0,0,0,.18)')
     else {
       g.strokeStyle = w; g.lineWidth = Math.max(1, 1.5 * s)
-      for (const cx of [-7.2, 7.2]) { g.beginPath(); g.ellipse(x + cx * s, y - 56 * s, 4.9 * s, 5.6 * s, 0, 0, Math.PI * 2); g.stroke() }
+      for (const cx of [-7.2, 7.2]) g.strokeRect(Math.round(x + (cx - 4.8) * s), Math.round(y - 61.6 * s), Math.round(9.6 * s), Math.round(11.2 * s))
       garis2([[-2.4, -57.5], [2.4, -57.5]], w, 1.4)
     }
   }
   // Kepala: topi/mahkota/pita menutupi puncak kepala.
   if (penampilan.kepala) {
     const w = warnaDari(penampilan.kepala)
-    rr2(-15.5, -80, 31, 9, 4.4, w, 'rgba(0,0,0,.22)'); rr2(-18.5, -73.5, 37, 4, 2, w)
+    rr2(-14.4, -80, 28.8, 8, 4.4, w, 'rgba(0,0,0,.22)'); rr2(-16, -73.6, 32, 3.2, 2, w)
     if (penampilan.kepala.includes('mahkota')) { px(-14, -88, 6, 9, '#f2b705'); px(-3, -90, 6, 11, '#f2b705'); px(8, -88, 6, 9, '#f2b705') }
     if (penampilan.kepala.includes('pita')) { el2(11, -79, 5.4, 3.8, '#e76f9a'); el2(17.5, -79, 5.4, 3.8, '#e76f9a'); el2(14.2, -79, 2.4, 2.4, '#fff') }
     if (/telinga|kucing|kelinci|beruang/.test(penampilan.kepala)) {
@@ -476,7 +487,7 @@ function tandaEkspresi(g: CanvasRenderingContext2D, x: number, y: number, s: num
   g.font = `900 ${Math.max(11, Math.round(13 * s))}px system-ui`
   g.textAlign = 'center'; g.textBaseline = 'middle'
   g.fillStyle = gagal ? '#a13b3b' : 'rgba(10,51,35,.9)'
-  g.beginPath(); g.arc(x + 20 * s, y - 84 * s, 9.5 * s, 0, Math.PI * 2); g.fill()
+  g.fillRect(Math.round(x + 11.2 * s), Math.round(y - 92.8 * s), Math.round(17.6 * s), Math.round(17.6 * s))
   g.fillStyle = '#ffd75e'
   g.fillText(tanda, x + 20 * s, y - 84 * s)
 }
@@ -515,16 +526,27 @@ export function gambarNpcPixelEkspresif(
     g.fillStyle = warna
     g.fillRect(Math.round(x + dx * s), Math.round(yy + dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)))
   }
-  const rr2 = (dx: number, dy: number, w: number, h: number, r: number, warna: string, garis?: string) => {
+  const q = (v: number) => Math.round(v / 1.6) * 1.6
+  const rr2 = (dx: number, dy: number, w: number, h: number, _r: number, warna: string, garis?: string) => {
     g.fillStyle = warna
-    g.beginPath(); g.roundRect(x + dx * s, yy + dy * s, w * s, h * s, r * s); g.fill()
-    if (garis) { g.strokeStyle = garis; g.lineWidth = Math.max(1, 0.9 * s); g.stroke() }
+    const X = Math.round(x + q(dx) * s), Y = Math.round(yy + q(dy) * s)
+    const Wd = Math.max(2, Math.round(q(w) * s)), Hd = Math.max(2, Math.round(q(h) * s))
+    const potong = Math.max(1, Math.round(1.6 * s))
+    g.fillRect(X + potong, Y, Wd - potong * 2, Hd)
+    g.fillRect(X, Y + potong, Wd, Hd - potong * 2)
+    if (garis) { g.fillStyle = garis; g.fillRect(X + potong, Y, Wd - potong * 2, potong); g.fillRect(X, Y + potong, potong, Hd - potong * 2); g.fillRect(X + Wd - potong, Y + potong, potong, Hd - potong * 2) }
   }
   const garis2 = (titik: [number, number][], warna: string, lebar = 1.6) => {
-    g.strokeStyle = warna; g.lineWidth = Math.max(1, lebar * s); g.lineCap = 'round'; g.lineJoin = 'round'
-    g.beginPath()
-    titik.forEach(([dx, dy], i) => i === 0 ? g.moveTo(x + dx * s, yy + dy * s) : g.lineTo(x + dx * s, yy + dy * s))
-    g.stroke()
+    g.fillStyle = warna
+    const tebal = Math.max(2, Math.round(q(lebar) * s))
+    for (let i = 0; i + 1 < titik.length; i++) {
+      const [x1, y1] = titik[i], [x2, y2] = titik[i + 1]
+      const langkah = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.6))
+      for (let j = 0; j <= langkah; j++) {
+        g.fillRect(Math.round(x + q(x1 + ((x2 - x1) * j) / langkah) * s - tebal / 2),
+          Math.round(yy + q(y1 + ((y2 - y1) * j) / langkah) * s - tebal / 2), tebal, tebal)
+      }
+    }
   }
   const hue = benih % 360
   const identitas = identitasTokoh(nama)
@@ -533,7 +555,7 @@ export function gambarNpcPixelEkspresif(
   // blok raksasa menutupi badan (keluhan screenshot pengguna).
   // Slempang diagonal + kerah warna identitas: terbaca beda tiap NPC
   // tanpa menutupi badan seperti blok.
-  garis2([[-10.5, -42.5], [10.5, -32.8]], warnaBaju, 5.2)
+  garis2([[-10.5, -42.5], [10.5, -32.8]], warnaBaju, 3.2)
   garis2([[-10.5, -44.6], [10.5, -34.9]], identitas?.rambut ?? `hsl(${hue} 65% 58%)`, 1.6)
   rr2(-8.5, -45.2, 17, 4.2, 2.1, warnaBaju)
   if (/Kebun|Jaka/.test(nama)) { rr2(-18.5, -72.5, 37, 4.6, 2.3, '#c98a2e'); rr2(-11.5, -80, 23, 8.5, 4, '#e0aa4e') }
@@ -567,7 +589,7 @@ export function gambarNpcPixelEkspresif(
       const sisi = Math.sin(detik * 2.2 + benih) > 0 ? 1 : -1
       garis2([[sisi * 12, -40], [sisi * 16, -48 + ayun]], warnaBaju, 4.6)
       g.fillStyle = identitas?.kulit ?? '#f2c79b'
-      g.beginPath(); g.ellipse(x + sisi * 16.5 * s, yy + (-50 + ayun) * s, 3.4 * s, 3.4 * s, 0, 0, Math.PI * 2); g.fill()
+      g.fillRect(Math.round(x + (sisi * 16.5 - 3.2) * s), Math.round(yy + (-53.2 + ayun) * s), Math.max(2, Math.round(6.4 * s)), Math.max(2, Math.round(6.4 * s)))
     }
   }
   if (lod === 0) gambarWajahPixel(g, x, yy, tinggi, arah, ekspresi, detik, benih, { ...opsi, bicara: opsi.bicara || (rutinitas === 'ngobrol' && !dekat && Math.sin(detik * 0.9 + benih) > 0.2) })
@@ -576,7 +598,7 @@ export function gambarNpcPixelEkspresif(
     const ayun = Math.round(Math.sin(detik * 8 + benih) * 4)
     garis2([[12, -41], [17, -52 + ayun]], warnaBaju, 5)
     g.fillStyle = identitas?.kulit ?? '#f2c79b'
-    g.beginPath(); g.ellipse(x + 17.5 * s, yy + (-55 + ayun) * s, 3.8 * s, 3.8 * s, 0, 0, Math.PI * 2); g.fill()
+    g.fillRect(Math.round(x + 14.3 * s), Math.round(yy + (-58.2 + ayun) * s), Math.max(2, Math.round(6.4 * s)), Math.max(2, Math.round(6.4 * s)))
   }
   if (!reduced && lod < 2) {
     const tanda = ekspresi === 'kaget' || ekspresi === 'takut' ? '!' : ekspresi === 'berpikir' || ekspresi === 'bingung' ? '?' : ekspresi === 'lelah' || ekspresi === 'ngantuk' ? 'Z' : ekspresi === 'kesal' || ekspresi === 'marah' ? 'x' : ekspresi === 'sedih' ? '…' : ekspresi === 'biasa' ? '' : '♪'

@@ -108,7 +108,7 @@ function HeroAwal() {
     const gambarSprite = (src: string, x: number, y: number, tinggi: number) => {
       const img = new Image()
       img.onload = () => {
-        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingEnabled = false
         ctx.imageSmoothingQuality = 'high'
         const selW = img.naturalWidth / 4
         const selH = img.naturalHeight / 4
@@ -116,9 +116,9 @@ function HeroAwal() {
       }
       img.src = src
     }
-    gambarSprite('/chibi-game/cowok.png', 88, 338, 132)
-    gambarSprite('/chibi-game/cewek.png', 132, 340, 124)
-    gambarSprite('/chibi-game/magi.png', 172, 342, 72)
+    gambarSprite('/chibi-pixel-game/cowok.png', 88, 338, 132)
+    gambarSprite('/chibi-pixel-game/cewek.png', 132, 340, 124)
+    gambarSprite('/chibi-pixel-game/magi.png', 172, 342, 72)
   }, [])
   return (
     <canvas

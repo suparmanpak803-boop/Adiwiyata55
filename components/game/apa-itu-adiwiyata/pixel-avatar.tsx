@@ -1,11 +1,10 @@
 'use client'
 
-// Avatar chibi DOM bersama: sampul, dialog, Ruang Ganti, profil.
-// Sheet 4 kolom x 4 baris, sel 64x80 unit (aset 256x320 halus).
-// Karakter chibi di atas peta pixel (keputusan pengguna 20 Des 2026);
-// rollback karakter pixel lama lewat ?karakter=pixel. Tas ransel
-// bentuk sungguhan terlihat dipakai, lapisan aksesori 7 slot membulat
-// berayun ringan (gerak sekunder, reduced-motion dihormati).
+// Avatar CHIBI PIXEL ART DOM bersama: sampul, dialog, Ruang Ganti,
+// profil. Sheet 4 kolom x 4 baris, sel native 40x50 px (160x200),
+// digambar pixelated. Koreksi pengguna 20 Des 2026: chibi pixel gaya
+// RPG web itch.io, bukan chibi halus. Rollback ?karakter=chibi/pixel.
+// Tas ransel terlihat dipakai, aksesori 7 slot blok pixel berayun.
 
 import { useEffect, useState } from 'react'
 
@@ -71,9 +70,10 @@ export function PixelAvatar({
   const lebar = Math.round((tinggi * 64) / 80)
   const s = tinggi / 80
   const blok = (dx: number, dy: number, w: number, h: number, warna: string, kelasBlok = '', radius = 3) => (
-    <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: radius * s }} />
+    <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: 0 }} />
   )
-  const folder = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('karakter') === 'pixel' ? '/pixel-game-lama' : '/chibi-game'
+  const paramKarakter = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('karakter') : null
+  const folder = paramKarakter === 'pixel' ? '/pixel-game-lama' : paramKarakter === 'chibi' ? '/chibi-game' : '/chibi-pixel-game'
   const L = lapisan ?? {}
   return (
     <span
@@ -102,10 +102,10 @@ export function PixelAvatar({
       {/* Lapisan aksesori 7 slot terlihat di sprite chibi. */}
       {L.pinggang && blok(-13.5, -34.5, 27, 4.6, warnaDari(L.pinggang), '', 2.2)}
       {L.pinggang && blok(11, -31, 9.5, 8, warnaDari(L.pinggang), 'aia-pixel-ayun', 3)}
-      {L.depan && blok(4, -43, 9, 9, warnaDari(L.depan), 'aia-pixel-ayun', 4.5)}
+      {L.depan && blok(4.8, -41.6, 6.4, 6.4, warnaDari(L.depan), 'aia-pixel-ayun', 4.5)}
       {L.leher && blok(-10, -45.5, 20, 5.6, warnaDari(L.leher), '', 2.8)}
       {L.leher && blok(-3, -41, 6.4, 11, warnaDari(L.leher), 'aia-pixel-ayun', 2.6)}
-      {L.bahu && blok(10, -54, 11, 10, warnaDari(L.bahu), 'aia-pixel-ayun', 4.4)}
+      {L.bahu && blok(11.2, -52.8, 9.6, 8, warnaDari(L.bahu), 'aia-pixel-ayun', 4.4)}
       {/* Wajah chibi sudah tergambar; overlay hanya kelopak kedip + mulut bicara. */}
       {!belakang && nama !== 'magi' && kedip && (
         <>
@@ -117,8 +117,8 @@ export function PixelAvatar({
       {L.wajah && !belakang && (L.wajah.includes('masker')
         ? blok(-9.5, -52, 19, 8.5, '#bfe3d2', '', 3.6)
         : <>{blok(-12.4, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}{blok(2, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}</>)}
-      {L.kepala && blok(-15.5, -80, 31, 9, warnaDari(L.kepala), '', 4.4)}
-      {L.kepala && blok(-18.5, -73.5, 37, 4, warnaDari(L.kepala), '', 2)}
+      {L.kepala && blok(-14.4, -80, 28.8, 8, warnaDari(L.kepala), '', 4.4)}
+      {L.kepala && blok(-16, -73.6, 32, 3.2, warnaDari(L.kepala), '', 2)}
       {tanda && <span className="aia-pixel-ekspresi" aria-hidden="true">{tanda}</span>}
     </span>
   )
