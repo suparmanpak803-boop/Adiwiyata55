@@ -829,14 +829,15 @@ button.bento-card { cursor: pointer; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* Halaman masuk gaya login Adiwiyata (disetujui user 2 Des 2026,
-   contoh di ~/workspace/adiwiyata55-login-mock/login-adiwiyata.html):
-   latar krem kekuningan + kartu hijau gelap + dekorasi bak/Magi.
-   Gaya ini tetap (fixed) di tema terang maupun gelap, karena halaman
-   masuk punya tampilannya sendiri. Aturan di bawah memakai cakupan
-   .auth-card supaya tidak bocor ke form lain yang memakai kelas
-   .auth-field/.auth-error/.auth-success (mis. deposit-workspace). */
+/* Halaman masuk/daftar: latar krem + kartu hijau hutan pekat +
+   dekorasi bak/Magi. Gaya kartu gelap komponen (20 Des 2026, pilihan
+   user "halaman masuk/daftar, warna Adiwiyata") diterapkan ke langkah
+   kode OTP dan kata sandi. Gaya ini tetap (fixed) di tema terang
+   maupun gelap. Aturan memakai cakupan .auth-card supaya tidak bocor
+   ke form lain yang memakai kelas .auth-field/.auth-error/
+   .auth-success (mis. deposit-workspace). */
 .auth-page { position: relative; display: grid; min-height: 100svh; place-items: center; padding: 24px 18px 150px; overflow: hidden; background: #FDF6D8; }
+@media (max-width: 400px) { .auth-page { padding-left: 14px; padding-right: 14px; } }
 .auth-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .auth-decor .auth-hill { position: absolute; left: -10%; right: -10%; bottom: -140px; height: 300px; background: #166534; border-radius: 50% 50% 0 0; }
 .auth-decor-sparkles { position: absolute; top: 24px; right: 24px; width: 180px; }
@@ -847,72 +848,138 @@ button.bento-card { cursor: pointer; }
   .auth-decor-bins { width: 150px; bottom: 70px; left: 4px; }
   .auth-decor-magi { width: 130px; bottom: 74px; right: 4px; }
 }
-.auth-card { position: relative; z-index: 1; width: min(100%, 420px); padding: clamp(24px, 6vw, 36px) clamp(24px, 6vw, 32px) 30px; border: 0; border-radius: 24px; background: #14532D; color: #fff; box-shadow: 0 24px 60px rgba(20, 83, 45, 0.35); }
-.auth-card .auth-brand { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #fff; text-decoration: none; text-align: center; }
-.auth-card .brand-emblem { width: 88px; height: 88px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+/* Kartu gelap gaya komponen 20 Des 2026, warna Adiwiyata: hijau hutan
+   pekat #0A3323, ring putih 6%, bayangan panjang lembut kehijauan. */
+.auth-card { position: relative; z-index: 1; width: min(100%, 400px); padding: 20px; border: 0; border-radius: 26px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 60px -28px rgba(10, 51, 35, 0.65); }
+.auth-card .auth-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #fff; text-decoration: none; text-align: center; }
+.auth-card .brand-emblem { width: 72px; height: 72px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .auth-card .auth-brand > span:last-child { display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.auth-card .auth-brand strong { font-family: inherit; font-size: 20px; font-weight: 800; letter-spacing: 0.08em; line-height: 1.2; color: #fff; }
+.auth-card .auth-brand strong { font-family: inherit; font-size: 19px; font-weight: 800; letter-spacing: 0.08em; line-height: 1.2; color: #fff; }
 .auth-card .auth-brand strong span { color: #AADF49; }
-.auth-card .auth-brand small { color: #BBF7D0; font-size: 13px; font-weight: 700; letter-spacing: 2px; }
-.auth-eyebrow { margin: 22px 0 9px; color: #BBF7D0; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-align: center; }
-.auth-card h1 { margin: 0; font-family: inherit; font-size: clamp(27px, 8vw, 32px); font-weight: 800; letter-spacing: 0; line-height: 1.2; color: #fff; text-align: center; }
-.auth-description { margin: 10px 0 24px; color: #DCFCE7; font-size: 15px; line-height: 1.6; text-align: center; }
-.auth-form { display: grid; gap: 16px; }
+.auth-card .auth-brand small { color: #BBF7D0; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.auth-eyebrow { margin: 18px 0 8px; color: #BBF7D0; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-align: center; }
+.auth-card h1 { margin: 0; font-family: inherit; font-size: clamp(24px, 7vw, 28px); font-weight: 700; letter-spacing: 0; line-height: 1.2; color: #fff; text-align: center; }
+.auth-description { margin: 8px 0 20px; color: #C9DEC4; font-size: 14px; line-height: 1.55; text-align: center; }
+.auth-form { display: grid; gap: 14px; }
 .auth-card .auth-field { display: grid; gap: 7px; color: #fff; font-size: 15px; font-weight: 600; text-align: left; }
-.auth-card .auth-field input { width: 100%; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: #B7DDB0; color: #14532D; font-size: 15px; }
-.auth-card .auth-field input::placeholder { color: #1F5138; }
-.auth-card .auth-field input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.auth-password-control { display: flex; }
-.auth-card .auth-field .auth-password-control input { min-width: 0; flex: 1; border-radius: 999px 0 0 999px; }
-.auth-card .auth-password-toggle { display: grid; min-width: 48px; min-height: 48px; place-items: center; border: 0; border-radius: 0 999px 999px 0; background: #B7DDB0; color: #14532D; cursor: pointer; }
-.auth-card .auth-password-toggle:hover { color: #14532D; background: #A8D5A2; }
-.auth-card .auth-password-toggle:focus-visible { position: relative; z-index: 1; outline: 2px solid #fff; outline-offset: 2px; }
+.auth-card .auth-field > label, .auth-card .auth-pw-head label { font-size: 15px; font-weight: 600; color: #fff; }
+.auth-card .auth-field > input { width: 100%; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: #06231A; color: #fff; font-size: 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.auth-card .auth-field > input::placeholder { color: #7E9484; }
+.auth-card .auth-field > input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.auth-card .auth-field small { color: #C9DEC4; font-size: 13px; font-weight: 400; }
+/* Kolom kata sandi: mono, ring putih 22%, merah saat bocor, hijau
+   saat berhasil. Tombol mata 36px di dalam kanan. */
+.auth-password-control { position: relative; display: flex; height: 48px; border-radius: 14px; background: #06231A; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); transition: box-shadow 0.18s ease; }
+.auth-password-control:focus-within { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.auth-password-control.is-leaked { box-shadow: inset 0 0 0 1px #e5484d; }
+.auth-password-control.is-success { box-shadow: inset 0 0 0 1px #4ade80; }
+.auth-password-control.is-shaking { --guncang: 5px; animation: auth-shake 0.34s ease; }
+.auth-card .auth-pw-input { min-width: 0; flex: 1; height: 100%; padding: 0 48px 0 16px; border: 0; border-radius: 14px; background: transparent; color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: 0.04em; }
+.auth-card .auth-pw-input::placeholder { color: #7E9484; font-family: inherit; letter-spacing: normal; }
+.auth-card .auth-pw-input:focus-visible { outline: none; }
+.auth-card .auth-password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 999px; background: transparent; color: #C9DEC4; cursor: pointer; }
+.auth-card .auth-password-toggle:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.auth-card .auth-password-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .auth-password-toggle svg { width: 17px; height: 17px; }
-.auth-card .auth-field small { color: #DCFCE7; font-size: 13px; font-weight: 400; }
-.auth-social { display: grid; gap: 14px; margin-bottom: 18px; }
-.auth-card .auth-google { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 999px; background: #fff; color: #1F2937; font-size: 15px; font-weight: 700; cursor: pointer; transition: background .18s ease, opacity .18s ease; }
-.auth-card .auth-google:hover { background: #F0FDF4; }
-.auth-card .auth-google:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.auth-google:disabled { cursor: wait; opacity: .72; }
-.auth-google svg { width: 15px; height: 15px; }
-.auth-card .auth-divider { display: flex; align-items: center; gap: 12px; color: #BBF7D0; font-size: 15px; }
-.auth-card .auth-divider::before, .auth-card .auth-divider::after { height: 1px; flex: 1; background: rgba(255, 255, 255, 0.35); content: ''; }
-.auth-card .auth-error { margin: -2px 0 0; color: #FCA5A5; font-size: 15px; line-height: 1.5; text-align: left; }
-.auth-card .auth-recovery-link { margin: -6px 0 0; text-align: left; font-size: 15px; }
-.auth-card .auth-recovery-link a { color: #BBF7D0; font-weight: 700; text-underline-offset: 3px; }
+.auth-pw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+/* Tombol timbul: garis terang 1px di tepi dalam atas, garis gelap
+   2px di tepi dalam bawah, bayangan kontak + bayangan lembut.
+   Ditekan turun 1px. */
+.auth-card .auth-submit, .auth-card .auth-google, .auth-card .auth-suggest, .auth-card .auth-otp-resend, .auth-card .auth-turnstile-retry { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; transition: transform 0.12s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease; }
+.auth-card .auth-submit { width: 100%; height: 48px; margin-top: 2px; background: #F7F4D5; color: #0A3323; font-size: 15px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(10, 51, 35, 0.18), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); }
+.auth-card .auth-submit:hover:not(:disabled) { background: #FFFBE8; }
+.auth-card .auth-submit:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(10, 51, 35, 0.18), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 8px -6px rgba(0, 0, 0, 0.5); }
+.auth-card .auth-submit.is-waiting { opacity: 0.45; }
+.auth-card .auth-submit.is-verified { background: #4ade80; color: #0A3323; opacity: 1; cursor: default; }
+.auth-submit:disabled { cursor: wait; opacity: 0.72; }
+.auth-submit.is-verified:disabled { cursor: default; opacity: 1; }
+.auth-submit svg { width: 17px; height: 17px; }
+.auth-card .auth-google, .auth-card .auth-suggest, .auth-card .auth-otp-resend, .auth-card .auth-turnstile-retry { background: #17452F; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); }
+.auth-card .auth-google:hover:not(:disabled), .auth-card .auth-suggest:hover:not(:disabled), .auth-card .auth-otp-resend:hover:not(:disabled), .auth-card .auth-turnstile-retry:hover:not(:disabled) { background: #1D5238; }
+.auth-card .auth-google:active:not(:disabled), .auth-card .auth-suggest:active:not(:disabled), .auth-card .auth-otp-resend:active:not(:disabled), .auth-card .auth-turnstile-retry:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 8px -6px rgba(0, 0, 0, 0.5); }
+.auth-card .auth-google:focus-visible, .auth-card .auth-submit:focus-visible, .auth-card .auth-suggest:focus-visible, .auth-card .auth-otp-resend:focus-visible, .auth-card .auth-turnstile-retry:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.auth-card .auth-suggest { height: 32px; padding: 0 14px; font-size: 14px; }
+.auth-suggest svg { width: 15px; height: 15px; }
+.auth-social { display: grid; gap: 14px; margin-bottom: 16px; }
+.auth-card .auth-google { width: 100%; height: 48px; font-size: 15px; }
+.auth-google:disabled { cursor: wait; opacity: 0.6; }
+.auth-google svg { width: 16px; height: 16px; }
+.auth-card .auth-divider { display: flex; align-items: center; gap: 12px; color: #8FA892; font-size: 13px; }
+.auth-card .auth-divider::before, .auth-card .auth-divider::after { height: 1px; flex: 1; background: rgba(255, 255, 255, 0.16); content: ''; }
+.auth-card .auth-error { margin: 0; color: #FCA5A5; font-size: 14px; line-height: 1.5; text-align: left; }
+.auth-card .auth-recovery-link { margin: -4px 0 0; text-align: left; font-size: 14px; }
+.auth-card .auth-recovery-link a { color: #BBF7D0; font-weight: 600; text-underline-offset: 3px; }
 .auth-card .auth-recovery-link a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.auth-card .auth-resend-button { padding: 0; border: 0; background: transparent; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.auth-card .auth-resend-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.auth-resend-button:disabled { cursor: not-allowed; opacity: 0.65; }
-.auth-card .auth-verification-note { margin: 0; color: #DCFCE7; font-size: 15px; }
-.auth-card .auth-success { display: grid; gap: 12px; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 14px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 15px; line-height: 1.6; text-align: left; }
+.auth-card .auth-success { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: rgba(74, 222, 128, 0.12); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.35); color: #E7F6E4; font-size: 15px; line-height: 1.6; text-align: left; }
 .auth-success p { margin: 0; }
-.auth-card .auth-success a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+.auth-card .auth-success a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #F7F4D5; color: #0A3323; font-weight: 700; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(10, 51, 35, 0.18), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); }
+.auth-card .auth-success a:active { transform: translateY(1px); }
+.auth-card .auth-success a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* Aturan dasar tanpa cakupan (dipakai form lain di luar .auth-card,
-   mis. deposit-workspace, class-directory, education-video-settings):
-   tetap seperti semula, supaya kotak sukses/galat di sana tidak
-   kehilangan warnanya. Di dalam .auth-card, aturan bercakupan di
-   atas yang menang karena spesifikasinya lebih tinggi. */
+   mis. deposit-workspace) dipertahankan apa adanya. */
 .auth-error { margin: -2px 0 0; color: #b42318; font-size: 13px; line-height: 1.5; }
 .auth-success { display: grid; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--green) 28%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--green) 7%, transparent); color: var(--foreground); font-size: 15px; line-height: 1.6; }
 .auth-success a { color: var(--green); font-weight: 700; text-underline-offset: 3px; }
-.auth-card .auth-submit { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; margin-top: 3px; border: 0; border-radius: 999px; background: #fff; color: #14532D; font-size: 16px; font-weight: 800; cursor: pointer; transition: background .18s ease, opacity .18s ease; }
-.auth-card .auth-turnstile { display: flex; justify-content: center; min-height: 65px; margin: 6px 0 0; padding: 8px; border: 1px dashed rgba(255, 255, 255, 0.4); border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
-.auth-card .auth-turnstile-error { display: grid; gap: 10px; justify-items: center; min-height: 65px; margin: 6px 0 0; padding: 12px; border: 1px dashed rgba(255, 255, 255, 0.4); border-radius: 14px; background: rgba(255, 255, 255, 0.08); text-align: center; }
-.auth-card .auth-turnstile-error p { margin: 0; color: #FCA5A5; font-size: 15px; line-height: 1.5; }
-.auth-card .auth-turnstile-retry { min-height: 44px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.auth-card .auth-turnstile-retry:hover { background: rgba(255, 255, 255, 0.22); }
-.auth-card .auth-turnstile-retry:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.auth-card .auth-turnstile-error p.auth-turnstile-code { color: #BBF7D0; font-size: 12px; }
-.auth-card .auth-turnstile-note { margin: 2px 0 0; color: #BBF7D0; font-size: 13px; text-align: center; }
-.auth-card .auth-submit:hover { background: #DCFCE7; }
-.auth-submit:disabled { cursor: wait; opacity: .72; }
-.auth-submit svg { width: 15px; height: 15px; }
-.auth-spinner { animation: auth-spin .9s linear infinite; }
+.auth-card .auth-turnstile { display: flex; justify-content: center; min-height: 65px; margin: 2px 0 0; padding: 8px; border: 1px dashed rgba(255, 255, 255, 0.25); border-radius: 16px; background: rgba(255, 255, 255, 0.05); }
+.auth-card .auth-turnstile-error { display: grid; gap: 10px; justify-items: center; min-height: 65px; margin: 2px 0 0; padding: 12px; border: 1px dashed rgba(255, 255, 255, 0.25); border-radius: 16px; background: rgba(255, 255, 255, 0.05); text-align: center; }
+.auth-card .auth-turnstile-error p { margin: 0; color: #FCA5A5; font-size: 14px; line-height: 1.5; }
+.auth-card .auth-turnstile-retry { min-height: 44px; padding: 0 20px; font-size: 14px; }
+.auth-card .auth-turnstile-error p.auth-turnstile-code { color: #8FA892; font-size: 12px; }
+.auth-card .auth-turnstile-note { margin: 0; color: #8FA892; font-size: 13px; text-align: center; }
+.auth-spinner { animation: auth-spin 0.9s linear infinite; }
 @keyframes auth-spin { to { transform: rotate(360deg); } }
-.auth-card .auth-switch { margin: 20px 0 0; color: #DCFCE7; font-size: 15px; text-align: center; }
+.auth-card .auth-switch { margin: 18px 0 0; color: #C9DEC4; font-size: 15px; text-align: center; }
 .auth-card .auth-switch a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
-.auth-card .auth-security { margin: 22px 0 0; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.25); color: #BBF7D0; font-size: 13px; text-align: center; }
+.auth-card .auth-switch a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.auth-card .auth-security { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); color: #8FA892; font-size: 13px; line-height: 1.55; text-align: center; }
+.auth-card .auth-security a { color: #C9DEC4; text-underline-offset: 3px; }
+.auth-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@keyframes auth-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(calc(var(--guncang, 6px) * -1)); } 40% { transform: translateX(calc(var(--guncang, 6px) * 0.85)); } 60% { transform: translateX(calc(var(--guncang, 6px) * -0.6)); } 80% { transform: translateX(calc(var(--guncang, 6px) * 0.4)); } }
+/* Langkah kode verifikasi: enam sel, garis pisah tiga-tiga, satu
+   input asli tak terlihat di atas sel. */
+.auth-otp { display: grid; gap: 14px; }
+.auth-otp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.auth-otp-sent { display: grid; gap: 2px; margin: 0; min-width: 0; }
+.auth-otp-sent > span:first-child { color: #8FA892; font-size: 13px; }
+.auth-otp-email { color: #E7F6E4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.auth-otp-resend-wait { flex: none; padding-top: 7px; color: #8FA892; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.auth-card .auth-otp-resend { flex: none; height: 32px; padding: 0 14px; font-size: 13px; }
+.auth-otp-resend:disabled { cursor: wait; opacity: 0.6; }
+.auth-otp-message { margin: 0; min-height: 20px; color: #A9C7A4; font-size: 14px; line-height: 1.45; }
+.auth-otp-message.is-error { color: #ff8a8e; }
+.auth-otp-cells-wrap { position: relative; }
+.auth-otp-cells { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.auth-otp-cells.is-shaking { --guncang: 6px; animation: auth-shake 0.36s ease; }
+.auth-otp-cell-slot { display: flex; align-items: center; gap: 6px; }
+.auth-otp-dash { flex: none; width: 2px; height: 8px; border-radius: 2px; background: #2E5B40; }
+.auth-otp-cell { display: grid; place-items: center; width: min(42px, 11vw); height: 52px; border-radius: 12px; background: #06231A; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); transition: background 0.25s ease, box-shadow 0.25s ease, color 0.25s ease; }
+.auth-otp-cell.is-active { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); }
+.auth-otp-cell.is-active.is-focused { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
+.auth-otp-cell.is-wrong { color: #ffb3b8; box-shadow: inset 0 0 0 1.5px #e5484d; }
+.auth-otp-cell.is-verified { background: #4ade80; color: #0A3323; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.auth-otp-digit { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; animation: auth-digit-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes auth-digit-pop { from { transform: scale(0.5); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+.auth-otp-caret { width: 2px; height: 24px; border-radius: 2px; background: #fff; animation: auth-caret-blink 1s steps(1) infinite; }
+@keyframes auth-caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.auth-otp-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; opacity: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+/* Meter kekuatan kata sandi + daftar aturan. */
+.auth-pw-meter-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.auth-pw-meter { display: flex; flex: 1; gap: 6px; }
+.auth-pw-segment { flex: 1; height: 6px; border-radius: 999px; background: #17452F; overflow: hidden; }
+.auth-pw-segment-fill { display: block; height: 100%; border-radius: inherit; transform-origin: left; transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease; }
+.auth-pw-level { min-width: 46px; text-align: right; font-size: 13px; font-weight: 600; }
+.auth-pw-checking { width: 16px; height: 16px; color: #C9DEC4; }
+.auth-pw-rules { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.auth-pw-rules li { display: flex; align-items: center; gap: 9px; min-height: 24px; color: #8FA892; font-size: 13px; font-weight: 500; }
+.auth-pw-rules li.is-done { color: #fff; }
+.auth-pw-rules li.is-leaked { color: #ff7a7e; }
+.auth-pw-mark { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1.5px solid #2E5B40; border-radius: 50%; color: #0A3323; }
+.auth-pw-mark svg { width: 10px; height: 10px; stroke-width: 3.5; }
+.auth-pw-mark.is-done { border-color: transparent; background: #4ade80; animation: auth-mark-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.auth-pw-mark.is-leaked { border-color: transparent; background: #e5484d; color: #fff; animation: auth-mark-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.auth-pw-mark.is-checking { border-color: transparent; color: #C9DEC4; }
+.auth-pw-mark.is-checking svg { width: 14px; height: 14px; stroke-width: 2; }
+@keyframes auth-mark-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
 
 /* Animasi masuk bertahap halaman auth (2 Des 2026): anak-anak langsung
    .auth-card muncul berurutan — hanya opacity/transform, fill-mode both,
@@ -938,19 +1005,12 @@ button.bento-card { cursor: pointer; }
 .auth-decor > *:nth-child(2) { animation-delay: 0.12s; }
 
 /* Hover + micro-interaction halaman masuk (diminta user 2 Des 2026):
-   kartu naik halus saat halaman dimuat, tombol terangkat saat hover
-   dan mengecil saat ditekan, kolom isian menyala saat fokus, logo
+   kartu naik halus saat halaman dimuat, logo
    membesar sedikit saat disentuh, bintang berkedip dan Magi
    bergoyang pelan. Semua animasi dimatikan bila pengguna memilih
    prefers-reduced-motion. */
 .auth-card { animation: auth-card-in 0.5s ease-out both; }
 @keyframes auth-card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-.auth-card .auth-google, .auth-card .auth-submit { transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease; }
-.auth-card .auth-google:hover:not(:disabled), .auth-card .auth-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); }
-.auth-card .auth-google:active:not(:disabled), .auth-card .auth-submit:active:not(:disabled) { transform: translateY(0) scale(0.98); box-shadow: none; }
-.auth-card .auth-field input { transition: background 0.18s ease, box-shadow 0.18s ease; }
-.auth-card .auth-field input:hover { background: #C4E6BC; }
-.auth-card .auth-field input:focus-visible { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25); }
 .auth-card .brand-emblem { transition: transform 0.3s ease; }
 .auth-card .auth-brand:hover .brand-emblem, .auth-card .auth-brand:focus-visible .brand-emblem { transform: scale(1.05) rotate(-2deg); }
 .auth-card .auth-recovery-link a, .auth-card .auth-switch a { transition: color 0.18s ease; }
@@ -1080,7 +1140,9 @@ button.bento-card { cursor: pointer; }
    Blok ini diletakkan sesudah semua aturan animasi auth supaya menang
    atas aturan animasi di atas (spesifisitas sama, urutan lebih akhir). */
 @media (prefers-reduced-motion: reduce) {
-  .auth-card > *, .auth-decor > *, .auth-decor-leaf, .auth-decor-bins, .auth-magi-eye, .auth-trash, .auth-decor-bubble, .auth-decor-recycle, .auth-fall-leaf, .auth-fall-leaf svg { animation: none; }
+  .auth-card > *, .auth-decor > *, .auth-decor-leaf, .auth-decor-bins, .auth-magi-eye, .auth-trash, .auth-decor-bubble, .auth-decor-recycle, .auth-fall-leaf, .auth-fall-leaf svg, .auth-otp-digit, .auth-otp-cells.is-shaking, .auth-password-control.is-shaking, .auth-pw-mark.is-done, .auth-pw-mark.is-leaked { animation: none; }
+  .auth-otp-caret { animation: none; opacity: 1; }
+  .auth-pw-segment-fill, .auth-otp-cell { transition: none; }
   .auth-decor-magi, .upd-signout-btn { transition: none; }
   .auth-page:has(.auth-field input:focus) .auth-decor-magi { translate: none; }
 }

@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import { AuthDecor } from '@/components/auth-decor'
+import { AuthPasswordField } from '@/components/auth-password-field'
+import { bunyiKlik } from '@/components/auth-sound'
 import { authClient } from '@/lib/auth/client'
 
 type AuthRecoveryFormProps = {
@@ -16,24 +18,24 @@ type AuthRecoveryFormProps = {
 export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [complete, setComplete] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
 
-    const formData = new FormData(event.currentTarget)
-    const email = String(formData.get('email') ?? '').trim().toLowerCase()
-    const password = String(formData.get('password') ?? '')
+    const emailBersih = email.trim().toLowerCase()
     setPending(true)
     setError('')
+    bunyiKlik(0.5)
 
     try {
       if (mode === 'request') {
         const result = await authClient.requestPasswordReset({
-          email,
+          email: emailBersih,
           redirectTo: `${window.location.origin}/reset-password`,
         })
         if (result.error) throw result.error
@@ -62,6 +64,7 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
   }
 
   const isRequest = mode === 'request'
+  const formLengkap = isRequest ? Boolean(email.trim()) : password.length >= 8
 
   return (
     <main className="auth-page">
@@ -100,33 +103,40 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
         ) : (
           <form className="auth-form" onSubmit={handleSubmit}>
             {isRequest ? (
-              <label className="auth-field">
-                <span>Email</span>
-                <input autoComplete="email" maxLength={254} name="email" placeholder="nama@email.com" required type="email" />
-              </label>
+              <div className="auth-field">
+                <label htmlFor="auth-email-input">Email</label>
+                <input
+                  autoComplete="email"
+                  id="auth-email-input"
+                  maxLength={254}
+                  name="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="nama@email.com"
+                  required
+                  type="email"
+                  value={email}
+                />
+              </div>
             ) : (
-              <label className="auth-field">
-                <span>Kata sandi baru</span>
-                <span className="auth-password-control">
-                  <input autoComplete="new-password" minLength={8} name="password" placeholder="Kata sandi baru" required type={showPassword ? 'text' : 'password'} />
-                  <button
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    aria-pressed={showPassword}
-                    className="auth-password-toggle"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    type="button"
-                  >
-                    {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                  </button>
-                </span>
-                <small>Gunakan minimal 8 karakter.</small>
-              </label>
+              <AuthPasswordField
+                autoComplete="new-password"
+                denganKekuatan
+                label="Kata sandi baru"
+                onChange={setPassword}
+                placeholder="Pilih kata sandi baru"
+                value={password}
+              />
             )}
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button className="auth-submit" disabled={pending} type="submit">
+            <button
+              aria-disabled={!formLengkap && !pending ? true : undefined}
+              className={`auth-submit${!formLengkap && !pending ? ' is-waiting' : ''}`}
+              disabled={pending}
+              type="submit"
+            >
               {pending
-                ? <LoaderCircle aria-hidden="true" className="auth-spinner" />
-                : <>{isRequest ? 'Kirim tautan' : 'Simpan kata sandi'} <ArrowRight aria-hidden="true" /></>}
+                ? <><LoaderCircle aria-hidden="true" className="auth-spinner" /> Memeriksa</>
+                : isRequest ? 'Kirim tautan' : 'Simpan kata sandi'}
             </button>
           </form>
         )}

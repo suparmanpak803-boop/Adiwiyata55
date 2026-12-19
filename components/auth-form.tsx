@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import { AuthDecor } from '@/components/auth-decor'
+import { AuthOtpStep } from '@/components/auth-otp-step'
+import { AuthPasswordField } from '@/components/auth-password-field'
+import { bunyiKlik } from '@/components/auth-sound'
 import { TurnstileWidget, type TurnstileStatus, type TurnstileWidgetHandle } from '@/components/turnstile-widget'
 import { authClient } from '@/lib/auth/client'
 
@@ -52,7 +55,12 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   const [pending, setPending] = useState(false)
   const [googlePending, setGooglePending] = useState(false)
   const [error, setError] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordKuat, setPasswordKuat] = useState(false)
+  const [sinyalGuncang, setSinyalGuncang] = useState(0)
+  const [akunDibuat, setAkunDibuat] = useState(false)
   const [verificationSent, setVerificationSent] = useState(false)
   const [verificationComplete, setVerificationComplete] = useState(false)
   const [verificationEmail, setVerificationEmail] = useState('')
@@ -106,39 +114,31 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     return () => clearTimeout(timer)
   }, [resendCooldown])
   const isSignUp = mode === 'sign-up'
+  const formLengkap = isSignUp
+    ? Boolean(name.trim() && email.trim() && passwordKuat)
+    : Boolean(email.trim() && password)
 
-  async function handleVerifyEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending || !verificationEmail) return
-
-    const formData = new FormData(event.currentTarget)
-    const otp = String(formData.get('otp') ?? '').trim()
-    setPending(true)
-    setError('')
-    setVerificationNotice('')
-
+  async function handleVerifyEmail(otp: string): Promise<'ok' | 'wrong' | 'error'> {
+    if (!verificationEmail) return 'error'
     try {
       const result = await authClient.emailOtp.verifyEmail({ email: verificationEmail, otp })
-      if (result.error || !result.data?.status) {
-        setError('Kode verifikasi salah atau sudah kedaluwarsa. Periksa kembali atau kirim kode baru.')
-        return
-      }
-      setVerificationSent(false)
-      setVerificationComplete(true)
+      if (result.error || !result.data?.status) return 'wrong'
+      // Beri waktu sel hijau dan tombol "Terverifikasi" terlihat
+      // sebelum pindah ke layar selesai.
+      setTimeout(() => {
+        setVerificationSent(false)
+        setVerificationComplete(true)
+      }, 1000)
+      return 'ok'
     } catch {
-      setError('Kode verifikasi belum dapat diproses. Periksa kembali atau kirim kode baru.')
-    } finally {
-      setPending(false)
+      return 'error'
     }
   }
 
-  async function handleResendVerification() {
-    if (pending || !verificationEmail || resendCooldown > 0) return
-
-    setPending(true)
-    setError('')
-    setVerificationNotice('')
-
+  async function handleResendVerification(): Promise<{ ok: boolean; text: string }> {
+    if (!verificationEmail || resendCooldown > 0) {
+      return { ok: false, text: 'Tunggu sebentar sebelum meminta kode baru.' }
+    }
     try {
       const result = await authClient.emailOtp.sendVerificationOtp({
         email: verificationEmail,
@@ -146,11 +146,9 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       })
       if (result.error) throw result.error
       setResendCooldown(60)
-      setVerificationNotice('Kode verifikasi baru sudah dikirim. Periksa juga folder spam.')
+      return { ok: true, text: 'Kode verifikasi baru sudah dikirim. Periksa juga folder spam.' }
     } catch {
-      setError('Kode baru belum berhasil dikirim. Silakan coba lagi.')
-    } finally {
-      setPending(false)
+      return { ok: false, text: 'Kode baru belum berhasil dikirim. Silakan coba lagi.' }
     }
   }
 
@@ -159,6 +157,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
 
     setGooglePending(true)
     setError('')
+    bunyiKlik(0.5)
 
     try {
       const turnstileToken = await getTurnstileToken()
@@ -180,12 +179,17 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
+    if (pending || akunDibuat) return
+    // Kata sandi daftar harus Kuat; bila belum, kolom berguncang dan
+    // fokus kembali ke sana, tanpa mengirim apa pun.
+    if (isSignUp && !passwordKuat) {
+      setSinyalGuncang((value) => value + 1)
+      return
+    }
+    bunyiKlik(0.5)
 
-    const formData = new FormData(event.currentTarget)
-    const name = String(formData.get('name') ?? '').trim()
-    const email = String(formData.get('email') ?? '').trim().toLowerCase()
-    const password = String(formData.get('password') ?? '')
+    const namaBersih = name.trim()
+    const emailBersih = email.trim().toLowerCase()
 
     setPending(true)
     setError('')
@@ -198,8 +202,8 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       }
       const fetchOptions = turnstileFetchOptions(turnstileToken)
       const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password }, fetchOptions)
-        : await authClient.signIn.email({ email, password }, fetchOptions)
+        ? await authClient.signUp.email({ name: namaBersih, email: emailBersih, password }, fetchOptions)
+        : await authClient.signIn.email({ email: emailBersih, password }, fetchOptions)
 
       if (result.error) {
         // Token Turnstile sekali pakai: segarkan untuk percobaan berikut.
@@ -209,22 +213,25 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       }
 
       if (isSignUp) {
-        // PERBAIKAN: sebelumnya form OTP langsung tampil tanpa kode
-        // pernah dikirim (sendVerificationOtp hanya dipanggil saat
-        // "Kirim ulang"). Kirim kode pertama di sini; bila gagal,
-        // tetap tampilkan form OTP agar pengguna bisa memakai tombol
-        // kirim ulang.
-        setVerificationEmail(email)
-        try {
-          const otpResult = await authClient.emailOtp.sendVerificationOtp({
-            email,
-            type: 'email-verification',
-          })
-          if (otpResult.error) throw otpResult.error
-          setVerificationNotice('Kode verifikasi sudah dikirim. Periksa juga folder spam.')
-        } catch {
-          setVerificationNotice('Kode verifikasi belum berhasil dikirim. Coba "Kirim ulang kode".')
-        }
+        // Tampilkan keadaan "Akun dibuat" sesaat sambil kode pertama
+        // dikirim; bila kirim gagal, tetap tampilkan langkah kode
+        // agar pengguna bisa memakai tombol kirim ulang.
+        setAkunDibuat(true)
+        setVerificationEmail(emailBersih)
+        const kirimKode = (async () => {
+          try {
+            const otpResult = await authClient.emailOtp.sendVerificationOtp({
+              email: emailBersih,
+              type: 'email-verification',
+            })
+            if (otpResult.error) throw otpResult.error
+            setVerificationNotice('Kode verifikasi sudah dikirim. Periksa juga folder spam.')
+            setResendCooldown(60)
+          } catch {
+            setVerificationNotice('Kode verifikasi belum berhasil dikirim. Coba "Kirim ulang".')
+          }
+        })()
+        await Promise.all([kirimKode, new Promise((resolve) => setTimeout(resolve, 800))])
         setVerificationSent(true)
         return
       }
@@ -254,7 +261,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
           {verificationComplete
             ? 'Akun Anda siap digunakan. Masuk untuk melanjutkan ke portal Adiwiyata.'
             : verificationSent
-              ? 'Masukkan kode yang dikirim ke alamat email yang Anda daftarkan.'
+              ? 'Masukkan enam digit kode yang dikirim ke alamat email yang Anda daftarkan.'
               : isSignUp
                 ? 'Daftar untuk masuk ke portal edukasi Adiwiyata SMAN 55 Jakarta.'
                 : 'Masuk untuk melanjutkan ke portal edukasi Adiwiyata.'}
@@ -266,29 +273,13 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
             <Link href="/sign-in">Lanjut ke halaman masuk</Link>
           </div>
         ) : verificationSent ? (
-          <>
-            <div className="auth-success" role="status">
-              <p>Kode verifikasi telah dikirim ke <strong>{verificationEmail}</strong>. Masukkan kode dari email untuk mengaktifkan akun.</p>
-            </div>
-            <form className="auth-form" onSubmit={handleVerifyEmail}>
-              <label className="auth-field">
-                <span>Kode verifikasi</span>
-                <input autoComplete="one-time-code" inputMode="numeric" maxLength={12} name="otp" placeholder="Kode dari email" required type="text" />
-                <small>Periksa kotak masuk dan folder spam.</small>
-              </label>
-              {error && <p className="auth-error" role="alert">{error}</p>}
-              {verificationNotice && <p className="auth-verification-note" role="status">{verificationNotice}</p>}
-              <button className="auth-submit" disabled={pending} type="submit">
-                {pending ? <LoaderCircle aria-hidden="true" className="auth-spinner" /> : <>Verifikasi email <ArrowRight aria-hidden="true" /></>}
-              </button>
-            </form>
-            <p className="auth-switch">
-              Tidak menerima kode?{' '}
-              <button className="auth-resend-button" disabled={pending || resendCooldown > 0} onClick={handleResendVerification} type="button">
-                {resendCooldown > 0 ? `Kirim ulang kode (${resendCooldown} dtk)` : 'Kirim ulang kode'}
-              </button>
-            </p>
-          </>
+          <AuthOtpStep
+            cooldown={resendCooldown}
+            email={verificationEmail}
+            noticeAwal={verificationNotice}
+            onResend={handleResendVerification}
+            onVerify={handleVerifyEmail}
+          />
         ) : (
           <>
             {passwordResetSuccess && (
@@ -309,39 +300,64 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
               <div className="auth-divider"><span>atau dengan email</span></div>
             </div>
             <form className="auth-form" onSubmit={handleSubmit}>
-          {isSignUp && (
-            <label className="auth-field">
-              <span>Nama lengkap</span>
-              <input autoComplete="name" maxLength={80} name="name" placeholder="Nama lengkap" required type="text" />
-            </label>
-          )}
-          <label className="auth-field">
-            <span>Email</span>
-            <input autoComplete="email" maxLength={254} name="email" placeholder="nama@email.com" required type="email" />
-          </label>
-          <label className="auth-field">
-            <span>Kata sandi</span>
-            <span className="auth-password-control">
-              <input autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={8} name="password" placeholder="Kata sandi" required type={showPassword ? 'text' : 'password'} />
+              {isSignUp && (
+                <div className="auth-field">
+                  <label htmlFor="auth-name-input">Nama lengkap</label>
+                  <input
+                    autoComplete="name"
+                    id="auth-name-input"
+                    maxLength={80}
+                    name="name"
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Nama lengkap"
+                    required
+                    type="text"
+                    value={name}
+                  />
+                </div>
+              )}
+              <div className="auth-field">
+                <label htmlFor="auth-email-input">Email</label>
+                <input
+                  autoComplete="email"
+                  id="auth-email-input"
+                  maxLength={254}
+                  name="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="nama@email.com"
+                  required
+                  type="email"
+                  value={email}
+                />
+              </div>
+              <AuthPasswordField
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                denganKekuatan={isSignUp}
+                onChange={setPassword}
+                onKuatChange={setPasswordKuat}
+                placeholder={isSignUp ? 'Pilih kata sandi' : 'Kata sandi'}
+                sinyalGuncang={sinyalGuncang}
+                sukses={akunDibuat}
+                value={password}
+              />
+              {!isSignUp && <p className="auth-recovery-link"><Link href="/forgot-password">Lupa kata sandi?</Link></p>}
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <TurnstileWidget ref={turnstileRef} onToken={handleTurnstileToken} onStatus={setTurnstileStatus} />
+              <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
               <button
-                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                aria-pressed={showPassword}
-                className="auth-password-toggle"
-                onClick={() => setShowPassword((visible) => !visible)}
-                type="button"
+                aria-disabled={!formLengkap && !pending && !akunDibuat ? true : undefined}
+                className={`auth-submit${akunDibuat ? ' is-verified' : ''}${!formLengkap && !pending && !akunDibuat ? ' is-waiting' : ''}`}
+                disabled={pending || googlePending || akunDibuat}
+                type="submit"
               >
-                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                {akunDibuat ? (
+                  <><Check aria-hidden="true" /> Akun dibuat</>
+                ) : pending ? (
+                  <><LoaderCircle aria-hidden="true" className="auth-spinner" /> {isSignUp ? 'Membuat akun' : 'Memeriksa'}</>
+                ) : (
+                  isSignUp ? 'Buat akun' : 'Masuk'
+                )}
               </button>
-            </span>
-            {isSignUp && <small>Gunakan minimal 8 karakter.</small>}
-          </label>
-          {!isSignUp && <p className="auth-recovery-link"><Link href="/forgot-password">Lupa kata sandi?</Link></p>}
-          {error && <p className="auth-error" role="alert">{error}</p>}
-          <TurnstileWidget ref={turnstileRef} onToken={handleTurnstileToken} onStatus={setTurnstileStatus} />
-          <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
-          <button className="auth-submit" disabled={pending || googlePending} type="submit">
-            {pending ? <LoaderCircle aria-hidden="true" className="auth-spinner" /> : <>{isSignUp ? 'Buat akun' : 'Masuk'} <ArrowRight aria-hidden="true" /></>}
-          </button>
             </form>
           </>
         )}
