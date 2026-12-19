@@ -7,6 +7,7 @@ import { addBulkPetugas, searchAdminUsers, setJenisPengguna, updateAdminUserRole
 import { parseBulkPetugasRows, resolveBulkDurasi } from '@/lib/bulk-petugas'
 import type { ManagedAccount, ManagedPortalRole } from '@/lib/admin-user-management'
 import type { JenisPengguna } from '@/lib/auth/access'
+import { DatePicker } from '@/components/date-picker'
 
 type AccountDraft = { role: ManagedPortalRole; jenisPengguna: JenisPengguna; className: string; expiresOn: string }
 
@@ -208,7 +209,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
             <label className="user-admin-field"><span>Kelas tugas</span><select value={bulkClass} required disabled={bulkPending} onChange={(event) => setBulkClass(event.target.value)}>
               <option value="" disabled>Pilih kelas</option>{classes.map((className) => <option value={className} key={className}>{className}</option>)}
             </select></label>
-            <label className="user-admin-field"><span>Peran berlaku sampai</span><input type="date" value={bulkExpires} min={bulkToday} disabled={bulkPending} onChange={(event) => setBulkExpires(event.target.value)} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
+            <label className="user-admin-field"><span>Peran berlaku sampai</span><DatePicker clearable disabled={bulkPending} label="Peran berlaku sampai" min={bulkToday} onChange={setBulkExpires} value={bulkExpires} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
             <div className="user-admin-save-wrap">
               <button className="primary-button" type="submit" disabled={bulkPending || bulkParsed.baris.length === 0 || !bulkClass}>
                 {bulkPending ? 'Memproses…' : <><UserPlus aria-hidden="true" /> Proses {bulkParsed.baris.length > 0 ? `${bulkParsed.baris.length} email` : 'daftar email'}</>}
@@ -245,7 +246,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
                 <label className="user-admin-field"><span>Kelas tugas</span><select value={draft.className} required disabled={isSaving} onChange={(event) => updateDraft(account, { className: event.target.value })}>
                   <option value="" disabled>Pilih kelas</option>{classes.map((className) => <option value={className} key={className}>{className}</option>)}
                 </select></label>
-                <label className="user-admin-field"><span>Peran berlaku sampai</span><input type="date" value={draft.expiresOn} min={new Date().toISOString().slice(0, 10)} disabled={isSaving} onChange={(event) => updateDraft(account, { expiresOn: event.target.value })} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
+                <label className="user-admin-field"><span>Peran berlaku sampai</span><DatePicker clearable disabled={isSaving} label="Peran berlaku sampai" min={new Date().toISOString().slice(0, 10)} onChange={(value) => updateDraft(account, { expiresOn: value })} value={draft.expiresOn} /><small>Kosongkan jika masa tugas tidak dibatasi.</small></label>
               </>}
               <div className="user-admin-save-wrap">
                 <button className="primary-button" type="submit" disabled={isSaving || savePending || isSavingJenis || (draft.role === 'petugas' && !draft.className)}>

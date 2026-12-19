@@ -8,6 +8,7 @@ import { BarFill, CountUp, Reveal, WordReveal, fadeUpChild, revealViewport, stag
 import { MagiFace } from '@/components/adiwiyata/magi-face'
 import { fetchJson } from '@/lib/api-client'
 import './leaderboard.css'
+import { DatePicker } from '@/components/date-picker'
 
 // C9 (audit kill-game-slop): tab Pengguna/Kelas/Per Game membaca skor
 // periode lama dan tidak ada permainan saat ini yang menulis skor baru
@@ -247,7 +248,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
             <label>Jenis sampah<select value={wasteType} onChange={(event) => setWasteType(event.target.value)}>{wasteTypes.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
             <label>Metrik<select value={metric || data?.metric || 'total'} onChange={(event) => setMetric(event.target.value)}><option value="total">Total (kg)</option><option value="per_siswa">Per siswa (kg/siswa)</option><option value="rata-rata">Rata-rata (kg/hari sekolah)</option></select></label>
             <label>Urutan<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="terbanyak">Terbanyak</option><option value="tersedikit">Tersedikit</option></select></label>
-            {(wastePeriod || data?.period) === 'custom' && <><label>Dari<input type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} /></label><label>Sampai<input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} /></label></>}
+            {(wastePeriod || data?.period) === 'custom' && <><label>Dari<DatePicker clearable label="Dari tanggal" onChange={setCustomFrom} value={customFrom} /></label><label>Sampai<DatePicker clearable label="Sampai tanggal" onChange={setCustomTo} value={customTo} /></label></>}
           </>}
           {tab !== 'sampah' && tab !== 'riwayat' && tab !== 'kampanye' && <span className="leaderboard-period-label">Arsip periode lama</span>}
           <button type="button" className="leaderboard-refresh" onClick={() => void mutate()} aria-label="Muat ulang leaderboard"><RefreshCw aria-hidden="true" /> Perbarui</button>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, Check, ClipboardCheck, FileImage, Leaf, Moon, Sun, Upload, X } from 'lucide-react'
 import { KADER_REPORT_TASKS } from '@/lib/kader-report-tasks'
 import { getKaderReportFormUrl, hasKaderReportFormConfig, KADER_REPORT_GFORM } from '@/lib/kader-report-gform'
+import { DateTimePicker } from '@/components/date-picker'
 
 type KaderReportFormProps = { staffName: string; className: string }
 
@@ -223,7 +224,7 @@ export function KaderReportForm({ staffName, className }: KaderReportFormProps) 
             <div className="kader-report-card-head"><span className="kader-report-step">01 / IDENTITAS</span><span className="kader-report-card-icon"><ClipboardCheck aria-hidden="true" /></span></div>
             <h2 id="identity-title">Detail laporan</h2>
             <div className="kader-report-fields">
-              <label className="kader-report-field kader-report-field-wide"><span>Tanggal &amp; waktu laporan</span><input type="datetime-local" required value={values.reportedAt} onChange={(event) => setValues((current) => ({ ...current, reportedAt: event.target.value }))} /></label>
+              <label className="kader-report-field kader-report-field-wide"><span>Tanggal &amp; waktu laporan</span><DateTimePicker label="Tanggal dan waktu laporan" onChange={(value) => setValues((current) => ({ ...current, reportedAt: value }))} value={values.reportedAt} /></label>
               <label className="kader-report-field"><span>Nama petugas pelapor</span><input type="text" value={staffName} readOnly /></label>
               <label className="kader-report-field"><span>Kelas</span><input type="text" value={className || 'Belum ditautkan'} readOnly /></label>
               <label className="kader-report-field kader-report-field-wide"><span>Kategori kader <i>*</i></span><select required value={values.category} onChange={(event) => setValues((current) => ({ ...current, category: event.target.value, tasks: [] }))}><option value="">Pilih jenis kader</option>{KADER_REPORT_TASKS.map((kader, index) => <option key={kader.name} value={kader.name}>{String(index + 1).padStart(2, '0')} · {kader.name}{kader.sementara ? ' (sementara)' : ''}</option>)}</select></label>

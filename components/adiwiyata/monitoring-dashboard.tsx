@@ -7,6 +7,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart,
 import { ExternalLink, Leaf, Recycle, Users } from 'lucide-react'
 import type { SpreadsheetSummary } from '@/app/actions/deposits'
 import { fetchJson } from '@/lib/api-client'
+import { DatePicker } from '@/components/date-picker'
 
 const chartColors = ['#0A3323', '#8dbb78', '#d7e8a5', '#5f8d73', '#c99b61']
 
@@ -134,8 +135,8 @@ export function MonitoringDashboard({ summary: initialSummary, initialError, cla
         <div className="monitoring-actions">{summary?.spreadsheetUrl && role !== 'pengunjung' && <a className="text-button spreadsheet-link" href={summary.spreadsheetUrl} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" /> Buka Spreadsheet</a>}</div>
       </div>
       <form className="monitoring-filters" onSubmit={applyFilters} aria-label="Filter rekap kelas">
-        <label className="deposit-field"><span>Dari tanggal</span><input type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))} /></label>
-        <label className="deposit-field"><span>Sampai tanggal</span><input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))} /></label>
+        <label className="deposit-field"><span>Dari tanggal</span><DatePicker clearable label="Dari tanggal" max={filters.to || undefined} onChange={(value) => setFilters((current) => ({ ...current, from: value }))} value={filters.from} /></label>
+        <label className="deposit-field"><span>Sampai tanggal</span><DatePicker clearable label="Sampai tanggal" min={filters.from || undefined} onChange={(value) => setFilters((current) => ({ ...current, to: value }))} value={filters.to} /></label>
         {role === 'admin' && <>
           <label className="deposit-field"><span>Tingkat</span><select value={filters.grade} onChange={(event) => setFilters((current) => ({ ...current, grade: event.target.value, classNames: [] }))}><option value="all">Semua tingkat</option><option value="X">X</option><option value="XI">XI</option><option value="XII">XII</option></select></label>
           <fieldset className="monitoring-class-filter"><legend>Kelas <small>(pilih satu atau lebih)</small></legend><div className="monitoring-class-options" data-lenis-prevent>{classFilterOptions.map((item) => <label key={item.name} className="monitoring-class-chip"><input type="checkbox" checked={filters.classNames.includes(item.name)} onChange={(event) => setFilters((current) => ({ ...current, classNames: event.target.checked ? [...current.classNames, item.name] : current.classNames.filter((name) => name !== item.name) }))} /><span>{item.name}</span></label>)}</div></fieldset>

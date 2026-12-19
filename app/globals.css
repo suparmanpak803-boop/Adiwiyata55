@@ -980,6 +980,79 @@ button.bento-card { cursor: pointer; }
 .auth-pw-mark.is-checking { border-color: transparent; color: #C9DEC4; }
 .auth-pw-mark.is-checking svg { width: 14px; height: 14px; stroke-width: 2; }
 @keyframes auth-mark-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+/* Pemilih tanggal kustom gaya kartu gelap hijau Adiwiyata
+   (20 Des 2026), menggantikan input tanggal native. Pemicu menyatu
+   dengan kolom form terang yang ada; panel kalender kartu hijau
+   sangat gelap radius 26 seperti auth. */
+.dp-wrap { position: relative; display: block; min-width: 0; }
+.dp-trigger { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.dp-trigger svg { flex: none; width: 17px; height: 17px; color: var(--ink-soft); }
+.dp-trigger .dp-chevron { margin-left: auto; width: 15px; height: 15px; }
+.dp-trigger .dp-placeholder { color: var(--ink-soft); }
+.dp-trigger:hover:not(:disabled) { border-color: var(--moss, #839958); }
+.dp-trigger:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.dp-trigger:disabled { cursor: not-allowed; opacity: 0.6; }
+.dp-panel { position: fixed; z-index: 90; width: min(332px, calc(100vw - 16px)); padding: 12px; border-radius: 26px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 60px -28px rgba(10, 51, 35, 0.65); animation: dp-panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes dp-panel-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.dp-month-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 4px 8px; }
+.dp-month-name { font-size: 15px; font-weight: 600; color: #fff; animation: dp-month-blur 0.26s ease; }
+@keyframes dp-month-blur { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+.dp-month-nav { display: flex; gap: 8px; }
+.dp-nav { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: #17452F; color: #fff; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); transition: transform 0.12s ease, background 0.18s ease, opacity 0.18s ease; }
+.dp-nav svg { width: 16px; height: 16px; }
+.dp-nav:hover:not(.is-flat) { background: #1D5238; }
+.dp-nav:active:not(.is-flat) { transform: translateY(1px); }
+.dp-nav.is-flat { opacity: 0.35; box-shadow: none; cursor: default; }
+.dp-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dp-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 2px 4px; color: #8FA892; font-size: 12px; text-align: center; }
+.dp-grid-height { overflow: hidden; transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.dp-grid { display: grid; }
+.dp-slide-next { animation: dp-slide-next 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+.dp-slide-prev { animation: dp-slide-prev 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes dp-slide-next { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes dp-slide-prev { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+.dp-row { display: grid; grid-template-columns: repeat(7, 1fr); height: 44px; align-items: center; justify-items: center; }
+.dp-cell-empty { width: min(40px, 11vw); height: min(40px, 11vw); }
+.dp-day { position: relative; display: grid; place-items: center; width: min(40px, 11vw); height: min(40px, 11vw); border: 0; border-radius: 50%; background: transparent; color: #fff; font: inherit; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.dp-day-number { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1; }
+.dp-day:hover:not(.is-disabled):not(.is-selected) { background: rgba(255, 255, 255, 0.07); }
+.dp-day:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
+.dp-day.is-past { color: #93A894; }
+.dp-day.is-disabled { color: #5F7263; cursor: default; }
+.dp-day.is-marked .dp-day-number { color: #8FA892; text-decoration: line-through; }
+.dp-day.is-selected { background: #F7F4D5; color: #0A3323; font-weight: 600; animation: dp-day-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dp-day.is-selected .dp-day-number { font-weight: 600; }
+@keyframes dp-day-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
+.dp-today-dot { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: #AADF49; }
+.dp-day.is-selected .dp-today-dot { background: #0A3323; }
+.dp-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 6px; padding: 8px 4px 2px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.dp-footer-text { color: #C9DEC4; font-size: 13px; }
+.dp-footer-actions { display: flex; flex: none; gap: 8px; }
+.dp-clear { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #C9DEC4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dp-clear:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.dp-clear:focus-visible, .dp-today:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dp-today { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #17452F; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); transition: transform 0.12s ease, background 0.18s ease; }
+.dp-today:hover { background: #1D5238; }
+.dp-today:active { transform: translateY(1px); }
+.dp-datetime { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.dp-datetime .dp-wrap { flex: 1; }
+.dp-time { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.dp-time-part { width: 52px; min-height: 44px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--background); color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; font-variant-numeric: tabular-nums; text-align: center; }
+.dp-time-part:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.dp-time-part:disabled { opacity: 0.6; }
+.dp-time-colon { color: var(--ink-soft); font-weight: 700; }
+.dp-panel-month { width: min(300px, calc(100vw - 16px)); }
+.dp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 2px 6px; }
+.dp-month-button { min-height: 44px; border: 0; border-radius: 14px; background: #17452F; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -8px rgba(0, 0, 0, 0.5); transition: transform 0.12s ease, background 0.18s ease; }
+.dp-month-button:hover { background: #1D5238; }
+.dp-month-button:active { transform: translateY(1px); }
+.dp-month-button.is-selected { background: #F7F4D5; color: #0A3323; }
+.dp-month-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .dp-panel, .dp-month-name, .dp-slide-next, .dp-slide-prev, .dp-day.is-selected { animation: none; }
+  .dp-grid-height, .dp-day, .dp-nav, .dp-today, .dp-month-button { transition: none; }
+}
+
 
 /* Animasi masuk bertahap halaman auth (2 Des 2026): anak-anak langsung
    .auth-card muncul berurutan — hanya opacity/transform, fill-mode both,

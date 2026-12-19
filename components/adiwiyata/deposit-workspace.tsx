@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { deleteDeposit, saveDeposit, type DepositInput } from '@/app/actions/deposits'
 import { ClassLocationPicker } from '@/components/adiwiyata/class-location-picker'
+import { DatePicker } from '@/components/date-picker'
 import { fetchJson } from '@/lib/api-client'
 
 type DepositPageData = Awaited<ReturnType<typeof import('@/app/actions/deposits').getDepositPageData>>
@@ -217,7 +218,7 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
         <div className="preview-actions"><button className="text-button" type="button" disabled={pending} onClick={() => setPreview(null)}>Edit Kembali</button><button className="primary-button" type="button" disabled={pending} onClick={confirmSubmission}>{pending ? 'Mengirim…' : 'Kirim ke Spreadsheet'}</button></div>
       </section> : <form className="deposit-form" onSubmit={submit} noValidate>
         <div className="deposit-form-grid">
-          <label className="deposit-field"><span>Tanggal</span><input name="date" type="date" max={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())} defaultValue={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())} required />{fieldErrors.date && <small className="field-error">{fieldErrors.date}</small>}</label>
+          <label className="deposit-field"><span>Tanggal</span><DatePicker defaultValue={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())} label="Tanggal" max={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())} name="date" />{fieldErrors.date && <small className="field-error">{fieldErrors.date}</small>}</label>
           <div className="deposit-field class-location-field"><ClassLocationPicker classes={classes} invalid={Boolean(fieldErrors.className)} errorId="class-name-error" defaultValue={defaultClassName ?? null} />{fieldErrors.className && <small id="class-name-error" className="field-error">{fieldErrors.className}</small>}</div>
           {weightFields.map(([name, label]) => <label className="deposit-field" key={name}><span>{label} (kg)</span><input name={name} type="number" min="0" max="500" step="0.01" defaultValue="0" required />{fieldErrors[name] && <small className="field-error">{fieldErrors[name]}</small>}</label>)}
           <div className="deposit-field-group"><strong>Pembiasaan membawa wadah pakai ulang</strong><span>Isi jumlah siswa yang membawa tumbler dan lunch box, setelah data pilah sampah.</span></div>

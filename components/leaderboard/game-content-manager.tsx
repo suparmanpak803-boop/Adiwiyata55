@@ -4,6 +4,7 @@ import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { fetchJson } from '@/lib/api-client'
 import './leaderboard.css'
+import { DateTimePicker } from '@/components/date-picker'
 
 type ContentKind = 'kuis' | 'sampah' | 'misi' | 'video'
 type Row = Record<string, string | number | boolean | null> & { id: string }
@@ -260,9 +261,10 @@ export function GameContentManager() {
             const value = form[key]
             if (key === 'aktif' || key === 'tampil') return <label className="admin-content-toggle" key={key}><input type="checkbox" checked={value === true} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.checked }))} /> {labels[key]}</label>
             if (selectOptions[key]) return <label key={key}>{labels[key]}<select required={['jawaban', 'jenis', 'tingkat_kesulitan'].includes(key)} value={String(value ?? '')} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}>{selectOptions[key].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-            const type = key === 'mulai' || key === 'selesai' ? 'datetime-local' : ['poin', 'urutan'].includes(key) ? 'number' : 'text'
+            const type = ['poin', 'urutan'].includes(key) ? 'number' : 'text'
             const isLong = ['pertanyaan', 'deskripsi', 'penjelasan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d'].includes(key)
-            return <label className={isLong ? 'span-all' : ''} key={key}>{labels[key]}{isLong ? <textarea required={['pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d'].includes(key)} rows={key === 'pertanyaan' || key === 'deskripsi' ? 3 : 2} value={String(value ?? '')} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /> : <input type={type} required={['nama', 'judul', 'youtube_url', 'mulai', 'selesai'].includes(key)} min={['poin', 'urutan'].includes(key) ? 0 : undefined} value={String(value ?? '')} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} />}</label>
+            if (key === 'mulai' || key === 'selesai') return <label key={key}>{labels[key]}<DateTimePicker label={labels[key]} onChange={(next) => setForm((current) => ({ ...current, [key]: next }))} value={String(value ?? '')} /></label>
+            return <label className={isLong ? 'span-all' : ''} key={key}>{labels[key]}{isLong ? <textarea required={['pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d'].includes(key)} rows={key === 'pertanyaan' || key === 'deskripsi' ? 3 : 2} value={String(value ?? '')} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /> : <input type={type} required={['nama', 'judul', 'youtube_url'].includes(key)} min={['poin', 'urutan'].includes(key) ? 0 : undefined} value={String(value ?? '')} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} />}</label>
           })}</div>
           <div className="admin-save-row"><p role="status">{notice}</p><button type="submit" className="admin-save-button" disabled={busy}>{busy ? 'Menyimpan…' : editing ? 'Simpan perubahan' : 'Tambah konten'}</button></div>
         </form>

@@ -7,6 +7,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, Copy, Eye, ImagePlus, Leaf, Move,
 import { deleteSliderSlide, duplicateSliderSlide, saveSliderOrder, saveSliderSettings, saveSliderSlide, toggleSliderSlide } from '@/app/actions/slider'
 import { HomeSlider } from '@/components/adiwiyata/home-slider'
 import type { SliderPageData, SliderSettings, SliderSlide } from '@/lib/slider/data'
+import { DatePicker } from '@/components/date-picker'
 
 type EditorDraft = {
   id: string
@@ -391,8 +392,8 @@ function SlideEditor({ draft, setDraft, file, setFile, imagePreview, busy, onClo
           <label className="slider-field slider-field-full"><span>Deskripsi singkat <small>opsional · maks. 280 karakter</small></span><textarea maxLength={280} rows={3} value={draft.deskripsi} onChange={(event) => patch({ deskripsi: event.target.value })} /></label>
           <label className="slider-field"><span>Teks tombol <small>opsional</small></span><input maxLength={48} value={draft.ctaTeks} onChange={(event) => patch({ ctaTeks: event.target.value })} placeholder="Jelajahi program" /></label>
           <label className="slider-field"><span>Tautan tombol <small>jalur / atau http/https</small></span><input maxLength={500} value={draft.ctaUrl} onChange={(event) => patch({ ctaUrl: event.target.value })} placeholder="/edukasi atau https://..." /></label>
-          <label className="slider-field"><span>Tanggal mulai <small>opsional</small></span><input type="date" value={draft.tanggalMulai} onChange={(event) => patch({ tanggalMulai: event.target.value })} /></label>
-          <label className="slider-field"><span>Tanggal selesai <small>opsional</small></span><input type="date" value={draft.tanggalSelesai} onChange={(event) => patch({ tanggalSelesai: event.target.value })} /></label>
+          <label className="slider-field"><span>Tanggal mulai <small>opsional</small></span><DatePicker clearable label="Tanggal mulai" onChange={(value) => patch({ tanggalMulai: value })} value={draft.tanggalMulai} /></label>
+          <label className="slider-field"><span>Tanggal selesai <small>opsional</small></span><DatePicker clearable label="Tanggal selesai" onChange={(value) => patch({ tanggalSelesai: value })} value={draft.tanggalSelesai} /></label>
         </div>
         <Toggle label="Tampilkan slide" description="Slide aktif akan tampil sesuai jadwal tayang" checked={draft.aktif} onChange={(aktif) => patch({ aktif })} />
         <div className="slider-editor-footer"><button type="button" className="secondary-button" onClick={onPreview}><Eye aria-hidden="true" /> Pratinjau</button><button type="button" className="secondary-button" onClick={onClose}>Batal</button><button type="submit" className="primary-button" disabled={busy}><Check aria-hidden="true" /> {busy ? 'Menyimpan…' : 'Simpan slide'}</button></div>

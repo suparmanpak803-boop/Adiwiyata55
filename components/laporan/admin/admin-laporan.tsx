@@ -8,6 +8,7 @@ import { ALLOWED_LOCATIONS, KATEGORI, STATUS_LABEL, URGENSI } from '@/lib/lapora
 import { NotificationBell, StatusBadge, fetcher, formatDate } from '../shared'
 import { AdminLaporanDetail } from './admin-laporan-detail'
 import { AdminLaporanStats } from './admin-laporan-stats'
+import { DatePicker } from '@/components/date-picker'
 
 type Row = {
   id: string; nomorTiket: string; kategori: string; lokasi: string | null; judul: string; urgensi: string; status: string
@@ -125,8 +126,8 @@ export function AdminLaporan({ role }: { role: 'admin' | 'petugas' }) {
               <select aria-label="Urgensi" value={filters.urgensi} onChange={(e) => update('urgensi', e.target.value)}><option value="">Semua urgensi</option>{URGENSI.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}</select>
               <select aria-label="Tingkat" value={filters.tingkat} onChange={(e) => update('tingkat', e.target.value)}><option value="">Semua tingkat</option>{['X', 'XI', 'XII'].map((t) => <option key={t} value={t}>Kelas {t}</option>)}</select>
               <select aria-label="Kelas atau lokasi" value={filters.lokasi} onChange={(e) => update('lokasi', e.target.value)}><option value="">Semua kelas/lokasi</option>{ALLOWED_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}</select>
-              <label>Dari<input type="date" value={filters.dari} onChange={(e) => update('dari', e.target.value)} /></label>
-              <label>Sampai<input type="date" value={filters.sampai} onChange={(e) => update('sampai', e.target.value)} /></label>
+              <label>Dari<DatePicker clearable label="Dari tanggal" onChange={(value) => update('dari', value)} value={filters.dari} /></label>
+              <label>Sampai<DatePicker clearable label="Sampai tanggal" onChange={(value) => update('sampai', value)} value={filters.sampai} /></label>
               <select aria-label="Urutan" value={filters.urut} onChange={(e) => update('urut', e.target.value)}><option value="urgensi">Urut urgensi</option><option value="terbaru">Urut terbaru</option></select>
               <button type="button" className="game-ghost" onClick={() => { setFilters(emptyFilters); setPage(1) }}>Reset filter</button>
             </div>

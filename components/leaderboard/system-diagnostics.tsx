@@ -7,6 +7,7 @@ import { fetchJson } from '@/lib/api-client'
 import type { HasilUjiTulisB2 } from '@/lib/b2'
 import type { B2Usage } from '@/lib/b2-usage'
 import './leaderboard.css'
+import { MonthPicker } from '@/components/date-picker'
 
 type DiagnosticData = {
   database: { connected: boolean; responseMs: number }
@@ -303,7 +304,7 @@ export function SystemDiagnostics() {
         <button className="admin-save-button" type="button" disabled={busy} onClick={() => void eksporArsipExcel()}>{busy ? 'Menyiapkan…' : 'Ekspor arsip Excel'}</button>
         <p>Unduh arsip satu bulan sebagai file Excel (rekap sampah per kelas dan data setoran mentah bulan itu, tanpa nama murid). File yang sama juga diambil pekerjaan terjadwal untuk diunggah ke Drive tiap tanggal 1.</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <input type="month" value={bulanArsip} onChange={(e) => setBulanArsip(e.target.value)} disabled={busy} aria-label="Bulan arsip" />
+          <MonthPicker disabled={busy} label="Bulan arsip" onChange={setBulanArsip} value={bulanArsip} />
           <button className="admin-save-button" type="button" disabled={busy} onClick={() => void eksporArsipBulanan()}>{busy ? 'Menyiapkan…' : 'Unduh arsip bulan'}</button>
         </div>
       </section>
