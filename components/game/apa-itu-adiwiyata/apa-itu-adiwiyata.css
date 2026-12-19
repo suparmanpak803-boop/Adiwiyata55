@@ -5127,3 +5127,41 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 /* Fondasi pixel art: HUD blok tegas, avatar crisp */
 .aia-shell .aia-hud-peta-kartu,.aia-shell .rg-panel,.aia-shell .mb-panel{box-shadow:0 4px 0 rgba(10,51,35,.55)}
 .aia-shell .rg-svg-besar,.aia-shell .rg-mini-svg,.mb-avatar-wadah svg{shape-rendering:crispEdges;image-rendering:pixelated}
+
+/* Perbaikan total pixel 20 Des 2026: satu bahasa visual semua layar.
+   Blok tegas, bayangan keras, gerak steps, hormati reduced-motion. */
+.aia-shell{--aia-pixel-bayangan:0 4px 0 rgba(10,51,35,.55);--aia-pixel-garis:2px solid rgba(10,51,35,.72)}
+.aia-shell .aia-card,.aia-shell .ms-kartu,.aia-shell .rg-panel,.aia-shell .mb-panel,.aia-shell .aia-hud-peta-kartu{border:var(--aia-pixel-garis);border-radius:14px;box-shadow:var(--aia-pixel-bayangan)}
+.aia-shell .aia-btn,.aia-shell .ms-btn,.aia-shell .ms-btn-utama,.aia-shell .rg-tab-btn,.aia-shell .rg-kecil-btn{border:2px solid rgba(10,51,35,.78);border-radius:10px;box-shadow:0 3px 0 rgba(10,51,35,.65);transition:transform .08s steps(2),box-shadow .08s steps(2),filter .12s}
+.aia-shell .aia-btn:active,.aia-shell .ms-btn:active,.aia-shell .ms-btn-utama:active,.aia-shell .rg-tab-btn:active{transform:translateY(3px);box-shadow:0 0 0 rgba(10,51,35,.65)}
+.aia-shell .aia-chip,.aia-shell .ms-titik{border-radius:6px}
+.aia-pixel-avatar{display:inline-block;position:relative;overflow:hidden;flex:none;image-rendering:pixelated;animation:aia-pixel-idle 1.6s steps(2) infinite}
+.aia-pixel-avatar-sheet{display:block;position:absolute;left:0;top:0;background-repeat:no-repeat;image-rendering:pixelated}
+.aia-pixel-avatar--jalan .aia-pixel-avatar-sheet{animation:aia-pixel-jalan .56s steps(4) infinite}
+@keyframes aia-pixel-jalan{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes aia-pixel-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.aia-shell .ms-dialog{animation:aia-pixel-dialog-masuk .22s steps(4) both}
+@keyframes aia-pixel-dialog-masuk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.aia-shell .ms-magi-avatar{background:transparent;border:0;box-shadow:none;display:inline-flex;align-items:flex-end}
+.aia-shell .ms-sukses{animation:aia-pixel-sukses .45s steps(5) both}
+@keyframes aia-pixel-sukses{0%{transform:scale(.96)}55%{transform:scale(1.025)}100%{transform:scale(1)}}
+.aia-shell .rg-panggung{background-image:linear-gradient(rgba(10,51,35,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(10,51,35,.07) 1px,transparent 1px);background-size:16px 16px;border:var(--aia-pixel-garis);border-radius:12px}
+.aia-shell .rg-item,.aia-shell .rg-preset,.aia-shell .aia-kartu-item{border-radius:10px;box-shadow:0 3px 0 rgba(10,51,35,.35)}
+.aia-shell .aia-hud-bar{border:2px solid rgba(10,51,35,.7);border-radius:4px;overflow:hidden}
+.aia-shell .aia-hud-bar-isi{transition:width .35s steps(6)}
+@media (prefers-reduced-motion:reduce){
+ .aia-pixel-avatar,.aia-pixel-avatar--jalan .aia-pixel-avatar-sheet,.aia-shell .ms-dialog,.aia-shell .ms-sukses{animation:none!important}
+ .aia-shell .aia-btn,.aia-shell .ms-btn,.aia-shell .ms-btn-utama{transition:none}
+}
+.aia-shell .rg-pixel-jalan{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:6px auto 2px;padding:6px 10px;border:2px dashed rgba(10,51,35,.45);border-radius:10px;background:rgba(247,244,213,.55);font-size:12.5px;font-weight:700}
+.aia-pixel-ekspresi{position:absolute;right:-4px;top:-4px;width:24px;height:24px;display:grid;place-items:center;background:#0a3323;color:#ffd75e;border:2px solid #f7f4d5;border-radius:50%;font-weight:900;font-size:13px;z-index:2}
+.aia-pixel-avatar--berhasil,.aia-pixel-avatar--semangat,.aia-pixel-avatar--tertawa{animation:aia-pixel-lompat .55s steps(3) infinite}
+.aia-pixel-avatar--gagal,.aia-pixel-avatar--kesal,.aia-pixel-avatar--berpikir{animation:aia-pixel-geleng .7s steps(3) infinite}
+.aia-pixel-avatar--sedih,.aia-pixel-avatar--lelah{filter:saturate(.65)}
+@keyframes aia-pixel-lompat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes aia-pixel-geleng{0%,100%{transform:translateX(0)}33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.aia-pixel-avatar--berhasil,.aia-pixel-avatar--semangat,.aia-pixel-avatar--tertawa,.aia-pixel-avatar--gagal,.aia-pixel-avatar--kesal,.aia-pixel-avatar--berpikir{animation:none!important}}
+.aia-shell .rg-mini-pixel{position:relative;display:inline-flex;justify-content:center}
+.aia-shell .rg-mini-item{position:absolute;right:0;bottom:0;background:#0a3323;color:#f7f4d5;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:800}
+.aia-shell .rg-pixel-besar{display:flex;flex-direction:column;align-items:center;gap:6px}
+.aia-shell .rg-pixel-item-aktif{background:#0a3323;color:#f7f4d5;border:2px solid #f7f4d5;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800}

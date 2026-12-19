@@ -22,6 +22,7 @@ import { kondisiAspek, namaSekutuTampil } from '@/lib/apa-itu-adiwiyata/misi-bar
 import { klik, plop, benar, koin, lencana, naikLevel } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import { MagiBerubahSvg, NpcSvg, npcAdegan, type NpcAdegan } from './tokoh-bersama'
+import { PixelAvatar, namaSpritePemain } from '../pixel-avatar'
 import './misi-baru.css'
 import './bab6-tambahan.css'
 
@@ -804,7 +805,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
   const avatarPemain = (besar = false) => (
     <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
-        <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
+        <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={190} jalan ekspresi={fase === 'hasil' ? 'berhasil' : 'semangat'} />
         {cerita.pin.length > 0 && (
           <span className="mb-pin-tas" aria-label={`${cerita.pin.length} pin kenangan`}>{cerita.pin.length}</span>
         )}

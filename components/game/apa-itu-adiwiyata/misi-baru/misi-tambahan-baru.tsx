@@ -21,6 +21,7 @@ import {
 import { klik, plop, benar as bunyiBenar, salah as bunyiSalah, koin, lencana } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import { MagiSvg, NpcSvg, npcAdegan } from './tokoh-bersama'
+import { PixelAvatar, namaSpritePemain } from '../pixel-avatar'
 import './misi-baru.css'
 import './bab6-tambahan.css'
 
@@ -1861,7 +1862,7 @@ export function MisiTambahanBaru({
   const avatarPemain = (besar = false) => (
     <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
-        <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
+        <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={190} jalan ekspresi={fase === 'hasil' ? 'berhasil' : 'semangat'} />
       </div>
       <span className="mb-tokoh-nama">{nama}</span>
       <DeretPin jumlah={save.ceritaBaru?.pin.length ?? 0} />

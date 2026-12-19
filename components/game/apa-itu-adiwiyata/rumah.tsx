@@ -35,6 +35,7 @@ import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilih
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
 import { IDENTITAS_TOKOH, NAVY_PIL } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
 import { fontLabelCanvas } from '@/lib/apa-itu-adiwiyata/font-canvas'
+import { gambarKilauLingkunganPixel, gambarLapisanItemPixel, gambarPemainPixelEkspresif, gambarSpritePixel, muatAsetPixel, pixelAktif } from '@/lib/apa-itu-adiwiyata/pixel'
 
 const KECEPATAN = 160 // unit dunia per detik
 const JARAK_INTERAKSI = 56
@@ -1000,7 +1001,29 @@ export function Rumah({
           ctx.stroke()
         }
       }
-      void t
+      // Pixel selaras Jelajah: sprite pemain + lapisan item + kilau debu cahaya.
+      if (pixelAktif()) {
+        muatAsetPixel()
+        gambarKilauLingkunganPixel(ctx, camX, camY, vw, vh, t / 1000, reducedRef.current)
+        const penampilanPixel = normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai, saveRef.current.jenisKelamin)
+        const namaSprite = saveRef.current.jenisKelamin === 'siswa' ? 'cowok' : penampilanPixel.hijab ? 'hijab' : 'cewek'
+        gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
+        if (gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, t / 1000, reducedRef.current, penampilanPixel, null, !!dekatRef.current)) {
+          ctx.restore()
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          if (coarseRef.current) {
+            const joy = joyRef.current
+            const aman = insetAman()
+            const cx = 84 + aman.kiri
+            const cy = view.h - 84 - aman.bawah
+            ctx.globalAlpha = 0.16; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2); ctx.fill()
+            ctx.globalAlpha = 0.4; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, JARI_JOYSTICK, 0, Math.PI * 2); ctx.stroke()
+            if (joy.aktif) { ctx.globalAlpha = 0.6; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx + joy.vx * 34, cy + joy.vy * 34, 22, 0, Math.PI * 2); ctx.fill() }
+            ctx.globalAlpha = 1
+          }
+          return
+        }
+      }
       gambarPemain(
         ctx,
         p,
@@ -1304,7 +1327,7 @@ export function Rumah({
       >
         <canvas
           ref={canvasRef}
-          style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none' }}
+          style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none', imageRendering: 'pixelated' }}
           aria-label="Interior rumah yang bisa dijelajahi"
         />
 

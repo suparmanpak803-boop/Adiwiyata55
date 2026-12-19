@@ -19,6 +19,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Coins, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { PixelAvatar, namaSpritePemain } from './pixel-avatar'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { setAktif, svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
 import {
@@ -82,21 +83,16 @@ const FILTER: { id: FilterId; label: string }[] = [
   { id: 'eksklusif', label: 'Eksklusif' },
 ]
 
-/** Avatar SVG satu pilihan: tokohmu dengan pilihan itu diterapkan. */
-function AvatarMini({
-  jenisKelamin,
-  penampilan,
-  belakang = false,
-}: {
-  jenisKelamin: JenisKelamin | null
-  penampilan: Penampilan
-  belakang?: boolean
-}) {
-  const html = useMemo(
-    () => svgAvatar(penampilan, jenisKelamin, { belakang, kelas: 'rg-mini-svg' }),
-    [jenisKelamin, penampilan, belakang],
+/** Avatar pixel satu pilihan: sprite sama dengan peta/sampul. */
+function AvatarMini({ jenisKelamin, penampilan }: { jenisKelamin: JenisKelamin | null; penampilan: Penampilan; belakang?: boolean }) {
+  return (
+    <span className="rg-mini rg-mini-pixel" aria-hidden="true">
+      <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilan.hijab)} tinggi={76} ekspresi="senang" />
+      {(penampilan.kepala || penampilan.wajah || penampilan.bahu || penampilan.belakang) && (
+        <span className="rg-mini-item">{[penampilan.kepala, penampilan.wajah, penampilan.bahu, penampilan.belakang].filter(Boolean).length} item</span>
+      )}
+    </span>
   )
-  return <span className="rg-mini" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 interface CobaItem {
@@ -488,12 +484,12 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
         <div className="rg-isi">
           <div className="rg-pratinjau">
             <div className="rg-panggung">
-              <div
-                className={`rg-napas${zoomKepala ? ' rg-zoom-kepala' : ''}`}
-                role="img"
-                aria-label="Pratinjau karaktermu dengan penampilan yang dipilih"
-                dangerouslySetInnerHTML={{ __html: htmlPratinjau }}
-              />
+              <div className={`rg-napas rg-pixel-besar${zoomKepala ? ' rg-zoom-kepala' : ''}`} role="img" aria-label="Pratinjau karakter pixelmu dengan penampilan yang dipilih">
+                <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilanPratinjau.hijab)} tinggi={zoomKepala ? 300 : 230} jalan={!belakang} belakang={belakang} ekspresi="semangat" />
+                <span className="rg-pixel-item-aktif">
+                  {[penampilanPratinjau.kepala, penampilanPratinjau.wajah, penampilanPratinjau.leher, penampilanPratinjau.bahu, penampilanPratinjau.depan, penampilanPratinjau.belakang, penampilanPratinjau.pinggang].filter(Boolean).length} item terpasang
+                </span>
+              </div>
             </div>
             <div className="rg-pratinjau-tombol">
               <button
@@ -526,6 +522,10 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
               </button>
             </div>
             <p>{save.nickname || 'Karaktermu'} · {jenisKelamin === 'siswi' ? 'Siswi' : 'Siswa'}</p>
+            <div className="rg-pixel-jalan" aria-label="Pratinjau sprite pixel di peta">
+              <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilanPratinjau.hijab)} tinggi={72} jalan />
+              <span>Sprite pixel di peta</span>
+            </div>
             {setBerjalan.map(({ set }) => (
               <span key={set.id} className="aia-chip rg-gelar">
                 Gelar: {set.gelar}

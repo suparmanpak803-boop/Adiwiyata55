@@ -11,28 +11,15 @@
 import { useEffect, useState } from 'react'
 
 export function MagiMuat({ ukuran = 84 }: { ukuran?: number }) {
+  const lebar = Math.round((ukuran * 64) / 80)
   return (
-    <svg
-      width={ukuran}
-      height={ukuran}
-      viewBox="0 0 84 84"
-      aria-hidden="true"
-      style={{ animation: 'aia-muat-napas 1.1s ease-in-out infinite alternate' }}
-    >
-      <ellipse cx="42" cy="52" rx="24" ry="20" fill="#f3e3c2" />
-      <ellipse cx="42" cy="40" rx="20" ry="17" fill="#f8ecd4" />
-      <path d="M42 24 C40 14 34 10 28 9 C31 16 36 21 42 24 Z" fill="#7fb069" />
-      <path d="M42 24 C44 14 50 10 56 9 C53 16 48 21 42 24 Z" fill="#95c47c" />
-      <circle cx="35" cy="42" r="3" fill="#22304a" />
-      <circle cx="49" cy="42" r="3" fill="#22304a" />
-      <path d="M37 50 Q42 54 47 50" stroke="#22304a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <circle cx="29" cy="48" r="3.4" fill="#f2b8a0" opacity="0.75" />
-      <circle cx="55" cy="48" r="3.4" fill="#f2b8a0" opacity="0.75" />
-    </svg>
+    <span aria-hidden="true" style={{ display:'inline-block', width:lebar, height:ukuran, overflow:'hidden', position:'relative', imageRendering:'pixelated', animation:'aia-muat-napas 1.1s steps(2) infinite alternate' }}>
+      <span style={{ display:'block', position:'absolute', left:0, top:0, width:lebar*4, height:ukuran*4, backgroundImage:'url(/pixel-game/magi.png)', backgroundSize:`${lebar*4}px ${ukuran*4}px`, backgroundRepeat:'no-repeat', imageRendering:'pixelated', animation:'aia-muat-jalan .56s steps(4) infinite' }} />
+    </span>
   )
 }
 
-const GAYA_ANIMASI = `@keyframes aia-muat-napas{from{transform:translateY(0) scale(1)}to{transform:translateY(-5px) scale(1.04)}}@media (prefers-reduced-motion: reduce){[data-penanda-muat] svg{animation:none!important}}`
+const GAYA_ANIMASI = `@keyframes aia-muat-napas{from{transform:translateY(0)}to{transform:translateY(-5px)}}@keyframes aia-muat-jalan{from{transform:translateX(0)}to{transform:translateX(-100%)}}@media (prefers-reduced-motion: reduce){[data-penanda-muat] *{animation:none!important}}`
 
 /** Penanda muat layar penuh. Tampil sesudah jeda singkat anti-kedip. */
 export function PenandaMuat({ judul }: { judul: string }) {

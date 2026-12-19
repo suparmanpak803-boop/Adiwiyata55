@@ -104,69 +104,25 @@ function HeroAwal() {
       ctx.textBaseline = 'middle'
       ctx.fillText(b.nama, x + 42, y + 84)
     })
-    // Chibi siswa di kiri, Magi di sampingnya, keduanya menapak di
-    // garis tanah rumput dengan bayangan alas.
-    ctx.fillStyle = 'rgba(20,40,25,0.22)'
-    ctx.beginPath()
-    ctx.ellipse(88, 334, 30, 7, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.ellipse(148, 342, 17, 5, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.save()
-    ctx.translate(88, 296)
-    ctx.scale(2.1, 2.1)
-    gambarPemain(
-      ctx,
-      { x: 0, y: 0, arah: 'bawah', bergerak: false, fase: 0 },
-      false,
-      warnaKostum(null),
-      'siswa',
-    )
-    ctx.restore()
-    ctx.fillStyle = WARNA_MAGI.badan
-    ctx.beginPath()
-    ctx.ellipse(148, 332, 15, 11, 0, 0, Math.PI * 2)
-    ctx.fill()
-    // Segmen + antena daun, sama dengan Magi peta/adegan.
-    ctx.strokeStyle = WARNA_MAGI.segmen
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(148, 326, 11, Math.PI * 0.2, Math.PI * 0.8)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(148, 333, 13, Math.PI * 0.2, Math.PI * 0.8)
-    ctx.stroke()
-    ctx.strokeStyle = WARNA_MAGI.daun
-    ctx.lineWidth = 2.4
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    ctx.moveTo(143, 323)
-    ctx.quadraticCurveTo(138, 315, 136, 311)
-    ctx.moveTo(153, 323)
-    ctx.quadraticCurveTo(158, 315, 160, 311)
-    ctx.stroke()
-    ctx.fillStyle = WARNA_MAGI.daun
-    ctx.beginPath()
-    ctx.ellipse(135, 310, 5, 3, -0.5, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.ellipse(161, 310, 5, 3, 0.5, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#26301f'
-    ctx.beginPath()
-    ctx.arc(143, 330, 1.8, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(152, 330, 1.8, 0, Math.PI * 2)
-    ctx.fill()
+    // Tokoh pixel + Magi pixel, sama dengan peta/sampul/dialog.
+    const gambarSprite = (src: string, x: number, y: number, tinggi: number) => {
+      const img = new Image()
+      img.onload = () => {
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(img, 64, 0, 64, 80, x - (tinggi * 64) / 160, y - tinggi, (tinggi * 64) / 80, tinggi)
+      }
+      img.src = src
+    }
+    gambarSprite('/pixel-game/cowok.png', 88, 338, 132)
+    gambarSprite('/pixel-game/cewek.png', 132, 340, 124)
+    gambarSprite('/pixel-game/magi.png', 172, 342, 72)
   }, [])
   return (
     <canvas
       ref={ref}
       className="aia-hero-kanvas la-hero-kanvas"
       role="img"
-      aria-label="Sampul game: pagi di Gerbang sekolah, tokoh chibi berdiri di depan lima bak pilah warna-warni, Magi si larva maggot di sampingnya."
+      aria-label="Sampul game: pagi di Gerbang sekolah, tokoh pixel berdiri di depan lima bak pilah warna-warni, Magi si larva maggot di sampingnya."
     />
   )
 }

@@ -26,6 +26,7 @@ import { BAK, warnaTombolBak } from '@/lib/apa-itu-adiwiyata/content/bak'
 import { klik, plop, benar, salah, koin } from '../suara'
 import { useSuaraDialog } from '../suara-dialog'
 import { MagiSvg, NpcSvg, npcAdegan, type NpcAdegan } from './tokoh-bersama'
+import { PixelAvatar, namaSpritePemain } from '../pixel-avatar'
 import './misi-baru.css'
 import './bab23.css'
 
@@ -992,7 +993,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
   const avatarPemain = (besar = false) => (
     <div className={besar ? 'mb-tokoh' : kelasTokohBicara(nama, barisKini?.siapa, pembicaraDiPanggung)}>
       <div className={`mb-avatar-wadah${besar ? ' mb-avatar-besar' : ''}`} style={{ filter: 'drop-shadow(0 4px 6px rgba(22,50,79,0.35))' }}>
-        <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: avatarHtml }} style={{ width: '100%', height: '100%' }} />
+        <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={190} jalan ekspresi={fase === 'hasil' ? 'berhasil' : 'semangat'} />
         {pinTampil && <span className="mb-pin-tas" aria-label="Pin kenangan kantin">{pratinjau.pinAkhir}</span>}
       </div>
       <span className="mb-tokoh-nama">{nama}</span>
@@ -1328,8 +1329,9 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
           className="mb-avatar-bergerak"
           style={{ left: posisi.left, top: posisi.top }}
           aria-hidden="true"
-          dangerouslySetInnerHTML={{ __html: avatarHtml }}
-        />
+        >
+          <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={72} jalan ekspresi="semangat" />
+        </div>
       </div>
 
       {tumpahan && !miniSelesai && (

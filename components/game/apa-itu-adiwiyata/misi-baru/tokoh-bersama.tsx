@@ -16,6 +16,8 @@
 // berantena daun seperti di peta.
 
 import { identitasTokoh, WARNA_MAGI } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
+import { PixelAvatar } from '../pixel-avatar'
+import { jenisNpcPixel } from '@/lib/apa-itu-adiwiyata/pixel'
 
 export type SuasanaNpc = 'senang' | 'sedih' | 'kaget' | 'biasa'
 
@@ -193,81 +195,21 @@ export interface PropsNpcSvg {
   topi?: boolean
 }
 
-/** Badan NPC adegan: satu proporsi, celana, dan bayangan untuk semua
- * bab. Prop per bab: payung (Bab 1), celemek (Bab 2/Hari), hijab
- * ramping sampai dada (Bab 3/5/Hari), topi caping (Bab 4 — tidak
- * digambar ganda bila tokohnya Pak Kebun, capingnya dari CiriTokoh;
- * celemek tidak lagi membawa topi kuning yang bertumpuk ikat kepala
- * Kang Kantin). */
-export function NpcSvg({
-  baju,
-  rambut,
-  kulit = '#f2c79b',
-  tokoh,
-  nama,
-  suasana = 'biasa',
-  payung = false,
-  celemek = false,
-  kerudung = false,
-  hijab = false,
-  hijabWarna,
-  topi = false,
-}: PropsNpcSvg) {
-  const namaTokoh = tokoh ?? nama
+/** NPC adegan pixel: sprite per jenis, warna baju peran, aksesori,
+ * dan tanda ekspresi. Konsisten dengan NPC peta Jelajah. */
+export function NpcSvg({ baju, tokoh, nama, suasana = 'biasa', payung = false, celemek = false, kerudung = false, hijab = false, topi = false }: PropsNpcSvg) {
+  const namaTokoh = tokoh ?? nama ?? 'NPC'
   const berhijab = hijab || kerudung
+  const sprite = berhijab ? 'hijab' : jenisNpcPixel(namaTokoh)
+  const tanda = suasana === 'senang' ? '♪' : suasana === 'kaget' ? '!' : suasana === 'sedih' ? '…' : ''
   return (
-    <svg viewBox="0 0 100 132" aria-hidden="true">
-      {payung && (
-        <g>
-          <path d="M8 34 Q50 -6 92 34 Q71 24 50 34 Q29 24 8 34 Z" fill="#2e7fa8" />
-          <path d="M50 16 L50 58" stroke="#5a4632" strokeWidth="3" strokeLinecap="round" />
-        </g>
-      )}
-      <ellipse cx="50" cy="126" rx="24" ry="5" fill="rgba(20,40,25,0.18)" />
-      <rect x="37" y="94" width="11" height="26" rx="5" fill="#33475e" />
-      <rect x="52" y="94" width="11" height="26" rx="5" fill="#33475e" />
-      <ellipse cx="42.5" cy="122" rx="9" ry="5" fill="#26301f" />
-      <ellipse cx="57.5" cy="122" rx="9" ry="5" fill="#26301f" />
-      <path d="M36 120 Q42 117 49 120 M51 120 Q58 117 64 120" stroke="rgba(255,255,255,0.35)" strokeWidth="1.6" fill="none" />
-      <path
-        d="M29 60 Q50 51 71 60 L75 100 Q50 108 25 100 Z"
-        fill={baju}
-        stroke="rgba(90,70,50,0.3)"
-        strokeWidth="1.2"
-      />
-      {celemek && <path d="M38 64 L62 64 L66 100 Q50 105 34 100 Z" fill="#fdf6e3" />}
-      <path d="M42 57 L50 66 L58 57 L54 53 L50 58 L46 53 Z" fill="rgba(255,255,255,0.85)" />
-      <rect x="19" y="62" width="11" height="30" rx="5.5" fill={baju} transform="rotate(8 24 62)" />
-      <rect x="70" y="62" width="11" height="30" rx="5.5" fill={baju} transform="rotate(-8 76 62)" />
-      <circle cx="20.5" cy="93" r="4.6" fill={kulit} />
-      <circle cx="79.5" cy="93" r="4.6" fill={kulit} />
-      <circle cx="50" cy="35" r="22" fill={kulit} stroke="rgba(90,70,50,0.35)" strokeWidth="1.2" />
-      {berhijab ? (
-        <path
-          d="M50 10 Q74 12 73 38 Q72 58 64 82 L36 82 Q28 58 27 38 Q26 12 50 10 Z M50 19 Q65 20 64.5 37 Q64 52 50 53 Q36 52 35.5 37 Q35 20 50 19 Z"
-          fill={hijabWarna ?? rambut}
-          fillRule="evenodd"
-        />
-      ) : (
-        <path d="M28 35 Q29 12 50 12 Q71 12 72 35 Q61 21 50 23 Q39 21 28 35 Z" fill={rambut} />
-      )}
-      {topi && namaTokoh !== 'Pak Kebun' && (
-        <g>
-          <ellipse cx="50" cy="17" rx="33" ry="8" fill="#c98a2e" />
-          <path d="M35 17 Q50 0 65 17 Z" fill="#e0aa4e" />
-        </g>
-      )}
-      <circle cx="43" cy="37" r="2.9" fill="#26301f" />
-      <circle cx="57" cy="37" r="2.9" fill="#26301f" />
-      <circle cx="44" cy="36" r="0.9" fill="#fff" />
-      <circle cx="58" cy="36" r="0.9" fill="#fff" />
-      {suasana === 'biasa' && (
-        <path d="M45 46 Q50 50.5 55 46" stroke="#8a5a3b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      )}
-      <circle cx="36.5" cy="43.5" r="3.6" fill="#f4a9a0" opacity="0.6" />
-      <circle cx="63.5" cy="43.5" r="3.6" fill="#f4a9a0" opacity="0.6" />
-      <CiriTokoh tokoh={namaTokoh} suasana={suasana} />
-    </svg>
+    <span className={`mb-npc-pixel mb-npc-pixel--${suasana}`} aria-hidden="true">
+      {payung && <span className="mb-npc-payung" />}
+      <PixelAvatar nama={sprite} tinggi={132} jalan={suasana === 'senang'} />
+      <span className="mb-npc-baju" style={{ background: celemek ? '#fdf6e3' : baju }} />
+      {topi && <span className="mb-npc-topi" />}
+      {tanda && <span className="mb-npc-ekspresi">{tanda}</span>}
+    </span>
   )
 }
 
@@ -280,99 +222,16 @@ export type KondisiMagiSvg =
   | 'kenyang'
   | 'sakit'
 
-/** Magi adegan: badan bersegmen + antena berujung daun seperti Magi
- * peta, warna dari WARNA_MAGI bersama. Keadaan Bab 3 (sakit mata X +
- * termometer, kenyang mulut terbuka, tumbuh daun kuning) dipertahankan
- * sebagai ekspresi, bukan badan berbeda. */
-export function MagiSvg({
-  kondisi = 'biasa',
-  tumbuh = 0,
-}: {
-  kondisi?: KondisiMagiSvg
-  tumbuh?: number
-}) {
-  const badan =
-    kondisi === 'sakit'
-      ? WARNA_MAGI.sakit
-      : kondisi === 'lemas'
-        ? WARNA_MAGI.lemas
-        : kondisi === 'segar' || kondisi === 'mekar'
-          ? WARNA_MAGI.terang
-          : WARNA_MAGI.badan
-  const daun =
-    kondisi === 'sakit' ? WARNA_MAGI.daunSakit : kondisi === 'lemas' ? WARNA_MAGI.daunLemas : WARNA_MAGI.daun
-  const terkulai = kondisi === 'lemas' || kondisi === 'sakit'
-  const ujungAntenaY = terkulai ? 12 : 4
+/** Magi adegan pixel: sprite sama dengan peta, keadaan terbaca dari
+ * tanda ekspresi dan gerak melayang. */
+export function MagiSvg({ kondisi = 'biasa', tumbuh = 0 }: { kondisi?: KondisiMagiSvg; tumbuh?: number }) {
+  const tanda = kondisi === 'mekar' || kondisi === 'segar' || kondisi === 'sehat' ? '♪' : kondisi === 'lemas' ? 'Z' : kondisi === 'sakit' ? 'x' : kondisi === 'kenyang' ? '♪' : ''
   return (
-    <svg viewBox="0 0 100 110" aria-hidden="true">
-      <ellipse cx="50" cy="102" rx="24" ry="5" fill="rgba(20,40,25,0.18)" />
-      {(kondisi === 'mekar' || kondisi === 'segar') && (
-        <circle cx="50" cy="58" r="42" fill="rgba(255,215,94,0.3)" />
-      )}
-      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} stroke="rgba(47,92,51,0.35)" strokeWidth="1.6" />
-      <ellipse cx="50" cy="80" rx="17" ry="13" fill="rgba(255,255,255,0.28)" />
-      <ellipse cx="38" cy="99" rx="8" ry="3.6" fill={daun} />
-      <ellipse cx="62" cy="99" rx="8" ry="3.6" fill={daun} />
-      <path d="M50 15 Q48 6 41 3 Q49 -1 52 7 Q56 -1 62 3 Q55 7 52 15 Z" fill={daun} />
-      {/* Segmen larva tipis, sama seperti Magi di peta. */}
-      <g stroke={WARNA_MAGI.segmen} strokeWidth="2.5" fill="none" strokeLinecap="round">
-        <path d="M34 34 Q50 41 66 34" opacity="0.7" />
-        <path d="M28 52 Q50 60 72 52" />
-        <path d="M26 72 Q50 80 74 72" />
-      </g>
-      {/* Antena berujung daun; terkulai saat lemas/sakit. */}
-      <g stroke={daun} strokeWidth="3" fill="none" strokeLinecap="round">
-        <path d={`M42 16 Q36 8 30 ${ujungAntenaY}`} />
-        <path d={`M58 16 Q64 8 70 ${ujungAntenaY}`} />
-      </g>
-      <ellipse cx="29" cy={ujungAntenaY} rx="6" ry="3.5" fill={daun} transform={`rotate(-30 29 ${ujungAntenaY})`} />
-      <ellipse cx="71" cy={ujungAntenaY} rx="6" ry="3.5" fill={daun} transform={`rotate(30 71 ${ujungAntenaY})`} />
-      {tumbuh >= 2 && kondisi !== 'sakit' && (
-        <path d="M50 12 Q50 -2 62 -6 Q60 8 50 12 Z" fill="#f2b705" />
-      )}
-      {kondisi === 'mekar' && (
-        <>
-          <circle cx="50" cy="9" r="6" fill="#f4a9a0" />
-          <circle cx="42" cy="13" r="5" fill="#f7c3bb" />
-          <circle cx="58" cy="13" r="5" fill="#f7c3bb" />
-          <circle cx="50" cy="11" r="3" fill="#ffd75e" />
-        </>
-      )}
-      {kondisi === 'segar' && <circle cx="50" cy="10" r="4" fill="#f7c3bb" />}
-      {kondisi === 'sakit' ? (
-        <>
-          <path d="M34 54 L44 60 M44 54 L34 60" stroke="#26301f" strokeWidth="3" strokeLinecap="round" />
-          <path d="M56 54 L66 60 M66 54 L56 60" stroke="#26301f" strokeWidth="3" strokeLinecap="round" />
-          <path d="M42 76 Q50 70 58 76" stroke="#5a6b4a" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <rect x="66" y="62" width="6" height="26" rx="3" fill="#fff" stroke="#a13b3b" strokeWidth="2" transform="rotate(24 69 75)" />
-          <circle cx="74" cy="86" r="5" fill="#a13b3b" />
-        </>
-      ) : kondisi === 'lemas' ? (
-        <>
-          <path d="M34 58 Q39 54 44 58" stroke="#26301f" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <path d="M56 58 Q61 54 66 58" stroke="#26301f" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <path d="M42 74 Q50 68 58 74" stroke="#2f5c33" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity="0.35" />
-          <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity="0.35" />
-        </>
-      ) : (
-        <>
-          <circle cx="39" cy="56" r="4.5" fill="#26301f" />
-          <circle cx="61" cy="56" r="4.5" fill="#26301f" />
-          <circle cx="40.5" cy="54.5" r="1.5" fill="#fff" />
-          <circle cx="62.5" cy="54.5" r="1.5" fill="#fff" />
-          <path
-            d={kondisi === 'kenyang' ? 'M40 68 Q50 80 60 68 Q50 74 40 68 Z' : 'M42 70 Q50 77 58 70'}
-            stroke="#2f5c33"
-            strokeWidth="3"
-            fill={kondisi === 'kenyang' ? '#2f5c33' : 'none'}
-            strokeLinecap="round"
-          />
-          <circle cx="30" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
-          <circle cx="70" cy="66" r="5" fill="#f4a9a0" opacity="0.7" />
-        </>
-      )}
-    </svg>
+    <span className={`mb-magi-pixel mb-magi-pixel--${kondisi}`} aria-hidden="true">
+      <PixelAvatar nama="magi" tinggi={110} jalan={kondisi === 'mekar' || kondisi === 'segar'} />
+      {tumbuh >= 2 && <span className="mb-magi-tunas" />}
+      {tanda && <span className="mb-npc-ekspresi">{tanda}</span>}
+    </span>
   )
 }
 

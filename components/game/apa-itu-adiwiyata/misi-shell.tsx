@@ -37,6 +37,7 @@ import { EcoCommunication } from './minigames/eco-communication'
 import { JejaringHijau } from './minigames/jejaring-hijau'
 import { bendera, duckMusik, klik, lencana, playMenang, playPop, setSuaraMuted, startMusic, unduckMusik, type MusicMode } from './suara'
 import { RayakanMisi } from './rayakan-misi'
+import { PixelAvatar } from './pixel-avatar'
 
 /**
  * Props yang dipakai mini-game bab: tiap mini-game menerima chapterId,
@@ -634,7 +635,7 @@ export function MisiShell({
       {sudahMulai && tampilkanGame && !introAktif && (
         <div className="aia-card ms-kartu ms-magi" role="status" aria-label="Petunjuk Magi">
           <span className="ms-magi-avatar" aria-hidden="true">
-            M
+            <PixelAvatar nama="magi" tinggi={56} />
           </span>
           <div className="ms-magi-isi">
             <span className="aia-kicker ms-kicker">Magi</span>

@@ -22,7 +22,7 @@ import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/cont
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
-import { asetPixel, gambarPropPixel, gambarSpritePixel, isiTilePixel, muatAsetPixel, pixelAktif, TILE } from '@/lib/apa-itu-adiwiyata/pixel'
+import { asetPixel, gambarKilauLingkunganPixel, gambarLapisanItemPixel, gambarNpcPixelEkspresif, gambarPemainPixelEkspresif, gambarPropPixel, gambarSpritePixel, isiTilePixel, muatAsetPixel, pixelAktif, TILE } from '@/lib/apa-itu-adiwiyata/pixel'
 import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import {
   buatAwan,
@@ -3442,6 +3442,7 @@ export function Jelajah({
       // sebelum aktor digambar. Statis, jadi aman untuk reduced motion.
       ctx.fillStyle = warnaTintWaktu()
       ctx.fillRect(jendelaX, jendelaY, vw, vh)
+      if (pixelRef.current) gambarKilauLingkunganPixel(ctx, jendelaX, jendelaY, vw, vh, detik, reducedRef.current)
       // NPC + pemain diurutkan sumbu Y supaya yang di depan menutupi yang di belakang.
       const dekatId = nearbyRef.current
       const reduced = reducedRef.current
@@ -3521,16 +3522,10 @@ export function Jelajah({
                 ctx.arc(n.x, n.y, 22, 0, Math.PI * 2)
                 ctx.stroke()
               }
-              const berhasil = gambarSpritePixel(
-                ctx,
-                namaSprite,
-                n.x,
-                n.y + 16,
-                n.nama === 'Magi' ? 44 : 62,
-                'bawah',
-                !reduced,
-                n.fase,
-              )
+              const melayang = n.nama === 'Magi' && !reduced ? Math.round(Math.sin(detik * 2.4 + n.x) * 3) : 0
+              const berhasil = n.nama === 'Magi'
+                ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 44, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
+                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 62, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase)
               if (berhasil) {
                 const tampilLabel =
                   !sempit || Math.hypot(p.x - n.x, p.y - n.y) < 190 || n.id === dekatId
@@ -3616,7 +3611,7 @@ export function Jelajah({
                   : 'cewek'
             gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
             if (
-              gambarSpritePixel(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak && !reduced, p.fase)
+              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId)
             ) {
               return
             }

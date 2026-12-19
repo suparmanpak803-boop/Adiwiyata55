@@ -9,7 +9,8 @@ import { Award, Banknote, BookOpen, Coins, Flame, Footprints, Leaf, Store, Sun, 
 import { kurangiAnimasiEfektif, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { CHAPTER_ORDER } from '@/lib/apa-itu-adiwiyata/chapters'
 import { ECO_SHOP, GEAR, KOSTUM, SKOR_MISI_PERTAMA, SKOR_PANEL_SURYA, SKOR_POHON, teksSisaBuff } from '@/lib/apa-itu-adiwiyata/content/toko'
-import { setAktif, svgAvatar } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { setAktif } from '@/lib/apa-itu-adiwiyata/avatar-svg'
+import { PixelAvatar, namaSpritePemain } from './pixel-avatar'
 import { normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { HadiahHarian } from './hadiah-harian'
 import { KoleksiSpesies } from './koleksi-spesies'
@@ -43,15 +44,6 @@ export function Profil({
   const gelarSetAktif = setAktif(
     normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
   )
-  const htmlAvatar = useMemo(
-    () =>
-      svgAvatar(
-        normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
-        save.jenisKelamin,
-        { kelas: 'prf-avatar-svg' },
-      ),
-    [save.penampilan, save.kostumDipakai, save.jenisKelamin],
-  )
   const gearDimiliki = GEAR.filter((g) => inventaris.includes(g.id))
   const kostumDimiliki = KOSTUM.filter((k) => inventaris.includes(k.id))
   /** Rincian Skor Adiwiyata (bisa dihitung dari save): pohon ×5, panel +20,
@@ -81,12 +73,9 @@ export function Profil({
   return (
     <div className="aia-stack">
       <header className="prf-kepala">
-        <span
-          className="prf-avatar"
-          role="img"
-          aria-label="Avatar karaktermu dari Ruang Ganti"
-          dangerouslySetInnerHTML={{ __html: htmlAvatar }}
-        />
+        <span className="prf-avatar" role="img" aria-label="Avatar pixel karaktermu dari Ruang Ganti">
+          <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={96} jalan ekspresi="senang" />
+        </span>
         <div className="prf-kepala-teks">
           <span className="aia-kicker">Profil pemain</span>
           <h2 className="aia-section-title prf-nama">{save.nickname.trim() || 'Pemain Adiwiyata'}</h2>
