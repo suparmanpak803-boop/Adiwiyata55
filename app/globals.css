@@ -3827,3 +3827,80 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
   .home-slider-track span { animation: none !important; transition: none !important; }
   .home-slider-track span { transform: scaleX(1); }
 }
+
+/* ==========================================================================
+   Galeri Video Edukasi kartu gelap (20 Des 2026) — baris geser snap
+   dengan kartu mengintip (desktop ±3,4 terlihat, HP ±1,3), facade
+   thumbnail resmi YouTube (embed baru dimuat sesudah tombol putar
+   ditekan), popup hijau sangat gelap radius 26 ring putih 6% gaya
+   auth/kalender/leaderboard. Data, kategori, urutan, saklar enabled,
+   dan panel admin tidak berubah. Jumlah tontonan tidak ada di
+   database sehingga tidak ditampilkan.
+   ========================================================================== */
+.education-gallery-head { display: flex; align-items: center; gap: 14px; }
+.education-youtube-logo { width: 48px; height: 48px; flex: none; border-radius: 12px; box-shadow: 0 8px 16px -8px rgba(10,51,35,.55); }
+.education-gallery-head h2 { margin: 0; }
+.education-gallery-head p { margin: 4px 0 0; }
+.education-filter-chip { border: 0; background: #17452F; color: #E8F2E4; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 rgba(10,51,35,.25), 0 8px 16px -8px rgba(10,51,35,.55); transition: transform .12s ease, filter .15s ease; }
+.education-filter-chip:hover { color: #fff; filter: brightness(1.12); }
+.education-filter-chip.is-active { background: #F7F4D5; color: #0A3323; }
+.education-filter-chip:active { transform: translateY(1px); }
+.education-row-wrap { position: relative; }
+.education-video-row { display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.education-video-row .education-video-card { flex: 0 0 calc((100% - 48px) / 3.4); scroll-snap-align: start; border: 0; border-radius: 20px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -24px rgba(10,51,35,.65); transition: transform .18s ease; }
+.education-video-row .education-video-card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 28px 50px -24px rgba(10,51,35,.7); }
+.education-video-row .education-thumbnail { border-radius: 12px 12px 0 0; }
+.education-video-row .education-video-card-copy { min-height: 0; padding: 14px 16px 16px; }
+.education-video-row .education-video-card-copy > strong { margin: 0; color: #fff; font-family: var(--font-sans), system-ui, sans-serif; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.education-video-row .education-card-meta { margin-top: 7px; padding: 0; display: block; color: #B9CDBF; font-size: 13px; line-height: 1.5; }
+.education-duration { right: 8px; bottom: 8px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.82); color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.education-play-mark { opacity: 0; transition: opacity .18s ease; }
+.education-video-card:hover .education-play-mark, .education-video-card:focus-visible .education-play-mark { opacity: 1; }
+.education-row-arrow { position: absolute; top: 32%; z-index: 2; display: none; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: #F7F4D5; color: #0A3323; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(10,51,35,.25), 0 1px 0 rgba(10,51,35,.25), 0 10px 20px -8px rgba(10,51,35,.6); transition: transform .12s ease; }
+.education-row-arrow svg { width: 20px; height: 20px; }
+.education-row-arrow:active { transform: translateY(1px); }
+.education-row-arrow--prev { left: -14px; }
+.education-row-arrow--next { right: -14px; }
+@media (hover: hover) and (pointer: fine) { .education-row-arrow { display: grid; } }
+.education-facade { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #06231A; cursor: pointer; }
+.education-facade .education-thumbnail { height: 100%; aspect-ratio: auto; }
+.education-facade .education-play-mark { display: none; }
+.education-facade-play { position: absolute; inset: 50% auto auto 50%; display: grid; width: 72px; height: 72px; place-items: center; border-radius: 50%; background: #CC0000; color: #fff; transform: translate(-50%, -50%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.35), 0 14px 28px -10px rgba(0,0,0,.65); transition: transform .18s ease, filter .18s ease; }
+.education-facade-play svg { width: 28px; height: 28px; margin-left: 4px; }
+.education-facade:hover .education-facade-play, .education-facade:focus-visible .education-facade-play { filter: brightness(1.12); transform: translate(-50%, -50%) scale(1.06); }
+.education-featured-card { border: 0; border-radius: 26px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px -28px rgba(10,51,35,.65); }
+.education-featured-copy h3 { color: #fff; }
+.education-featured-copy > p { color: #CFE3CF; }
+.education-featured-card .education-category-label { color: #AADF49; }
+.education-featured-meta { border-top-color: rgba(255,255,255,.14); }
+.education-featured-meta > span { color: #B9CDBF; }
+.education-featured-card .education-text-link { color: #AADF49; }
+.education-dialog { --edu-ink: #FFFFFF; --edu-muted: #B9CDBF; --edu-green: #AADF49; --edu-green-dark: #F7F4D5; --edu-line: rgba(255,255,255,.16); --edu-paper: #0A3323; --edu-white: #123F28; --sage: #17452F; border: 0; border-radius: 26px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px -28px rgba(10,51,35,.8); }
+.education-dialog::backdrop { background: rgba(4,26,17,.72); }
+.education-dialog-close { border: 0; background: #17452F; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35), 0 8px 16px -8px rgba(0,0,0,.55); }
+.education-dialog-close:active { transform: translateY(1px); }
+.education-dialog .education-overline { color: #AADF49; }
+.education-dialog-title-row h2 { color: #fff; }
+.education-dialog-title-row p { color: #CFE3CF; }
+.education-dialog .education-outline-button { border: 0; border-radius: 999px; background: #17452F; color: #E8F2E4; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35), 0 8px 16px -8px rgba(0,0,0,.55); }
+.education-dialog .education-primary-button { border-radius: 999px; }
+.education-dialog .quiz-option { color: #E8F2E4; }
+.education-dialog .quiz-option.is-selected { color: #F7F4D5; }
+.education-dialog .education-related-list > button { color: #fff; }
+@media (max-width: 900px) { .education-video-row .education-video-card { flex-basis: calc((100% - 32px) / 2.4); } }
+@media (max-width: 620px) {
+  .education-video-row .education-video-card { display: flex; flex-basis: calc((100% - 16px) / 1.3); border-radius: 18px; }
+  .education-video-row .education-thumbnail { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
+  .education-video-row .education-video-card-copy { min-height: 0; padding: 12px 14px 14px; }
+  .education-video-row .education-video-card-copy > strong { font-size: 15px; }
+  .education-facade-play { width: 60px; height: 60px; }
+  .education-dialog { border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .education-video-row { scroll-behavior: auto; }
+  .education-video-row .education-video-card, .education-facade-play, .education-filter-chip, .education-row-arrow { transition: none; }
+  .education-video-row .education-video-card:hover { transform: none; }
+  .education-facade:hover .education-facade-play { transform: translate(-50%, -50%); }
+}
+.education-gallery-head { align-items: flex-start; }
+.education-youtube-logo { margin-top: 2px; }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Clock3, ExternalLink, Leaf, Menu, Moon, Play, Search, Share2, Sun, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, ExternalLink, Leaf, Menu, Moon, Play, Search, Share2, Sun, X } from 'lucide-react'
 import { CountUp, Reveal } from '@/components/animations'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import type { EducationVideo } from '@/lib/education-videos'
@@ -16,23 +16,51 @@ function isNewVideo(publishedAt: string | null) {
   return ageInDays >= 0 && ageInDays <= 14
 }
 
-function VideoThumbnail({ video, featured = false }: { video: EducationVideo; featured?: boolean }) {
+// "3 bulan lalu" dari publishedAt; kosong bila tanggal tidak ada atau
+// di masa depan. Jumlah tontonan tidak ada di database, tidak ditampilkan.
+function waktuRelatif(publishedAt: string | null): string {
+  if (!publishedAt) return ''
+  const hari = Math.floor((Date.now() - Date.parse(`${publishedAt}T00:00:00+07:00`)) / 86400000)
+  if (!Number.isFinite(hari) || hari < 0) return ''
+  if (hari === 0) return 'hari ini'
+  if (hari === 1) return 'kemarin'
+  if (hari < 30) return `${hari} hari lalu`
+  const bulan = Math.floor(hari / 30)
+  if (bulan < 12) return `${bulan} bulan lalu`
+  return `${Math.floor(bulan / 12)} tahun lalu`
+}
+
+function VideoThumbnail({ video, featured = false, eager = false }: { video: EducationVideo; featured?: boolean; eager?: boolean }) {
   const [failedId, setFailedId] = useState('')
   const source = video.videoId ? `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg` : ''
   const failed = !source || failedId === video.videoId
   return (
     <div className={`education-thumbnail${featured ? ' is-featured' : ''}`}>
-      {!failed ? <img src={source} alt={`Thumbnail video: ${video.title}`} loading="lazy" decoding="async" onError={() => setFailedId(video.videoId)} /> : <div className="education-thumbnail-fallback" role="img" aria-label={`Thumbnail belum tersedia untuk ${video.title}`}><Leaf aria-hidden="true" /><span>Video Adiwiyata</span></div>}
+      {/* Thumbnail dekoratif: judul video ada sebagai teks di kartu. */}
+      {!failed ? <img src={source} alt="" width={480} height={270} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailedId(video.videoId)} onLoad={(event) => { if (event.currentTarget.naturalWidth < 200) setFailedId(video.videoId) }} /> : <div className="education-thumbnail-fallback" aria-hidden="true"><Leaf aria-hidden="true" /><span>Video Adiwiyata</span></div>}
       <span className="education-play-mark" aria-hidden="true"><Play fill="currentColor" /></span>
-      {video.duration && <span className="education-duration"><Clock3 aria-hidden="true" />{video.duration}</span>}
+      {video.duration && <span className="education-duration">{video.duration}</span>}
       {isNewVideo(video.publishedAt) && <span className="education-new-badge">Baru</span>}
     </div>
   )
 }
 
+// Facade pemutar: thumbnail resmi + tombol putar besar. Embed
+// youtube-nocookie baru dimuat sesudah pengunjung menekan putar,
+// jadi tidak ada iframe YouTube di muatan pertama halaman.
+function VideoFacade({ video, onPlay, eager = false }: { video: EducationVideo; onPlay: () => void; eager?: boolean }) {
+  if (!video.videoId) return <VideoEmbed video={video} />
+  return (
+    <button type="button" className="education-facade" onClick={onPlay} aria-label={`Putar video ${video.title}`}>
+      <VideoThumbnail video={video} featured eager={eager} />
+      <span className="education-facade-play" aria-hidden="true"><Play fill="currentColor" /></span>
+    </button>
+  )
+}
+
 function VideoEmbed({ video }: { video: EducationVideo }) {
   if (!video.videoId) return <div className="education-embed-fallback" role="status"><Leaf aria-hidden="true" /><strong>Video belum ditautkan</strong><span>Admin dapat menambahkan tautan YouTube pada baris video di sheet Video_Edukasi.</span></div>
-  return <iframe className="education-iframe" src={`https://www.youtube-nocookie.com/embed/${video.videoId}`} title={video.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+  return <iframe className="education-iframe" src={`https://www.youtube-nocookie.com/embed/${video.videoId}?autoplay=1&rel=0`} title={video.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
 }
 
 function keyPoints(video: EducationVideo) {
@@ -54,6 +82,9 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
   const [announcement, setAnnouncement] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [darkMode, setDarkMode] = useState<boolean | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const menuDialogRef = useRef<HTMLDialogElement>(null)
   const featuredVideo = videos[0] ?? null
@@ -69,7 +100,7 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (activeVideo && !dialog.open) dialog.showModal()
+    if (activeVideo && !dialog.open) { dialog.showModal(); dialog.querySelector<HTMLButtonElement>('.education-dialog-close')?.focus() }
     if (!activeVideo && dialog.open) dialog.close()
   }, [activeVideo])
 
@@ -98,6 +129,8 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
   }
 
   function openVideo(video: EducationVideo, method: 'pushState' | 'replaceState' = 'pushState') {
+    if (method === 'pushState') openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setPlaying(false)
     setActiveVideo(video)
     setShareMessage('')
     updateShareUrl(video, method)
@@ -111,7 +144,9 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
   }
 
   function closeVideo() {
+    setPlaying(false)
     setActiveVideo(null)
+    openerRef.current?.focus()
     setShareMessage('')
     const url = new URL(window.location.href)
     url.searchParams.delete('video')
@@ -137,6 +172,14 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
     window.open(shareUrl, '_blank', 'noopener,noreferrer')
   }
 
+  function geserGaleri(arah: 1 | -1) {
+    const row = rowRef.current
+    if (!row) return
+    const kartu = row.querySelector<HTMLElement>('.education-video-card')
+    const jarak = kartu ? kartu.offsetWidth + 16 : row.clientWidth * 0.8
+    row.scrollBy({ left: arah * jarak, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAnnouncement(search.trim() ? `Hasil pencarian untuk ${search.trim()}.` : 'Menampilkan semua video.')
@@ -149,18 +192,18 @@ export function EducationVideosPage({ videos, loadError, initialVideoId = '' }: 
 
       <section className="education-hero" aria-labelledby="education-page-title"><div className="education-hero-copy"><span className="education-overline">BELAJAR · MEMILAH · BERGERAK</span><h1 id="education-page-title">Video Edukasi<br /><em>Lingkungan</em></h1><p>Kenali cara memilah sampah, mengurangi barang sekali pakai, dan ikut bergerak bersama Adiwiyata SMAN 55 Jakarta.</p><a className="education-primary-link" href="#video-pilihan">Mulai belajar <ArrowRight aria-hidden="true" /></a></div><div className="education-hero-art" aria-hidden="true"><span className="education-art-ring" /><img className="education-art-logo" src="/adiwiyata-logo.png" alt="" /><span className="education-art-caption">AKSI KECIL<br />DAMPAK BAIK</span></div><span className="education-hero-index">EDUKASI LINGKUNGAN · SMAN 55 JAKARTA</span></section>
 
-      {featuredVideo ? <section className="education-featured-section" id="video-pilihan" aria-labelledby="featured-heading"><div className="education-section-heading"><div><span className="education-overline">PILIHAN UNTUKMU</span><h2 id="featured-heading">Video unggulan</h2></div><span className="education-featured-count">01 / {String(videos.length).padStart(2, '0')}</span></div><Reveal><article className="education-featured-card"><div className="education-featured-media"><VideoEmbed video={featuredVideo} /></div><div className="education-featured-copy"><span className="education-category-label">{featuredVideo.category}</span>{isNewVideo(featuredVideo.publishedAt) && <span className="education-new-badge">Baru</span>}<h3>{featuredVideo.title}</h3><p>{featuredVideo.description || 'Video edukasi untuk mengenal langkah sederhana menjaga lingkungan.'}</p><div className="education-featured-meta"><span><Clock3 aria-hidden="true" />{featuredVideo.duration || 'Durasi tidak tersedia'}</span><button className="education-text-link" type="button" onClick={() => openVideo(featuredVideo)}>Ringkasan & kuis <ArrowRight aria-hidden="true" /></button></div></div></article></Reveal></section> : null}
+      {featuredVideo ? <section className="education-featured-section" id="video-pilihan" aria-labelledby="featured-heading"><div className="education-section-heading"><div><span className="education-overline">PILIHAN UNTUKMU</span><h2 id="featured-heading">Video unggulan</h2></div><span className="education-featured-count">01 / {String(videos.length).padStart(2, '0')}</span></div><Reveal><article className="education-featured-card"><div className="education-featured-media"><VideoFacade eager video={featuredVideo} onPlay={() => openVideo(featuredVideo)} /></div><div className="education-featured-copy"><span className="education-category-label">{featuredVideo.category}</span>{isNewVideo(featuredVideo.publishedAt) && <span className="education-new-badge">Baru</span>}<h3>{featuredVideo.title}</h3><p>{featuredVideo.description || 'Video edukasi untuk mengenal langkah sederhana menjaga lingkungan.'}</p><div className="education-featured-meta"><span><Clock3 aria-hidden="true" />{featuredVideo.duration || 'Durasi tidak tersedia'}</span><button className="education-text-link" type="button" onClick={() => openVideo(featuredVideo)}>Ringkasan & kuis <ArrowRight aria-hidden="true" /></button></div></div></article></Reveal></section> : null}
 
-      <section className="education-library" aria-labelledby="video-library-heading"><div className="education-section-heading"><div><span className="education-overline">PERPUSTAKAAN VIDEO</span><h2 id="video-library-heading">Materi apa saja yang bisa dipelajari?</h2><p>Pilih topik yang ingin kamu pelajari hari ini.</p></div><span className="education-library-count"><CountUp value={filteredVideos.length} /> video</span></div><div className="education-filter-tools"><div className="education-filter-chips" role="group" aria-label="Filter kategori video">{categories.map((item) => <button className={category === item ? 'education-filter-chip is-active' : 'education-filter-chip'} key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}</div><form className="education-search" role="search" onSubmit={submitSearch}><label className="sr-only" htmlFor="education-video-search">Cari judul video</label><Search aria-hidden="true" /><input id="education-video-search" type="search" placeholder="Cari judul video" value={search} onChange={(event) => setSearch(event.target.value)} /><button type="submit">Cari</button></form></div><p className="sr-only" aria-live="polite">{announcement}</p>
-        {loadError && videos.length === 0 ? <div className="education-empty-state" role="status"><span className="education-empty-icon"><Leaf aria-hidden="true" /></span><h3>Video edukasi sedang disiapkan</h3><p>Materi belum dapat dimuat saat ini. Silakan kembali lagi nanti, atau hubungi pengelola Adiwiyata SMAN 55.</p></div> : filteredVideos.length ? <Reveal className="education-video-grid">{filteredVideos.map((video) => <button className="education-video-card" key={`${video.videoId}-${video.title}`} type="button" onClick={() => openVideo(video)} aria-label={`Buka video ${video.title}`}><VideoThumbnail video={video} /><span className="education-video-card-copy"><span className="education-category-label">{video.category}</span><strong>{video.title}</strong><span className="education-video-description">{video.description || 'Video edukasi Adiwiyata untuk belajar langkah kecil menjaga lingkungan.'}</span><span className="education-card-meta"><span><Clock3 aria-hidden="true" />{video.duration || 'Durasi tidak tersedia'}</span><span className="education-card-watch">Tonton <ArrowRight aria-hidden="true" /></span></span></span></button>)}</Reveal> : <div className="education-empty-state"><span className="education-empty-icon"><Search aria-hidden="true" /></span><h3>Video belum ditemukan</h3><p>Coba kata pencarian atau kategori yang berbeda, atau kembali ke semua topik.</p><button className="education-primary-button education-empty-reset" type="button" onClick={() => { setCategory(categories[0]); setSearch('') }}>Lihat semua video</button></div>}
+      <section className="education-library" aria-labelledby="video-library-heading"><div className="education-section-heading"><div className="education-gallery-head"><img className="education-youtube-logo" src="/youtube-logo.svg" alt="" width={48} height={48} /><div><h2 id="video-library-heading">Video Edukasi</h2><p>Pilihan video lingkungan dari pengelola Adiwiyata SMAN 55 Jakarta.</p></div></div><span className="education-library-count"><CountUp value={filteredVideos.length} /> video</span></div><div className="education-filter-tools"><div className="education-filter-chips" role="group" aria-label="Filter kategori video">{categories.map((item) => <button className={category === item ? 'education-filter-chip is-active' : 'education-filter-chip'} key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}</div><form className="education-search" role="search" onSubmit={submitSearch}><label className="sr-only" htmlFor="education-video-search">Cari judul video</label><Search aria-hidden="true" /><input id="education-video-search" type="search" placeholder="Cari judul video" value={search} onChange={(event) => setSearch(event.target.value)} /><button type="submit">Cari</button></form></div><p className="sr-only" aria-live="polite">{announcement}</p>
+        {loadError && videos.length === 0 ? <div className="education-empty-state" role="status"><span className="education-empty-icon"><Leaf aria-hidden="true" /></span><h3>Video edukasi sedang disiapkan</h3><p>Materi belum dapat dimuat saat ini. Silakan kembali lagi nanti, atau hubungi pengelola Adiwiyata SMAN 55.</p></div> : filteredVideos.length ? <div className="education-row-wrap"><button type="button" className="education-row-arrow education-row-arrow--prev" aria-label="Video sebelumnya" onClick={() => geserGaleri(-1)}><ChevronLeft aria-hidden="true" /></button><div className="education-video-row" ref={rowRef}>{filteredVideos.map((video, index) => <button className="education-video-card" key={`${video.videoId}-${video.title}`} type="button" onClick={() => openVideo(video)} aria-label={`Buka pemutar video: ${video.title}`}><VideoThumbnail eager={index < 3} video={video} /><span className="education-video-card-copy"><strong>{video.title}</strong><span className="education-card-meta">{video.category}{waktuRelatif(video.publishedAt) ? ` · ${waktuRelatif(video.publishedAt)}` : ''}</span></span></button>)}</div><button type="button" className="education-row-arrow education-row-arrow--next" aria-label="Video berikutnya" onClick={() => geserGaleri(1)}><ChevronRight aria-hidden="true" /></button></div> : <div className="education-empty-state"><span className="education-empty-icon"><Search aria-hidden="true" /></span><h3>Video belum ditemukan</h3><p>Coba kata pencarian atau kategori yang berbeda, atau kembali ke semua topik.</p><button className="education-primary-button education-empty-reset" type="button" onClick={() => { setCategory(categories[0]); setSearch('') }}>Lihat semua video</button></div>}
       </section>
 
       <Reveal><section className="education-callout"><div className="education-callout-mark"><Leaf aria-hidden="true" /></div><div><span className="education-overline">LANGKAH KECIL, DAMPAK BESAR</span><h2>Peduli bumi dimulai dari kebiasaan kita.</h2><p>Pilah sampah dari sumbernya, gunakan kembali, dan ajak teman bergerak bersama.</p></div><a href="/adiwiyata/program">Lihat program Adiwiyata <ArrowRight aria-hidden="true" /></a><a href="/sign-in">Jelajahi portal Adiwiyata <ArrowRight aria-hidden="true" /></a></section></Reveal>
 
       <footer className="education-footer"><a className="education-brand" href="/edukasi"><span className="education-brand-mark"><AdiwiyataLogoMark /></span><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></a><p>Belajar peduli, bergerak bersama, menjaga bumi.</p><a href="/privasi">Kebijakan Privasi</a><span>VIDEO EDUKASI · JAKARTA</span></footer>
 
-      <dialog ref={dialogRef} className="education-dialog" aria-labelledby="video-dialog-title" onCancel={(event) => { event.preventDefault(); closeVideo() }} onClick={(event) => { if (event.target === event.currentTarget) closeVideo() }}>
-        {activeVideo && <div className="education-dialog-scroll" data-lenis-prevent><div className="education-dialog-top"><span className="education-overline">VIDEO EDUKASI · {activeVideo.category}</span><button className="education-dialog-close" type="button" aria-label="Tutup pemutar video" onClick={closeVideo}><X aria-hidden="true" /></button></div><div className="education-dialog-player"><VideoEmbed video={activeVideo} /></div><div className="education-dialog-content"><div className="education-dialog-title-row"><div><h2 id="video-dialog-title">{activeVideo.title}</h2><p>{activeVideo.description}</p></div>{activeVideo.duration && <span className="education-duration-text"><Clock3 aria-hidden="true" />{activeVideo.duration}</span>}</div><section className="education-key-points" aria-labelledby="key-points-title"><span className="education-overline">INTI PEMBELAJARAN</span><h3 id="key-points-title">Hal penting dari video</h3><ul>{keyPoints(activeVideo).map((point) => <li key={point}><Check aria-hidden="true" />{point}</li>)}</ul></section><div className="education-share-row"><button className="education-outline-button" type="button" disabled={!activeVideo.videoId} onClick={() => { void copyVideoLink() }}><Share2 aria-hidden="true" />Bagikan tautan</button>{activeVideo.videoId && <button className="education-outline-button" type="button" onClick={shareOnWhatsApp}><Share2 aria-hidden="true" />WhatsApp</button>}<span className="education-share-feedback" role="status" aria-live="polite">{shareMessage}</span></div><VideoQuiz />
+      <dialog ref={dialogRef} className="education-dialog" aria-labelledby="video-dialog-title" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeVideo() } }} onCancel={(event) => { event.preventDefault(); closeVideo() }} onClick={(event) => { if (event.target === event.currentTarget) closeVideo() }}>
+        {activeVideo && <div className="education-dialog-scroll" data-lenis-prevent><div className="education-dialog-top"><span className="education-overline">VIDEO EDUKASI · {activeVideo.category}</span><button className="education-dialog-close" type="button" aria-label="Tutup pemutar video" onClick={closeVideo}><X aria-hidden="true" /></button></div><div className="education-dialog-player">{playing ? <VideoEmbed video={activeVideo} /> : <VideoFacade eager video={activeVideo} onPlay={() => setPlaying(true)} />}</div><div className="education-dialog-content"><div className="education-dialog-title-row"><div><h2 id="video-dialog-title">{activeVideo.title}</h2><p>{activeVideo.description}</p></div>{activeVideo.duration && <span className="education-duration-text"><Clock3 aria-hidden="true" />{activeVideo.duration}</span>}</div><section className="education-key-points" aria-labelledby="key-points-title"><span className="education-overline">INTI PEMBELAJARAN</span><h3 id="key-points-title">Hal penting dari video</h3><ul>{keyPoints(activeVideo).map((point) => <li key={point}><Check aria-hidden="true" />{point}</li>)}</ul></section><div className="education-share-row"><button className="education-outline-button" type="button" disabled={!activeVideo.videoId} onClick={() => { void copyVideoLink() }}><Share2 aria-hidden="true" />Bagikan tautan</button>{activeVideo.videoId && <button className="education-outline-button" type="button" onClick={shareOnWhatsApp}><Share2 aria-hidden="true" />WhatsApp</button>}<span className="education-share-feedback" role="status" aria-live="polite">{shareMessage}</span></div><VideoQuiz />
         {relatedVideos.length > 0 && <section className="education-related" aria-labelledby="related-heading"><div className="education-subheading"><span className="education-overline">LANJUTKAN BELAJAR</span><h3 id="related-heading">Video terkait</h3></div><div className="education-related-list">{relatedVideos.map((video) => <button type="button" key={`${video.videoId}-${video.title}`} onClick={() => openVideo(video, 'replaceState')}><VideoThumbnail video={video} /><span><small>{video.category}</small><strong>{video.title}</strong></span><ArrowRight aria-hidden="true" /></button>)}</div></section>}
         <div className="education-next-row">{nextVideo && videos.length > 1 ? <button className="education-primary-button" type="button" onClick={() => openVideo(nextVideo, 'replaceState')}>Video berikutnya <ArrowRight aria-hidden="true" /></button> : <span>Itu dia materi yang tersedia untuk saat ini.</span>}</div></div></div>}
       </dialog>
