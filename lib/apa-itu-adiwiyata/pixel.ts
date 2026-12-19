@@ -10,13 +10,13 @@
 export type SpritePixel = 'cewek' | 'cowok' | 'hijab' | 'magi' | 'npc'
 
 const BERKAS: Record<SpritePixel | 'tileset' | 'props', string> = {
-  tileset: '/game/pixel/tileset.png',
-  props: '/game/pixel/props.png',
-  cewek: '/game/pixel/cewek.png',
-  cowok: '/game/pixel/cowok.png',
-  hijab: '/game/pixel/hijab.png',
-  magi: '/game/pixel/magi.png',
-  npc: '/game/pixel/npc.png',
+  tileset: '/pixel-game/tileset.png',
+  props: '/pixel-game/props.png',
+  cewek: '/pixel-game/cewek.png',
+  cowok: '/pixel-game/cowok.png',
+  hijab: '/pixel-game/hijab.png',
+  magi: '/pixel-game/magi.png',
+  npc: '/pixel-game/npc.png',
 }
 
 const cache = new Map<string, HTMLImageElement>()
