@@ -72,7 +72,7 @@ const navigation: { id: View; label: string; icon: typeof Leaf; enabled: boolean
   { id: 'slider', label: 'Slider Beranda', icon: ImagePlus, enabled: true },
   { id: 'struktur', label: 'Struktur Adiwiyata', icon: Users, enabled: true },
   { id: 'leaderboard', label: 'Leaderboard', icon: Trophy, enabled: true },
-  { id: 'main', label: 'Main Game', icon: Gamepad2, enabled: true },
+  { id: 'main', label: 'Adiwiyata Simulator', icon: Gamepad2, enabled: true },
   { id: 'laporan', label: 'Laporan & Saran', icon: MessageSquarePlus, enabled: true },
   { id: 'adminlaporan', label: 'Kelola Laporan', icon: ClipboardList, enabled: true },
   { id: 'laporankader', label: 'Laporan Kinerja Kader', icon: ClipboardList, enabled: true },
@@ -258,7 +258,7 @@ function GuideDialog({ onClose, role }: { onClose: () => void; role: 'admin' | '
       <li><strong>Daftar Kelas &amp; Petugas</strong>: setoran sampah tiap kelas dan daftar petugas.</li>
       <li><strong>Dashboard Monitoring</strong>: pantauan data sampah sekolah.</li>
       <li><strong>Dokumen &amp; Arsip</strong>: dokumen dan arsip kegiatan Adiwiyata.</li>
-      <li><strong>Main Game</strong>: bermain game edukasi Adiwiyata; skormu masuk Leaderboard.</li>
+      <li><strong>Adiwiyata Simulator</strong>: bermain game edukasi Adiwiyata; skormu masuk Leaderboard.</li>
       <li><strong>Leaderboard</strong>: peringkat pemain dan kelas.</li>
       <li><strong>Laporan &amp; Saran</strong>: kirim saran untuk program Adiwiyata.</li>
     </ul>
@@ -505,7 +505,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
             <span className="bento-link">Mulai bertanya <ArrowRight aria-hidden="true" /></span>
           </motion.button>
         </motion.section>
-        <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Game <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
+        <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Adiwiyata Simulator <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
       </>}
 
       <footer className="site-footer"><div className="footer-brand"><a className="brand-emblem" href="/" aria-label="Kembali ke beranda Adiwiyata"><AdiwiyataLogoMark /></a><span><strong>SMAN 55 Jakarta</strong><small>PROGRAM ADIWIYATA</small></span></div><p>Merawat lingkungan dimulai dari kebiasaan bersama.</p><a href="/privasi">Kebijakan Privasi</a><span className="footer-mark">ADIWIYATA <span>·</span> JAKARTA</span></footer>

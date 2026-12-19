@@ -96,8 +96,8 @@ export default function HalamanPrivasi() {
           <p style={gaya.pembuka}>
             Situs ini dipakai untuk informasi program lingkungan sekolah,
             pencatatan setoran sampah kelas, laporan dan saran, laporan
-            kinerja kader, video edukasi, peringkat, game “Apa itu
-            Adiwiyata”, dan asisten tanya-jawab Magi. Halaman ini
+            kinerja kader, video edukasi, peringkat, game “Adiwiyata
+            Simulator”, dan asisten tanya-jawab Magi. Halaman ini
             menjelaskan data yang benar-benar dikumpulkan situs, alasan
             pemakaiannya, tempat penyimpanannya, dan pilihan pengguna.
             Kebijakan ini berlaku sejak 18 Desember 2026.

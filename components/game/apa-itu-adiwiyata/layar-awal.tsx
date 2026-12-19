@@ -194,7 +194,7 @@ export function LayarAwal({
         <div className="la-hero-teks">
           <span className="aia-kicker la-kicker">Kampanye · Adiwiyata 55</span>
           <h2 id="aia-awal-title" className="aia-judul-hero la-judul">
-            Apa itu <em>Adiwiyata?</em>
+            Adiwiyata <em>Simulator</em>
           </h2>
           <p className="aia-muted">
             Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,

@@ -28,7 +28,7 @@ const LANGKAH = [
   },
   {
     judul: 'Main dan naik peringkat',
-    teks: 'Main game Apa itu Adiwiyata, kumpulkan Koin Hijau, lihat peringkatmu.',
+    teks: 'Main Adiwiyata Simulator, kumpulkan Koin Hijau, lihat peringkatmu.',
   },
 ] as const
 

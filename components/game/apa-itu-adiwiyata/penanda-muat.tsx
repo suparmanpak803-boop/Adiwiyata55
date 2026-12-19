@@ -24,9 +24,11 @@ const GAYA_ANIMASI = `@keyframes aia-muat-napas{from{transform:translateY(0)}to{
 /** Penanda muat layar penuh. Tampil sesudah jeda singkat anti-kedip. */
 export function PenandaMuat({ judul }: { judul: string }) {
   const [tampil, setTampil] = useState(false)
+  const [lama, setLama] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => setTampil(true), 180)
-    return () => clearTimeout(t)
+    const t2 = setTimeout(() => setLama(true), 12000)
+    return () => { clearTimeout(t); clearTimeout(t2) }
   }, [])
   if (!tampil) return null
   return (
@@ -44,6 +46,13 @@ export function PenandaMuat({ judul }: { judul: string }) {
       <MagiMuat />
       <div style={{ fontWeight: 800, fontSize: 19 }}>{judul}</div>
       <div style={{ fontSize: 14, opacity: 0.85 }}>Magi menyiapkan sebentar…</div>
+      {lama && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', maxWidth: 320 }}>
+          <div style={{ fontSize: 14, lineHeight: 1.5 }}>Memuatnya lebih lama dari biasa. Periksa koneksi, lalu coba muat ulang.</div>
+          <button type="button" onClick={() => window.location.reload()} style={{ minHeight: 44, padding: '10px 22px', borderRadius: 10, border: '3px solid #0a3323', background: '#ffd75e', color: '#0a3323', fontWeight: 900, fontSize: 15 }}>Muat ulang</button>
+          <a href="/" style={{ color: '#eaf3ff', fontSize: 14 }}>Kembali ke portal</a>
+        </div>
+      )}
       <style>{GAYA_ANIMASI}</style>
     </div>
   )

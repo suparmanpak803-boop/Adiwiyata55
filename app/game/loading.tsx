@@ -4,5 +4,5 @@ import { PenandaMuat } from '@/components/game/apa-itu-adiwiyata/penanda-muat'
 // misi, dan progres kampanye, supaya perpindahan ke game seragam
 // dan tidak kosong atau berkedip.
 export default function Loading() {
-  return <PenandaMuat judul="Apa itu Adiwiyata" />
+  return <PenandaMuat judul="Adiwiyata Simulator" />
 }

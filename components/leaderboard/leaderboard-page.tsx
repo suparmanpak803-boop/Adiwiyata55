@@ -189,7 +189,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
   // "periode ini" untuk semua tab.
   const pesanKosong =
     tab === 'kampanye'
-      ? 'Belum ada saldo Koin Hijau yang tercatat. Mainkan game "Apa itu Adiwiyata" untuk mengumpulkan Koin Hijau.'
+      ? 'Belum ada saldo Koin Hijau yang tercatat. Mainkan game "Adiwiyata Simulator" untuk mengumpulkan Koin Hijau.'
       : tab === 'sampah'
         ? 'Belum ada data pemilahan sampah kelas yang cukup pada periode yang dipilih.'
         : tab === 'riwayat'
@@ -307,7 +307,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
         {tab === 'pengguna' && <div className="privacy-setting"><label><input type="checkbox" checked={showInitials} disabled={savingPrivacy} onChange={(event) => void savePrivacy(event.target.checked)} /> Tampilkan sebagai inisial</label><span>{privacyMessage}</span></div>}
         {tab === 'sampah' && data?.summary && <Reveal className="waste-summary"><div><span>Total terkumpul</span><strong><CountUp value={Number(data.summary.total_kg)} decimals={1} /> kg</strong></div><div><span>Kelas dengan data</span><strong><CountUp value={Number(data.summary.jumlah_kelas)} /></strong></div><div><span>Minimal hari input</span><strong><CountUp value={data.minimumDays ?? 3} /> hari</strong></div><div><span>Hari sekolah periode ini</span><strong>{data.hariSekolah == null ? '-' : <><CountUp value={data.hariSekolah} /> hari</>}</strong></div></Reveal>}
         {tab === 'sampah' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Peringkat ini berdasarkan data pemilahan sampah asli dan tidak terpengaruh reset leaderboard game.</p>}
-        {tab === 'kampanye' && <p className="leaderboard-note"><Trophy aria-hidden="true" /> Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game &ldquo;Apa itu Adiwiyata&rdquo; pemain yang sudah masuk — bukan total Koin Hijau yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;. Peringkat ini tidak terpengaruh reset leaderboard game.</p>}
+        {tab === 'kampanye' && <p className="leaderboard-note"><Trophy aria-hidden="true" /> Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game &ldquo;Adiwiyata Simulator&rdquo; pemain yang sudah masuk — bukan total Koin Hijau yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;. Peringkat ini tidak terpengaruh reset leaderboard game.</p>}
         {tab === 'pengguna' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Papan arsip periode lama: poin di sini adalah total poin dari skor game lama yang tercatat pada periode itu. Permainan saat ini tidak menambah poin ke papan ini — Koin Hijau dari game sekarang ada di tab Kampanye. Skor yang sama mendapat peringkat yang sama.</p>}
         {tab === 'kelas' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Papan arsip periode lama. Angka kelas adalah rata-rata poin arsip hanya dari pemain kelas itu yang punya skor arsip (bukan rata-rata seluruh siswa kelas), dibulatkan ke satu angka desimal. Rata-rata yang sama mendapat peringkat yang sama.</p>}
         {tab === 'game' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Papan arsip periode lama: skor terbaik lama per game. Tangkap Sampah, Kuis Adiwiyata, dan Trashketball yang dimainkan di dunia sekarang memberi Koin Hijau ke simpanan game (tab Kampanye), bukan skor ke papan ini. Game bertanda &ldquo;belum ada permainan&rdquo; memang belum bisa dimainkan; pilihannya dipertahankan hanya untuk melihat skor arsip lamanya bila ada.</p>}
@@ -335,7 +335,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
             : tab === 'game' ? `Skor ${namaGame[game] ?? 'game'} (arsip)`
             : 'Poin pengguna (arsip)'
           const keteranganPapan =
-            tab === 'kampanye' ? 'Saldo Koin Hijau pemain game "Apa itu Adiwiyata" saat ini'
+            tab === 'kampanye' ? 'Saldo Koin Hijau pemain game "Adiwiyata Simulator" saat ini'
             : tab === 'sampah' ? `Pemilahan sampah kelas, ${labelPeriodeSampah[wastePeriod || data?.period || 'bulan_ini'] ?? 'periode terpilih'}`
             : tab === 'riwayat' ? 'Peringkat dari periode yang sudah direset'
             : 'Skor periode lama, tidak bertambah dari permainan saat ini'

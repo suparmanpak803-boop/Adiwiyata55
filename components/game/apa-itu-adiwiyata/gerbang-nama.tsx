@@ -50,7 +50,7 @@ export function GerbangNama() {
     <section className="aia-card aia-gerbang-nama" aria-labelledby="aia-nama-title">
       <span className="aia-kicker">Kampanye · Adiwiyata 55</span>
       <h2 id="aia-nama-title" className="aia-section-title">
-        Apa itu Adiwiyata?
+        Adiwiyata Simulator
       </h2>
       <p className="aia-muted">
         Kamu siswa baru yang ditugaskan menjadikan sekolahmu Adiwiyata. Jelajahi sekolah, temui warga sekolah,

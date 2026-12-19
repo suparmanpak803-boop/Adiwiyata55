@@ -1229,7 +1229,7 @@ export function GaleriEnding({
   const infoBagikan = ENDING.find((e) => e.id === endingBagikan && didapat.has(e.id)) ?? null
   const teksBagikan = infoBagikan
     ? [
-        `Ending ceritaku di Apa itu Adiwiyata: ${infoBagikan.judul}.`,
+        `Ending ceritaku di Adiwiyata Simulator: ${infoBagikan.judul}.`,
         infoBagikan.teks,
         sertakanNama && nama ? `— ${nama}${sertakanKelas && kelas.trim() ? `, kelas ${kelas.trim()}` : ''}` : '',
         'Peduli menang karena satu orang berani melakukannya lebih dulu.',
