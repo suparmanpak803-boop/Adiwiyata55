@@ -104,7 +104,7 @@ function HeroAwal() {
       ctx.textBaseline = 'middle'
       ctx.fillText(b.nama, x + 42, y + 84)
     })
-    // Tokoh chibi + Magi, sama dengan peta/sampul/dialog.
+    // Tokoh pixel + Magi, sama dengan peta/sampul/dialog.
     const gambarSprite = (src: string, x: number, y: number, tinggi: number) => {
       const img = new Image()
       img.onload = () => {
@@ -116,16 +116,16 @@ function HeroAwal() {
       }
       img.src = src
     }
-    gambarSprite('/chibi-pixel-game/cowok.png', 88, 338, 132)
-    gambarSprite('/chibi-pixel-game/cewek.png', 132, 340, 124)
-    gambarSprite('/chibi-pixel-game/magi.png', 172, 342, 72)
+    gambarSprite('/pixel-game/cowok.png', 88, 338, 132)
+    gambarSprite('/pixel-game/cewek.png', 132, 340, 124)
+    gambarSprite('/pixel-game/magi.png', 172, 342, 72)
   }, [])
   return (
     <canvas
       ref={ref}
       className="aia-hero-kanvas la-hero-kanvas"
       role="img"
-      aria-label="Sampul game: pagi di Gerbang sekolah, tokoh chibi berdiri di depan lima bak pilah warna-warni, Magi si larva maggot di sampingnya."
+      aria-label="Sampul game: pagi di Gerbang sekolah, tokoh pixel berdiri di depan lima bak pilah warna-warni, Magi si larva maggot di sampingnya."
     />
   )
 }

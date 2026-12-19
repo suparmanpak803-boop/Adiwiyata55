@@ -1,9 +1,8 @@
 'use client'
 
-// Avatar CHIBI PIXEL ART DOM bersama: sampul, dialog, Ruang Ganti,
-// profil. Sheet 4 kolom x 4 baris, sel native 40x50 px (160x200),
-// digambar pixelated. Koreksi pengguna 20 Des 2026: chibi pixel gaya
-// RPG web itch.io, bukan chibi halus. Rollback ?karakter=chibi/pixel.
+// Avatar pixel DOM bersama: sampul, dialog, Ruang Ganti, profil.
+// Sheet 4 kolom x 4 baris, digambar pixelated. Chibi dibatalkan
+// pengguna 20 Des 2026; pilihan kunjungan ?karakter=chibi-pixel/chibi.
 // Tas ransel terlihat dipakai, aksesori 7 slot blok pixel berayun.
 
 import { useEffect, useState } from 'react'
@@ -73,7 +72,7 @@ export function PixelAvatar({
     <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: 0 }} />
   )
   const paramKarakter = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('karakter') : null
-  const folder = paramKarakter === 'pixel' ? '/pixel-game-lama' : paramKarakter === 'chibi' ? '/chibi-game' : '/chibi-pixel-game'
+  const folder = paramKarakter === 'chibi-pixel' ? '/chibi-pixel-game' : paramKarakter === 'chibi' ? '/chibi-game' : '/pixel-game'
   const L = lapisan ?? {}
   return (
     <span
@@ -99,14 +98,14 @@ export function PixelAvatar({
       {nama !== 'magi' && blok(-23.6, -31.5, 9.2, 8.5, 'rgba(0,0,0,.22)', 'aia-pixel-tas', 2.6)}
       {nama !== 'magi' && !belakang && blok(-13.5, -44, 4.4, 15, '#16324f', '', 2.2)}
       {nama !== 'magi' && !belakang && blok(9.1, -44, 4.4, 15, '#16324f', '', 2.2)}
-      {/* Lapisan aksesori 7 slot terlihat di sprite chibi. */}
+      {/* Lapisan aksesori 7 slot terlihat di sprite pixel. */}
       {L.pinggang && blok(-13.5, -34.5, 27, 4.6, warnaDari(L.pinggang), '', 2.2)}
       {L.pinggang && blok(11, -31, 9.5, 8, warnaDari(L.pinggang), 'aia-pixel-ayun', 3)}
       {L.depan && blok(4.8, -41.6, 6.4, 6.4, warnaDari(L.depan), 'aia-pixel-ayun', 4.5)}
       {L.leher && blok(-10, -45.5, 20, 5.6, warnaDari(L.leher), '', 2.8)}
       {L.leher && blok(-3, -41, 6.4, 11, warnaDari(L.leher), 'aia-pixel-ayun', 2.6)}
       {L.bahu && blok(11.2, -52.8, 9.6, 8, warnaDari(L.bahu), 'aia-pixel-ayun', 4.4)}
-      {/* Wajah chibi sudah tergambar; overlay hanya kelopak kedip + mulut bicara. */}
+      {/* Wajah pixel sudah tergambar; overlay hanya kelopak kedip + mulut bicara. */}
       {!belakang && nama !== 'magi' && kedip && (
         <>
           {blok(-11, -60.6, 7.6, 9.2, '#ffd6b2', '', 3.8)}

@@ -30,27 +30,26 @@ export interface OpsiHidup {
 
 export type SpritePixel = 'cewek' | 'cowok' | 'hijab' | 'magi' | 'npc'
 
-// Karakter CHIBI PIXEL ART gaya RPG web itch.io (koreksi pengguna
-// 20 Des 2026: chibi yang dimaksud sprite pixel kecil kepala besar,
-// bukan chibi halus besar). Rollback per kunjungan: ?karakter=chibi
-// (chibi halus), ?karakter=pixel (pixel lama). Tileset/props tetap.
+// Karakter pixel serius sebagai bawaan (pengguna membatalkan chibi
+// 20 Des 2026). Pilihan kunjungan: ?karakter=chibi-pixel (chibi pixel),
+// ?karakter=chibi (chibi halus). Tileset/props tetap.
 function folderKarakter(): string {
   try {
     const k = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('karakter') : null
-    if (k === 'pixel') return '/pixel-game-lama'
+    if (k === 'chibi-pixel') return '/chibi-pixel-game'
     if (k === 'chibi') return '/chibi-game'
   } catch { /* abaikan */ }
-  return '/chibi-pixel-game'
+  return '/pixel-game'
 }
 
 const BERKAS: Record<SpritePixel | 'tileset' | 'props', string> = {
   tileset: '/pixel-game/tileset.png',
   props: '/pixel-game/props.png',
-  cewek: '/chibi-pixel-game/cewek.png',
-  cowok: '/chibi-pixel-game/cowok.png',
-  hijab: '/chibi-pixel-game/hijab.png',
-  magi: '/chibi-pixel-game/magi.png',
-  npc: '/chibi-pixel-game/npc.png',
+  cewek: '/pixel-game/cewek.png',
+  cowok: '/pixel-game/cowok.png',
+  hijab: '/pixel-game/hijab.png',
+  magi: '/pixel-game/magi.png',
+  npc: '/pixel-game/npc.png',
 }
 
 const cache = new Map<string, HTMLImageElement>()
@@ -63,7 +62,7 @@ export function muatAsetPixel(): void {
   const folder = folderKarakter()
   for (const [nama, src] of Object.entries(BERKAS)) {
     const img = new Image()
-    img.src = src.startsWith('/chibi-pixel-game/') ? src.replace('/chibi-pixel-game', folder) : src
+    img.src = /\/(cewek|cowok|hijab|magi|npc)\.png$/.test(src) ? src.replace('/pixel-game', folder) : src
     cache.set(nama, img)
   }
 }
@@ -116,13 +115,13 @@ export function gambarSpritePixel(
   const selH = img.naturalHeight / 4
   // Idle hidup: napas naik-turun 1px, snap bulat supaya tidak shimmer.
   const napas = bergerak || fase === 1 ? 0 : Math.round(Math.sin(fase * 2.2))
-  // Chibi pixel digambar nearest-neighbor supaya pikselnya tegas.
+  // Sprite pixel digambar nearest-neighbor supaya pikselnya tegas.
   g.imageSmoothingEnabled = false
   g.drawImage(img, kolom * selW, baris * selH, selW, selH, Math.round(x - lebar / 2), Math.round(y - tinggi + napas), lebar, tinggi)
   return true
 }
 
-/** Overlay wajah chibi pixel: mata tergambar di sprite, overlay blok
+/** Overlay wajah pixel: mata tergambar di sprite, overlay blok
  * pixel untuk kedip (kelopak), alis emosi, mulut ekspresi/bicara,
  * blush, keringat. Grid 1,6 unit = 1 px native sprite. Hanya arah
  * bawah/samping; belakang tanpa wajah. Anatomi: mata y=24/80 dari
