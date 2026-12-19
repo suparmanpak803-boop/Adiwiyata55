@@ -2266,7 +2266,7 @@
 @keyframes mb-pixel-hasil{0%{transform:scale(.96)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.mb-root .mb-sampul .mb-avatar-besar,.mb-root .mb-sampul .mb-sampul-magi,.mb-root .mb-dialog,.mb-root .mb-kotak-dialog,.mb-root .mb-hasil,.mb-root .mb-panel-hasil{animation:none!important}}
 .mb-npc-pixel,.mb-magi-pixel{display:inline-flex;position:relative;align-items:flex-end;justify-content:center;min-height:110px}
-.mb-npc-baju{position:absolute;left:50%;bottom:34px;width:44px;height:30px;transform:translateX(-50%);border:2px solid rgba(10,51,35,.55);border-radius:4px;opacity:.92;pointer-events:none}
+.mb-npc-baju{position:absolute;left:50%;bottom:54px;width:42px;height:11px;transform:translateX(-50%);border:2px solid rgba(10,51,35,.45);border-radius:8px;opacity:.92;pointer-events:none}
 .mb-npc-topi{position:absolute;left:50%;top:2px;width:64px;height:12px;transform:translateX(-50%);background:#c98a2e;border:2px solid rgba(10,51,35,.6);border-radius:4px}
 .mb-npc-payung{position:absolute;left:50%;top:-6px;width:96px;height:28px;transform:translateX(-50%);background:#2e7fa8;border:2px solid rgba(10,51,35,.6);border-radius:48px 48px 4px 4px}
 .mb-npc-ekspresi{position:absolute;right:2px;top:2px;width:24px;height:24px;display:grid;place-items:center;background:#0a3323;color:#ffd75e;border:2px solid #f7f4d5;border-radius:50%;font-weight:900;animation:mb-pixel-idle 1.2s steps(2) infinite}

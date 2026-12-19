@@ -5135,8 +5135,9 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell .aia-btn,.aia-shell .ms-btn,.aia-shell .ms-btn-utama,.aia-shell .rg-tab-btn,.aia-shell .rg-kecil-btn{border:2px solid rgba(10,51,35,.78);border-radius:10px;box-shadow:0 3px 0 rgba(10,51,35,.65);transition:transform .08s steps(2),box-shadow .08s steps(2),filter .12s}
 .aia-shell .aia-btn:active,.aia-shell .ms-btn:active,.aia-shell .ms-btn-utama:active,.aia-shell .rg-tab-btn:active{transform:translateY(3px);box-shadow:0 0 0 rgba(10,51,35,.65)}
 .aia-shell .aia-chip,.aia-shell .ms-titik{border-radius:6px}
-.aia-pixel-avatar{display:inline-block;position:relative;overflow:hidden;flex:none;image-rendering:pixelated;animation:aia-pixel-idle 1.6s steps(2) infinite}
-.aia-pixel-avatar-sheet{display:block;position:absolute;left:0;top:0;background-repeat:no-repeat;image-rendering:pixelated}
+.aia-pixel-avatar{display:inline-block;position:relative;overflow:hidden;flex:none;animation:aia-pixel-idle 1.6s ease-in-out infinite}
+.aia-pixel-avatar-sheet{display:block;position:absolute;left:0;top:0;background-repeat:no-repeat}
+.aia-pixel-kacamata{border:2px solid #16324f;box-sizing:border-box}
 .aia-pixel-avatar--jalan .aia-pixel-avatar-sheet{animation:aia-pixel-jalan .56s steps(4) infinite}
 @keyframes aia-pixel-jalan{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @keyframes aia-pixel-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -5166,7 +5167,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell .rg-pixel-besar{display:flex;flex-direction:column;align-items:center;gap:6px}
 .aia-shell .rg-pixel-item-aktif{background:#0a3323;color:#f7f4d5;border:2px solid #f7f4d5;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800}
 
-.aia-pixel-blok{position:absolute;z-index:1;image-rendering:pixelated;pointer-events:none}
+.aia-pixel-blok{position:absolute;z-index:1;pointer-events:none}
 .aia-pixel-tas{animation:aia-pixel-ayun 1.6s steps(2) infinite}
 .aia-pixel-ayun{animation:aia-pixel-ayun 1.3s steps(2) infinite}
 @keyframes aia-pixel-ayun{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}

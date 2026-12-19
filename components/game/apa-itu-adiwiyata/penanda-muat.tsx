@@ -13,8 +13,8 @@ import { useEffect, useState } from 'react'
 export function MagiMuat({ ukuran = 84 }: { ukuran?: number }) {
   const lebar = Math.round((ukuran * 64) / 80)
   return (
-    <span aria-hidden="true" style={{ display:'inline-block', width:lebar, height:ukuran, overflow:'hidden', position:'relative', imageRendering:'pixelated', animation:'aia-muat-napas 1.1s steps(2) infinite alternate' }}>
-      <span style={{ display:'block', position:'absolute', left:0, top:0, width:lebar*4, height:ukuran*4, backgroundImage:'url(/pixel-game/magi.png)', backgroundSize:`${lebar*4}px ${ukuran*4}px`, backgroundRepeat:'no-repeat', imageRendering:'pixelated', animation:'aia-muat-jalan .56s steps(4) infinite' }} />
+    <span aria-hidden="true" style={{ display:'inline-block', width:lebar, height:ukuran, overflow:'hidden', position:'relative',  animation:'aia-muat-napas 1.1s steps(2) infinite alternate' }}>
+      <span style={{ display:'block', position:'absolute', left:0, top:0, width:lebar*4, height:ukuran*4, backgroundImage:'url(/chibi-game/magi.png)', backgroundSize:`${lebar*4}px ${ukuran*4}px`, backgroundRepeat:'no-repeat', imageRendering:'pixelated', animation:'aia-muat-jalan .56s steps(4) infinite' }} />
     </span>
   )
 }

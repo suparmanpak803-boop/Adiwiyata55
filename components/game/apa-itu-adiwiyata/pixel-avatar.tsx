@@ -1,10 +1,11 @@
 'use client'
 
-// Avatar pixel DOM bersama: sampul, dialog, Ruang Ganti, profil.
-// Sprite sheet 4 kolom x 4 baris, sel 64x80. Animasi langkah/idle
-// memakai steps() supaya tetap pixel. Overlay wajah berkedip acak,
-// tas sekolah terlihat dipakai, lapisan aksesori 7 slot sebagai blok
-// pixel yang berayun ringan (gerak sekunder, reduced-motion dihormati).
+// Avatar chibi DOM bersama: sampul, dialog, Ruang Ganti, profil.
+// Sheet 4 kolom x 4 baris, sel 64x80 unit (aset 256x320 halus).
+// Karakter chibi di atas peta pixel (keputusan pengguna 20 Des 2026);
+// rollback karakter pixel lama lewat ?karakter=pixel. Tas ransel
+// bentuk sungguhan terlihat dipakai, lapisan aksesori 7 slot membulat
+// berayun ringan (gerak sekunder, reduced-motion dihormati).
 
 import { useEffect, useState } from 'react'
 
@@ -69,9 +70,10 @@ export function PixelAvatar({
   const tanda = ekspresi === 'berhasil' ? '★' : ekspresi === 'gagal' || ekspresi === 'kesal' ? 'x' : ekspresi === 'kaget' ? '!' : ekspresi === 'berpikir' ? '?' : ekspresi === 'lelah' ? 'Z' : ekspresi === 'sedih' ? '…' : ekspresi === 'biasa' ? '' : '♪'
   const lebar = Math.round((tinggi * 64) / 80)
   const s = tinggi / 80
-  const blok = (dx: number, dy: number, w: number, h: number, warna: string, kelasBlok = '') => (
-    <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna }} />
+  const blok = (dx: number, dy: number, w: number, h: number, warna: string, kelasBlok = '', radius = 3) => (
+    <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: radius * s }} />
   )
+  const folder = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('karakter') === 'pixel' ? '/pixel-game-lama' : '/chibi-game'
   const L = lapisan ?? {}
   return (
     <span
@@ -86,36 +88,37 @@ export function PixelAvatar({
         style={{
           width: lebar * 4,
           height: tinggi * 4,
-          backgroundImage: `url(/pixel-game/${nama}.png)`,
+          backgroundImage: `url(${folder}/${nama}.png)`,
           backgroundSize: `${lebar * 4}px ${tinggi * 4}px`,
           transform: jalan ? undefined : `translate(${-lebar}px, ${belakang ? -tinggi * 3 : 0}px)`,
         }}
       />
-      {/* Tas sekolah terlihat dipakai: ransel sisi + tali bahu, berayun. */}
-      {nama !== 'magi' && blok(-22, -54, 13, 28, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas')}
-      {nama !== 'magi' && blok(-22, -54, 13, 8, L.belakang ? warnaDari(L.belakang) : '#2e7fa8', 'aia-pixel-tas')}
-      {nama !== 'magi' && !belakang && blok(-13, -56, 5, 20, '#16324f')}
-      {nama !== 'magi' && !belakang && blok(8, -56, 5, 20, '#16324f')}
-      {/* Lapisan aksesori 7 slot terlihat di sprite. */}
-      {L.pinggang && blok(-15, -28, 30, 5, warnaDari(L.pinggang))}
-      {L.pinggang && blok(12, -23, 8, 10, warnaDari(L.pinggang), 'aia-pixel-ayun')}
-      {L.depan && blok(6, -48, 9, 9, warnaDari(L.depan), 'aia-pixel-ayun')}
-      {L.leher && blok(-11, -56, 22, 6, warnaDari(L.leher))}
-      {L.leher && blok(-3, -50, 6, 12, warnaDari(L.leher), 'aia-pixel-ayun')}
-      {L.bahu && blok(13, -62, 11, 11, warnaDari(L.bahu), 'aia-pixel-ayun')}
-      {/* Wajah: mata berkedip + mulut bicara/ekspresi, di bawah aksesori wajah. */}
-      {!belakang && nama !== 'magi' && (
+      {/* Ransel sekolah bentuk sungguhan: badan, tutup, kantong, tali bahu. */}
+      {nama !== 'magi' && blok(-26.5, -43, 15, 22, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 5)}
+      {nama !== 'magi' && blok(-26.5, -43, 15, 8, L.belakang ? warnaDari(L.belakang) : '#2e7fa8', 'aia-pixel-tas', 4)}
+      {nama !== 'magi' && blok(-23.6, -31.5, 9.2, 8.5, 'rgba(0,0,0,.22)', 'aia-pixel-tas', 2.6)}
+      {nama !== 'magi' && !belakang && blok(-13.5, -44, 4.4, 15, '#16324f', '', 2.2)}
+      {nama !== 'magi' && !belakang && blok(9.1, -44, 4.4, 15, '#16324f', '', 2.2)}
+      {/* Lapisan aksesori 7 slot terlihat di sprite chibi. */}
+      {L.pinggang && blok(-13.5, -34.5, 27, 4.6, warnaDari(L.pinggang), '', 2.2)}
+      {L.pinggang && blok(11, -31, 9.5, 8, warnaDari(L.pinggang), 'aia-pixel-ayun', 3)}
+      {L.depan && blok(4, -43, 9, 9, warnaDari(L.depan), 'aia-pixel-ayun', 4.5)}
+      {L.leher && blok(-10, -45.5, 20, 5.6, warnaDari(L.leher), '', 2.8)}
+      {L.leher && blok(-3, -41, 6.4, 11, warnaDari(L.leher), 'aia-pixel-ayun', 2.6)}
+      {L.bahu && blok(10, -54, 11, 10, warnaDari(L.bahu), 'aia-pixel-ayun', 4.4)}
+      {/* Wajah chibi sudah tergambar; overlay hanya kelopak kedip + mulut bicara. */}
+      {!belakang && nama !== 'magi' && kedip && (
         <>
-          {blok(-11, -68, 5, kedip ? 2 : 5, '#263238')}
-          {blok(6, -68, 5, kedip ? 2 : 5, '#263238')}
-          {blok(-4, -59, 8, bicara ? 5 : 2, '#7a3b2e', bicara ? 'aia-pixel-bicara' : '')}
+          {blok(-11, -60.6, 7.6, 9.2, '#ffd6b2', '', 3.8)}
+          {blok(3.4, -60.6, 7.6, 9.2, '#ffd6b2', '', 3.8)}
         </>
       )}
+      {!belakang && nama !== 'magi' && bicara && blok(-2.1, -49.6, 4.2, 5, '#8a4636', 'aia-pixel-bicara', 2.1)}
       {L.wajah && !belakang && (L.wajah.includes('masker')
-        ? blok(-10, -62, 20, 7, '#bfe3d2')
-        : <>{blok(-13, -71, 10, 3, '#16324f')}{blok(3, -71, 10, 3, '#16324f')}</>)}
-      {L.kepala && blok(-16, -82, 32, 8, warnaDari(L.kepala))}
-      {L.kepala && blok(-19, -75, 38, 4, warnaDari(L.kepala))}
+        ? blok(-9.5, -52, 19, 8.5, '#bfe3d2', '', 3.6)
+        : <>{blok(-12.4, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}{blok(2, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}</>)}
+      {L.kepala && blok(-15.5, -80, 31, 9, warnaDari(L.kepala), '', 4.4)}
+      {L.kepala && blok(-18.5, -73.5, 37, 4, warnaDari(L.kepala), '', 2)}
       {tanda && <span className="aia-pixel-ekspresi" aria-hidden="true">{tanda}</span>}
     </span>
   )

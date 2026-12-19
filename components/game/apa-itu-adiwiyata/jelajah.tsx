@@ -3558,8 +3558,8 @@ export function Jelajah({
               }
               const melayang = n.nama === 'Magi' && !reduced ? Math.round(Math.sin(detik * 2.4 + n.x) * 3) : 0
               const berhasil = n.nama === 'Magi'
-                ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 44, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
-                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 62, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
+                ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 50, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
+                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 68, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
                   jarak: Math.hypot(p.x - n.x, p.y - n.y),
                   pandangX: Math.max(-1, Math.min(1, (p.x - n.x) / 60)),
                   pandangY: Math.max(-1, Math.min(1, (p.y - n.y) / 60)),
@@ -3618,7 +3618,7 @@ export function Jelajah({
                   : 'cewek'
             gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
             if (
-              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
+              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 72, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
                 detikIdle: p.bergerak ? 0 : Math.max(0, detik - diamSejakRef.current),
                 emote: emoteRef.current?.id ?? null,
                 emoteMulai: emoteRef.current?.mulai,
@@ -3684,7 +3684,7 @@ export function Jelajah({
         ctx.fillText(z.nama, cxZona, cyZona + 1)
       }
       for (const portal of peta.portal) {
-        if (sempit && Math.hypot(p.x - (portal.x + portal.w / 2), p.y - (portal.y + portal.h / 2)) > 230) continue
+        if (sempit && Math.hypot(p.x - (portal.x + portal.w / 2), p.y - (portal.y + portal.h / 2)) > 150) continue
         ctx.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
         const lebarPortal = ctx.measureText(portal.label).width
         const cxPortal = Math.max(
@@ -3719,23 +3719,30 @@ export function Jelajah({
       // dedupe per id, dijepit ke layar. Tidak ada label NPC lain.
       const kotakLabel: { x: number; y: number; w: number; h: number }[] = []
       const labelSudah = new Set<string>()
+      let jumlahLabelNpc = 0
       for (const n of [...npcsRef.current].sort((a, b) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(p.x - b.x, p.y - b.y))) {
         if (labelSudah.has(n.id)) continue
         labelSudah.add(n.id)
         if (n.x < jendelaX - 20 || n.x > jendelaX + vw + 20 || n.y < jendelaY - 30 || n.y > jendelaY + vh + 20) continue
-        if (Math.hypot(p.x - n.x, p.y - n.y) > (sempit ? 260 : 420) && n.id !== dekatId) continue
-        ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
+        if (Math.hypot(p.x - n.x, p.y - n.y) > (sempit ? 175 : 420) && n.id !== dekatId) continue
+        // Maksimal 6 label NPC sekaligus di HP (konsensus audit model
+        // lain): yang terdekat menang, sisanya tanpa label sampai dekat.
+        if (sempit && jumlahLabelNpc >= 6 && n.id !== dekatId) continue
+        ctx.font = fontLabelCanvas(sempit ? 11.5 : 12.5)
         const lebarNamaNpc = ctx.measureText(n.nama).width
         const setengahPilNpc = lebarNamaNpc / 2 + 7
-        const cxNpc = Math.max(jendelaX + setengahPilNpc + 4, Math.min(jendelaX + vw - setengahPilNpc - 4, n.x))
-        let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y - 52))
-        // Anti-tabrak: geser label ke atas sampai tidak menimpa label lain.
+        const cxNpc = Math.max(jendelaX + setengahPilNpc + 8, Math.min(jendelaX + vw - setengahPilNpc - 8, n.x))
+        // Label DI BAWAH KAKI (konsensus Hermes/Claude/Hoonify/NVIDIA):
+        // tubuh chibi utuh tidak tertutup label di atas kepala.
+        let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y + 29))
+        // Anti-tabrak: geser label ke bawah sampai tidak menimpa label lain.
         for (let geser = 0; geser < 4; geser++) {
           const tabrak = kotakLabel.some((k) => Math.abs(k.x - cxNpc) < (k.w + lebarNamaNpc + 14) / 2 && Math.abs(k.y - cyNpc) < 20)
           if (!tabrak) break
-          cyNpc -= 21
+          cyNpc += 21
         }
-        if (cyNpc < jendelaY + 13) continue
+        if (cyNpc > jendelaY + vh - 13) continue
+        jumlahLabelNpc += 1
         kotakLabel.push({ x: cxNpc, y: cyNpc, w: lebarNamaNpc + 14, h: 18 })
         ctx.fillStyle = NAVY_PIL
         rr(ctx, cxNpc - setengahPilNpc, cyNpc - 9, lebarNamaNpc + 14, 18, 9)
@@ -3827,7 +3834,7 @@ export function Jelajah({
           // tambahan hanya tampil saat tokoh dekat (lencana + tetap
           // terlihat); label bab dan Hari Penilaian selalu tampil.
           const jarakTokoh = Math.hypot(playerRef.current.x - titik.x, playerRef.current.y - titik.y)
-          const tampilLabel = !(sempit && titik.jenis === 'tambahan' && jarakTokoh > 180)
+          const tampilLabel = !(sempit && jarakTokoh > (titik.jenis === 'tambahan' ? 180 : 250))
           ctx.font = sempit
             ? fontLabelCanvas(12.5)
             : fontLabelCanvas(13)
@@ -4697,19 +4704,20 @@ export function Jelajah({
           </div>
         )}
 
-        {/* Kartu kejadian dadakan terpisah di kanan atas (di bawah
-            tombol Menu runner) dengan z-index di bawah tumpukan tombol
-            aksi, supaya tidak pernah menutupi tombol masuk titik/NPC
-            di kanan bawah (D2). Lebarnya dibatasi layar 360px. */}
+        {/* Kartu kejadian: bottom sheet DI ATAS HUD (keluhan screenshot
+            20 Des 2026: kartu di kanan atas tertutup HUD, teks terpotong).
+            Di atas tombol aksi, teks selalu utuh terbaca. */}
         {kejadian && !dialogNpc && !dialogPilah && !dialogBank && (
           <div
             role="status"
             style={{
               position: 'absolute',
-              top: 64,
+              left: 12,
               right: 12,
-              zIndex: 3,
-              width: 'min(300px, calc(100% - 24px))',
+              top: 132,
+              marginInline: 'auto',
+              zIndex: 8,
+              width: 'min(460px, calc(100% - 24px))',
               background: 'rgba(22, 50, 79, 0.94)',
               color: '#fff',
               border: '2px solid #f2b705',
@@ -4741,7 +4749,7 @@ export function Jelajah({
         )}
 
         {!dialogNpc && !dialogPilah && !dialogBank && (
-          <div style={{ position: 'absolute', left: 12, bottom: 76, zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start', maxWidth: 'calc(100% - 24px)' }}>
+          <div style={{ position: 'absolute', right: 12, bottom: 76, zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end', maxWidth: 'calc(100% - 24px)' }}>
             {rodaEmote && (
               <div role="menu" aria-label="Pilih emote" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, background: 'rgba(10,51,35,.94)', border: '2px solid #f7f4d5', borderRadius: 14, padding: 8, maxWidth: 300 }}>
                 {EMOTE.map((e) => (
@@ -4758,7 +4766,7 @@ export function Jelajah({
                 </button>
               </div>
             )}
-            <button type="button" className="aia-btn jz-btn" style={{ minHeight: 48, fontSize: 15 }}
+            <button type="button" className="aia-btn jz-btn" style={{ minHeight: 46, fontSize: 14, paddingInline: 16, borderRadius: 999 }}
               onClick={() => setRodaEmote((v) => !v)} aria-expanded={rodaEmote} aria-label="Buka roda emote">
               Emote{emoteAktif ? `: ${EMOTE.find((e) => e.id === emoteAktif)?.label ?? ''}` : ''}
             </button>
@@ -4801,7 +4809,7 @@ export function Jelajah({
               <button
                 type="button"
                 className="aia-btn aia-btn-aksi jz-btn"
-                style={{ minHeight: 52, fontSize: 16 }}
+                style={{ minHeight: 50, fontSize: 15, paddingInline: 20, borderRadius: 999 }}
                 onClick={() => bukaDialog(nearby)}
                 aria-label={`Bicara dengan ${nearby.nama}`}
               >
@@ -4848,7 +4856,7 @@ export function Jelajah({
           <button
             type="button"
             className="aia-btn aia-btn-primary jz-btn jz-btn-portal"
-            style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 6, minHeight: 52, fontSize: 16, maxWidth: 'calc(100% - 24px)', whiteSpace: 'normal' }}
+            style={{ position: 'absolute', left: 12, bottom: 168, zIndex: 6, minHeight: 48, fontSize: 15, maxWidth: 'calc(100% - 24px)', whiteSpace: 'normal', borderRadius: 999 }}
             onClick={() => pindahPortal(dekatPortal)}
             aria-label={dekatPortal.tujuan === 'rumah' ? 'Pulang ke rumah' : `Pindah ke ${dekatPortal.label}`}
           >
@@ -4865,7 +4873,7 @@ export function Jelajah({
             aria-label={`Bicara dengan ${dialogNpc.nama}`}
             // Mode full-layar: bottom sheet di tengah bawah (maks. 720px),
             // bukan selebar peta — overlay di atas peta, tidak menggesernya.
-            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 9 }}
           >
             <section
               className="aia-card jz-kartu-dialog aia-dialog-npc"
@@ -4873,7 +4881,7 @@ export function Jelajah({
               onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
             >
               <div className="aia-dialog-kepala">
-                <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={64} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
+                <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={76} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
                 <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialogNpc.peran}</span>
                   <h3 className="aia-section-title">
@@ -5077,7 +5085,7 @@ export function Jelajah({
             tabIndex={-1}
             aria-label="Tempat Sampah Terpilah"
             // Mode full-layar: dialog di tengah bawah (maks. 720px).
-            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 9 }}
           >
             <style>{`
               /* Dialog pilah HP (9 Des 2026): di HP portrait tombol barang
@@ -5234,7 +5242,7 @@ export function Jelajah({
             tabIndex={-1}
             aria-label="Bank Sampah"
             // Mode full-layar: dialog di tengah bawah (maks. 720px).
-            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 5 }}
+            style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: 'min(720px, calc(100% - 16px))', bottom: 8, zIndex: 9 }}
           >
             <section className="aia-card jz-kartu-dialog">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>

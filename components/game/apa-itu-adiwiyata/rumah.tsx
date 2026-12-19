@@ -1008,7 +1008,7 @@ export function Rumah({
         const penampilanPixel = normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai, saveRef.current.jenisKelamin)
         const namaSprite = saveRef.current.jenisKelamin === 'siswa' ? 'cowok' : penampilanPixel.hijab ? 'hijab' : 'cewek'
         gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
-        if (gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, t / 1000, reducedRef.current, penampilanPixel, null, !!dekatRef.current)) {
+        if (gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 72, p.arah, p.bergerak, p.fase, t / 1000, reducedRef.current, penampilanPixel, null, !!dekatRef.current)) {
           ctx.restore()
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
           if (coarseRef.current) {
