@@ -48,7 +48,9 @@ export async function GET() {
           peringkat: row.peringkat,
           namaTampil: row.namaTampil,
           koin: row.koin,
-          kodeKelas: row.kodeKelas,
+          // Kelas siswa lain tidak ikut payload (temuan 14); nama
+          // panggilan game sendiri sudah nama samaran.
+          kodeKelas: row.userId === user.id || user.role === 'admin' ? row.kodeKelas : null,
           saya: row.userId === user.id,
         })),
         peringkatSaya: peringkat.peringkatSaya,

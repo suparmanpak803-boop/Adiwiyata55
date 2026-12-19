@@ -393,8 +393,8 @@ function doGet(event) {
       const dateKey = row[1] instanceof Date ? Utilities.formatDate(row[1], TIME_ZONE, 'yyyy-MM-dd') : ''
       const matches = String(row[5]).match(/Tumbler\s+(\d+)\/(\d+).*Lunch box\s+(\d+)\/(\d+)/i)
       if (matches) {
-        byClass[classKey].tumbler = Number(matches[1])
-        byClass[classKey].lunchbox = Number(matches[3])
+        byClass[classKey].tumbler += Number(matches[1])
+        byClass[classKey].lunchbox += Number(matches[3])
       }
       if (dateKey && !byClass[classKey]._dates[dateKey]) {
         byClass[classKey]._dates[dateKey] = true

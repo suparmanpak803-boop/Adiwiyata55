@@ -1,1 +1,19 @@
-{"crons":[{"path":"/api/cron/tahun-ajaran","schedule":"0 17 11 7 *"},{"path":"/api/cron/leaderboard-reset","schedule":"0 18 * * *"}]}
+{
+  "crons": [
+    {
+      "path": "/api/cron/tahun-ajaran",
+      "schedule": "0 17 11 7 *"
+    },
+    {
+      "path": "/api/cron/leaderboard-reset",
+      "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/retensi-privasi",
+      "schedule": "30 18 * * 0"
+    }
+  ],
+  "regions": [
+    "sin1"
+  ]
+}

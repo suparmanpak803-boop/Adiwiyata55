@@ -217,6 +217,35 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
     return { value: Number(row.total_kg ?? 0), decimals: 1, label: 'kg' }
   }
   const showWasteSort = sort === 'terbanyak' ? data?.settings?.tampil_terbanyak !== false : data?.settings?.tampil_tersedikit !== false
+  // Teks privasi sesuai tabnya, bukan teks nama panggilan game
+  // untuk semua papan.
+  const teksPrivasiPapan =
+    tab === 'kampanye'
+      ? 'Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan namanya tampil sebagai Anonim.'
+      : tab === 'sampah'
+        ? 'Yang tampil hanya nama kelas dan data pemilahan kelas, bukan nama siswa perorangan.'
+        : tab === 'kelas'
+          ? 'Yang tampil hanya nama kelas dan rata-rata poin arsip pemainnya, bukan nama siswa perorangan.'
+          : tab === 'riwayat'
+            ? 'Arsip peringkat lama: nama tampil mengikuti pilihan inisial pemilik akun saat arsip dibaca.'
+            : 'Nama tampil mengikuti pilihan inisial di atas; nama lengkap hanya tampil bila pemilik akun tidak memilih inisial.'
+  const labelTabAktif = tabs.find((item) => item.id === tab)?.label ?? tab
+  function pilihTab(id: (typeof tabs)[number]['id']) {
+    setTab(id)
+    if (id === 'sampah' && grade === 'all') setGrade('X')
+    if (id !== 'sampah' && grade !== 'all') setGrade('all')
+  }
+  function onTabKeyDown(event: React.KeyboardEvent, index: number) {
+    let target: number | null = null
+    if (event.key === 'ArrowRight') target = (index + 1) % tabs.length
+    else if (event.key === 'ArrowLeft') target = (index - 1 + tabs.length) % tabs.length
+    else if (event.key === 'Home') target = 0
+    else if (event.key === 'End') target = tabs.length - 1
+    if (target === null) return
+    event.preventDefault()
+    pilihTab(tabs[target].id)
+    document.getElementById(`leaderboard-tab-${tabs[target].id}`)?.focus()
+  }
 
   async function savePrivacy(value: boolean) {
     setShowInitials(value); setSavingPrivacy(true); setPrivacyMessage('')
@@ -250,10 +279,15 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
       </header>
 
       <nav className="leaderboard-tabs" aria-label="Jenis leaderboard" role="tablist" data-lenis-prevent>
-        {tabs.map((item) => <button type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'active' : ''} key={item.id} onClick={() => { setTab(item.id); if (item.id === 'sampah' && grade === 'all') setGrade('X'); if (item.id !== 'sampah' && grade !== 'all') setGrade('all') }}>{item.label}</button>)}
+        {tabs.map((item, index) => <button type="button" role="tab" id={`leaderboard-tab-${item.id}`} aria-controls="leaderboard-panel" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? 'active' : ''} key={item.id} onClick={() => pilihTab(item.id)} onKeyDown={(event) => onTabKeyDown(event, index)}>{item.label}</button>)}
       </nav>
 
-      <section className="leaderboard-content" aria-live="polite">
+      {/* Live region sempit: hanya ringkasan tab/jumlah baris yang
+          diumumkan, bukan seluruh section yang disegarkan berkala. */}
+      <p className="sr-only" role="status">
+        {customError ? customError : isLoading ? `Memuat leaderboard ${labelTabAktif}.` : error ? `Leaderboard ${labelTabAktif} gagal dimuat.` : `Leaderboard ${labelTabAktif}: ${rows.length} baris peringkat.`}
+      </p>
+      <section className="leaderboard-content" id="leaderboard-panel" role="tabpanel" aria-labelledby={`leaderboard-tab-${tab}`}>
         <div className="leaderboard-tools">
           {(tab === 'pengguna' || tab === 'kelas' || tab === 'game' || tab === 'kampanye') && <label>Tingkat<select value={grade} onChange={(event) => setGrade(event.target.value)}><option value="all">Semua tingkat</option><option value="X">Kelas X</option><option value="XI">Kelas XI</option><option value="XII">Kelas XII</option></select></label>}
           {tab === 'game' && <label>Pilih game<select value={game} onChange={(event) => setGame(event.target.value)}>{games.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
@@ -375,13 +409,41 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
                 })}
               </ol>
             </div>}
-            <p className="lb-privacy">Nama yang tampil adalah nama panggilan game. Minta namamu dihapus dari papan lewat <a href="/privasi">Kebijakan Privasi</a>.</p>
+            {(() => {
+              // Baris kamu: bila peringkat sendiri/kelas sendiri di
+              // luar 20 teratas, tampilkan barisnya di bawah daftar
+              // (dari data baris yang memang dikirim API; bila baris
+              // tidak ikut terkirim, hanya peringkatnya yang disebut,
+              // skor tidak dikarang).
+              if (papanRiwayat) return null
+              const milikSendiri = (row: Record<string, unknown>) =>
+                tab === 'sampah' || tab === 'kelas' ? row.kode_kelas === data?.currentClass : row.milik_saya === true
+              const indeksSendiri = rows.findIndex(milikSendiri)
+              if (indeksSendiri >= 0 && indeksSendiri < 20) return null
+              const barisSendiri = indeksSendiri >= 20 ? rows[indeksSendiri] : null
+              const peringkatSendiri = barisSendiri ? Number(barisSendiri.peringkat ?? indeksSendiri + 1) : data?.currentRank
+              if (!peringkatSendiri) return null
+              const skorSendiri = barisSendiri ? skorBaris(barisSendiri) : null
+              return <>
+                <p className="lb-own-separator" aria-hidden="true">· · ·</p>
+                <div className="lb-row is-own lb-row--own-pinned">
+                  <span className="lb-rank">{peringkatSendiri}</span>
+                  {barisSendiri ? lingkaran(barisSendiri) : <span className="lb-avatar" aria-hidden="true">Kamu</span>}
+                  <span className="lb-row-copy">
+                    <strong>{barisSendiri ? namaBaris(barisSendiri) : 'Kamu'}</strong>
+                    <small>{barisSendiri ? rincianBaris(barisSendiri, true) : 'Peringkatmu di luar 20 teratas'}</small>
+                  </span>
+                  {skorSendiri && <span className="lb-score"><CountUp value={skorSendiri.value} decimals={skorSendiri.decimals} /><small>{skorSendiri.label}</small></span>}
+                </div>
+              </>
+            })()}
+            <p className="lb-privacy">{teksPrivasiPapan} Minta namamu dihapus dari papan lewat <a href="/privasi">Kebijakan Privasi</a>.</p>
           </section>
           {tab === 'sampah' && (data?.insufficient?.length ?? 0) > 0 && <section className="insufficient-data"><h2>Belum ada data cukup</h2><p>Kelas dengan jumlah hari input di bawah batas minimal tidak ikut diperingkat.</p><ul>{data?.insufficient?.map((row) => <li key={String(row.class_name)}>{String(row.class_name)} <span>{formatNumber(row.days)} / {data.minimumDays} hari{row.tanpa_jumlah_siswa ? ' · jumlah siswa belum diisi' : ''}</span></li>)}</ul></section>}
           {tab === 'sampah' && rows.length > 0 && <div className="leaderboard-export"><button type="button" className="leaderboard-refresh" onClick={() => downloadCsv(rows)}><Download aria-hidden="true" /> Ekspor CSV</button></div>}
           </>
           })()}
-        {data?.currentRank && (tab === 'pengguna' || tab === 'kampanye') && <p className="current-rank">Peringkatmu: #{data.currentRank}</p>}
+        {data?.currentRank && rows.length === 0 && (tab === 'pengguna' || tab === 'kampanye') && <p className="current-rank">Peringkatmu: #{data.currentRank}</p>}
         {tab === 'sampah' && <div className="waste-rank-controls"><span>{sort === 'terbanyak' ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />} {showWasteSort ? `Urutan ${sort}` : 'Tampilan ini dinonaktifkan Admin'}</span></div>}
       </section>
       <footer className="leaderboard-footer"><Leaf aria-hidden="true" /> Aksi kecil hari ini, dampak besar untuk bumi.</footer>

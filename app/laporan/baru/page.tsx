@@ -3,7 +3,7 @@ import { LaporanForm } from '@/components/laporan/laporan-form'
 import { getPortalUser } from '@/lib/auth/access'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Kirim Laporan | Adiwiyata 55' }
+export const metadata = { title: 'Kirim Laporan', robots: { index: false, follow: false } }
 
 export default async function Page() {
   const user = await getPortalUser()

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { bunyiDitolak, bunyiKlik } from '@/components/auth-sound'
+import './date-picker.css'
 
 // Pemilih tanggal kustom gaya kartu gelap hijau Adiwiyata, menggantikan
 // input tanggal native. Nilai tetap format YYYY-MM-DD (dan
@@ -82,6 +83,10 @@ function usePanelPosisi(open: boolean, triggerRef: React.RefObject<HTMLButtonEle
       if (top + tinggiPanel > window.innerHeight - 8 && rect.top - tinggiPanel - 8 >= 8) {
         top = rect.top - tinggiPanel - 8
       }
+      // Panel tidak pernah keluar layar: bila ruang bawah dan atas
+      // sama-sama kurang (layar pendek), panel dijepit ke tepi
+      // viewport dan isinya bergulir (max-height di CSS).
+      top = Math.max(8, Math.min(top, window.innerHeight - tinggiPanel - 8))
       setPosisi({ top, left })
     }
     hitung()
@@ -192,6 +197,11 @@ export function DatePicker({
   function pilih(tanggal: string) {
     if ((min && tanggal < min) || (max && tanggal > max)) {
       bunyiDitolak()
+      setLiveText(
+        min && tanggal < min
+          ? `${tanggalPanjang(tanggal)} tidak bisa dipilih, sebelum tanggal paling awal ${tanggalPanjang(min)}.`
+          : `${tanggalPanjang(tanggal)} tidak bisa dipilih, sesudah tanggal paling akhir ${tanggalPanjang(max ?? tanggal)}.`,
+      )
       return
     }
     ubahValue(tanggal)
@@ -292,19 +302,19 @@ export function DatePicker({
             <span className="dp-month-name" key={`${viewY}-${viewM}`}>{NAMA_BULAN[viewM]} {viewY}</span>
             <span className="dp-month-nav">
               <button
-                aria-disabled={mundurMati || undefined}
                 aria-label="Bulan sebelumnya"
                 className={`dp-nav${mundurMati ? ' is-flat' : ''}`}
-                onClick={() => { if (!mundurMati) gantiBulan(-1) }}
+                disabled={mundurMati}
+                onClick={() => gantiBulan(-1)}
                 type="button"
               >
                 <ChevronLeft aria-hidden="true" />
               </button>
               <button
-                aria-disabled={majuMati || undefined}
                 aria-label="Bulan berikutnya"
                 className={`dp-nav${majuMati ? ' is-flat' : ''}`}
-                onClick={() => { if (!majuMati) gantiBulan(1) }}
+                disabled={majuMati}
+                onClick={() => gantiBulan(1)}
                 type="button"
               >
                 <ChevronRight aria-hidden="true" />
@@ -331,28 +341,26 @@ export function DatePicker({
                     const ditandai = markedDates?.has(tanggal)
                     const terpilih = tanggal === value
                     return (
-                      <button
-                        aria-disabled={terlarang || undefined}
-                        aria-label={`${tanggalPanjang(tanggal)}${ditandai ? `, ${markedLabel}` : ''}${terpilih ? ', terpilih' : ''}`}
-                        aria-selected={terpilih}
-                        className={[
-                          'dp-day',
-                          tanggal < hariIni ? 'is-past' : '',
-                          terlarang ? 'is-disabled' : '',
-                          ditandai ? 'is-marked' : '',
-                          terpilih ? 'is-selected' : '',
-                        ].filter(Boolean).join(' ')}
-                        data-date={tanggal}
-                        key={tanggal}
-                        onClick={() => pilih(tanggal)}
-                        onFocus={() => setFokus(tanggal)}
-                        role="gridcell"
-                        tabIndex={tanggal === fokus ? 0 : -1}
-                        type="button"
-                      >
-                        <span className="dp-day-number">{p.d}</span>
-                        {tanggal === hariIni && <span aria-hidden="true" className="dp-today-dot" />}
-                      </button>
+                      <span aria-selected={terpilih} className="dp-cell" key={tanggal} role="gridcell">
+                        <button
+                          aria-label={`${tanggalPanjang(tanggal)}${ditandai ? `, ${markedLabel}` : ''}${terpilih ? ', terpilih' : ''}${terlarang ? ', tidak tersedia' : ''}`}
+                          className={[
+                            'dp-day',
+                            tanggal < hariIni ? 'is-past' : '',
+                            terlarang ? 'is-disabled' : '',
+                            ditandai ? 'is-marked' : '',
+                            terpilih ? 'is-selected' : '',
+                          ].filter(Boolean).join(' ')}
+                          data-date={tanggal}
+                          onClick={() => pilih(tanggal)}
+                          onFocus={() => setFokus(tanggal)}
+                          tabIndex={tanggal === fokus ? 0 : -1}
+                          type="button"
+                        >
+                          <span className="dp-day-number">{p.d}</span>
+                          {tanggal === hariIni && <span aria-hidden="true" className="dp-today-dot" />}
+                        </button>
+                      </span>
                     )
                   })}
                 </div>
@@ -395,16 +403,30 @@ function BagianWaktu({
   value,
   maks,
   onCommit,
+  onKoreksi,
   disabled,
 }: {
   label: string
   value: string
   maks: number
   onCommit: (value: string) => void
+  onKoreksi?: (pesan: string) => void
   disabled?: boolean
 }) {
   const [teks, setTeks] = useState<string | null>(null)
   const tampil = teks ?? value
+  // Nilai di luar rentang tidak lagi dijepit diam-diam: koreksinya
+  // diumumkan lewat live region pemanggil.
+  function commit(digits: string) {
+    const mentah = Number.parseInt(digits, 10)
+    const angka = Math.max(0, Math.min(maks, Number.isNaN(mentah) ? 0 : mentah))
+    if (digits !== '' && angka !== mentah) {
+      onKoreksi?.(`${label} ${digits} di luar rentang, disesuaikan menjadi ${pad(angka)}.`)
+    } else if (digits === '') {
+      onKoreksi?.(`${label} kosong, diisi ${pad(angka)}.`)
+    }
+    onCommit(pad(angka))
+  }
   return (
     <input
       aria-label={label}
@@ -414,17 +436,13 @@ function BagianWaktu({
       maxLength={2}
       onBlur={() => {
         if (teks === null) return
-        const angka = Math.max(0, Math.min(maks, Number.parseInt(teks, 10) || 0))
-        onCommit(pad(angka))
+        commit(teks)
         setTeks(null)
       }}
       onChange={(event) => {
         const digits = event.target.value.replace(/\D/g, '').slice(0, 2)
         setTeks(digits)
-        if (digits.length === 2) {
-          const angka = Math.max(0, Math.min(maks, Number(digits)))
-          onCommit(pad(angka))
-        }
+        if (digits.length === 2) commit(digits)
       }}
       onFocus={(event) => event.target.select()}
       placeholder="00"
@@ -446,11 +464,13 @@ export function TimeField({
   disabled?: boolean
 }) {
   const [jam = '', menit = ''] = value.split(':')
+  const [koreksi, setKoreksi] = useState('')
   return (
     <span className="dp-time" role="group" aria-label={label}>
-      <BagianWaktu disabled={disabled} label={`${label}, jam`} maks={23} onCommit={(v) => onChange(`${v}:${menit || '00'}`)} value={jam} />
+      <BagianWaktu disabled={disabled} label={`${label}, jam`} maks={23} onCommit={(v) => onChange(`${v}:${menit || '00'}`)} onKoreksi={setKoreksi} value={jam} />
       <span aria-hidden="true" className="dp-time-colon">:</span>
-      <BagianWaktu disabled={disabled} label={`${label}, menit`} maks={59} onCommit={(v) => onChange(`${jam || '00'}:${v}`)} value={menit} />
+      <BagianWaktu disabled={disabled} label={`${label}, menit`} maks={59} onCommit={(v) => onChange(`${jam || '00'}:${v}`)} onKoreksi={setKoreksi} value={menit} />
+      <span aria-live="polite" className="auth-sr-only">{koreksi}</span>
     </span>
   )
 }
@@ -467,19 +487,26 @@ export function DateTimePicker({
   disabled?: boolean
 }) {
   const [tanggal = '', waktu = ''] = value.split('T')
+  // Jam yang diisi sebelum tanggal dipilih disimpan dulu di sini,
+  // tidak dibuang; begitu tanggal dipilih jam itu langsung dipakai.
+  const [waktuTersimpan, setWaktuTersimpan] = useState('')
+  const waktuEfektif = waktu || waktuTersimpan
   return (
     <span className="dp-datetime">
       <DatePicker
         disabled={disabled}
         label={label}
-        onChange={(next) => onChange(next ? `${next}T${waktu || '00:00'}` : '')}
+        onChange={(next) => onChange(next ? `${next}T${waktuEfektif || '00:00'}` : '')}
         value={tanggal}
       />
       <TimeField
         disabled={disabled}
         label={label}
-        onChange={(next) => onChange(tanggal ? `${tanggal}T${next}` : '')}
-        value={waktu}
+        onChange={(next) => {
+          setWaktuTersimpan(next)
+          if (tanggal) onChange(`${tanggal}T${next}`)
+        }}
+        value={waktuEfektif}
       />
     </span>
   )

@@ -63,7 +63,7 @@ export async function getAppsScriptConfig(): Promise<{ url: string; token: strin
   const row = result.rows[0]
   const url = row?.apps_script_url?.trim() ?? ''
   const encrypted = row?.sheets_secret_token_encrypted?.trim() ?? ''
-  if (!url || !encrypted) {
+  if (!url || !validateAppsScriptUrl(url) || !encrypted) {
     throw new Error('Integrasi Spreadsheet belum dikonfigurasi. Atur URL dan token Apps Script di Pengaturan Sheets.')
   }
   let token: string

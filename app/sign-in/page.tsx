@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 // Halaman masuk: jangan terindeks.
 export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+  title: 'Masuk', robots: { index: false, follow: false },
 }
 
 export default async function SignInPage({ searchParams }: { searchParams?: Promise<{ 'password-reset'?: string }> }) {

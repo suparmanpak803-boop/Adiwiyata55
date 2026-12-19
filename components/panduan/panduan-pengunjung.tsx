@@ -3,14 +3,18 @@
 // Panduan pengunjung baru: tombol bantuan bulat di kiri bawah (berlawanan
 // sudut dari Magi yang bawaannya kanan bawah), kartu sudut pembuka
 // otomatis sekali untuk pengunjung pertama, dan popup lima langkah yang
-// dimuat malas. Tidak tampil di halaman masuk/daftar, lupa/reset kata
-// sandi, game, dan admin. Flag localStorage panduan-adiwiyata-v1
-// memastikan kartu sudut hanya tampil sekali; tombol bantuan selalu bisa.
+// dimuat malas. Hanya tampil di rute publik (beranda, /adiwiyata,
+// /edukasi, /privasi) — bukan leaderboard, laporan, dashboard sesudah
+// masuk, game, admin, auth, atau halaman 404. Flag localStorage
+// panduan-adiwiyata-v1 memastikan kartu sudut hanya tampil sekali;
+// keberadaan flag ini disebut di popup panduan dan perlu disebut
+// juga di Kebijakan Privasi (wilayah halaman privasi).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { CircleHelp, Leaf, X } from 'lucide-react'
+import './panduan.css'
 
 const PanduanPopup = dynamic(() => import('./panduan-popup'), { ssr: false })
 
@@ -27,13 +31,17 @@ function adaOverlayLain(): boolean {
     (el) => !el.closest('.panduan-latar'),
   )
 }
-const HALAMAN_TANPA_PANDUAN = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
-
+// Daftar izinkan rute publik saja. Rute lain (leaderboard, laporan,
+// laporan-kader, game, admin, auth, 404, dan halaman sesudah masuk)
+// tidak mendapat tombol/kartu panduan pengunjung baru.
 function halamanPublik(pathname: string): boolean {
-  if (HALAMAN_TANPA_PANDUAN.includes(pathname)) return false
-  if (pathname === '/game' || pathname.startsWith('/game/')) return false
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return false
-  return true
+  return (
+    pathname === '/' ||
+    pathname === '/adiwiyata' ||
+    pathname.startsWith('/adiwiyata/') ||
+    pathname === '/edukasi' ||
+    pathname === '/privasi'
+  )
 }
 
 export function PanduanPengunjung() {

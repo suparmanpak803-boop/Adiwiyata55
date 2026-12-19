@@ -140,14 +140,22 @@ export function AliranLimaBak() {
   useEffect(() => {
     const pengamat = new IntersectionObserver(
       (entri) => {
+        // Dari langkah yang terlihat, yang pusatnya paling dekat
+        // pusat layar menjadi aktif, supaya kamera tidak terlambat
+        // atau melompat saat gulir cepat di HP.
+        const tengah = window.innerHeight / 2
+        let terbaik: { indeks: number; jarak: number } | null = null
         for (const e of entri) {
-          if (e.isIntersecting) {
-            const indeks = Number((e.target as HTMLElement).dataset.langkah)
-            if (Number.isFinite(indeks)) setLangkahAktif(indeks)
-          }
+          if (!e.isIntersecting) continue
+          const indeks = Number((e.target as HTMLElement).dataset.langkah)
+          if (!Number.isFinite(indeks)) continue
+          const kotak = e.boundingClientRect
+          const jarak = Math.abs(kotak.top + kotak.height / 2 - tengah)
+          if (!terbaik || jarak < terbaik.jarak) terbaik = { indeks, jarak }
         }
+        if (terbaik) setLangkahAktif(terbaik.indeks)
       },
-      { rootMargin: '-42% 0px -42% 0px' },
+      { rootMargin: '-35% 0px -35% 0px' },
     )
     for (const el of langkahRefs.current) if (el) pengamat.observe(el)
     return () => pengamat.disconnect()
@@ -248,7 +256,7 @@ export function AliranLimaBak() {
                 const aktif = langkahAktif === i + 1
                 const redup = langkahAktif >= 1 && langkahAktif <= BAKS.length && !aktif
                 return (
-                  <g key={bak.id} opacity={redup ? 0.35 : 1}>
+                  <g key={bak.id} opacity={redup ? 0.55 : 1}>
                     <path
                       d={jalurKeBak(bak.cx)}
                       fill="none"
@@ -276,7 +284,7 @@ export function AliranLimaBak() {
                 const aktif = langkahAktif === i + 1
                 const redup = langkahAktif >= 1 && langkahAktif <= BAKS.length && !aktif
                 return (
-                  <g key={bak.id} opacity={redup ? 0.45 : 1}>
+                  <g key={bak.id} opacity={redup ? 0.75 : 1}>
                     {aktif && <rect x={bak.cx - 58} y="288" width="116" height="138" rx="20" fill="none" stroke="#105666" strokeWidth="4" />}
                     <rect x={bak.cx - 48} y="296" width="96" height="16" rx="8" fill={bak.warnaGelap} />
                     <path d={`M ${bak.cx - 42} 312 L ${bak.cx + 42} 312 L ${bak.cx + 34} 410 Q ${bak.cx + 33} 420 ${bak.cx + 23} 420 L ${bak.cx - 23} 420 Q ${bak.cx - 33} 420 ${bak.cx - 34} 410 Z`} fill={bak.warna} />

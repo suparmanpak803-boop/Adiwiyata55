@@ -22,11 +22,27 @@ import {
 } from './apa-itu-adiwiyata/misi-baru/cerita-baru'
 import {
   KATALOG_PENAMPILAN,
+  PENAMPILAN_BAWAAN,
   PETA_ID_LAMA,
   SLOT_AKSESORIS,
+  cariItemPenampilan,
+  dimilikiItem,
   normalisasiPenampilan,
+  type ItemPenampilan,
+  type KategoriPenampilan,
 } from './apa-itu-adiwiyata/content/penampilan'
-import { GEAR, KOSTUM } from './apa-itu-adiwiyata/content/toko'
+import {
+  ECO_SHOP,
+  GEAR,
+  HARGA_POHON_KOIN_DAUN,
+  KOSTUM,
+  SKOR_MISI_PERTAMA,
+  SKOR_PANEL_SURYA,
+  SKOR_POHON,
+} from './apa-itu-adiwiyata/content/toko'
+import { BAB_BADGE, LENCANA, TUGAS_BADGE } from './apa-itu-adiwiyata/lencana'
+import { KARTU_ENSIKLOPEDIA } from './apa-itu-adiwiyata/content/ensiklopedia'
+import { SPESIES } from './apa-itu-adiwiyata/content/spesies'
 
 export const SAVE_VERSION = 1 as const
 
@@ -473,19 +489,19 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
 // pada tiap kiriman; pemain yang simpanannya tertunda berhari-hari
 // boleh menyusul sebanyak hari yang berlalu (dijepit 30 hari), tetapi
 // rata-rata kenaikannya tidak melebihi BATAS_KOIN_HARIAN per hari.
-// Simpanan pertama tidak punya pembanding: jendelanya 30 hari
-// (pemain bisa main offline sebulan sebelum sinkron pertama), jadi
-// plafonnya 8.790 + 500 x 30 = 23.790. Itu longgar tapi tetap menutup
-// serangan +10.000.000; penyelewengan di bawah plafon tetap bisa
-// ditindak admin lewat diblokir_leaderboard.
+// Simpanan pertama (audit 20 Des 2026 temuan 1): jendelanya hanya
+// 1 hari — data game ikut akun dan permainan butuh internet, jadi
+// tidak ada lagi alasan main offline sebulan sebelum sinkron
+// pertama. Progres simpanan pertama juga dibatasi kredit progres
+// (lihat cekSimpananServer), jadi plafon sekali-jalannya kecil.
 /** Koin Hijau terbanyak yang bisa didapat dari sumber harian dalam sehari. */
 export const BATAS_KOIN_HARIAN = 500
 /** Skor tertinggi satu tahap (semua minigame menjepit skor ke 100). */
 export const SKOR_TAHAP_MAKS = 100
 /** Bonus epilog tertinggi per bab (30 bila pilihan "baik", 15 bila lain). */
 export const BONUS_EPILOG_MAKS = 30
-/** Jendela hari untuk simpanan pertama (main offline sebelum sinkron). */
-export const JANELA_SIMAPAN_PERTAMA_HARI = 30
+/** Jendela hari untuk simpanan pertama: satu hari permainan berat. */
+export const JANELA_SIMAPAN_PERTAMA_HARI = 1
 /** Batas atas penskalaan hari sejak simpanan terakhir. */
 export const JANELA_HARI_MAKS = 30
 
@@ -631,6 +647,33 @@ function selisihHariKalender(dari: string, sampai: string): number {
  * bisa dipakai ulang pada tiap kiriman karena jendela lama selalu
  * minimal 1 hari.
  */
+/**
+ * Kredit progres (audit 20 Des 2026 temuan 1): milestone baru
+ * (tahap/bab/misi tambahan/ending/teka-teki selesai) hanya diterima
+ * server sebatas ember kredit yang terisi ulang oleh waktu SERVER —
+ * bukan jam klien dan bukan jumlah kiriman. Bobot: tahap 1, teka-teki
+ * 1, misi tambahan 2, bab cerita baru 3, ending 3. Ember maks 12
+ * (ledakan sesi sah: mis. beberapa tahap + satu bab dalam satu
+ * kiriman sesudah server sempat tidak terjangkau), terisi 1 kredit
+ * per 60 detik. Menyelesaikan seluruh kampanye dari akun baru karena itu
+ * butuh waktu bermain sungguhan berjam-jam yang tercatat server,
+ * bukan satu POST karangan. Milestone yang sudah ada di simpanan
+ * server lama tidak pernah ditagih ulang (transisi adil: simpanan
+ * sah lama tidak dihapus, dan yang tak terbedakan dari karangan
+ * lama menjadi garis dasar). Kelebihan milestone pada satu kiriman
+ * dibatalkan dari yang paling akhir, progres lain tetap disimpan,
+ * dan klien menerima simpanan hasil jepitan untuk diadopsi.
+ */
+export const KREDIT_PROGRES_MAKS = 12
+export const KREDIT_PROGRES_MS_PER_KREDIT = 60_000
+const BOBOT_MILESTONE = { tahap: 1, teka: 1, misiTambahan: 2, bab: 3, ending: 3 } as const
+
+/** Skor arkade tertinggi yang masuk akal per game (aturan arkade
+ * tidak diubah; ini hanya plafon server): Kuis 12 soal, Trashketball
+ * 10 ronde maks 400 poin (lib/apa-itu-adiwiyata/arkade.ts), Tangkap
+ * Sampah 60 detik — 2.000 sangat longgar di atas tangkapan manusia. */
+export const SKOR_ARKADE_MAKS = { tangkap: 2_000, kuis: 12, trashketball: 400 } as const
+
 export interface PenandaHarian {
   tanggal: string
   /** Kenaikan Koin Hijau dari sumber harian yang sudah diberikan. */
@@ -642,6 +685,13 @@ export interface PenandaHarian {
   /** Penghitung arkade tertinggi yang pernah diterima server. */
   arkadeTanggal: string | null
   arkadeKoin: number
+  /** Ember kredit progres (audit temuan 1): sisa bobot milestone
+   * baru yang boleh diterima server, terisi ulang seiring waktu
+   * server. Opsional: penanda lama tanpa field ini mulai dari
+   * ember penuh (transisi adil, simpanan lama tidak dihapus). */
+  progresKredit?: number
+  /** Epoch ms server saat progresKredit terakhir dihitung. */
+  progresPada?: number
 }
 
 /** Batas kenaikan uang per hari: uang saku Ibu 5.000 + hadiah harian
@@ -656,7 +706,16 @@ export const BATAS_UANG_HARIAN = 75_000
 export const BATAS_DAUN_HARIAN = 1_000
 
 function penandaKosong(tanggal: string): PenandaHarian {
-  return { tanggal, koin: 0, uang: 0, daun: 0, arkadeTanggal: null, arkadeKoin: 0 }
+  return {
+    tanggal,
+    koin: 0,
+    uang: 0,
+    daun: 0,
+    arkadeTanggal: null,
+    arkadeKoin: 0,
+    progresKredit: KREDIT_PROGRES_MAKS,
+    progresPada: Date.now(),
+  }
 }
 
 /** Penanda dari JSONB mentah; null bila belum ada/rusak. */
@@ -672,6 +731,14 @@ export function normalisasiPenanda(value: unknown): PenandaHarian | null {
     daun: angka(value.daun, BATAS_DAUN_HARIAN),
     arkadeTanggal: isTanggalValid(value.arkadeTanggal) ? value.arkadeTanggal : null,
     arkadeKoin: angka(value.arkadeKoin, 150),
+    progresKredit:
+      typeof value.progresKredit === 'number' && Number.isFinite(value.progresKredit)
+        ? Math.max(0, Math.min(KREDIT_PROGRES_MAKS, value.progresKredit))
+        : undefined,
+    progresPada:
+      typeof value.progresPada === 'number' && Number.isFinite(value.progresPada) && value.progresPada > 0
+        ? value.progresPada
+        : undefined,
   }
 }
 
@@ -817,6 +884,8 @@ function saldoAngka(save: unknown, kunci: string): number {
 
 /** Id inventaris yang dikenal katalog: gear, kostum toko, item Ruang
  * Ganti, dan id aksesoris lama era v1 yang kepemilikannya tetap sah. */
+/** Id inventaris yang dikenal katalog: gear, kostum toko, item Ruang
+ * Ganti, dan id aksesoris lama era v1 yang kepemilikannya tetap sah. */
 const ID_INVENTARIS_DIKENAL: Set<string> = (() => {
   const ids = new Set<string>()
   for (const g of GEAR) ids.add(g.id)
@@ -830,16 +899,175 @@ const ID_INVENTARIS_DIKENAL: Set<string> = (() => {
   return ids
 })()
 
+/** Item penampilan per inventarisId (untuk harga/eksklusif). */
+const ITEM_PER_INVENTARIS_ID = new Map<string, ItemPenampilan>()
+for (const daftar of Object.values(KATALOG_PENAMPILAN)) {
+  for (const item of daftar) ITEM_PER_INVENTARIS_ID.set(item.inventarisId, item)
+}
+/** Id lama aksesoris -> item katalog barunya. */
+const ITEM_PER_ID_LAMA = new Map<string, ItemPenampilan>()
+for (const slot of SLOT_AKSESORIS) {
+  for (const [lama, baru] of Object.entries(PETA_ID_LAMA[slot])) {
+    const item = cariItemPenampilan(slot, baru)
+    if (item) ITEM_PER_ID_LAMA.set(`${slot}:${lama}`, item)
+  }
+}
+
+function itemDariInventarisId(id: string): ItemPenampilan | undefined {
+  return ITEM_PER_INVENTARIS_ID.get(id) ?? ITEM_PER_ID_LAMA.get(id)
+}
+
+/** Eksklusif = tidak dijual (harga null / rarity eksklusif). Item
+ * seperti ini belum bisa dibuka lewat permainan, jadi kepemilikan
+ * barunya tidak pernah diterima dari klien; yang sudah ada di
+ * simpanan server lama dipertahankan (transisi adil). */
+function itemEksklusif(item: ItemPenampilan | undefined): boolean {
+  return item !== undefined && (item.harga === null || item.rarity === 'eksklusif')
+}
+
+const ID_LENCANA_DIKENAL = new Set<string>([
+  ...LENCANA.map((l) => l.id),
+  ...Object.values(BAB_BADGE),
+  ...Object.values(TUGAS_BADGE),
+])
+const ID_KARTU_DIKENAL = new Set(KARTU_ENSIKLOPEDIA.map((k) => k.id))
+const ID_SPESIES_DIKENAL = new Set(SPESIES.map((s) => s.id))
+const ID_MISI_TAMBAHAN_DIKENAL = new Set<string>(MISI_TAMBAHAN_BARU.map((m) => m.id))
+const ID_ENDING_DIKENAL = new Set<string>(ENDING_BARU.map((e) => e.id))
+
+type Milestone = {
+  kunci: string
+  bobot: number
+  batalkan: (save: CampaignSave) => void
+}
+
+function tahapSelesai(save: unknown, grup: 'chapters' | 'tugas', id: string, tahap: number): boolean {
+  if (!isRecord(save)) return false
+  const progres = isRecord(save[grup]) ? (save[grup] as Record<string, unknown>)[id] : null
+  if (!isRecord(progres) || !Array.isArray(progres.stages)) return false
+  const st = progres.stages[tahap]
+  return isRecord(st) && st.status === 'done'
+}
+
+function daftarString(save: unknown, jalur: string[]): string[] {
+  let nilai: unknown = save
+  for (const kunci of jalur) {
+    if (!isRecord(nilai)) return []
+    nilai = nilai[kunci]
+  }
+  return Array.isArray(nilai) ? nilai.filter((v): v is string => typeof v === 'string') : []
+}
+
+function daftarAngka(save: unknown, jalur: string[]): number[] {
+  let nilai: unknown = save
+  for (const kunci of jalur) {
+    if (!isRecord(nilai)) return []
+    nilai = nilai[kunci]
+  }
+  return Array.isArray(nilai)
+    ? nilai.filter((v): v is number => typeof v === 'number' && Number.isInteger(v))
+    : []
+}
+
+/**
+ * Milestone BARU pada kiriman ini (ada di saveBaru, tidak ada di
+ * simpanan server lama), urut dari yang paling awal supaya yang
+ * dibatalkan saat kredit kurang adalah yang paling akhir. Tiap
+ * milestone tahu cara membatalkan dirinya di simpanan hasil jepitan
+ * tanpa menghapus progres lain.
+ */
+function milestoneBaru(saveBaru: CampaignSave, saveLama: unknown | null): Milestone[] {
+  const hasil: Milestone[] = []
+  const grupTahap: { grup: 'chapters' | 'tugas'; ids: readonly string[] }[] = [
+    { grup: 'chapters', ids: CHAPTER_IDS },
+    { grup: 'tugas', ids: TUGAS_IDS },
+  ]
+  for (const { grup, ids } of grupTahap) {
+    for (const id of ids) {
+      for (let tahap = 0; tahap < 3; tahap += 1) {
+        if (!tahapSelesai(saveBaru, grup, id, tahap)) continue
+        if (tahapSelesai(saveLama, grup, id, tahap)) continue
+        hasil.push({
+          kunci: `${grup}:${id}:${tahap}`,
+          bobot: BOBOT_MILESTONE.tahap,
+          batalkan: (save) => {
+            const progres = (save[grup] as Record<string, { stages: { status: string }[]; done: boolean; badgeEarned: boolean }>)[id]
+            if (!progres) return
+            progres.stages[tahap].status = 'open'
+            progres.done = false
+            progres.badgeEarned = false
+          },
+        })
+      }
+    }
+  }
+  const babLama = new Set(daftarAngka(saveLama, ['ceritaBaru', 'babSelesai']))
+  for (const bab of [...new Set(daftarAngka(saveBaru, ['ceritaBaru', 'babSelesai']))].sort((a, b) => a - b)) {
+    if (bab < 1 || bab > 6 || babLama.has(bab)) continue
+    hasil.push({
+      kunci: `bab:${bab}`,
+      bobot: BOBOT_MILESTONE.bab,
+      batalkan: (save) => {
+        if (!save.ceritaBaru) return
+        save.ceritaBaru.babSelesai = save.ceritaBaru.babSelesai.filter((b) => b !== bab)
+        save.ceritaBaru.hadiahBab = save.ceritaBaru.hadiahBab.filter((b) => b !== bab)
+        if (save.ceritaBaru.babBerikut > bab) save.ceritaBaru.babBerikut = bab
+      },
+    })
+  }
+  const misiLama = new Set(daftarString(saveLama, ['ceritaBaru', 'misiTambahanSelesai']))
+  for (const misi of MISI_TAMBAHAN_BARU) {
+    if (!daftarString(saveBaru, ['ceritaBaru', 'misiTambahanSelesai']).includes(misi.id)) continue
+    if (misiLama.has(misi.id)) continue
+    hasil.push({
+      kunci: `misi-tambahan:${misi.id}`,
+      bobot: BOBOT_MILESTONE.misiTambahan,
+      batalkan: (save) => {
+        if (!save.ceritaBaru) return
+        save.ceritaBaru.misiTambahanSelesai = save.ceritaBaru.misiTambahanSelesai.filter((id) => id !== misi.id)
+      },
+    })
+  }
+  const tekaLama = new Set(daftarString(saveLama, ['tekaTekiSelesai']))
+  for (const id of Object.keys(HADIAH_TEKA_TEKI)) {
+    if (!daftarString(saveBaru, ['tekaTekiSelesai']).includes(id) || tekaLama.has(id)) continue
+    hasil.push({
+      kunci: `teka:${id}`,
+      bobot: BOBOT_MILESTONE.teka,
+      batalkan: (save) => {
+        save.tekaTekiSelesai = (save.tekaTekiSelesai ?? []).filter((t) => t !== id)
+      },
+    })
+  }
+  const endingLama = new Set(daftarString(saveLama, ['ceritaBaru', 'endingDidapat']))
+  for (const ending of ENDING_BARU) {
+    if (!daftarString(saveBaru, ['ceritaBaru', 'endingDidapat']).includes(ending.id)) continue
+    if (endingLama.has(ending.id)) continue
+    hasil.push({
+      kunci: `ending:${ending.id}`,
+      bobot: BOBOT_MILESTONE.ending,
+      batalkan: (save) => {
+        if (!save.ceritaBaru) return
+        save.ceritaBaru.endingDidapat = save.ceritaBaru.endingDidapat.filter((id) => id !== ending.id)
+        save.ceritaBaru.hadiahEnding = save.ceritaBaru.hadiahEnding.filter((id) => id !== ending.id)
+        save.ceritaBaru.lencanaCerita = save.ceritaBaru.lencanaCerita.filter(
+          (id) => id !== `ending-${ending.id}`,
+        )
+        if (save.ceritaBaru.endingTerakhir === ending.id) save.ceritaBaru.endingTerakhir = undefined
+      },
+    })
+  }
+  return hasil
+}
+
 export type HasilCekSimpanan = {
   ok: boolean
-  /** True bila saldo berlebih dijepit ke batas yang diizinkan.
-   * Progres/penyelesaian tetap disimpan; yang dikurangi hanya
-   * kenaikan saldo di atas batas, bukan seluruh simpanan. */
+  /** True bila ada yang dijepit/dibatalkan server. Klien mengadopsi
+   * `save` hasil jepitan; progres sah lain tetap disimpan. */
   dijepit?: boolean
-  /** Alasan penjepitan untuk log: 'koin' | 'uang' | 'daun'. */
-  alasan?: 'koin' | 'uang' | 'daun'
-  /** Simpanan yang boleh disimpan: sama dengan kiriman, kecuali
-   * penghitung arkade dijepit naik dan id tak dikenal dibuang. */
+  /** Alasan penjepitan untuk log. */
+  alasan?: 'koin' | 'uang' | 'daun' | 'progres' | 'inventaris' | 'skor'
+  /** Simpanan yang boleh disimpan sesudah semua pagar server. */
   save: CampaignSave
   penandaBaru: PenandaHarian
   cekKoin: HasilCekKoin
@@ -847,21 +1075,50 @@ export type HasilCekSimpanan = {
   batasUang: number
   kenaikanDaun: number
   batasDaun: number
+  /** Bobot milestone baru yang dibatalkan karena kredit kurang. */
+  bobotProgresDibatalkan: number
 }
 
+const KATEGORI_PENAMPILAN: KategoriPenampilan[] = [
+  'rambut',
+  'warnaRambut',
+  'mata',
+  'ekspresi',
+  'alis',
+  'baju',
+  'bawah',
+  'sepatu',
+  ...SLOT_AKSESORIS,
+]
+
 /**
- * Pemeriksaan server menyeluruh atas satu kiriman simpanan (P1+P2):
- * - kenaikan Koin Hijau dibatasi penanda harian WIB (cekKenaikanKoin);
- * - kenaikan uang dan Koin Daun dibatasi jendela harian yang sama;
+ * Pemeriksaan server menyeluruh atas satu kiriman simpanan
+ * (P1+P2 audit 18 Des 2026, temuan 1 audit 20 Des 2026):
+ * - milestone progres baru dibatasi ember kredit waktu server
+ *   (penanda.progresKredit); kelebihan dibatalkan dari yang paling
+ *   akhir, simpanan lama menjadi garis dasar tanpa ditagih ulang;
+ * - kenaikan Koin Hijau dibatasi penanda harian WIB (cekKenaikanKoin,
+ *   batas 500/hari) dan simpanan pertama hanya jendela 1 hari;
+ * - kenaikan uang dan Koin Daun dibatasi jendela harian yang sama,
+ *   termasuk simpanan pertama (uang <= 75.000, daun <= 1.000);
+ * - skor arkade dijepit ke maksimum masuk akal per game, skor tahap
+ *   dan bestScores ke 100 dengan kunci yang dikenal, rapor ke 100;
+ * - Skor Adiwiyata dijepit ke turunan sahnya (pohon/panel/bab lama
+ *   selesai), pohon baru dibatasi anggaran Koin Daun, panel surya
+ *   baru dibatasi anggaran Koin Hijau;
+ * - inventaris: id tak dikenal dibuang, item eksklusif baru dibuang
+ *   (yang lama dipertahankan), item berbayar baru dibatasi anggaran
+ *   mata uangnya (harga total <= saldo lama + kenaikan yang
+ *   diizinkan - saldo akhir); penampilan/preset yang memakai item
+ *   belum dimiliki dikembalikan ke bawaan/kosong;
+ * - registri lencana/kartu/spesies/misi/ending hanya id yang dikenal
+ *   dan didukung progresnya;
  * - penghitung arkade harian tidak boleh turun pada tanggal yang
  *   sama: nilai tersimpan dijepit naik ke tertinggi yang pernah
- *   diterima server (bukan ditolak, supaya pemain sah yang reset
- *   atau ganti perangkat tidak terkunci; koin arkade sesudah itu
- *   tetap dibatasi jatah harian);
- * - id inventaris dan pilihan penampilan/preset yang tidak dikenal
- *   katalog dibuang/dinormalisasi ke bawaan, bukan menolak simpanan,
- *   supaya simpanan lama pemain sah tidak terkunci.
- * Murni: route yang membaca/menulis penanda ke DB.
+ *   diterima server.
+ * Saldo/progres berlebih dijepit, BUKAN menolak seluruh simpanan:
+ * menolak membuat penyelesaian misi yang sah ikut hilang. Murni:
+ * route yang membaca/menulis penanda ke DB.
  */
 export function cekSimpananServer(
   saveBaru: CampaignSave,
@@ -871,34 +1128,381 @@ export function cekSimpananServer(
   now = new Date(),
 ): HasilCekSimpanan {
   const hariIni = tanggalWIB(now)
-  const cekKoin = cekKenaikanKoin(saveBaru, saveLama, disimpanPadaLama, now, penanda)
-  const penandaBaru: PenandaHarian = { ...cekKoin.penandaBaru }
+  const pertama = saveLama === null || saveLama === undefined
+  // Kloning dalam: pagar di bawah mengubah simpanan hasil, kiriman
+  // asli pemanggil tidak boleh ikut berubah.
+  const save: CampaignSave = JSON.parse(JSON.stringify(saveBaru)) as CampaignSave
+  let dijepit = false
+  let alasan: HasilCekSimpanan['alasan']
+  const tandaiJepit = (a: NonNullable<HasilCekSimpanan['alasan']>) => {
+    dijepit = true
+    if (!alasan) alasan = a
+  }
 
-  // Uang dan Koin Daun: simpanan pertama (migrasi) tidak dibatasi
-  // terhadap nol; sesudah itu kenaikan per jendela harian dibatasi.
+  // --- Kredit progres: milestone baru sebatas ember waktu server. ---
+  const kreditAwal =
+    penanda?.progresKredit !== undefined ? penanda.progresKredit : KREDIT_PROGRES_MAKS
+  const kreditPadaAwal = penanda?.progresPada ?? now.getTime()
+  const terisiUlang = Math.max(0, now.getTime() - kreditPadaAwal) / KREDIT_PROGRES_MS_PER_KREDIT
+  let kredit = Math.min(KREDIT_PROGRES_MAKS, kreditAwal + terisiUlang)
+  let bobotProgresDibatalkan = 0
+  for (const milestone of milestoneBaru(save, saveLama)) {
+    if (kredit >= milestone.bobot) {
+      kredit -= milestone.bobot
+    } else {
+      milestone.batalkan(save)
+      bobotProgresDibatalkan += milestone.bobot
+      tandaiJepit('progres')
+    }
+  }
+
+  // --- Skor tahap/bestScores/rapor/arkade: plafon masuk akal. Skor
+  // tahap yang belum selesai tidak boleh melebihi skor lama tahap
+  // itu (reducer hanya mencatat bestScore saat tahap selesai), kalau
+  // tidak skor karangan ikut menaikkan plafon koin sekali-jalan. ---
+  const skorTahapLama = (grup: 'chapters' | 'tugas', id: string, tahap: number): number => {
+    if (!isRecord(saveLama) || !isRecord(saveLama[grup])) return 0
+    const progres = (saveLama[grup] as Record<string, unknown>)[id]
+    if (!isRecord(progres) || !Array.isArray(progres.stages)) return 0
+    const st = progres.stages[tahap]
+    return isRecord(st) && typeof st.bestScore === 'number'
+      ? Math.max(0, Math.min(SKOR_TAHAP_MAKS, Math.floor(st.bestScore)))
+      : 0
+  }
+  for (const grup of ['chapters', 'tugas'] as const) {
+    const ids = grup === 'chapters' ? CHAPTER_IDS : TUGAS_IDS
+    for (const id of ids) {
+      const progres = (save[grup] as Record<string, { stages: { status: string; bestScore: number }[] }>)[id]
+      if (!progres) continue
+      progres.stages.forEach((tahap, indeks) => {
+        const maks =
+          tahap.status === 'done' ? SKOR_TAHAP_MAKS : skorTahapLama(grup, id, indeks)
+        const dijepitSkor = Math.max(0, Math.min(maks, Math.floor(tahap.bestScore || 0)))
+        if (dijepitSkor !== tahap.bestScore) tandaiJepit('skor')
+        tahap.bestScore = dijepitSkor
+      })
+    }
+  }
+  const kunciSkorDikenal = new Map<string, number>()
+  for (const id of CHAPTER_IDS) {
+    for (let t = 0; t < 3; t += 1) {
+      kunciSkorDikenal.set(
+        `${id}:${t}`,
+        save.chapters[id]?.stages[t]?.bestScore ?? 0,
+      )
+    }
+  }
+  for (const id of TUGAS_IDS) {
+    for (let t = 0; t < 3; t += 1) {
+      kunciSkorDikenal.set(`tugas:${id}:${t}`, save.tugas[id]?.stages[t]?.bestScore ?? 0)
+    }
+  }
+  const bestScoresBersih: Record<string, number> = {}
+  for (const [kunci, nilai] of Object.entries(save.bestScores ?? {})) {
+    const maks = kunciSkorDikenal.get(kunci)
+    if (maks === undefined) {
+      tandaiJepit('skor')
+      continue
+    }
+    // bestScores tidak boleh melebihi skor tahap pendukungnya.
+    const bersih = Math.max(0, Math.min(maks, Math.floor(nilai || 0)))
+    if (bersih !== nilai) tandaiJepit('skor')
+    if (bersih > 0) bestScoresBersih[kunci] = bersih
+  }
+  save.bestScores = bestScoresBersih
+  for (const kunci of ['sampah', 'energi', 'air', 'hijau', 'biodiversitas'] as const) {
+    const nilai = Math.max(0, Math.min(100, Math.round(save.report[kunci] || 0)))
+    if (nilai !== save.report[kunci]) tandaiJepit('skor')
+    save.report[kunci] = nilai
+  }
+  save.arkade = {
+    tangkap: Math.max(0, Math.min(SKOR_ARKADE_MAKS.tangkap, Math.floor(save.arkade?.tangkap || 0))),
+    kuis: Math.max(0, Math.min(SKOR_ARKADE_MAKS.kuis, Math.floor(save.arkade?.kuis || 0))),
+    trashketball: Math.max(
+      0,
+      Math.min(SKOR_ARKADE_MAKS.trashketball, Math.floor(save.arkade?.trashketball || 0)),
+    ),
+  }
+  if (
+    save.arkade.tangkap !== saveBaru.arkade?.tangkap ||
+    save.arkade.kuis !== saveBaru.arkade?.kuis ||
+    save.arkade.trashketball !== saveBaru.arkade?.trashketball
+  ) {
+    tandaiJepit('skor')
+  }
+  if (save.ceritaBaru) {
+    const miniBersih: Record<string, number> = {}
+    for (const [kunci, nilai] of Object.entries(save.ceritaBaru.miniTerbaik ?? {})) {
+      if (!/^bab[1-6]$/.test(kunci)) continue
+      miniBersih[kunci] = Math.max(0, Math.min(20, Math.floor(nilai || 0)))
+    }
+    save.ceritaBaru.miniTerbaik = miniBersih
+    save.ceritaBaru.misiTambahanSelesai = [
+      ...new Set(save.ceritaBaru.misiTambahanSelesai ?? []),
+    ].filter((id) => ID_MISI_TAMBAHAN_DIKENAL.has(id))
+    save.ceritaBaru.endingDidapat = [...new Set(save.ceritaBaru.endingDidapat ?? [])].filter((id) =>
+      ID_ENDING_DIKENAL.has(id),
+    )
+    save.ceritaBaru.hadiahEnding = [...new Set(save.ceritaBaru.hadiahEnding ?? [])].filter(
+      (id) => ID_ENDING_DIKENAL.has(id) && save.ceritaBaru!.endingDidapat.includes(id),
+    )
+    save.ceritaBaru.hadiahBab = [...new Set(save.ceritaBaru.hadiahBab ?? [])].filter(
+      (bab) => Number.isInteger(bab) && bab >= 1 && bab <= 6,
+    )
+    save.ceritaBaru.lencanaCerita = [...new Set(save.ceritaBaru.lencanaCerita ?? [])].filter((id) => {
+      if (!id.startsWith('ending-')) return true
+      return save.ceritaBaru!.endingDidapat.includes(id.slice('ending-'.length))
+    })
+  }
+  save.tekaTekiSelesai = [...new Set(save.tekaTekiSelesai ?? [])].filter(
+    (id) => id in HADIAH_TEKA_TEKI,
+  )
+
+  // --- Registri koleksi: hanya id dikenal dan didukung progres. ---
+  const babSelesaiLama = CHAPTER_IDS.filter((id) => save.chapters[id]?.done)
+  save.badges = [...new Set(save.badges ?? [])].filter((id) => {
+    if (!ID_LENCANA_DIKENAL.has(id)) return false
+    for (const [babId, lencanaId] of Object.entries(BAB_BADGE)) {
+      if (id === lencanaId) return save.chapters[babId as (typeof CHAPTER_IDS)[number]]?.done === true
+    }
+    for (const [tugasId, lencanaId] of Object.entries(TUGAS_BADGE)) {
+      if (id === lencanaId) return save.tugas[tugasId as (typeof TUGAS_IDS)[number]]?.done === true
+    }
+    if (id === 'perintis') return babSelesaiLama.length === CHAPTER_IDS.length || save.completedAt !== null
+    if (id === 'kader-lengkap') return TUGAS_IDS.every((t) => save.tugas[t]?.done)
+    if (id === 'streak-5-hari') return (save.streak?.count ?? 0) >= 5
+    return true
+  })
+  save.unlockedCards = [...new Set(save.unlockedCards ?? [])].filter((id) => ID_KARTU_DIKENAL.has(id))
+  save.species = [...new Set(save.species ?? [])].filter((id) => ID_SPESIES_DIKENAL.has(id))
+  const completedAtLama = isRecord(saveLama) ? saveLama.completedAt : null
+  if (
+    save.completedAt !== null &&
+    completedAtLama == null &&
+    babSelesaiLama.length < CHAPTER_IDS.length
+  ) {
+    save.completedAt = null
+    tandaiJepit('progres')
+  }
+
+  // Streak tidak bisa melompat melebihi hari yang berlalu di server.
+  if (save.streak) {
+    const streakLama = pertama ? 0 : saldoAngka(isRecord(saveLama) ? saveLama.streak : null, 'count')
+    const hariBerlalu = pertama
+      ? 0
+      : jendelaHarian(penanda, 0, 1, disimpanPadaLama, hariIni).hariBerlalu
+    const streakMaks = streakLama + hariBerlalu + 1
+    if (save.streak.count > streakMaks) {
+      save.streak.count = streakMaks
+      tandaiJepit('progres')
+    }
+    if (save.streak.count < 5) save.streak.multiplierActive = false
+  }
+
+  // --- Saldo: uang dan Koin Daun dulu (termasuk simpanan pertama),
+  // lalu pohon, baru Koin Hijau — plafon koin membaca XP dari pohon
+  // dan progres, jadi keduanya harus sudah dijepit sebelum dihitung.
+  const penandaBaru: PenandaHarian = {
+    ...(penanda ?? penandaKosong(hariIni)),
+    tanggal: hariIni,
+    progresKredit: kredit,
+    progresPada: now.getTime(),
+  }
+
   let kenaikanUang = 0
   let batasUang = BATAS_UANG_HARIAN
   let kenaikanDaun = 0
   let batasDaun = BATAS_DAUN_HARIAN
-  let okUang = true
-  let okDaun = true
-  if (saveLama !== null && saveLama !== undefined) {
-    kenaikanUang = Math.max(0, saldoAngka(saveBaru, 'uang') - saldoAngka(saveLama, 'uang'))
+  if (pertama) {
+    // Simpanan pertama dibatasi satu hari permainan berat, sama
+    // seperti jendela harian sesudahnya.
+    kenaikanUang = Math.max(0, saldoAngka(save, 'uang'))
+    kenaikanDaun = Math.max(0, saldoAngka(save, 'koinDaun'))
+    if (save.uang > BATAS_UANG_HARIAN) {
+      save.uang = BATAS_UANG_HARIAN
+      tandaiJepit('uang')
+    }
+    if (save.koinDaun > BATAS_DAUN_HARIAN) {
+      save.koinDaun = BATAS_DAUN_HARIAN
+      tandaiJepit('daun')
+    }
+    penandaBaru.uang = Math.min(BATAS_UANG_HARIAN, kenaikanUang)
+    penandaBaru.daun = Math.min(BATAS_DAUN_HARIAN, kenaikanDaun)
+  } else {
+    kenaikanUang = Math.max(0, saldoAngka(save, 'uang') - saldoAngka(saveLama, 'uang'))
     const jendelaUang = jendelaHarian(penanda, penanda?.uang ?? 0, BATAS_UANG_HARIAN, disimpanPadaLama, hariIni)
     batasUang = jendelaUang.jatah
-    okUang = kenaikanUang <= batasUang
     penandaBaru.uang = terpakaiSesudah(penanda, penanda?.uang ?? 0, BATAS_UANG_HARIAN, jendelaUang, kenaikanUang)
+    if (kenaikanUang > batasUang) {
+      save.uang = Math.max(0, saldoAngka(saveLama, 'uang') + batasUang)
+      tandaiJepit('uang')
+    }
 
-    kenaikanDaun = Math.max(0, saldoAngka(saveBaru, 'koinDaun') - saldoAngka(saveLama, 'koinDaun'))
+    kenaikanDaun = Math.max(0, saldoAngka(save, 'koinDaun') - saldoAngka(saveLama, 'koinDaun'))
     const jendelaDaun = jendelaHarian(penanda, penanda?.daun ?? 0, BATAS_DAUN_HARIAN, disimpanPadaLama, hariIni)
     batasDaun = jendelaDaun.jatah
-    okDaun = kenaikanDaun <= batasDaun
     penandaBaru.daun = terpakaiSesudah(penanda, penanda?.daun ?? 0, BATAS_DAUN_HARIAN, jendelaDaun, kenaikanDaun)
+    if (kenaikanDaun > batasDaun) {
+      save.koinDaun = Math.max(0, saldoAngka(saveLama, 'koinDaun') + batasDaun)
+      tandaiJepit('daun')
+    }
+  }
+
+  // Anggaran belanja yang masuk akal pada kiriman ini: saldo lama +
+  // kenaikan maksimum yang diizinkan - saldo akhir. Item baru yang
+  // total harganya melebihi anggaran ini tidak mungkin dibeli sah.
+  const anggaranDaun = Math.max(
+    0,
+    (pertama ? 0 : saldoAngka(saveLama, 'koinDaun')) + batasDaun - save.koinDaun,
+  )
+
+  // Pohon baru: 100 Koin Daun per pohon dari anggaran daun.
+  const pohonLama = pertama ? 0 : saldoAngka(saveLama, 'pohonDitanam')
+  const pohonBaruMaks = pohonLama + Math.floor(anggaranDaun / HARGA_POHON_KOIN_DAUN)
+  if (save.pohonDitanam > pohonBaruMaks) {
+    save.pohonDitanam = pohonBaruMaks
+    tandaiJepit('inventaris')
+  }
+  const anggaranDaunSisa = Math.max(
+    0,
+    anggaranDaun - Math.max(0, save.pohonDitanam - pohonLama) * HARGA_POHON_KOIN_DAUN,
+  )
+
+  const cekKoin = cekKenaikanKoin(save, saveLama, disimpanPadaLama, now, penanda)
+  penandaBaru.koin = cekKoin.penandaBaru.koin
+  penandaBaru.arkadeTanggal = cekKoin.penandaBaru.arkadeTanggal
+  penandaBaru.arkadeKoin = cekKoin.penandaBaru.arkadeKoin
+  if (!cekKoin.ok) {
+    save.coins = Math.max(0, cekKoin.koinLama + cekKoin.batas)
+    tandaiJepit('koin')
+  }
+  const anggaranKoin = Math.max(0, cekKoin.koinLama + cekKoin.batas - save.coins)
+
+  // Panel surya baru: sekali beli dari anggaran Koin Hijau. Sepatu/pin
+  // adalah buff berbayar yang bisa dibeli ulang; benderanya saja
+  // tidak memberi ekonomi permanen, jadi tidak ditagih di sini.
+  const panelLama = isRecord(saveLama) && saveLama.panelSurya === true
+  const hargaPanel = ECO_SHOP.find((i) => i.id === 'panel-surya')?.hargaKoinHijau ?? 200
+  let anggaranKoinSisa = anggaranKoin
+  if (save.panelSurya && !panelLama) {
+    if (anggaranKoinSisa >= hargaPanel) {
+      anggaranKoinSisa -= hargaPanel
+    } else {
+      save.panelSurya = false
+      tandaiJepit('inventaris')
+    }
+  }
+
+  // Skor Adiwiyata: turunan sah pohon + panel + bab lama selesai.
+  // Nilai lama yang lebih tinggi dari turunan (simpanan lama tak
+  // terbedakan) dipertahankan sebagai garis dasar, tidak dihapus.
+  const skorTurunan =
+    save.pohonDitanam * SKOR_POHON +
+    (save.panelSurya ? SKOR_PANEL_SURYA : 0) +
+    babSelesaiLama.length * SKOR_MISI_PERTAMA
+  const skorLama = pertama ? 0 : saldoAngka(saveLama, 'skorAdiwiyata')
+  const skorMaks = Math.max(skorTurunan, skorLama)
+  if (save.skorAdiwiyata > skorMaks) {
+    save.skorAdiwiyata = skorMaks
+    tandaiJepit('skor')
+  }
+
+  // --- Inventaris: dikenal, eksklusif baru dibuang, berbayar baru
+  // dibatasi anggaran mata uangnya. ---
+  const inventarisLama = new Set(daftarString(saveLama, ['inventaris']))
+  const hargaKoinItem = (id: string): number => {
+    const item = itemDariInventarisId(id)
+    if (!item || item.harga === null) return 0
+    // Kostum toko dibayar Koin Daun di Toko Kantin (hargaKoinDaun)
+    // dan Koin Hijau di Ruang Ganti; tagih jalur yang lebih murah
+    // supaya pembelian sah lewat jalur mana pun tidak dibatalkan.
+    if (KOSTUM.some((k) => k.id === id)) return 0
+    return item.harga
+  }
+  const hargaDaunItem = (id: string): number => {
+    const gear = GEAR.find((g) => g.id === id)
+    if (gear) return gear.hargaKoinDaun
+    const kostum = KOSTUM.find((k) => k.id === id)
+    if (kostum) return 0 // ditagih lewat anggaran koin di bawah bila perlu
+    return 0
+  }
+  let sisaKoin = anggaranKoinSisa
+  let sisaDaun = anggaranDaunSisa
+  const inventarisBersih: string[] = []
+  for (const id of [...new Set(save.inventaris ?? [])]) {
+    if (!ID_INVENTARIS_DIKENAL.has(id)) {
+      tandaiJepit('inventaris')
+      continue
+    }
+    const sudahPunya = inventarisLama.has(id)
+    const item = itemDariInventarisId(id)
+    if (!sudahPunya && itemEksklusif(item)) {
+      tandaiJepit('inventaris')
+      continue
+    }
+    if (!sudahPunya) {
+      const kostum = KOSTUM.find((k) => k.id === id)
+      if (kostum) {
+        // Kostum bisa dibeli Koin Daun (toko) atau Koin Hijau (Ruang
+        // Ganti): terima bila salah satu anggaran cukup.
+        if (sisaDaun >= kostum.hargaKoinDaun) {
+          sisaDaun -= kostum.hargaKoinDaun
+        } else if (item && item.harga !== null && sisaKoin >= item.harga) {
+          sisaKoin -= item.harga
+        } else {
+          tandaiJepit('inventaris')
+          continue
+        }
+      } else {
+        const hargaKoin = hargaKoinItem(id)
+        const hargaDaun = hargaDaunItem(id)
+        if (hargaKoin > sisaKoin || hargaDaun > sisaDaun) {
+          tandaiJepit('inventaris')
+          continue
+        }
+        sisaKoin -= hargaKoin
+        sisaDaun -= hargaDaun
+      }
+    }
+    inventarisBersih.push(id)
+  }
+  save.inventaris = inventarisBersih
+  if (save.kostumDipakai !== null && !save.inventaris.includes(save.kostumDipakai)) {
+    save.kostumDipakai = null
+  }
+
+  // Penampilan/preset: item berbayar/eksklusif yang tidak dimiliki
+  // dikembalikan ke bawaan (kategori) atau dikosongkan (slot).
+  // Pratinjau coba-dulu di Ruang Ganti adalah state lokal dan tidak
+  // ikut simpanan, jadi pagar ini tidak mengganggu pratinjau.
+  if (save.penampilan) {
+    save.penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
+    const bersihkanPilihan = (pilihan: Record<string, unknown>) => {
+      for (const kategori of KATEGORI_PENAMPILAN) {
+        const id = pilihan[kategori]
+        if (typeof id !== 'string') continue
+        const item = cariItemPenampilan(kategori, id)
+        if (!item) continue
+        if (dimilikiItem(save.inventaris, item)) continue
+        pilihan[kategori] = SLOT_AKSESORIS.includes(kategori as (typeof SLOT_AKSESORIS)[number])
+          ? null
+          : PENAMPILAN_BAWAAN[kategori]
+        tandaiJepit('inventaris')
+      }
+    }
+    bersihkanPilihan(save.penampilan as unknown as Record<string, unknown>)
+    for (const preset of save.penampilan.presetOutfit ?? []) {
+      bersihkanPilihan(preset.pilihan as unknown as Record<string, unknown>)
+    }
+    if (save.kostumDipakai !== null && save.penampilan.baju !== save.kostumDipakai) {
+      save.kostumDipakai = KOSTUM.some((k) => k.id === save.penampilan.baju)
+        ? save.penampilan.baju
+        : null
+    }
   }
 
   // Penghitung arkade: jepit naik pada tanggal yang sama, dan jangan
   // biarkan tanggalnya mundur melewati yang sudah diterima server.
-  const save: CampaignSave = { ...saveBaru }
   const arkadeTanggalBaru = typeof save.arkadeTanggal === 'string' ? save.arkadeTanggal : null
   const arkadeKoinBaru = Math.max(0, Math.min(150, Math.floor(save.arkadeKoinHariIni ?? 0)))
   const lamaArkadeTanggal =
@@ -929,38 +1533,9 @@ export function cekSimpananServer(
     }
   }
 
-  // Inventaris/penampilan/preset: hanya id katalog yang disimpan.
-  save.inventaris = (save.inventaris ?? []).filter((id) => ID_INVENTARIS_DIKENAL.has(id))
-  if (save.penampilan) {
-    save.penampilan = normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)
-  }
-  if (save.kostumDipakai !== null && !KOSTUM.some((k) => k.id === save.kostumDipakai)) {
-    save.kostumDipakai = null
-  }
-
-  // Saldo berlebih dijepit, BUKAN menolak seluruh simpanan: menolak
-  // membuat penyelesaian misi yang sah ikut hilang dan mengulang
-  // sesudah muat ulang. Kenaikan yang diizinkan tetap masuk, sisanya
-  // dipotong, registri hadiah sekali-jalan tetap tercatat sehingga
-  // hadiah tidak bisa diklaim dobel besok.
-  const dijepit = !(cekKoin.ok && okUang && okDaun)
-  if (!cekKoin.ok) {
-    save.coins = Math.max(0, cekKoin.koinLama + cekKoin.batas)
-  }
-  if (!okUang && saveLama !== null && saveLama !== undefined) {
-    save.uang = Math.max(0, saldoAngka(saveLama, 'uang') + batasUang)
-  }
-  if (!okDaun && saveLama !== null && saveLama !== undefined) {
-    save.koinDaun = Math.max(0, saldoAngka(saveLama, 'koinDaun') + batasDaun)
-  }
   return {
     ok: true,
-    ...(dijepit
-      ? {
-          dijepit: true,
-          alasan: !cekKoin.ok ? ('koin' as const) : !okUang ? ('uang' as const) : ('daun' as const),
-        }
-      : {}),
+    ...(dijepit ? { dijepit: true, alasan: alasan ?? ('progres' as const) } : {}),
     save,
     penandaBaru,
     cekKoin,
@@ -968,5 +1543,6 @@ export function cekSimpananServer(
     batasUang,
     kenaikanDaun,
     batasDaun,
+    bobotProgresDibatalkan,
   }
 }

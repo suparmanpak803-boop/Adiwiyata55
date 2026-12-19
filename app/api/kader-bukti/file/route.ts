@@ -7,9 +7,12 @@ import { allowRequest } from '@/lib/rate-limit'
 export const dynamic = 'force-dynamic'
 
 // Sajikan foto bukti laporan kinerja kader dari B2 (bucket privat).
-// Wajib login. Staf (admin/petugas — termasuk pembina yang membuka
-// tautan dari isian Google Form) boleh melihat semua foto bukti;
-// pengunjung hanya fotonya sendiri. Tidak ada jalur publik.
+// Wajib login. Temuan audit 16: hanya pemilik unggahan dan admin yang
+// boleh membuka foto bukti — petugas lain tidak lagi bisa membuka
+// semua bukti hanya dengan tahu pathname. Konsekuensi default aman
+// ini: pembina yang bukan admin perlu dijadikan admin (atau pemilik
+// mengunggah atas namanya) untuk memeriksa bukti; keputusan itu di
+// pemilik situs. Tidak ada jalur publik.
 export async function GET(request: NextRequest) {
   const user = await getPortalUser()
   if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 })
@@ -20,7 +23,7 @@ export async function GET(request: NextRequest) {
 
   const allowed = await pool.query(
     `SELECT 1 FROM public.kader_bukti_unggahan
-       WHERE pathname = $1 AND (user_id = $2 OR $3 IN ('admin', 'petugas')) LIMIT 1`,
+       WHERE pathname = $1 AND (user_id = $2 OR $3 = 'admin') LIMIT 1`,
     [pathname, user.id, user.role],
   ).catch(() => null)
   if (!allowed?.rowCount) return new NextResponse('Not found', { status: 404 })

@@ -277,18 +277,22 @@ export async function POST(request: Request) {
         { status: 409, headers: NO_STORE },
       )
     }
-    // K-3 (audit 7 Des 2026) + P1/P2 (audit 18 Des 2026): server
-    // tidak percaya saldo dari klien. Kenaikan Koin Hijau di luar
-    // plafon sekali-jalan dibatasi sisa jatah harian WIB dari penanda
-    // server (bukan 500 baru tiap kiriman), kenaikan uang dan Koin
-    // Daun dibatasi jendela yang sama, penghitung arkade dijepit naik
-    // pada tanggal yang sama, dan id inventaris/preset tak dikenal
-    // dibuang (cekSimpananServer di lib/game-save-validation.ts).
-    // Kiriman yang melebihi batas saldonya dijepit ke batas yang
-    // diizinkan dan progresnya tetap disimpan — menolak seluruh
+    // K-3 (audit 7 Des 2026) + P1/P2 (audit 18 Des 2026) + temuan 1
+    // (audit 20 Des 2026): server tidak percaya saldo maupun progres
+    // dari klien. Milestone baru dibatasi ember kredit waktu server
+    // di penanda, kenaikan Koin Hijau di luar plafon sekali-jalan
+    // dibatasi sisa jatah harian WIB (500/hari, bukan 500 baru tiap
+    // kiriman), kenaikan uang/Koin Daun dibatasi jendela yang sama
+    // termasuk simpanan pertama, skor arkade/tahap/Skor Adiwiyata
+    // dijepit ke maksimum sahnya, item eksklusif baru dan item
+    // berbayar di luar anggaran dibuang, penghitung arkade dijepit
+    // naik pada tanggal yang sama (cekSimpananServer di
+    // lib/game-save-validation.ts). Kelebihan dijepit/dibatalkan
+    // sebagian dan sisanya tetap disimpan — menolak seluruh
     // simpanan membuat penyelesaian misi yang sah hilang dan
     // mengulang. Penjepitan dicatat ke log_aktivitas lewat pool
-    // terpisah. Saldo yang berkurang (belanja) selalu lolos.
+    // terpisah dan simpanan hasil jepitan dikembalikan ke klien
+    // untuk diadopsi. Saldo yang berkurang (belanja) selalu lolos.
     const hasilCek = cekSimpananServer(
       save,
       barisLama?.save ?? null,
@@ -312,6 +316,7 @@ export async function POST(request: Request) {
               batasUang: hasilCek.batasUang,
               kenaikanDaun: hasilCek.kenaikanDaun,
               batasDaun: hasilCek.batasDaun,
+              bobotProgresDibatalkan: hasilCek.bobotProgresDibatalkan,
             }),
           ],
         )

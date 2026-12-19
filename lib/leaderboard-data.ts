@@ -11,6 +11,7 @@ import { pool } from '@/lib/db'
 import { getPortalUser, type PortalUser } from '@/lib/auth/access'
 import { bacaPeringkatKampanye, isUndefinedTable } from '@/lib/game-leaderboard'
 import { getHariLibur, hitungHariSekolah, listHariLibur, tanggalIsoValid, type HariLibur } from '@/lib/hari-sekolah'
+import { ensureNamaPenuhOptIn, namaUntukOrangLain } from '@/lib/privasi-nama'
 
 export const GAME_KEYS = [
   'pilah_sampah',
@@ -84,12 +85,12 @@ function gradeOf(code: string | null | undefined): string | null {
   return null
 }
 
-function displayName(name: string | null, tampilInisial: boolean, userId: string): string {
-  const clean = (name ?? '').trim()
-  if (!clean) return 'Pengguna'
-  if (!tampilInisial) return clean
-  const parts = clean.split(/\s+/).filter(Boolean)
-  return parts.map((part) => part[0]?.toUpperCase() ?? '').join('. ') || 'P'
+// Temuan audit 14: bawaan inisial untuk akun lain. Nama lengkap hanya
+// bila pemilik opt-in eksplisit (nama_penuh_opt_in) atau barisnya
+// sendiri/admin. tampil_inisial lama tetap dihormati sebagai penegas
+// inisial, tetapi false tidak lagi berarti nama lengkap.
+function displayName(name: string | null, namaPenuhOptIn: boolean | null | undefined): string {
+  return namaUntukOrangLain(name, namaPenuhOptIn)
 }
 
 type SettingsRow = {
@@ -233,6 +234,9 @@ const WASTE_COLUMNS: Record<string, string> = {
 export async function getLeaderboardPayload(searchParams: URLSearchParams): Promise<LeaderboardPayload> {
   const user = await getPortalUser()
   if (!user) throw new Error('UNAUTHORIZED')
+  // Kolom opt-in nama lengkap dibuat sendiri bila belum ada; bila
+  // gagal, query di bawah membaca false (inisial) — aman.
+  const optInSiap = await ensureNamaPenuhOptIn()
   const tab = ['pengguna', 'kelas', 'game', 'sampah', 'riwayat', 'kampanye'].includes(searchParams.get('tab') ?? '')
     ? (searchParams.get('tab') as string)
     : 'kampanye'
@@ -257,9 +261,10 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
       created_at: string
       nama: string | null
       tampil_inisial: boolean | null
+      nama_penuh_opt_in: boolean | null
     }>(
       `SELECT a.papan, a.peringkat, a.user_id::text, a.kode_kelas, a.skor, a.created_at::text,
-              u.name AS nama, r.tampil_inisial
+              u.name AS nama, r.tampil_inisial, ${optInSiap ? 'r.nama_penuh_opt_in' : 'false'} AS nama_penuh_opt_in
          FROM public.leaderboard_archive a
          LEFT JOIN neon_auth."user" u ON u.id = a.user_id
          LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = a.user_id
@@ -272,10 +277,16 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
       // UUID tidak keluar ke klien (K-4/N-11, audit 7 Des 2026): baris
       // sendiri cukup ditandai `milik_saya` untuk sorotan di klien.
       milik_saya: row.user_id === user.id,
-      kode_kelas: row.kode_kelas,
+      // Kelas siswa lain disembunyikan kecuali opt-in nama lengkap,
+      // baris sendiri, atau admin (temuan 14).
+      kode_kelas: row.user_id && row.user_id !== user.id && user.role !== 'admin' && row.nama_penuh_opt_in !== true ? null : row.kode_kelas,
       skor: Number(row.skor ?? 0),
       created_at: row.created_at,
-      nama_tampil: row.user_id ? displayName(row.nama, row.tampil_inisial === true, row.user_id) : row.kode_kelas,
+      nama_tampil: row.user_id
+        ? row.user_id === user.id || user.role === 'admin'
+          ? (row.nama ?? 'Pengguna')
+          : displayName(row.nama, row.nama_penuh_opt_in)
+        : row.kode_kelas,
       // H-01: nama lengkap hanya untuk baris sendiri / admin. Pengguna lain
       // hanya mendapat nama_tampil (inisial bila tampil_inisial aktif).
       ...(row.user_id === user.id || user.role === 'admin' ? { nama: row.nama } : {}),
@@ -436,7 +447,9 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
       // sendiri cukup ditandai `milik_saya` untuk sorotan di klien.
       milik_saya: row.userId === user.id,
       nama_tampil: row.namaTampil,
-      kode_kelas: row.kodeKelas,
+      // Nama panggilan game memang samaran, tetapi kelasnya tetap data
+      // siswa: hanya baris sendiri/admin yang melihat kelas (temuan 14).
+      kode_kelas: row.userId === user.id || user.role === 'admin' ? row.kodeKelas : null,
       skor: row.koin,
       lencana: [] as { badge_key: string; nama: string }[],
     }))
@@ -458,10 +471,12 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     nama: string | null
     kode_kelas: string | null
     tampil_inisial: boolean
+    nama_penuh_opt_in: boolean
     skor: string
   }>(
     `SELECT gs.user_id::text AS user_id, u.name AS nama, r.class_name AS kode_kelas,
             COALESCE(r.tampil_inisial, false) AS tampil_inisial,
+            ${optInSiap ? 'COALESCE(r.nama_penuh_opt_in, false)' : 'false'} AS nama_penuh_opt_in,
             ${gameKey ? 'COALESCE(MAX(gs.skor), 0)' : 'COALESCE(SUM(gs.poin_didapat), 0)'} AS skor
        FROM public.game_scores gs
        JOIN neon_auth."user" u ON u.id = gs.user_id
@@ -469,7 +484,7 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
       WHERE gs.period_id = $1 AND gs.mencurigakan = false
         AND COALESCE(r.diblokir_leaderboard, false) = false
         AND ($2::text IS NULL OR gs.game_key = $2)
-      GROUP BY gs.user_id, u.name, r.class_name, r.tampil_inisial
+      GROUP BY gs.user_id, u.name, r.class_name, r.tampil_inisial${optInSiap ? ', r.nama_penuh_opt_in' : ''}
       ORDER BY ${gameKey ? 'COALESCE(MAX(gs.skor), 0)' : 'COALESCE(SUM(gs.poin_didapat), 0)'} DESC, gs.user_id ASC`,
     [periodId, gameKey],
   )
@@ -478,9 +493,11 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     .map((row) => ({
       peringkat: 0,
       user_id: row.user_id,
-      // H-01: nama lengkap hanya untuk baris sendiri / admin.
+      // H-01 + temuan 14: nama lengkap hanya untuk baris sendiri /
+      // admin; akun lain melihat inisial kecuali pemilik opt-in.
       ...(row.user_id === user.id || user.role === 'admin' ? { nama: row.nama } : {}),
-      nama_tampil: displayName(row.nama, row.tampil_inisial, row.user_id),
+      _namaPenuhOptIn: row.nama_penuh_opt_in === true,
+      nama_tampil: row.user_id === user.id || user.role === 'admin' ? (row.nama ?? 'Pengguna') : displayName(row.nama, row.nama_penuh_opt_in),
       kode_kelas: row.kode_kelas,
       skor: Number(row.skor ?? 0),
       lencana: [] as { badge_key: string; nama: string }[],
@@ -536,7 +553,13 @@ export async function getLeaderboardPayload(searchParams: URLSearchParams): Prom
     // `user_id` dari baris dan ganti dengan penanda `milik_saya`.
     // Lencana + peringkat sendiri di atas sudah dihitung dari id
     // internal, jadi tidak berubah.
-    rows = rows.map(({ user_id, ...sisa }) => ({ ...sisa, milik_saya: user_id === user.id }))
+    rows = rows.map(({ user_id, _namaPenuhOptIn, ...sisa }) => ({
+      ...sisa,
+      milik_saya: user_id === user.id,
+      // Kelas siswa lain hanya tampil bila pemilik opt-in nama lengkap
+      // (atau baris sendiri/admin) — temuan 14.
+      kode_kelas: user_id === user.id || user.role === 'admin' || _namaPenuhOptIn === true ? sisa.kode_kelas : null,
+    }))
   }
   base.rows = rows
   return base

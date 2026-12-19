@@ -1,0 +1,53 @@
+/* Perbaikan audit 20 Des 2026 untuk panduan pengunjung. CSS dasar
+   panduan masih di app/globals.css; berkas ini menimpanya. */
+
+/* Tombol bantuan dan kartu sudut di bawah lapisan dialog/lightbox
+   (drawer 40, lightbox foto 50) sebagai pengaman kedua selain
+   penyembunyian saat overlay lain terbuka (temuan 22). Popup
+   panduan sendiri tetap modal di atas. */
+button.panduan-bantuan {
+  z-index: 39;
+}
+div.panduan-sudut {
+  z-index: 38;
+}
+
+/* Label langkah terbaca, catatan flag penyimpanan peramban. */
+span.panduan-pil {
+  font-size: 14px;
+}
+.panduan-catatan {
+  margin: 10px 2px 0;
+  color: #CFE3CF;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Ilustrasi OTP tidak terpotong di 360px: lebih ramping dan
+   selnya menyusut mengikuti lebar kartu (temuan 21). */
+.panduan-art .panduan-otp {
+  width: min(272px, 100%);
+}
+@media (max-width: 480px) {
+  .panduan-kartu .panduan-art {
+    padding-inline: 10px;
+  }
+  .panduan-art .panduan-otp {
+    width: min(248px, 100%);
+    gap: 5px;
+  }
+  .panduan-otp .panduan-otp-sel {
+    height: 46px;
+    font-size: 18px;
+  }
+  .panduan-art .panduan-bak-baris {
+    gap: 6px;
+  }
+  .panduan-bak .panduan-bak-wadah {
+    width: 38px;
+    height: 52px;
+  }
+  .panduan-bak .panduan-bak-nama {
+    font-size: 14px;
+  }
+}

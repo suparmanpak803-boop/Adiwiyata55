@@ -1,0 +1,70 @@
+/* Perbaikan audit 20 Des 2026 untuk pemilih tanggal/jam. CSS dasar
+   dp-* masih di app/globals.css; berkas ini menimpanya. */
+
+/* Panel selalu di dalam viewport dan bergulir bila layar pendek. */
+div.dp-panel {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Sel grid pembungkus tombol hari (pola grid ARIA yang benar).
+   Target ketuk hari tetap 44px (temuan 23). */
+.dp-cell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+}
+.dp-cell .dp-day {
+  width: min(44px, 100%);
+  height: 44px;
+}
+
+/* Nav bulan nonaktif sungguhan: tetap terlihat redup, tidak bisa
+   difokus/diketuk (temuan 34). */
+.dp-panel .dp-nav:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Kontras dan ukuran label panel (temuan 33): huruf hari 14px,
+   tanggal tidak tersedia tetap terbaca AA di atas hijau gelap
+   (#93A894 di #0A3323 = 5,47:1) dan ditandai coret + label
+   "tidak tersedia" untuk pembaca layar. */
+.dp-panel .dp-weekdays {
+  font-size: 14px;
+  color: #B9CDBF;
+}
+.dp-panel .dp-day.is-disabled {
+  color: #93A894;
+  cursor: not-allowed;
+}
+.dp-panel .dp-day.is-disabled .dp-panel .dp-day-number {
+  text-decoration: line-through;
+}
+.dp-panel .dp-day-number {
+  font-size: 14px;
+}
+.dp-panel .dp-footer-text,
+.dp-panel .dp-clear,
+.dp-panel .dp-today {
+  font-size: 14px;
+}
+.dp-panel .dp-clear,
+.dp-panel .dp-today {
+  min-height: 44px;
+}
+
+/* Font input jam 16px agar iOS tidak zoom (temuan 23). */
+input.dp-time-part {
+  font-size: 16px;
+  min-height: 44px;
+}
+button.dp-trigger {
+  min-height: 44px;
+  font-size: 16px;
+}

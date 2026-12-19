@@ -1,12 +1,24 @@
 /* Service worker Adiwiyata55. Hand-rolled, tanpa dependensi. */
 /* Scope: "/". Kebijakan cache ada di bawah, per aturan. */
+/* v2 (audit 20 Des 2026 #36/#37): aset bernama tetap memakai
+   stale-while-revalidate supaya penggantian berkas menyebar, dan
+   navigasi luring jatuh ke /offline.html statis. Halaman HTML
+   (termasuk portal sesudah login) TIDAK pernah ditulis ke cache,
+   jadi perangkat bersama tidak menyajikan halaman akun orang lain. */
 
-const CACHE_NAME = "adiwiyata55-v1";
+const CACHE_NAME = "adiwiyata55-v2";
 const CACHE_PREFIX = "adiwiyata55-";
+const OFFLINE_URL = "/offline.html";
 
-/* install: langsung aktif, tidak menunggu tab lama ditutup. */
+/* install: simpan halaman luring, lalu langsung aktif. */
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.add(OFFLINE_URL))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
+  );
 });
 
 /* activate: hapus cache lama situs ini, lalu ambil alih semua klien. */
@@ -25,40 +37,59 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-/* Aset statis yang boleh di-cache: build Next, gambar, logo, dan ikon. */
-function isStaticAsset(pathname) {
+/* Chunk build Next bernama hash: cache-first aman selamanya. */
+function isBuildAsset(pathname) {
+  return pathname.startsWith("/_next/static/");
+}
+
+/* Aset publik bernama tetap: stale-while-revalidate. */
+function isPublicAsset(pathname) {
   return (
-    pathname.startsWith("/_next/static/") ||
     pathname.startsWith("/images/") ||
     pathname.startsWith("/icons/") ||
-    pathname === "/adiwiyata-logo.png"
+    pathname.startsWith("/dokumentasi/") ||
+    pathname === "/adiwiyata-logo.png" ||
+    pathname === "/adiwiyata-logo-128.png" ||
+    pathname === "/youtube-logo.svg"
   );
 }
 
-/* Navigasi: jaringan dulu, cache hanya sebagai cadangan bila jaringan gagal. */
-/* Tidak ada halaman offline khusus dan navigasi tidak pernah ditulis ke cache. */
-async function handleNavigation(request, fetchError) {
-  const cached = await caches.match(request);
-  if (cached) {
-    return cached;
-  }
-  throw fetchError;
-}
-
-/* Aset statis: cache dulu, jaringan hanya bila belum ada di cache. */
-/* Hanya respons ok yang disimpan, supaya galat tidak ikut tersimpan. */
-async function handleStaticAsset(request) {
-  const cached = await caches.match(request);
-  if (cached) {
-    return cached;
-  }
-  const response = await fetch(request);
+async function simpan(request, response) {
   if (response && response.ok) {
-    const copy = response.clone();
     const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, copy);
+    await cache.put(request, response.clone());
   }
   return response;
+}
+
+/* Navigasi: jaringan dulu; luring jatuh ke halaman offline statis. */
+async function handleNavigation() {
+  const cached = await caches.match(OFFLINE_URL);
+  if (cached) return cached;
+  return new Response("Belum ada koneksi. Periksa internet, lalu coba lagi.", {
+    status: 503,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+async function handleBuildAsset(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  return simpan(request, await fetch(request));
+}
+
+/* Sajikan salinan lama seketika, perbarui di latar; tanpa salinan,
+   tunggu jaringan seperti biasa. */
+async function handlePublicAsset(event) {
+  const cached = await caches.match(event.request);
+  const jaringan = fetch(event.request)
+    .then((response) => simpan(event.request, response))
+    .catch(() => cached);
+  if (cached) {
+    event.waitUntil(jaringan.catch(() => undefined));
+    return cached;
+  }
+  return jaringan;
 }
 
 self.addEventListener("fetch", (event) => {
@@ -82,17 +113,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* Navigasi halaman: network-first dengan cadangan cache. */
+  /* Navigasi halaman: network-first, fallback offline statis. */
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch((error) => handleNavigation(request, error)),
-    );
+    event.respondWith(fetch(request).catch(() => handleNavigation()));
     return;
   }
 
-  /* Aset statis berversi: cache-first. */
-  if (isStaticAsset(url.pathname)) {
-    event.respondWith(handleStaticAsset(request));
+  if (isBuildAsset(url.pathname)) {
+    event.respondWith(handleBuildAsset(request));
+    return;
+  }
+
+  if (isPublicAsset(url.pathname)) {
+    event.respondWith(handlePublicAsset(event));
     return;
   }
 

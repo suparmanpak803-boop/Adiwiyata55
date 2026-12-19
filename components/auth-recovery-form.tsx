@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LoaderCircle } from 'lucide-react'
@@ -8,6 +8,7 @@ import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
 import { AuthDecor } from '@/components/auth-decor'
 import { AuthPasswordField } from '@/components/auth-password-field'
 import { bunyiKlik } from '@/components/auth-sound'
+import { TurnstileWidget, type TurnstileStatus, type TurnstileWidgetHandle } from '@/components/turnstile-widget'
 import { authClient } from '@/lib/auth/client'
 
 type AuthRecoveryFormProps = {
@@ -22,10 +23,35 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
   const [complete, setComplete] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordKuat, setPasswordKuat] = useState(false)
+  const [sinyalGuncang, setSinyalGuncang] = useState(0)
+  // Minta tautan dan reset kata sandi digate Turnstile di server
+  // (audit 20 Des 2026 temuan 10), sama seperti masuk/daftar/OTP.
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null)
+  const turnstileTokenRef = useRef<string | null>(null)
+  const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus>('loading')
+
+  async function getTurnstileToken(): Promise<string | null> {
+    if (turnstileStatus === 'error') return null
+    if (!turnstileTokenRef.current) {
+      const deadline = Date.now() + 5000
+      while (!turnstileTokenRef.current && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+    }
+    return turnstileTokenRef.current
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
+    // Kata sandi baru hasil reset harus Kuat, sama seperti daftar
+    // (temuan 3) — bukan lagi cukup 8 karakter. Server menegakkan
+    // aturan yang sama; gerbang ini hanya umpan balik cepat.
+    if (mode === 'reset' && !passwordKuat) {
+      setSinyalGuncang((value) => value + 1)
+      return
+    }
 
     const emailBersih = email.trim().toLowerCase()
     setPending(true)
@@ -33,11 +59,22 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
     bunyiKlik(0.5)
 
     try {
+      const turnstileToken = await getTurnstileToken()
+      if (!turnstileToken) {
+        setError('Verifikasi keamanan belum selesai. Tunggu kotak verifikasi di bawah, lalu coba lagi.')
+        return
+      }
+      const fetchOptions = { headers: { 'x-turnstile-token': turnstileToken } }
       if (mode === 'request') {
-        const result = await authClient.requestPasswordReset({
-          email: emailBersih,
-          redirectTo: `${window.location.origin}/reset-password`,
-        })
+        const result = await authClient.requestPasswordReset(
+          {
+            email: emailBersih,
+            redirectTo: `${window.location.origin}/reset-password`,
+          },
+          fetchOptions,
+        )
+        turnstileRef.current?.reset()
+        turnstileTokenRef.current = null
         if (result.error) throw result.error
         setComplete(true)
       } else {
@@ -45,16 +82,35 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
           setError('Tautan pemulihan tidak lengkap atau sudah kedaluwarsa. Minta tautan baru.')
           return
         }
-        const result = await authClient.resetPassword({ newPassword: password, token })
+        const result = await authClient.resetPassword({ newPassword: password, token }, fetchOptions)
+        turnstileRef.current?.reset()
+        turnstileTokenRef.current = null
         if (result.error) throw result.error
         setComplete(true)
         router.replace('/sign-in?password-reset=success')
       }
-    } catch {
-      if (mode === 'request') {
+    } catch (galat) {
+      const kode = (galat as { code?: unknown } | null)?.code
+      if (kode === 'TURNSTILE_VERIFICATION_FAILED' || kode === 'TURNSTILE_NOT_CONFIGURED') {
+        // Kegagalan verifikasi keamanan BUKAN anti-enumerasi: jangan
+        // tampilkan layar "tautan terkirim" padahal tidak ada yang
+        // dikirim.
+        setError(
+          kode === 'TURNSTILE_NOT_CONFIGURED'
+            ? 'Verifikasi keamanan belum dikonfigurasi di server. Hubungi admin.'
+            : 'Verifikasi keamanan gagal atau belum selesai. Muat ulang halaman atau ketuk “Coba lagi” pada kotak verifikasi, lalu coba lagi.',
+        )
+      } else if (mode === 'request') {
         // Anti-enumerasi: tampilkan layar sukses yang sama walau SDK error,
         // agar tidak bisa dibedakan apakah email terdaftar atau tidak.
         setComplete(true)
+      } else if (kode === 'PASSWORD_TOO_WEAK' || kode === 'PASSWORD_BREACHED') {
+        setError(
+          kode === 'PASSWORD_BREACHED'
+            ? 'Kata sandi ini ditemukan di data kebocoran atau terlalu umum. Pilih kata sandi lain.'
+            : 'Kata sandi harus minimal 12 karakter, memuat angka, dan memuat simbol.',
+        )
+        setSinyalGuncang((value) => value + 1)
       } else {
         setError('Tautan tidak valid atau kedaluwarsa. Minta tautan pemulihan yang baru.')
       }
@@ -64,7 +120,7 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
   }
 
   const isRequest = mode === 'request'
-  const formLengkap = isRequest ? Boolean(email.trim()) : password.length >= 8
+  const formLengkap = isRequest ? Boolean(email.trim()) : passwordKuat
 
   return (
     <main className="auth-page">
@@ -123,11 +179,21 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
                 denganKekuatan
                 label="Kata sandi baru"
                 onChange={setPassword}
+                onKuatChange={setPasswordKuat}
                 placeholder="Pilih kata sandi baru"
+                sinyalGuncang={sinyalGuncang}
                 value={password}
               />
             )}
             {error && <p className="auth-error" role="alert">{error}</p>}
+            <TurnstileWidget
+              ref={turnstileRef}
+              onToken={(tokenBaru) => {
+                turnstileTokenRef.current = tokenBaru
+              }}
+              onStatus={setTurnstileStatus}
+            />
+            <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
             <button
               aria-disabled={!formLengkap && !pending ? true : undefined}
               className={`auth-submit${!formLengkap && !pending ? ' is-waiting' : ''}`}

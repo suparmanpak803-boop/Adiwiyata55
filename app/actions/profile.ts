@@ -74,6 +74,32 @@ export async function saveKelasProfil(
   }
   const nomorAbsenSimpan = user.jenisPengguna === 'guru' ? null : nomorAbsen
 
+  // Temuan audit 13: kelas profil petugas adalah kelas penugasannya
+  // (dipakai membatasi baca rekap/setoran), jadi petugas tidak boleh
+  // menggantinya sendiri untuk memperluas cakupan — hanya admin lewat
+  // panel petugas. Dinilai dari baris DB (bukan peran sesi) supaya
+  // petugas kedaluwarsa yang terbaca pengunjung pun tidak bisa
+  // menggeser penugasannya. Nomor absen tetap boleh diubah sendiri.
+  const barisPeran = await pool
+    .query<{ role: string | null; class_name: string | null }>(
+      `SELECT role, class_name FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
+      [user.id],
+    )
+    .catch(() => null)
+  const peranDb = barisPeran?.rows[0]
+  if (peranDb?.role === 'officer') {
+    const kelasDiminta = className === null ? null : normalizeClassCode(className)
+    const kelasPenugasan = normalizeClassCode(peranDb.class_name)
+    if (kelasDiminta !== kelasPenugasan) {
+      return {
+        ok: false,
+        error: kelasPenugasan
+          ? `Kelas penugasanmu (${kelasPenugasan}) hanya bisa diubah admin. Hubungi admin bila penugasanmu berubah.`
+          : 'Kelas penugasanmu belum ditetapkan admin. Hubungi admin untuk menetapkannya.',
+      }
+    }
+  }
+
   let kelas: string | null = null
   if (className !== null) {
     const kode = normalizeClassCode(className)

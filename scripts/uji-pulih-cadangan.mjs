@@ -1,6 +1,6 @@
 // Uji pulih cadangan Adiwiyata55 tanpa menyentuh produksi.
 //
-// Pakai: node scripts/uji-pulih-cadangan.mjs <berkas-backup.json.gz>
+// Pakai: node scripts/uji-pulih-cadangan.mjs <berkas-backup.json.gz.enc>
 //
 // Memeriksa berkas cadangan hasil /api/cron/backup: gzip terbaca, JSON
 // berformat adiwiyata55-backup-json/1, tabel wajib ada, tidak ada tabel
@@ -11,6 +11,7 @@
 // dari berkas ini; skrip ini membuktikan berkasnya layak sebelum itu.
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { createDecipheriv } from 'node:crypto'
 
 const TABEL_WAJIB = [
   'neon_auth.user',
@@ -23,13 +24,24 @@ const TABEL_TERLARANG = ['neon_auth.session', 'neon_auth.verification', 'neon_au
 
 const berkas = process.argv[2]
 if (!berkas) {
-  console.error('Pakai: node scripts/uji-pulih-cadangan.mjs <berkas-backup.json.gz>')
+  console.error('Pakai: node scripts/uji-pulih-cadangan.mjs <berkas-backup.json.gz.enc>')
   process.exit(2)
 }
 
 let payload
 try {
-  payload = JSON.parse(gunzipSync(readFileSync(berkas)).toString('utf8'))
+  let raw = readFileSync(berkas)
+  const magic = Buffer.from('ADIWIYATA55-BACKUP-ENC/1\n')
+  if (raw.subarray(0, magic.length).equals(magic)) {
+    const hex = process.env.BACKUP_ENCRYPTION_KEY || ''
+    const key = /^[0-9a-fA-F]{64}$/.test(hex) ? Buffer.from(hex, 'hex') : Buffer.from(hex, 'base64')
+    if (key.length !== 32) throw new Error('BACKUP_ENCRYPTION_KEY 32 byte wajib untuk berkas .enc')
+    const body = raw.subarray(magic.length)
+    const decipher = createDecipheriv('aes-256-gcm', key, body.subarray(0, 12))
+    decipher.setAuthTag(body.subarray(12, 28))
+    raw = Buffer.concat([decipher.update(body.subarray(28)), decipher.final()])
+  }
+  payload = JSON.parse(gunzipSync(raw).toString('utf8'))
 } catch (error) {
   console.error(`GAGAL: berkas tidak terbaca sebagai gzip JSON (${error.message})`)
   process.exit(1)

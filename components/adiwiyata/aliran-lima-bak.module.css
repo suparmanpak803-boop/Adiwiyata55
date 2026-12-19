@@ -183,7 +183,7 @@
   border: 2px solid var(--garis);
   border-radius: 20px;
   background: var(--kartu);
-  opacity: 0.45;
+  opacity: 0.78;
   transition: opacity 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
@@ -539,23 +539,32 @@
     box-shadow: 5px 5px 0 var(--sage);
   }
 
+  /* Adegan ter-pin lebih pendek di HP supaya tidak memakan
+     separuh layar; legenda satu baris yang bisa digeser. */
   .svg {
-    max-height: 44vh;
+    height: min(32dvh, 248px);
+    max-height: 32dvh;
   }
 
   .legenda {
-    padding: 10px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 10px;
     gap: 6px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
   }
 
   .legendaChip {
+    flex: none;
     min-height: 44px;
     padding: 7px 11px;
     font-size: 14px;
+    white-space: nowrap;
   }
 
   .langkah {
-    min-height: 56vh;
+    min-height: 42dvh;
     padding: 24px 20px;
   }
 

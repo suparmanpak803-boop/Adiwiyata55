@@ -3,6 +3,7 @@ import { getPortalUser } from '@/lib/auth/access'
 import { pool } from '@/lib/db'
 import { allowRequest } from '@/lib/rate-limit'
 import { readJsonBody } from '@/lib/request-body'
+import { ensureNamaPenuhOptIn } from '@/lib/privasi-nama'
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
@@ -20,13 +21,26 @@ export async function POST(request: Request) {
     // membuat UPDATE biasa tidak mengubah baris apa pun — preferensi
     // lalu hilang diam-diam walau API menjawab success. Baris baru
     // memakai peran default 'visitor' (sama seperti fallback baca).
-    const saved = await pool.query(
-      `INSERT INTO public.adiwiyata_user_roles (user_id, role, tampil_inisial, updated_at)
-         VALUES ($2, 'visitor', $1, NOW())
-       ON CONFLICT (user_id) DO UPDATE SET tampil_inisial = EXCLUDED.tampil_inisial, updated_at = NOW()
-       RETURNING user_id`,
-      [body.tampilInisial, user.id],
-    )
+    // Temuan audit 14: memilih TIDAK tampil inisial di UI adalah opt-in
+    // eksplisit nama lengkap (nama_penuh_opt_in); memilih inisial
+    // mencabut opt-in itu. Tanpa pilihan ini bawaan server inisial.
+    const optInSiap = await ensureNamaPenuhOptIn()
+    const saved = optInSiap
+      ? await pool.query(
+          `INSERT INTO public.adiwiyata_user_roles (user_id, role, tampil_inisial, nama_penuh_opt_in, updated_at)
+             VALUES ($2, 'visitor', $1, $3, NOW())
+           ON CONFLICT (user_id) DO UPDATE SET tampil_inisial = EXCLUDED.tampil_inisial,
+             nama_penuh_opt_in = EXCLUDED.nama_penuh_opt_in, updated_at = NOW()
+           RETURNING user_id`,
+          [body.tampilInisial, user.id, !body.tampilInisial],
+        )
+      : await pool.query(
+          `INSERT INTO public.adiwiyata_user_roles (user_id, role, tampil_inisial, updated_at)
+             VALUES ($2, 'visitor', $1, NOW())
+           ON CONFLICT (user_id) DO UPDATE SET tampil_inisial = EXCLUDED.tampil_inisial, updated_at = NOW()
+           RETURNING user_id`,
+          [body.tampilInisial, user.id],
+        )
     if (!saved.rowCount) return NextResponse.json({ error: 'Pilihan privasi tidak dapat disimpan.' }, { status: 500 })
     return NextResponse.json({ success: true })
   } catch {

@@ -340,7 +340,7 @@ export default function HalamanPrivasi() {
               game lama sebelum migrasi ke akun.
             </p>
             <p style={gaya.teks}>
-              Pengguna dapat membatasi cookie dan penanda analitik melalui
+              Penyimpanan perangkat hanya untuk penanda panduan pengunjung yang sudah dilihat, pilihan tema tamu, dan antrean sinkron setoran milik akun yang sedang masuk; penanda itu bukan data akun dan dapat dihapus lewat pengaturan peramban. Analitik tidak dimuat di halaman masuk, daftar, lupa kata sandi, dan reset kata sandi. Pengguna dapat membatasi cookie dan penanda analitik melalui
               pengaturan perambannya. Memblokir cookie sesi dapat membuat
               pengguna tidak dapat tetap masuk ke akunnya.
             </p>

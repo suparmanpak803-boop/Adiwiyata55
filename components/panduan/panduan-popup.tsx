@@ -24,7 +24,7 @@ const LANGKAH = [
   },
   {
     judul: 'Pilah dan setor',
-    teks: 'Pilah sampah ke lima bak, lalu catat setorannya lewat form laporan.',
+    teks: 'Pilah sampah ke lima bak di sekolah. Setoran kelas dicatat petugas kelas di portal, bukan lewat form laporan.',
   },
   {
     judul: 'Main dan naik peringkat',
@@ -192,6 +192,10 @@ export default function PanduanPopup({ onTutup }: { onTutup: () => void }) {
           <h2 id="panduan-judul">{langkah + 1}. {isi.judul}</h2>
           <p id="panduan-teks">{isi.teks}</p>
         </div>
+        <p className="panduan-catatan">
+          Kartu ajakan panduan hanya tampil sekali. Penandanya disimpan di
+          penyimpanan peramban perangkat ini, bukan di akunmu.
+        </p>
         <div className="panduan-tombol-baris">
           {langkah > 0 && (
             <button className="panduan-kembali" onClick={() => setLangkah((nilai) => nilai - 1)} type="button">

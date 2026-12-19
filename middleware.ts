@@ -6,7 +6,9 @@
 // login selalu "balik ke halaman login lagi".
 //
 // I-02 (defense-in-depth): matcher diperluas ke halaman yang memang wajib
-// login — /admin/*, /game, /laporan-kader, /leaderboard. Pengunjung tanpa
+// login — /admin/*, /game (+subrute), /laporan (+subrute baru/detail),
+// /laporan-kader, /leaderboard (audit 20 Des 2026 #39: subrute laporan
+// dan game sebelumnya hanya bergantung cek di halaman). Pengunjung tanpa
 // sesi diarahkan ke /sign-in sebelum mencapai handler halaman.
 // Route API SENGAJA tidak masuk matcher: middleware SDK menjawab sesi
 // yang hilang dengan redirect ke /sign-in (bukan JSON 401), dan itu akan
@@ -43,5 +45,5 @@ export default async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/admin/:path*', '/game', '/laporan-kader', '/leaderboard'],
+  matcher: ['/', '/admin/:path*', '/game', '/game/:path*', '/laporan', '/laporan/:path*', '/laporan-kader', '/leaderboard'],
 }

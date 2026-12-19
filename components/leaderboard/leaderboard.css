@@ -430,3 +430,19 @@
 }
 .lb-champion-copy h3 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; }
 @media (max-width: 640px) { .lb-champion-copy { min-width: 130px; } .lb-champion-score { margin-left: auto; } }
+
+/* Perbaikan audit 20 Des 2026 (temuan 23/25/33): tab target ketuk
+   44px, label kecil naik ke 14px, baris kamu terpisah jelas. */
+.leaderboard-tabs button { min-height: 44px; font-size: 15px; }
+.leaderboard-tabs button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.leaderboard-summary span, .waste-summary span,
+.leaderboard-tools label, .privacy-setting,
+.waste-rank-controls, .leaderboard-footer,
+.lb-champion-copy p, .lb-champion-score small,
+.lb-row-copy small, .lb-score small, .lb-privacy,
+.lb-avatar--kelas { font-size: 14px; }
+.lb-privacy { line-height: 1.6; }
+.lb-own-separator { margin: 6px 0 2px; text-align: center; color: #B9CDBF; font-size: 14px; letter-spacing: .4em; }
+.lb-row--own-pinned { margin-top: 4px; }
+.privacy-setting label { min-height: 44px; }
+.privacy-setting input[type="checkbox"] { width: 22px; height: 22px; flex: none; }

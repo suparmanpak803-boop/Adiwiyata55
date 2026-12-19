@@ -42,6 +42,23 @@ function getAuthErrorMessage(error: unknown, mode: AuthFormProps['mode']) {
       return 'Verifikasi keamanan gagal atau belum selesai. Muat ulang halaman atau ketuk “Coba lagi” pada kotak verifikasi, lalu coba masuk lagi.'
     }
 
+    if (details.code === 'TURNSTILE_NOT_CONFIGURED') {
+      return 'Verifikasi keamanan belum dikonfigurasi di server. Hubungi admin.'
+    }
+
+    // Kebijakan kata sandi server (audit temuan 3): meter klien dan
+    // server memakai aturan yang sama, tetapi server yang memutuskan.
+    if (details.code === 'PASSWORD_TOO_WEAK') {
+      return 'Kata sandi harus minimal 12 karakter, memuat angka, dan memuat simbol.'
+    }
+    if (details.code === 'PASSWORD_BREACHED') {
+      return 'Kata sandi ini ditemukan di data kebocoran atau terlalu umum. Pilih kata sandi lain.'
+    }
+
+    if (details.code === 'EMAIL_NOT_VERIFIED') {
+      return 'Email belum terverifikasi. Masukkan kode verifikasi yang dikirim ke email Anda.'
+    }
+
     if (details.status === 429 || details.code === 'TOO_MANY_ATTEMPTS') {
       return 'Terlalu banyak percobaan masuk. Coba lagi sebentar.'
     }
@@ -108,6 +125,25 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     return token ? { headers: { 'x-turnstile-token': token } } : undefined
   }
 
+  // Token Turnstile sekali pakai: sesudah satu endpoint memakainya
+  // (mis. sign-up), endpoint berikutnya (kirim OTP, verifikasi OTP,
+  // kirim ulang) butuh token BARU. Segarkan widget lalu tunggu token
+  // berikutnya terbit. Widget tetap terpasang selama langkah OTP
+  // (lihat render di bawah) supaya token selalu bisa diterbitkan.
+  async function getTurnstileTokenBaru(): Promise<string | null> {
+    const lama = turnstileTokenRef.current
+    turnstileRef.current?.reset()
+    turnstileTokenRef.current = null
+    if (turnstileStatus === 'error') return null
+    const deadline = Date.now() + 5000
+    while (Date.now() < deadline) {
+      const token = turnstileTokenRef.current
+      if (token && token !== lama) return token
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+    return turnstileTokenRef.current
+  }
+
   useEffect(() => {
     if (resendCooldown <= 0) return
     const timer = setTimeout(() => setResendCooldown((value) => value - 1), 1000)
@@ -121,7 +157,16 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   async function handleVerifyEmail(otp: string): Promise<'ok' | 'wrong' | 'error'> {
     if (!verificationEmail) return 'error'
     try {
-      const result = await authClient.emailOtp.verifyEmail({ email: verificationEmail, otp })
+      // Verifikasi OTP digate Turnstile di server (temuan 10).
+      const turnstileToken = await getTurnstileToken()
+      if (!turnstileToken) return 'error'
+      const result = await authClient.emailOtp.verifyEmail(
+        { email: verificationEmail, otp },
+        turnstileFetchOptions(turnstileToken),
+      )
+      // Token terpakai: segarkan untuk percobaan/kirim ulang berikut.
+      turnstileRef.current?.reset()
+      turnstileTokenRef.current = null
       if (result.error || !result.data?.status) return 'wrong'
       // Beri waktu sel hijau dan tombol "Terverifikasi" terlihat
       // sebelum pindah ke layar selesai.
@@ -140,10 +185,20 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       return { ok: false, text: 'Tunggu sebentar sebelum meminta kode baru.' }
     }
     try {
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email: verificationEmail,
-        type: 'email-verification',
-      })
+      // Kirim ulang OTP digate Turnstile di server (temuan 10).
+      const turnstileToken = await getTurnstileToken()
+      if (!turnstileToken) {
+        return { ok: false, text: 'Verifikasi keamanan belum selesai. Tunggu kotak verifikasi, lalu coba lagi.' }
+      }
+      const result = await authClient.emailOtp.sendVerificationOtp(
+        {
+          email: verificationEmail,
+          type: 'email-verification',
+        },
+        turnstileFetchOptions(turnstileToken),
+      )
+      turnstileRef.current?.reset()
+      turnstileTokenRef.current = null
       if (result.error) throw result.error
       setResendCooldown(60)
       return { ok: true, text: 'Kode verifikasi baru sudah dikirim. Periksa juga folder spam.' }
@@ -206,8 +261,40 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
         : await authClient.signIn.email({ email: emailBersih, password }, fetchOptions)
 
       if (result.error) {
+        const kodeGalat = (result.error as { code?: unknown }).code
+        // Email belum terverifikasi (temuan 9): jangan berhenti di
+        // pesan — kirim kode baru dan tampilkan langkah OTP yang sama
+        // seperti sesudah daftar, supaya pengguna bisa menyelesaikan
+        // verifikasi dari halaman masuk.
+        if (!isSignUp && kodeGalat === 'EMAIL_NOT_VERIFIED') {
+          setVerificationEmail(emailBersih)
+          const tokenOtp = await getTurnstileTokenBaru()
+          let terkirim = false
+          if (tokenOtp) {
+            try {
+              const otpResult = await authClient.emailOtp.sendVerificationOtp(
+                { email: emailBersih, type: 'email-verification' },
+                turnstileFetchOptions(tokenOtp),
+              )
+              terkirim = !otpResult.error
+            } catch {
+              terkirim = false
+            }
+            turnstileRef.current?.reset()
+            turnstileTokenRef.current = null
+          }
+          setVerificationNotice(
+            terkirim
+              ? 'Email belum terverifikasi. Kode verifikasi sudah dikirim. Periksa juga folder spam.'
+              : 'Email belum terverifikasi. Coba "Kirim ulang" untuk meminta kode verifikasi.',
+          )
+          if (terkirim) setResendCooldown(60)
+          setVerificationSent(true)
+          return
+        }
         // Token Turnstile sekali pakai: segarkan untuk percobaan berikut.
         turnstileRef.current?.reset()
+        turnstileTokenRef.current = null
         setError(getAuthErrorMessage(result.error, mode))
         return
       }
@@ -220,10 +307,19 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
         setVerificationEmail(emailBersih)
         const kirimKode = (async () => {
           try {
-            const otpResult = await authClient.emailOtp.sendVerificationOtp({
-              email: emailBersih,
-              type: 'email-verification',
-            })
+            // Kirim OTP digate Turnstile dan token sign-up sudah
+            // terpakai: ambil token baru dulu (temuan 10).
+            const tokenOtp = await getTurnstileTokenBaru()
+            if (!tokenOtp) throw new Error('token turnstile belum tersedia')
+            const otpResult = await authClient.emailOtp.sendVerificationOtp(
+              {
+                email: emailBersih,
+                type: 'email-verification',
+              },
+              turnstileFetchOptions(tokenOtp),
+            )
+            turnstileRef.current?.reset()
+            turnstileTokenRef.current = null
             if (otpResult.error) throw otpResult.error
             setVerificationNotice('Kode verifikasi sudah dikirim. Periksa juga folder spam.')
             setResendCooldown(60)
@@ -273,13 +369,22 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
             <Link href="/sign-in">Lanjut ke halaman masuk</Link>
           </div>
         ) : verificationSent ? (
-          <AuthOtpStep
-            cooldown={resendCooldown}
-            email={verificationEmail}
-            noticeAwal={verificationNotice}
-            onResend={handleResendVerification}
-            onVerify={handleVerifyEmail}
-          />
+          <>
+            <AuthOtpStep
+              cooldown={resendCooldown}
+              email={verificationEmail}
+              noticeAwal={verificationNotice}
+              onResend={handleResendVerification}
+              onVerify={handleVerifyEmail}
+            />
+            {/* Widget tetap terpasang di langkah OTP: verifikasi dan
+                kirim ulang kode digate Turnstile di server dan token
+                sekali pakai, jadi widget harus bisa menerbitkan
+                token baru di langkah ini (temuan 10). Hanya satu
+                widget yang terpasang pada satu waktu. */}
+            <TurnstileWidget ref={turnstileRef} onToken={handleTurnstileToken} onStatus={setTurnstileStatus} />
+            <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
+          </>
         ) : (
           <>
             {passwordResetSuccess && (

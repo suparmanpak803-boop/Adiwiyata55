@@ -1,0 +1,65 @@
+/* Perbaikan audit 20 Des 2026 untuk header/footer publik.
+   CSS dasar adi- dan ft- masih di app/adiwiyata/adiwiyata.css dan
+   app/globals.css; berkas ini menimpanya untuk wilayah ini. */
+
+/* Brand logo+teks satu tautan ke beranda, target ketuk 44px. */
+.adi-site .adi-brand,
+.ft-footer .ft-brand-lockup {
+  min-height: 44px;
+  align-items: center;
+}
+.adi-site .adi-brand-mark,
+.ft-footer .ft-brand-mark {
+  flex: none;
+}
+
+/* Ruang bawah footer untuk tombol melayang panduan (kiri) dan
+   Magi (kanan) di semua lebar (temuan 22). */
+.adi-site .adi-footer {
+  padding-bottom: 120px;
+}
+footer.ft-footer {
+  padding-bottom: 110px;
+}
+
+/* Teks kecil footer terbaca (temuan 33). */
+.adi-site .adi-footer-bottom > p,
+.ft-footer .ft-bottom > p {
+  font-size: 14px;
+}
+
+/* Header publik muat di 360px (temuan 6): brand ringkas, tema
+   pindah ke menu (sudah ada tombol tema di nav), Masuk + cari +
+   menu tetap 44px sebaris. */
+@media (max-width: 560px) {
+  .adi-site .adi-header {
+    width: calc(100% - 24px);
+    gap: 6px;
+    min-width: 0;
+  }
+  .adi-site .adi-header .adi-brand {
+    gap: 6px;
+    min-width: 0;
+  }
+  .adi-site .adi-header .adi-brand small {
+    display: none;
+  }
+  .adi-site .adi-header .adi-brand strong {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .adi-site .adi-header .adi-theme-toggle {
+    display: none;
+  }
+  .adi-site .adi-masuk {
+    flex: none;
+    min-height: 44px;
+    padding: 9px 12px;
+  }
+  .adi-site .adi-search-toggle,
+  .adi-site .adi-menu-toggle {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+}

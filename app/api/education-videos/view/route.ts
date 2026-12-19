@@ -3,6 +3,7 @@ import { readJsonResponse } from '@/lib/api-client'
 import { getAppsScriptConfig } from '@/lib/sheets-config'
 import { allowRequest, getClientIp } from '@/lib/rate-limit'
 import { readJsonBody } from '@/lib/request-body'
+import { getEducationVideos } from '@/lib/education-videos'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +25,18 @@ export async function POST(request: Request) {
     if (!parsed.ok) return NextResponse.json({ success: false }, { status: parsed.reason === 'too_large' ? 413 : 400 })
     const body = parsed.data
     const videoId = normalizeText(body.videoId, 11)
-    const title = normalizeText(body.title, 160)
-    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || !title) return NextResponse.json({ success: false }, { status: 400 })
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return NextResponse.json({ success: false }, { status: 400 })
+
+    // Temuan audit 27: view hanya dicatat untuk video yang benar-benar
+    // ada dan aktif di katalog edukasi. Judul diambil dari katalog,
+    // bukan dari klien (judul karangan tidak masuk rekap). Video tidak
+    // dikenal/nonaktif ditolak; katalog gagal dimuat = 503 jujur.
+    const katalog = await getEducationVideos()
+    if (katalog.error) return NextResponse.json({ success: false }, { status: 503 })
+    const video = katalog.videos.find((item) => item.videoId === videoId)
+    if (!video) return NextResponse.json({ success: false }, { status: 404 })
+    const title = normalizeText(video.title, 160)
+    if (!title) return NextResponse.json({ success: false }, { status: 404 })
 
     const { url, token } = await getAppsScriptConfig()
     const response = await fetch(url, {

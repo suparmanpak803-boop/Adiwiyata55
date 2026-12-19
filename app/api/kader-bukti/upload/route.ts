@@ -4,6 +4,7 @@ import { getPortalUser } from '@/lib/auth/access'
 import { b2DeleteObject, b2PutObject, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
 import { matchesMagicBytes } from '@/lib/file-magic'
+import { stripMetadataGambar } from '@/lib/strip-metadata-gambar'
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from '@/lib/laporan'
 import { allowRequest } from '@/lib/rate-limit'
 
@@ -29,9 +30,14 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) return NextResponse.json({ error: 'File tidak ditemukan.' }, { status: 400 })
   if (!PHOTO_TYPES.includes(file.type)) return NextResponse.json({ error: 'Format harus JPG, PNG, atau WebP.' }, { status: 400 })
   if (file.size > MAX_PHOTO_BYTES) return NextResponse.json({ error: 'Ukuran foto maksimal 3 MB.' }, { status: 400 })
-  const bytes = Buffer.from(await file.arrayBuffer())
+  const bytesAsli = Buffer.from(await file.arrayBuffer())
   // Periksa isi berkas, bukan hanya MIME dari klien.
-  if (!matchesMagicBytes(bytes, file.type)) return NextResponse.json({ error: 'Isi berkas tidak sesuai format gambar.' }, { status: 400 })
+  if (!matchesMagicBytes(bytesAsli, file.type)) return NextResponse.json({ error: 'Isi berkas tidak sesuai format gambar.' }, { status: 400 })
+  // Temuan audit 16: EXIF/XMP/komentar (termasuk GPS) dibuang di
+  // server sebelum disimpan; struktur yang tidak bisa dibersihkan
+  // dengan aman ditolak, bukan disimpan apa adanya.
+  const bytes = stripMetadataGambar(bytesAsli, file.type)
+  if (!bytes) return NextResponse.json({ error: 'Foto tidak bisa diproses dengan aman. Coba foto lain.' }, { status: 400 })
 
   const { config, missing } = getB2Config()
   if (!config) {

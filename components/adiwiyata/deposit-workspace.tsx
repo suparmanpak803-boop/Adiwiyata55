@@ -11,21 +11,32 @@ type DepositPageData = Awaited<ReturnType<typeof import('@/app/actions/deposits'
 
 type SheetRecord = { date: string; className: string; wasteType: string; weight: number; compliance: string; note: string }
 type PendingSubmission = { records: SheetRecord[]; className: string; date: string; input: DepositInput }
-type OfflineQueueItem = { records: SheetRecord[]; createdAt: number }
-const OFFLINE_QUEUE_KEY = 'adiwiyata-sheets-queue-v1'
+// Temuan audit 19: antrean offline terikat akun pembuatnya. Kunci
+// per user id + ownerId di tiap item, jadi petugas berikutnya di
+// perangkat bersama tidak mengirim antrean orang lain atas namanya.
+// Antrean lama v1 tanpa pemilik sengaja TIDAK dikirim otomatis
+// (pemiliknya tidak diketahui); setoran DB-nya sudah tersimpan,
+// hanya sinkron Spreadsheet-nya yang perlu diinput ulang bila perlu.
+type OfflineQueueItem = { records: SheetRecord[]; createdAt: number; ownerId: string }
+const offlineQueueKey = (ownerId: string) => `adiwiyata-sheets-queue-v2:${ownerId}`
 
-function readOfflineQueue(): OfflineQueueItem[] {
+function readOfflineQueue(ownerId: string): OfflineQueueItem[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]')
-    return Array.isArray(value) ? value as OfflineQueueItem[] : []
+    const value: unknown = JSON.parse(localStorage.getItem(offlineQueueKey(ownerId)) || '[]')
+    if (!Array.isArray(value)) return []
+    return (value as OfflineQueueItem[]).filter((item) => item && item.ownerId === ownerId && Array.isArray(item.records))
   } catch {
     return []
   }
 }
 
-function clearQueuedSubmission(submission: PendingSubmission) {
-  const queue = readOfflineQueue().filter((item) => item.records[0]?.date !== submission.date || item.records[0]?.className !== submission.className)
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue))
+function writeOfflineQueue(ownerId: string, queue: OfflineQueueItem[]) {
+  localStorage.setItem(offlineQueueKey(ownerId), JSON.stringify(queue.slice(-20)))
+}
+
+function clearQueuedSubmission(ownerId: string, submission: PendingSubmission) {
+  const queue = readOfflineQueue(ownerId).filter((item) => item.records[0]?.date !== submission.date || item.records[0]?.className !== submission.className)
+  writeOfflineQueue(ownerId, queue)
 }
 
 const weightFields = [
@@ -96,6 +107,10 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
     if (!weightFields.some(([name]) => input[name] > 0)) validation.organic = 'Isi berat lebih dari 0 kg pada sedikitnya satu jenis sampah.'
     const note = String(form.get('note') || '').trim().replace(/\s+/g, ' ')
     if (!note) validation.note = 'Catatan wajib diisi.'
+    // Catatan yang sama menjadi alasan server (temuan 15): wajib untuk
+    // timpa/berat besar/mundur jauh/kelas luar penugasan, dan tercatat
+    // di jejak audit bersama nilai lama.
+    input.alasan = note
     setFieldErrors(validation)
     if (Object.keys(validation).length) return
     const studentCount = data.classes.find((item) => item.name === className)?.student_count ?? 0
@@ -122,16 +137,16 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
         setPendingSync(preview)
         try {
           await sendToSpreadsheet(preview.records)
-          clearQueuedSubmission(preview)
+          clearQueuedSubmission(data.userId, preview)
           setMessage('Data berhasil tersimpan ke Spreadsheet.')
           setPendingSync(null)
           setPreview(null)
           router.refresh()
         } catch (syncError) {
           if (!navigator.onLine) {
-            const queue = readOfflineQueue().filter((item) => item.records[0]?.date !== preview.date || item.records[0]?.className !== preview.className)
-            queue.push({ records: preview.records, createdAt: Date.now() })
-            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue.slice(-20)))
+            const queue = readOfflineQueue(data.userId).filter((item) => item.records[0]?.date !== preview.date || item.records[0]?.className !== preview.className)
+            queue.push({ records: preview.records, createdAt: Date.now(), ownerId: data.userId })
+            writeOfflineQueue(data.userId, queue)
             setMessage('Koneksi offline. Data tersimpan di perangkat dan akan dikirim otomatis saat online.')
             setPendingSync(null)
             setPreview(null)
@@ -152,7 +167,7 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
     startTransition(async () => {
       try {
         await sendToSpreadsheet(pendingSync.records)
-        clearQueuedSubmission(pendingSync)
+        clearQueuedSubmission(data.userId, pendingSync)
         setMessage('Data berhasil tersimpan ke Spreadsheet.')
         setPendingSync(null)
         setPreview(null)
@@ -165,19 +180,21 @@ export function DepositWorkspace({ data, defaultClassName }: { data: DepositPage
   useEffect(() => {
     const retryQueue = async () => {
       if (!navigator.onLine) return
-      const queued = readOfflineQueue()
+      const queued = readOfflineQueue(data.userId)
       if (!queued.length) return
       const remaining: OfflineQueueItem[] = []
       for (const item of queued) {
         try { await sendToSpreadsheet(item.records) } catch { remaining.push(item) }
       }
-      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining))
+      writeOfflineQueue(data.userId, remaining)
       if (queued.length > remaining.length) setMessage('Data antrean offline berhasil dikirim ke Spreadsheet.')
     }
     window.addEventListener('online', retryQueue)
     void retryQueue()
     return () => window.removeEventListener('online', retryQueue)
-  }, [])
+    // Antrean hanya milik akun yang sedang masuk (temuan 19).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.userId])
 
   function removeDeposit(id: string) {
     if (deletingId) return

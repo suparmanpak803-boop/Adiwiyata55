@@ -1,0 +1,58 @@
+/* Perbaikan audit 20 Des 2026 untuk halaman edukasi. CSS dasar
+   edukasi masih di app/globals.css; berkas ini hanya menimpa
+   temuan wilayah edukasi dengan selektor lebih spesifik. */
+
+/* Font input cari 16px supaya iOS tidak zoom otomatis (temuan 23),
+   chip filter tetap target ketuk 44px dengan label terbaca. */
+.education-site .education-search input {
+  font-size: 16px;
+  min-height: 44px;
+}
+.education-site .education-search button {
+  min-height: 44px;
+}
+.education-site .education-filter-chip {
+  min-height: 44px;
+  font-size: 14px;
+}
+.education-site .education-menu-toggle,
+.education-site .education-theme-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+/* Catatan kejujuran poin pengingat umum (bukan ringkasan video). */
+.education-site .education-key-points-note {
+  margin: 6px 0 12px;
+  color: var(--edu-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Ruang bawah footer untuk tombol melayang panduan (kiri) dan
+   Magi (kanan) di semua lebar, bukan hanya HP (temuan 22). */
+.education-site .education-footer {
+  padding-bottom: 96px;
+}
+
+/* Header 360px: menu + brand + tema muat tanpa overflow. */
+@media (max-width: 480px) {
+  .education-site .education-header {
+    gap: 8px;
+    min-width: 0;
+  }
+  .education-site .education-brand {
+    min-width: 0;
+    gap: 8px;
+  }
+  .education-site .education-brand strong {
+    white-space: nowrap;
+    font-size: 16px;
+  }
+  .education-site .education-brand small {
+    display: none;
+  }
+  .education-site .education-header-controls {
+    flex: none;
+  }
+}

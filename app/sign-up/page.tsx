@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 // Halaman daftar: jangan terindeks.
 export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+  title: 'Daftar', robots: { index: false, follow: false },
 }
 
 export default async function SignUpPage() {

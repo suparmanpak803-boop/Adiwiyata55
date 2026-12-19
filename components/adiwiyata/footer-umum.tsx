@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { AdiwiyataLogoMark } from '@/components/adiwiyata/logo-mark'
+import './header-footer.css'
 
 // Footer bersama untuk semua halaman yang belum punya footer sendiri.
 // Beranda portal (/) sudah punya .site-footer, /adiwiyata/* sudah punya
@@ -23,7 +24,7 @@ const TAUTAN_FOOTER: { label: string; href: string }[] = [
   { label: 'Artikel & Berita', href: '/adiwiyata/publikasi' },
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen' },
   { label: 'Video Edukasi', href: '/edukasi' },
-  { label: 'Portal Adiwiyata', href: '/' },
+  { label: 'Masuk Portal Adiwiyata', href: '/sign-in' },
   { label: 'Kebijakan Privasi', href: '/privasi' },
 ]
 
@@ -42,25 +43,17 @@ export function FooterUmum() {
     <footer className="ft-footer">
       <div className="ft-main">
         <div className="ft-brand">
-          <div className="ft-brand-lockup">
-            <a
-              className="ft-brand-mark"
-              href="/adiwiyata-logo.png"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Lihat logo Adiwiyata di tab baru"
-            >
+          <Link className="ft-brand-lockup" href="/adiwiyata" aria-label="Adiwiyata 55, beranda">
+            <span className="ft-brand-mark">
               <AdiwiyataLogoMark />
-            </a>
-            <Link href="/adiwiyata" aria-label="Adiwiyata 55, beranda">
-              <span className="ft-brand-name">
-                <strong>
-                  Adiwiyata <i>55</i>
-                </strong>
-                <small>SMAN 55 JAKARTA</small>
-              </span>
-            </Link>
-          </div>
+            </span>
+            <span className="ft-brand-name">
+              <strong>
+                Adiwiyata <i>55</i>
+              </strong>
+              <small>SMAN 55 JAKARTA</small>
+            </span>
+          </Link>
           <p>Adiwiyata SMAN 55 Jakarta: Sekolah Peduli dan Berbudaya Lingkungan.</p>
           <p className="ft-quote">Bumi ini kita pinjam dari generasi mendatang.</p>
         </div>
@@ -85,9 +78,9 @@ export function FooterUmum() {
         </address>
       </div>
       <div className="ft-bottom">
-        <p>© 2026 Adiwiyata SMAN 55 Jakarta</p>
-        <Link href="/">
-          Kembali ke portal Adiwiyata <ArrowRight aria-hidden="true" />
+        <p>© {new Date().getFullYear()} Adiwiyata SMAN 55 Jakarta</p>
+        <Link href="/sign-in">
+          Masuk portal Adiwiyata <ArrowRight aria-hidden="true" />
         </Link>
       </div>
     </footer>

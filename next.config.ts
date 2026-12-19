@@ -5,12 +5,20 @@ const nextConfig: NextConfig = {
   // Gambar slider & dokumen disajikan dari route sendiri / Vercel Blob.
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**.blob.vercel-storage.com' }],
+    // Optimizer: AVIF/WebP untuk foto dokumentasi & slider di HP,
+    // hasil optimasi di-cache minimal sehari (audit 20 Des 2026 #39).
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 86400,
   },
   // M-01: security headers. CSP disesuaikan dengan kebutuhan nyata
   // aplikasi: iframe video edukasi (youtube-nocookie), alur Google
   // OAuth, gambar dari Vercel Blob, widget Cloudflare Turnstile
   // di halaman masuk/daftar, dan tag GA4 (googletagmanager +
-  // google-analytics). Bila login/slider rusak setelah
+  // google-analytics). script-src/style-src masih 'unsafe-inline'
+  // karena Next menyisipkan skrip/gaya inline dan belum ada nonce
+  // per-request di middleware; img-src/media-src sudah dipersempit
+  // ke host yang benar-benar dipakai (audit 20 Des 2026 #32).
+  // Bila login/slider rusak setelah
   // deploy, periksa console browser untuk pelanggaran CSP.
   // Pindah domain (1 Des 2026): alamat Vercel lama dialihkan permanen
   // (308) ke domain utama, supaya indeks Google ikut pindah ke
@@ -40,6 +48,31 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Aset publik bernama tetap (tanpa hash): cache sehari +
+        // stale-while-revalidate seminggu, bukan revalidasi tiap
+        // kunjungan dan bukan immutable supaya penggantian berkas
+        // tetap menyebar (audit #37). Service worker menangani
+        // salinan di perangkat dengan kebijakan yang sama.
+        source: '/:aset(icons|dokumentasi)/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
+      {
+        source: '/:berkas(adiwiyata-logo.png|adiwiyata-logo-128.png|youtube-logo.svg)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
+      {
+        // Service worker harus selalu dicek versi barunya; jangan
+        // sampai HP terjebak SW lama karena cache HTTP.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        ],
+      },
+      {
         source: '/:path*',
         headers: [
           {
@@ -48,11 +81,11 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: https: blob:",
+              "img-src 'self' data: blob: https://*.blob.vercel-storage.com https://i.ytimg.com https://lh3.googleusercontent.com",
               "font-src 'self' data:",
               'frame-src https://www.youtube-nocookie.com https://accounts.google.com https://challenges.cloudflare.com',
               "connect-src 'self' https://*.blob.vercel-storage.com https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com",
-              "media-src 'self' https:",
+              "media-src 'self' data: blob: https://*.blob.vercel-storage.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

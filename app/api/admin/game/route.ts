@@ -3,6 +3,8 @@ import { requirePortalRole } from '@/lib/auth/access'
 import { pool } from '@/lib/db'
 import { InputValidationError, resetLeaderboardIfDue, saveAdminLeaderboardSettings } from '@/lib/leaderboard-data'
 import { readJsonBody } from '@/lib/request-body'
+import { allowRequest } from '@/lib/rate-limit'
+import { catatAudit } from '@/lib/audit-log'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,17 +40,25 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: 'Permintaan tidak valid.' }, { status: 403 })
   try {
     const user = await requirePortalRole(['admin'])
+    // Temuan audit 20: POST admin game sebelumnya tanpa batas laju.
+    if (!(await allowRequest(`admin-game:${user.id}`, 30, 60, { failClosed: true }))) {
+      return NextResponse.json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' }, { status: 429 })
+    }
     const parsed = await readJsonBody<Record<string, unknown>>(request, 30_000)
     if (!parsed.ok) return NextResponse.json({ error: parsed.reason === 'too_large' ? 'Data terlalu besar.' : 'Data tidak valid.' }, { status: parsed.reason === 'too_large' ? 413 : 400 })
     const input = parsed.data
     if (input.action === 'reset') {
       if (input.confirmation !== 'RESET') return NextResponse.json({ error: 'Ketik RESET untuk mengonfirmasi.' }, { status: 400 })
+      if (!(await allowRequest(`admin-game-reset:${user.id}`, 5, 3600, { failClosed: true }))) {
+        return NextResponse.json({ error: 'Reset terlalu sering. Coba lagi nanti.' }, { status: 429 })
+      }
       const reset = await resetLeaderboardIfDue({ force: true, actorId: user.id })
       if (!reset) return NextResponse.json({ error: 'Reset tidak dapat dijalankan. Coba lagi.' }, { status: 409 })
+      await catatAudit(user.id, 'leaderboard_reset_manual', {})
       return NextResponse.json({ success: true })
     }
     await saveAdminLeaderboardSettings(input)
-    await pool.query(`INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'leaderboard_settings_update', $2::jsonb)`, [user.id, JSON.stringify({ section: 'game_leaderboard' })]).catch(() => undefined)
+    await catatAudit(user.id, 'leaderboard_settings_update', { section: 'game_leaderboard' })
     return NextResponse.json({ success: true })
   } catch (error) {
     const message = error instanceof Error ? error.message : ''

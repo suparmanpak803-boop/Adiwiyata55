@@ -10,6 +10,7 @@ import { normalizeClassCode } from '@/lib/class-codes'
 import { requirePortalRole, type JenisPengguna } from '@/lib/auth/access'
 import { allowRequest } from '@/lib/rate-limit'
 import { getManagedAccounts, type ManagedPortalRole } from '@/lib/admin-user-management'
+import { catatAudit } from '@/lib/audit-log'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -74,15 +75,18 @@ export async function updateAdminUserRole(input: { userId: string; role: Managed
     }
 
     const databaseRole = toDatabaseRole(role)
+    // Temuan audit 20: nilai lama ditangkap untuk jejak audit.
+    let nilaiLama: { role: string | null; className: string | null; expiresOn: string | null } = { role: null, className: null, expiresOn: null }
     await db.transaction(async (transaction) => {
       const [target] = await transaction
-        .select({ id: neonAuthUsers.id, role: adiwiyataUserRoles.role })
+        .select({ id: neonAuthUsers.id, role: adiwiyataUserRoles.role, className: adiwiyataUserRoles.className, expiresOn: adiwiyataUserRoles.expiresOn })
         .from(neonAuthUsers)
         .leftJoin(adiwiyataUserRoles, eq(adiwiyataUserRoles.userId, neonAuthUsers.id))
         .where(eq(neonAuthUsers.id, userId))
         .limit(1)
 
       if (!target) throw new UserManagementError('Akun tidak ditemukan.')
+      nilaiLama = { role: target.role, className: target.className, expiresOn: target.expiresOn }
       if (target.id === actor.id && role !== 'admin') {
         throw new UserManagementError('Peran Admin akun yang sedang digunakan tidak dapat diturunkan dari panel ini.')
       }
@@ -106,6 +110,11 @@ export async function updateAdminUserRole(input: { userId: string; role: Managed
         })
     })
 
+    await catatAudit(actor.id, 'peran_ubah', {
+      targetUserId: userId,
+      lama: nilaiLama,
+      baru: { role: databaseRole, className: assignedClass, expiresOn },
+    })
     revalidatePath('/admin/petugas')
     revalidatePath('/')
     revalidatePath('/laporan-kader')
@@ -212,8 +221,8 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
     // "Hari ini" dihitung dalam WIB, sama seperti validasi tanggal di atas.
     const todayJakarta = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
-    const found = await pool.query<{ id: string; email: string; role: string | null }>(
-      `SELECT u.id::text AS id, lower(u.email) AS email, r.role
+    const found = await pool.query<{ id: string; email: string; role: string | null; class_name: string | null; expires_on: string | null }>(
+      `SELECT u.id::text AS id, lower(u.email) AS email, r.role, r.class_name, r.expires_on::text AS expires_on
          FROM neon_auth."user" u
          LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = u.id
         WHERE lower(u.email) = ANY($1::text[])`,
@@ -263,6 +272,12 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
             target: adiwiyataUserRoles.userId,
             set: { role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn, updatedAt: new Date() },
           })
+        // Temuan audit 20: jejak per akun (tanpa email di log).
+        await catatAudit(actor.id, 'petugas_massal', {
+          targetUserId: target.id,
+          lama: { role: target.role, className: target.class_name, expiresOn: target.expires_on },
+          baru: { role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn },
+        })
         if (decision.outcome === 'diperbarui') {
           ringkasan.diperbarui += 1
           diperbarui.push(email)
@@ -299,15 +314,17 @@ export async function setJenisPengguna(targetUserId: string, jenis: JenisPenggun
     }
     if (!isJenisPengguna(jenis)) throw new UserManagementError('Jenis pengguna yang dipilih tidak dikenali. Pilih jenis yang tersedia.')
 
+    let jenisLama: string | null = null
     await db.transaction(async (transaction) => {
       const [target] = await transaction
-        .select({ id: neonAuthUsers.id, role: adiwiyataUserRoles.role })
+        .select({ id: neonAuthUsers.id, role: adiwiyataUserRoles.role, jenisPengguna: adiwiyataUserRoles.jenisPengguna })
         .from(neonAuthUsers)
         .leftJoin(adiwiyataUserRoles, eq(adiwiyataUserRoles.userId, neonAuthUsers.id))
         .where(eq(neonAuthUsers.id, targetUserId))
         .limit(1)
 
       if (!target) throw new UserManagementError('Akun tidak ditemukan.')
+      jenisLama = target.jenisPengguna
       // Jenis pengguna hanya label identitas akun dan tidak mengubah
       // izin apa pun, jadi admin boleh mengubah jenis dirinya sendiri
       // maupun admin lain. Tidak ada guard admin-terakhir di sini.
@@ -320,6 +337,7 @@ export async function setJenisPengguna(targetUserId: string, jenis: JenisPenggun
         })
     })
 
+    await catatAudit(actor.id, 'jenis_pengguna_ubah', { targetUserId, lama: jenisLama, baru: jenis })
     revalidatePath('/admin/petugas')
     return { success: true as const }
   } catch (error) {

@@ -18,6 +18,10 @@ export type PortalUser = {
   id: string
   name: string
   email: string
+  /** Status verifikasi email dari Neon Auth (audit 20 Des 2026
+   * temuan 9). Akun yang wajib verifikasi tetapi belum terverifikasi
+   * tidak pernah sampai ke sini — getPortalUser mengembalikan null. */
+  emailVerified: boolean
   role: PortalRole
   className: string | null
   nomorAbsen: number | null
@@ -49,6 +53,50 @@ function todayInJakarta(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 }
 
+// Audit 20 Des 2026 temuan 9: verifikasi email WAJIB untuk akun yang
+// dibuat sejak batas transisi ini. Akun lama yang terlanjur aktif
+// sebelum kewajiban ini (dan mungkin belum pernah memverifikasi
+// karena Neon Auth tidak mewajibkannya) TIDAK dikunci mendadak —
+// mereka dibedakan lewat tanggal pembuatan akun dari sesi. Akun
+// baru yang belum terverifikasi diperlakukan belum login oleh
+// seluruh portal (getPortalUser null), jadi OTP bukan sekadar
+// hiasan alur daftar. Batas bisa digeser lewat env
+// VERIFIKASI_EMAIL_WAJIB_DARI (ISO 8601); nilai env yang rusak
+// diabaikan dan batas bawaan dipakai. Pengaturan Neon Auth di
+// dashboard (require email verification) tetap perlu dinyalakan
+// admin supaya sign-in akun belum terverifikasi juga ditolak di
+// sumbernya — cek di sini adalah pagar kedua yang tidak bergantung
+// pada pengaturan itu.
+const VERIFIKASI_WAJIB_DARI_BAWAAN = '2026-12-21T00:00:00+07:00'
+
+function batasVerifikasiWajib(): number {
+  const dariEnv = process.env.VERIFIKASI_EMAIL_WAJIB_DARI?.trim()
+  const parsed = dariEnv ? Date.parse(dariEnv) : NaN
+  return Number.isNaN(parsed) ? Date.parse(VERIFIKASI_WAJIB_DARI_BAWAAN) : parsed
+}
+
+/**
+ * True bila akun ini wajib verifikasi email tetapi belum
+ * terverifikasi. Diekspor untuk uji unit. `createdAt` yang hilang
+ * atau tidak terbaca diperlakukan sebagai akun lama (tidak dikunci)
+ * supaya perubahan bentuk sesi tidak mengunci semua pengguna;
+ * sesi better-auth normal selalu membawa createdAt + emailVerified.
+ */
+export function wajibVerifikasiBelumTerpenuhi(authUser: {
+  emailVerified?: unknown
+  createdAt?: unknown
+}): boolean {
+  if (authUser.emailVerified === true) return false
+  const dibuat =
+    authUser.createdAt instanceof Date
+      ? authUser.createdAt.getTime()
+      : typeof authUser.createdAt === 'string'
+        ? Date.parse(authUser.createdAt)
+        : NaN
+  if (Number.isNaN(dibuat)) return false
+  return dibuat >= batasVerifikasiWajib()
+}
+
 // null = belum login. Caller yang memutuskan: 401 / redirect / batasan.
 // Melempar Error bila sesi ada tapi peran di DB tidak bisa dibaca
 // (jangan diam-diam menurunkan pengguna jadi pengunjung).
@@ -56,6 +104,11 @@ export async function getPortalUser(): Promise<PortalUser | null> {
   const { data: session } = await getAuth().getSession()
   const authUser = session?.user
   if (!authUser?.id) return null
+  // Akun baru yang emailnya belum terverifikasi = belum login untuk
+  // portal (temuan 9). Akun lama sebelum batas transisi tetap masuk.
+  if (wajibVerifikasiBelumTerpenuhi(authUser as { emailVerified?: unknown; createdAt?: unknown })) {
+    return null
+  }
 
   const result = await pool.query<{ role: string | null; class_name: string | null; expires_on: string | null }>(
     `SELECT role, class_name, expires_on::text AS expires_on FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
@@ -146,6 +199,7 @@ export async function getPortalUser(): Promise<PortalUser | null> {
     id: authUser.id,
     name: (authUser as { name?: string | null }).name ?? '',
     email: (authUser as { email?: string | null }).email ?? '',
+    emailVerified: (authUser as { emailVerified?: unknown }).emailVerified === true,
     role,
     className,
     nomorAbsen,

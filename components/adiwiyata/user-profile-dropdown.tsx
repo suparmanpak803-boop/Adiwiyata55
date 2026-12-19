@@ -48,8 +48,13 @@ export type UserProfileDropdownProps = {
 
 type Props = UserProfileDropdownProps
 
-const PHOTO_KEY = 'adiwiyata-foto-profil-v1'
-const CLASS_CACHE_KEY = 'adiwiyata-kelas-profil-v1'
+// Temuan audit 19: cache foto/kelas terikat akun (kunci per user id)
+// supaya perangkat bersama tidak menampilkan foto pengguna sebelumnya.
+// Kunci global lama dibersihkan saat mount dan tidak pernah dibaca lagi.
+const PHOTO_KEY_LAMA = 'adiwiyata-foto-profil-v1'
+const CLASS_CACHE_KEY_LAMA = 'adiwiyata-kelas-profil-v1'
+const photoKey = (userId: string) => `adiwiyata-foto-profil-v2:${userId}`
+const classCacheKey = (userId: string) => `adiwiyata-kelas-profil-v2:${userId}`
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 const PRESETS = [
@@ -87,17 +92,17 @@ function gradeLabel(grade: string): string {
   return 'Kelas lain'
 }
 
-function readStoredPhoto(): string | null {
+function readStoredPhoto(userId: string): string | null {
   try {
-    return window.localStorage.getItem(PHOTO_KEY)
+    return window.localStorage.getItem(photoKey(userId))
   } catch {
     return null
   }
 }
 
-function storePhoto(value: string): void {
+function storePhoto(userId: string, value: string): void {
   try {
-    window.localStorage.setItem(PHOTO_KEY, value)
+    window.localStorage.setItem(photoKey(userId), value)
   } catch {
     // Penyimpanan penuh atau ditolak: foto tetap tampil di sesi ini,
     // tapi tidak tersimpan untuk kunjungan berikutnya.
@@ -262,16 +267,24 @@ export default function UserProfileDropdown({
   // jatuh ke cache localStorage (foto lama sebelum fitur ini).
   useEffect(() => {
     setMounted(true)
+    // Cache global lama (tanpa pemilik) dibuang: bisa foto orang lain
+    // di perangkat bersama (temuan 19).
+    try {
+      window.localStorage.removeItem(PHOTO_KEY_LAMA)
+      window.localStorage.removeItem(CLASS_CACHE_KEY_LAMA)
+    } catch {
+      // localStorage tidak tersedia: abaikan.
+    }
     const serverFoto = user.fotoProfil
     if (serverFoto && serverFoto.startsWith('foto-profil/')) {
       const probe = new Image()
       probe.onload = () => setPhoto('/api/profil/foto')
-      probe.onerror = () => setPhoto(readStoredPhoto())
+      probe.onerror = () => setPhoto(readStoredPhoto(user.id))
       probe.src = '/api/profil/foto'
     } else if (serverFoto && serverFoto.startsWith('preset:')) {
       setPhoto(serverFoto)
     } else {
-      setPhoto(readStoredPhoto())
+      setPhoto(readStoredPhoto(user.id))
     }
     void muatKoin()
     // Hanya saat mount: foto server dibaca sekali dari prop halaman.
@@ -395,7 +408,7 @@ export default function UserProfileDropdown({
           reader.onerror = () => resolve('')
           reader.readAsDataURL(blob)
         })
-        if (dataUrl) storePhoto(dataUrl)
+        if (dataUrl) storePhoto(user.id, dataUrl)
         setPhoto(`/api/profil/foto?v=${Date.now()}`)
         setPhotoPickerOpen(false)
         showToast('Foto profil berhasil diperbarui')
@@ -427,7 +440,7 @@ export default function UserProfileDropdown({
       setPhotoError('Avatar belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
       return
     }
-    storePhoto(value)
+    storePhoto(user.id, value)
     setPhoto(value)
     setPhotoPickerOpen(false)
     showToast('Foto profil berhasil diperbarui')
@@ -471,7 +484,7 @@ export default function UserProfileDropdown({
       }
       try {
         window.localStorage.setItem(
-          CLASS_CACHE_KEY,
+          classCacheKey(user.id),
           JSON.stringify({ className: result.className, nomorAbsen: result.nomorAbsen }),
         )
       } catch {
@@ -840,7 +853,18 @@ export default function UserProfileDropdown({
         </section>
 
         <div className="upd-divider" aria-hidden="true" />
-        <button type="button" className="upd-signout-btn" onClick={onSignOut}>
+        <button type="button" className="upd-signout-btn" onClick={() => {
+          // Bersihkan cache akun ini sebelum keluar (temuan 19);
+          // antrean setoran per akun sengaja dipertahankan untuk
+          // dikirim saat akun yang sama masuk lagi.
+          try {
+            window.localStorage.removeItem(photoKey(user.id))
+            window.localStorage.removeItem(classCacheKey(user.id))
+          } catch {
+            // localStorage tidak tersedia: abaikan.
+          }
+          onSignOut()
+        }}>
           <LogOut size={16} aria-hidden="true" />
           Keluar
         </button>

@@ -1,10 +1,8 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Fredoka, Lora, Nunito, Oswald, Plus_Jakarta_Sans } from 'next/font/google'
-import Script from 'next/script'
 import { ScrollProgress, SiteMotion } from '@/components/animations'
-import { MagiMelayang } from '@/components/adiwiyata/magi-melayang'
-import { PanduanPengunjung } from '@/components/panduan/panduan-pengunjung'
+import { LazyGlobal } from '@/components/lazy-global'
+import { AnalyticsAman } from '@/components/analytics-aman'
 import { FooterUmum } from '@/components/adiwiyata/footer-umum'
 import PwaRegister from '@/components/pwa-register'
 import './globals.css'
@@ -16,8 +14,8 @@ import './globals.css'
 // Nilai fallback ada di app/globals.css.
 const fontDisplay = Lora({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-display' })
 const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans' })
-const fontGameDisplay = Fredoka({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-game-display' })
-const fontGameSans = Nunito({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-game-sans' })
+const fontGameDisplay = Fredoka({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-game-display', preload: false })
+const fontGameSans = Nunito({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-game-sans', preload: false })
 const fontCondensed = Oswald({ subsets: ['latin'], weight: ['300', '500', '600', '700'], variable: '--font-condensed' })
 
 export const metadata: Metadata = {
@@ -44,11 +42,9 @@ export const metadata: Metadata = {
     images: ['/adiwiyata-logo.png'],
   },
   robots: { index: true, follow: true },
-  // Canonical bawaan: halaman publik menimpa dengan canonical-nya
-  // sendiri; halaman ber-login/admin memakai robots noindex.
-  alternates: { canonical: 'https://www.adiwiyata55jkt.my.id' },
+  manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/adiwiyata-logo.png',
+    icon: '/adiwiyata-logo-128.png',
     apple: '/icons/apple-touch-icon-180.png',
   },
   appleWebApp: {
@@ -64,8 +60,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8f3' },
-    { media: '(prefers-color-scheme: dark)', color: '#121c17' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F4D5' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A3323' },
   ],
 }
 
@@ -75,31 +71,22 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id" className={`${fontDisplay.variable} ${fontSans.variable} ${fontGameDisplay.variable} ${fontGameSans.variable} ${fontCondensed.variable}`}>
+    <html lang="id" suppressHydrationWarning className={`${fontDisplay.variable} ${fontSans.variable} ${fontGameDisplay.variable} ${fontGameSans.variable} ${fontCondensed.variable}`}>
       <body className="antialiased">
-        {/* GA4 — Measurement ID G-5NRM2FJHWQ (properti "Adiwiyata55",
-            dibuat user 26 Nov 14:33; ID ini publik, aman di kode). */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-5NRM2FJHWQ"
-          strategy="afterInteractive"
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var p=location.pathname;if(p.indexOf('/sign-')===0||p.indexOf('/forgot-password')===0||p.indexOf('/reset-password')===0||p.indexOf('/game')===0)return;var t=localStorage.getItem('adiwiyata-tema-tamu');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()",
+          }}
         />
-        <Script id="ga4-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-5NRM2FJHWQ');
-          `}
-        </Script>
         <SiteMotion>
           <ScrollProgress />
           {children}
         </SiteMotion>
         <FooterUmum />
         <PwaRegister />
-        <MagiMelayang />
-        <PanduanPengunjung />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <LazyGlobal />
+        <AnalyticsAman />
       </body>
     </html>
   )

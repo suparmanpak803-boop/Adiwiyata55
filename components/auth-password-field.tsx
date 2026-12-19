@@ -3,17 +3,15 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Check, Dices, Eye, EyeOff, LoaderCircle, X } from 'lucide-react'
 import { bunyiBerhasil, bunyiDitolak, bunyiKlik } from '@/components/auth-sound'
+import { aturanKataSandi, cekKataSandiBocor, indeksAcakAman } from '@/lib/password-policy'
 
-// Daftar kata sandi bocor contoh untuk cek lokal. Ganti dengan cek
-// k-anonymity ke layanan breach (kirim 5 karakter pertama hash SHA-1,
-// cocokkan sisanya di klien) sebelum mengandalkan ini di produksi.
-const KATA_SANDI_BOCOR = [
-  'password1234!',
-  'summer2024!!',
-  'welcome2024!',
-  'qwerty12345!',
-  'iloveyou123!',
-]
+// Cek kebocoran sungguhan (audit 20 Des 2026 temuan 3): k-anonymity
+// Have I Been Pwned lewat lib/password-policy.ts — hanya 5 karakter
+// pertama hash SHA-1 yang dikirim, kata sandi utuh tidak pernah
+// meninggalkan perangkat. Aturan yang sama ditegakkan server di
+// proxy auth, jadi meter ini bukan satu-satunya gerbang. Bila cek
+// tidak terjangkau, keadaan 'gagal' ditampilkan apa adanya — UI
+// tidak mengklaim kata sandi bersih.
 
 const KATA_USULAN = [
   'komet', 'lentera', 'pelabuhan', 'sungai', 'bintang', 'hutan',
@@ -39,7 +37,7 @@ type AuthPasswordFieldProps = {
   inputRef?: RefObject<HTMLInputElement | null>
 }
 
-type KeadaanBocor = 'belum' | 'memeriksa' | 'bersih' | 'bocor'
+type KeadaanBocor = 'belum' | 'memeriksa' | 'bersih' | 'bocor' | 'gagal'
 
 const WARNA_TINGKAT = ['#e5484d', '#fb923c', '#f5a524', '#4ade80']
 const KATA_TINGKAT = ['Lemah', 'Cukup', 'Hampir', 'Kuat']
@@ -67,14 +65,19 @@ export function AuthPasswordField({
   const programatikRef = useRef(false)
   const kataTingkatRef = useRef('')
 
+  const aturanDasar = aturanKataSandi(value)
   const aturan = [
-    { teks: '12 karakter atau lebih', terpenuhi: value.length >= 12 },
-    { teks: 'Ada angka', terpenuhi: /\d/.test(value) },
-    { teks: 'Ada simbol', terpenuhi: /[^A-Za-z0-9]/.test(value) },
+    { teks: '12 karakter atau lebih', terpenuhi: aturanDasar.panjangCukup },
+    { teks: 'Ada angka', terpenuhi: aturanDasar.adaAngka },
+    { teks: 'Ada simbol', terpenuhi: aturanDasar.adaSimbol },
   ]
   const aturanTerpenuhi = aturan.filter((item) => item.terpenuhi).length
-  const tigaAturan = aturanTerpenuhi === 3
-  const kuat = denganKekuatan && tigaAturan && bocor === 'bersih'
+  const tigaAturan = aturanDasar.dasarTerpenuhi
+  // Kuat: tiga aturan dasar + tidak terbukti bocor. Keadaan 'gagal'
+  // (cek kebocoran tidak terjangkau) tidak mengunci pengguna — server
+  // memeriksa lagi dengan kebijakan yang sama — tetapi teks aturan
+  // di bawah menyatakan ceknya tidak tersedia, bukan bersih.
+  const kuat = denganKekuatan && tigaAturan && (bocor === 'bersih' || bocor === 'gagal')
   const segmen = !value ? 0 : bocor === 'bocor' ? 1 : kuat ? 4 : Math.max(1, aturanTerpenuhi)
   const kataTingkat = !value ? '' : bocor === 'bocor' ? 'Bocor' : KATA_TINGKAT[segmen - 1]
   const warnaTingkat = bocor === 'bocor' ? '#e5484d' : WARNA_TINGKAT[Math.max(0, segmen - 1)]
@@ -91,15 +94,28 @@ export function AuthPasswordField({
     }
     setBocor('memeriksa')
     const nilaiSaatIni = value
+    let dibatalkan = false
     const timer = setTimeout(() => {
-      const hasil: KeadaanBocor = KATA_SANDI_BOCOR.includes(nilaiSaatIni.toLowerCase()) ? 'bocor' : 'bersih'
-      setBocor((current) => {
-        // Hanya terapkan bila masih memeriksa nilai yang sama.
-        return current === 'memeriksa' ? hasil : current
+      void cekKataSandiBocor(nilaiSaatIni).then(({ bocor: hasilBocor }) => {
+        if (dibatalkan) return
+        const hasil: KeadaanBocor = hasilBocor === true ? 'bocor' : hasilBocor === false ? 'bersih' : 'gagal'
+        setBocor((current) => {
+          // Hanya terapkan bila masih memeriksa nilai yang sama.
+          return current === 'memeriksa' ? hasil : current
+        })
+        setLiveText(
+          hasil === 'bocor'
+            ? 'Kata sandi ditemukan di kebocoran data.'
+            : hasil === 'gagal'
+              ? 'Cek kebocoran tidak tersedia saat ini. Kata sandi memenuhi aturan dasar.'
+              : 'Kata sandi kuat.',
+        )
       })
-      setLiveText(hasil === 'bocor' ? 'Kata sandi ditemukan di kebocoran data.' : 'Kata sandi kuat.')
     }, 800)
-    return () => clearTimeout(timer)
+    return () => {
+      dibatalkan = true
+      clearTimeout(timer)
+    }
   }, [value, tigaAturan, denganKekuatan])
 
   useEffect(() => {
@@ -143,13 +159,15 @@ export function AuthPasswordField({
 
   function handleUsulkan() {
     bunyiKlik(0.5)
+    // Generator usulan memakai acak kriptografis (crypto), bukan
+    // Math.random (audit temuan 3).
     const pilihan = [...KATA_USULAN]
     const kata: string[] = []
     while (kata.length < 3) {
-      const index = Math.floor(Math.random() * pilihan.length)
+      const index = indeksAcakAman(pilihan.length)
       kata.push(pilihan.splice(index, 1)[0])
     }
-    const usulan = `${kata.join('-')}-${10 + Math.floor(Math.random() * 90)}`
+    const usulan = `${kata.join('-')}-${10 + indeksAcakAman(90)}`
     setShow(true)
     if (ketikTimerRef.current) clearInterval(ketikTimerRef.current)
     const gerakBerkurang = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -280,7 +298,11 @@ export function AuthPasswordField({
                 tandaAturan(bocor === 'bersih')
               )}
               <span>
-                {bocor === 'bocor' ? 'Ditemukan di kebocoran data' : 'Tidak ada di kebocoran data'}
+                {bocor === 'bocor'
+                  ? 'Ditemukan di kebocoran data'
+                  : bocor === 'gagal'
+                    ? 'Cek kebocoran tidak tersedia saat ini'
+                    : 'Tidak ditemukan di data kebocoran yang diperiksa'}
                 <span className="auth-sr-only">{bocor === 'bersih' ? ', selesai' : ', belum'}</span>
               </span>
             </li>

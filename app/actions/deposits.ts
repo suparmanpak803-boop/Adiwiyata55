@@ -9,6 +9,7 @@ import { getClassMasterData, getFallbackClassMaster, isActiveClassCode } from '@
 import { normalizeClassCode } from '@/lib/class-codes'
 import { tanggalIsoValid } from '@/lib/hari-sekolah'
 import { GENERAL_LOCATIONS } from '@/lib/general-locations'
+import { catatAudit } from '@/lib/audit-log'
 
 export type DepositRow = {
   id: string
@@ -34,7 +35,10 @@ export type SpreadsheetSummary = {
   byMonth: Record<string, number>
   totalKg: number
   recordCount: number
-  spreadsheetUrl: string
+  // Hanya terisi untuk staf (admin/petugas). Untuk pengunjung field ini
+  // dibuang di server (temuan audit 12) — UI menyembunyikan saja tidak
+  // cukup karena payload tetap sampai ke akun terdaftar mana pun.
+  spreadsheetUrl?: string
 }
 
 export type ClassReportRow = {
@@ -61,6 +65,10 @@ export type DepositInput = {
   tumbler: number
   lunchbox: number
   overwrite?: boolean
+  // Catatan/alasan petugas. Wajib (divalidasi server) untuk penulisan
+  // berisiko: menimpa data lama, berat besar, tanggal mundur jauh,
+  // atau kelas di luar penugasan petugas. Lihat saveDeposit.
+  alasan?: string
 }
 
 function todayInJakarta() {
@@ -109,7 +117,9 @@ async function fetchSheetSummary(user: NonNullable<Awaited<ReturnType<typeof get
       to: filters.to,
     })
     if (!result.success) return { summary: null, error: result.error || 'Rekap Spreadsheet belum dapat dimuat. Periksa koneksi, lalu muat ulang halaman.' }
-    return { summary: result as SpreadsheetSummary, error: null }
+    const summary = result as SpreadsheetSummary
+    if (user.role !== 'admin' && user.role !== 'petugas') delete summary.spreadsheetUrl
+    return { summary, error: null }
   } catch {
     return { summary: null, error: 'Spreadsheet belum dapat dihubungi. Periksa koneksi atau konfigurasi Apps Script.' }
   }
@@ -212,8 +222,31 @@ export async function saveDeposit(input: DepositInput) {
   if (isClass && (input.tumbler > studentCount || input.lunchbox > studentCount)) throw new Error('Jumlah siswa membawa wadah tidak boleh melebihi jumlah siswa kelas.')
 
   const id = `${input.date}_${input.className}`
-  const existing = await pool.query<{ user_id: string }>(`SELECT user_id FROM public.adiwiyata_deposits WHERE id = $1`, [id])
+  const existing = await pool.query<{ user_id: string; organic: string; inorganic: string; residual: string; hazardous: string; paper: string; tumbler: number; lunchbox: number }>(
+    `SELECT user_id, organic::text, inorganic::text, residual::text, hazardous::text, paper::text, tumbler, lunchbox FROM public.adiwiyata_deposits WHERE id = $1`, [id])
   if (existing.rowCount && !input.overwrite) return { needsConfirmation: true as const }
+
+  // Pagar farming (temuan audit 15): penulisan berisiko wajib beralasan
+  // supaya jejak audit bisa dinilai admin. Nilai data 'Patuh'/'Tidak
+  // patuh' TIDAK diubah di sini — definisinya kontrak Apps Script dan
+  // keputusannya di pemilik. Ambang lunak: >100 kg satu jenis atau
+  // total >250 kg, mundur >7 hari, menimpa data lama, atau petugas
+  // menginput kelas di luar penugasannya.
+  const alasan = typeof input.alasan === 'string' ? input.alasan.trim().replace(/\s+/g, ' ').slice(0, 300) : ''
+  const totalKg = input.organic + input.inorganic + input.residual + input.hazardous + input.paper
+  const beratTerbesar = Math.max(input.organic, input.inorganic, input.residual, input.hazardous, input.paper)
+  const batasMundurAlasan = new Date(`${todayInJakarta()}T00:00:00Z`)
+  batasMundurAlasan.setUTCDate(batasMundurAlasan.getUTCDate() - 7)
+  const kelasPenugasan = user.role === 'petugas' ? normalizeClassCode(user.className) : null
+  const alasanWajib =
+    Boolean(existing.rowCount) ||
+    beratTerbesar > 100 ||
+    totalKg > 250 ||
+    input.date < batasMundurAlasan.toISOString().slice(0, 10) ||
+    (user.role === 'petugas' && isClass && kelasPenugasan !== null && input.className !== kelasPenugasan)
+  if (alasanWajib && alasan.length < 3) {
+    throw new Error('Isi catatan/alasan setoran: wajib untuk menimpa data lama, berat besar, tanggal mundur lebih dari 7 hari, atau kelas di luar penugasanmu.')
+  }
   // Setoran boleh ditimpa petugas/admin mana pun (kepemilikan jatuh ke
   // penulis terakhir; jejak audit di log_aktivitas mencatat siapa yang
   // menulis). UI sudah meminta konfirmasi sebelum menimpa.
@@ -231,8 +264,20 @@ export async function saveDeposit(input: DepositInput) {
     [id, input.date, input.className, studentCount, input.organic, input.inorganic, input.residual, input.hazardous, input.paper, input.tumbler, input.lunchbox, user.id, user.name],
   )
   if (!saved.rowCount) throw new Error('Setoran ini dibuat oleh akun lain. Hubungi Admin untuk menggantinya.')
-  // M-05: jejak audit penulisan setoran.
-  await pool.query(`INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'setoran_simpan', $2::jsonb)`, [user.id, JSON.stringify({ date: input.date, className: input.className })]).catch(() => undefined)
+  // M-05 + temuan 15: jejak audit penulisan setoran, termasuk nilai
+  // lama yang ditimpa dan alasan petugas, supaya perubahan angka bisa
+  // ditelusuri admin (sebelumnya hanya tanggal+kelas).
+  const lama = existing.rows[0]
+  await catatAudit(user.id, 'setoran_simpan', {
+    date: input.date,
+    className: input.className,
+    menimpa: Boolean(lama),
+    alasan: alasan || null,
+    baru: { organic: input.organic, inorganic: input.inorganic, residual: input.residual, hazardous: input.hazardous, paper: input.paper, tumbler: input.tumbler, lunchbox: input.lunchbox },
+    lama: lama
+      ? { userId: lama.user_id, organic: Number(lama.organic), inorganic: Number(lama.inorganic), residual: Number(lama.residual), hazardous: Number(lama.hazardous), paper: Number(lama.paper), tumbler: lama.tumbler, lunchbox: lama.lunchbox }
+      : null,
+  })
   revalidatePath('/')
   return { needsConfirmation: false as const }
 }
@@ -285,7 +330,7 @@ export async function deleteDeposit(id: string) {
     throw new Error('Setoran tidak ditemukan atau tidak dapat dihapus oleh akun ini.')
   }
   await pool.query(`DELETE FROM public.adiwiyata_deposits WHERE id = $1`, [id])
-  await pool.query(`INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'setoran_hapus', $2::jsonb)`, [user.id, JSON.stringify({ id })]).catch(() => undefined)
+  await catatAudit(user.id, 'setoran_hapus', { id, className: row.class_name, pemilikUserId: row.user_id })
   revalidatePath('/')
   return { success: true }
 }
