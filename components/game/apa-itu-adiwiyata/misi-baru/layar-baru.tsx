@@ -90,7 +90,7 @@ export function PetaBabBaru({
           <strong>Progresmu</strong>
           <span className="mb-chip-status selesai">{babSelesai.size}/6 bab</span>
           <span className="mb-chip-status selesai">{tambahanSelesai.size}/8 misi</span>
-          <span className="mb-chip-status terkunci">{babBerikut >= 7 ? 'Hari Penilaian' : `Berikutnya Bab ${babBerikut}`}</span>
+          <span className="mb-chip-status terkunci">{babBerikut >= 7 ? (cerita?.endingTerakhir ? 'Hari Penilaian selesai' : 'Hari Penilaian') : `Berikutnya Bab ${babBerikut}`}</span>
         </div>
         <div aria-hidden="true" style={{ height: 10, borderRadius: 999, background: '#dbe7dc', marginTop: 8, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${Math.round(((babSelesai.size + tambahanSelesai.size) / 14) * 100)}%`, background: '#4d8a4f', borderRadius: 999 }} />
@@ -102,8 +102,10 @@ export function PetaBabBaru({
             <p key={baris} style={{ margin: '4px 0' }}>{baris}</p>
           ))}
           <p className="mb-baris-kecil">
-            Bab selesai bisa diulang lewat Galeri Ending. Mengulang tidak memberi hadiah dua
-            kali, tetapi pilihan barumu mengubah keadaan sekolah dan ending berikutnya.
+            Lingkaran titik yang sudah selesai hilang dari peta sekolah. Bab selesai bisa
+            diulang lewat Galeri Ending, misi tambahan dan Hari Penilaian yang sudah selesai
+            bisa dimainkan lagi dari daftar ini. Mengulang tidak memberi hadiah dua kali,
+            tetapi pilihan barumu mengubah keadaan sekolah dan ending berikutnya.
           </p>
         </details>
       </section>
@@ -165,7 +167,7 @@ export function PetaBabBaru({
           <span className="mb-titik-warna" style={{ background: TITIK_PENILAIAN_BARU.warna }} aria-hidden="true" />
           <div className="mb-baris-isi">
             <div className="mb-baris-judul">Hari Penilaian</div>
-            <div className="mb-baris-kecil">Penilai berkeliling. Ending ditentukan pilihanmu selama ini.</div>
+            <div className="mb-baris-kecil">{cerita?.endingTerakhir ? 'Sudah selesai, lingkaran titiknya hilang dari peta. Main lagi dari sini tanpa hadiah ending yang sama.' : 'Penilai berkeliling. Ending ditentukan pilihanmu selama ini.'}</div>
           </div>
           {babBerikut >= 7 ? (
             <button
@@ -176,7 +178,7 @@ export function PetaBabBaru({
                 onMasukTitik(TITIK_PENILAIAN_BARU)
               }}
             >
-              Ke titik penilaian
+              {cerita?.endingTerakhir ? 'Main lagi' : 'Ke titik penilaian'}
             </button>
           ) : (
             <span className="mb-chip-status terkunci">Sesudah Bab 6</span>
@@ -197,7 +199,7 @@ export function PetaBabBaru({
                 <div className="mb-baris-kecil">
                   Aspek {INFO_ASPEK.find((a) => a.id === misi?.aspek)?.nama ?? misi?.aspek}
                   {misi?.aksiWarga ? ' · aksi warga di luar sekolah' : ''}
-                  {selesai ? ' · sudah selesai, main lagi tanpa hadiah' : ''}
+                  {selesai ? ' · sudah selesai, lingkaran peta hilang, main lagi tanpa hadiah' : ''}
                 </div>
               </div>
               <button

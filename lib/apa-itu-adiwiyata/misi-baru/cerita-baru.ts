@@ -679,6 +679,10 @@ export function terapkanBab1(
     },
     babSelesai: bisaHitungUlang ? [1] : saringBabArray([...c.babSelesai, 1]),
     ...registri,
+    // Putaran cerita mulai lagi dari Bab 1: penanda ending putaran
+    // ini dikosongkan supaya lingkaran Hari Penilaian muncul lagi
+    // sesudah Bab 6. Galeri ending (endingDidapat) tidak dihapus.
+    endingTerakhir: undefined,
     miniTerbaik: { ...registri.miniTerbaik, bab1: skorTerbaik },
     hadiahBab: saringBabArray(pertamaKaliHadiah ? [...c.hadiahBab, 1] : c.hadiahBab),
     cuplikan: bisaHitungUlang ? { '1': salinCuplikan(awal) } : { ...c.cuplikan },
@@ -813,6 +817,10 @@ export function terapkanBabUmum(
     },
     babSelesai: saringBabArray([...c.babSelesai.filter((b) => b < bab), bab]),
     ...registri,
+    // Bab selesai (termasuk ulangan Bab 6): Hari Penilaian putaran
+    // ini belum dilewati, jadi penanda ending lama dikosongkan dan
+    // lingkarannya tampil lagi di plaza. Galeri ending tetap.
+    endingTerakhir: undefined,
     miniTerbaik: { ...registri.miniTerbaik, [kunciMini]: skorTerbaik },
     hadiahBab: saringBabArray(pertamaKaliHadiah ? [...c.hadiahBab, bab] : c.hadiahBab),
     cuplikan,
@@ -959,6 +967,9 @@ export function ulangDariBab(c: CeritaBaruSave, bab: number): CeritaBaruSave {
     pilihan: basis.pilihan,
     babSelesai: saringBabArray(c.babSelesai.filter((b) => b < bab)),
     ...registriDari(c),
+    // Ulang dari bab berarti ending putaran ini belum ada; galeri
+    // ending yang pernah didapat tetap tersimpan.
+    endingTerakhir: undefined,
     cuplikan,
   }
 }

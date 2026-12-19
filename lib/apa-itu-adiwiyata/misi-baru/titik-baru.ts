@@ -106,37 +106,46 @@ export const TITIK_PENILAIAN_BARU: TitikBaru = {
 }
 
 /**
- * Titik cerita baru yang aktif di satu peta, mengikuti progres:
- * - Bab berikutnya yang belum selesai (babBerikut) selalu tampil;
- *   bab yang sudah selesai tidak tampil lagi di peta (ulang lewat
- *   Galeri Ending / Peta Bab), jadi titik bab berikutnya muncul
- *   sesudah bab sebelumnya selesai.
- * - Misi tambahan tampil di petanya, termasuk yang sudah selesai:
- *   bisa dimainkan ulang tanpa hadiah dan tanpa efek aspek kedua
- *   kali (S2 audit 18 Des 2026); label tombolnya menyebut main lagi.
- * - Hari Penilaian tampil sesudah Bab 6 (babBerikut >= 7).
+ * Titik cerita baru yang aktif di satu peta, mengikuti progres.
+ * Aturan lingkaran peta (permintaan pemilik 20 Des 2026): lingkaran
+ * titik yang sudah selesai langsung hilang dari peta, untuk bab,
+ * misi tambahan, dan Hari Penilaian. Data penyelesaiannya tidak
+ * dihapus; jalan mengulang tetap ada di luar lingkaran peta:
+ * - Bab berikutnya yang belum selesai selalu tampil; bab yang sudah
+ *   selesai tidak tampil lagi (ulang lewat Galeri Ending), jadi
+ *   titik bab berikutnya muncul sesudah bab sebelumnya selesai.
+ *   Bila babBerikut menunjuk bab yang sudah tercatat selesai
+ *   (simpanan tidak selaras), titik maju ke bab belum selesai
+ *   berikutnya supaya lingkaran selesai tidak muncul lagi dan
+ *   titik berikutnya tidak ikut hilang.
+ * - Misi tambahan hanya tampil bila belum selesai. Yang sudah
+ *   selesai dimainkan ulang lewat daftar Peta Bab (tombol Main
+ *   lagi), tanpa hadiah dan tanpa efek aspek kedua kali.
+ * - Hari Penilaian tampil sesudah Bab 6 dan sebelum ending putaran
+ *   ini tercatat. Sesudah ending, lingkarannya hilang; main lagi
+ *   lewat Peta Bab, atau ulang dari bab di Galeri Ending (yang
+ *   mengosongkan penanda ending putaran ini, galeri tetap).
  * Tanpa ceritaBaru (belum mulai): Bab 1 + semua misi tambahan.
  */
 export function titikBaruDiPeta(peta: PetaId, cerita: CeritaBaruSave | undefined): TitikBaru[] {
-  const babBerikut = cerita?.babBerikut ?? 1
+  const babSelesai = new Set(cerita?.babSelesai ?? [])
+  let babBerikut = cerita?.babBerikut ?? 1
+  while (babBerikut <= 6 && babSelesai.has(babBerikut)) babBerikut += 1
   const tambahanSelesai = new Set(cerita?.misiTambahanSelesai ?? [])
   const hasil: TitikBaru[] = []
   const titikBab = TITIK_BAB_BARU.find((t) => t.bab === babBerikut)
   if (titikBab && titikBab.peta === peta) hasil.push(titikBab)
   for (const t of TITIK_TAMBAHAN_BARU) {
     if (t.peta !== peta || !t.misiId) continue
-    if (tambahanSelesai.has(t.misiId)) {
-      const misi = MISI_TAMBAHAN_BARU.find((m) => m.id === t.misiId)
-      hasil.push({
-        ...t,
-        labelPeta: `${t.labelPeta} (ulang)`,
-        tombol: `Main lagi: ${misi?.judul ?? t.labelPeta} (tanpa hadiah)`,
-      })
-    } else {
-      hasil.push(t)
-    }
+    if (!tambahanSelesai.has(t.misiId)) hasil.push(t)
   }
-  if (babBerikut >= 7 && TITIK_PENILAIAN_BARU.peta === peta) hasil.push(TITIK_PENILAIAN_BARU)
+  if (
+    babBerikut >= 7 &&
+    !cerita?.endingTerakhir &&
+    TITIK_PENILAIAN_BARU.peta === peta
+  ) {
+    hasil.push(TITIK_PENILAIAN_BARU)
+  }
   return hasil
 }
 

@@ -258,3 +258,26 @@
 .adi-masuk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 18px;border:2px solid #0A3323;border-radius:999px;background:#0A3323;color:#F7F4D5!important;font-size:15px;font-weight:700;box-shadow:0 4px 0 #839958}
 .adi-masuk:active{transform:translateY(3px);box-shadow:0 1px 0 #839958}
 @media (prefers-reduced-motion: reduce){.adi-masuk:active{transform:none}}
+
+/* Kenyamanan HP (20 Des 2026): header beranda publik muat di 360px.
+   Brand + Masuk + cari + menu saja yang sebaris; tombol tema pindah
+   ke dalam menu navigasi di layar kecil (tetap bisa diketuk 44px),
+   teks kecil brand disembunyikan hanya di header (footer utuh). */
+.adi-nav-tema { display: none; }
+@media (max-width: 560px) {
+  .adi-header { width: calc(100% - 24px); gap: 6px; }
+  .adi-header .adi-brand { gap: 6px; min-width: 0; }
+  .adi-header .adi-brand small { display: none; }
+  .adi-header .adi-brand strong { font-size: 16px; }
+  .adi-header .adi-theme-toggle { display: none; }
+  .adi-masuk { flex: none; padding: 9px 12px; }
+  .adi-nav { right: 12px; left: 12px; }
+  .adi-nav-tema {
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+    padding: 0 10px; border: 0; background: transparent;
+    color: var(--adi-muted); font: inherit; font-size: 15px;
+    text-align: left; cursor: pointer;
+  }
+  .adi-nav-tema svg { width: 17px; height: 17px; flex: none; }
+}
+.adi-header .adi-brand > a:last-child { display: inline-flex; align-items: center; min-height: 44px; }

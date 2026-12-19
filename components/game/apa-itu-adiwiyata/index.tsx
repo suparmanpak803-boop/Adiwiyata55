@@ -871,10 +871,12 @@ function Shell() {
       setScreen('tambahan-baru')
       return
     }
-    if (dariPetaBab) {
+    if (dariPetaBab && !save.ceritaBaru?.endingTerakhir) {
       setPesanMisi('Berjalanlah ke titik Hari Penilaian di plaza Gerbang, lalu ketuk titiknya.')
       setScreen('peta')
     } else {
+      // Sudah selesai: lingkaran titiknya hilang dari peta, jadi
+      // Main lagi dari Peta Bab langsung membuka adegannya.
       setScreen('penilaian-baru')
     }
   }
@@ -1266,8 +1268,8 @@ function Shell() {
               hasil === 'ditolak'
                 ? `${titik.label} belum bisa dicatat selesai karena keadaan cerita bab ini tidak lengkap atau belum gilirannya. Tidak ada aspek atau hadiah yang berubah.`
                 : babBaruAktif >= 6
-                  ? `Bab 6 selesai. Titik Hari Penilaian muncul di plaza Gerbang.`
-                  : `${titik.label} selesai dan titik bab berikutnya sudah muncul di petanya.`,
+                  ? `Bab 6 selesai, lingkaran titiknya hilang dari peta. Titik Hari Penilaian muncul di plaza Gerbang.`
+                  : `${titik.label} selesai, lingkaran titiknya hilang dari peta, dan titik bab berikutnya sudah muncul di petanya.`,
             ),
         }
         switch (babBaruAktif) {
@@ -1285,7 +1287,7 @@ function Shell() {
           onExit={() =>
             kembaliDariBaru(
               save.petaAktif === 'rumah' ? 'gerbang' : save.petaAktif,
-              'Kembali ke peta. Progres di dalam misi tambahan tidak tersimpan; masuk lagi berarti mulai dari sampulnya.',
+              'Kembali ke peta. Progres di dalam misi tambahan tidak tersimpan; masuk lagi lewat titiknya atau Peta Bab berarti mulai dari sampulnya.',
             )
           }
           onSelesai={(hasil) =>
@@ -1295,7 +1297,7 @@ function Shell() {
                 ? 'Misi tambahan selesai dimainkan ulang. Tanpa hadiah, dan keadaan sekolah tidak berubah lagi.'
                 : hasil === 'ditolak'
                   ? 'Misi tambahan belum bisa dicatat selesai. Tidak ada hadiah atau perubahan aspek.'
-                  : 'Misi tambahan selesai. Keadaan sekolah berubah sedikit karenanya.',
+                  : 'Misi tambahan selesai, lingkaran titiknya hilang dari peta. Keadaan sekolah berubah sedikit karenanya. Main lagi lewat Peta Bab.',
             )
           }
         />
@@ -1305,7 +1307,7 @@ function Shell() {
           onExit={() =>
             kembaliDariBaru(
               'gerbang',
-              'Kembali ke plaza Gerbang. Keliling penilaian yang belum selesai tidak tersimpan; masuk lagi berarti mulai dari sampul Hari Penilaian.',
+              'Kembali ke plaza Gerbang. Keliling penilaian yang belum selesai tidak tersimpan; masuk lagi lewat titiknya atau Peta Bab berarti mulai dari sampul Hari Penilaian.',
             )
           }
           onSelesai={async (hasil) => {
@@ -1323,6 +1325,7 @@ function Shell() {
               )
               return
             }
+            setPesanMisi('Hari Penilaian selesai, lingkaran titiknya hilang dari peta. Main lagi lewat Peta Bab.')
             setAsalLayarBaru('peta')
             setScreen('galeri-baru')
           }}
