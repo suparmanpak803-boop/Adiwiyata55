@@ -5094,3 +5094,36 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 @media (pointer: fine) {
   .aia-shell .ps-hint-sentuh { display: none; }
 }
+
+/* Rombak map HP 20 Des 2026: HUD chip ringkas, misi bisa dibuka. */
+.aia-hud-peta-baris-misi{appearance:none;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 0;min-height:28px}
+.aia-hud-peta-chevron{flex:none;opacity:.85;font-size:11px}
+@media (max-width:640px){
+  .aia-hud-peta-kartu{width:min(56vw,208px);max-width:min(56vw,208px);padding:6px 9px;column-gap:8px;row-gap:1px;font-size:12px;border-radius:13px}
+  .aia-hud-peta-kartu .aia-hud-bar{width:38px}
+  .aia-hud-peta-baris-misi{min-height:32px}
+  .aia-hud-peta-teks-misi{-webkit-line-clamp:2;line-clamp:2}
+  .aia-hud-peta-baris-misi.terbuka .aia-hud-peta-teks-misi{display:block;overflow:visible;-webkit-line-clamp:unset;line-clamp:unset}
+  .aia-menu-peta-tombol{min-height:44px;padding:8px 14px}
+}
+
+/* Ruang Ganti HP: pratinjau besar, tab bebas, panel nyaman digulir */
+.aia-shell .rg-geser-isyarat{display:none!important}
+.aia-shell .rg-tab{scroll-padding-inline:8px;padding-right:16px}
+@media (max-width:640px){
+ .aia-shell .rg-panel{max-height:92dvh;padding:14px 12px 20px;border-radius:22px}
+ .aia-shell .rg-isi{gap:10px;margin-top:8px}
+ .aia-shell .rg-pratinjau{width:100%}
+ .aia-shell .rg-panggung{max-width:270px;margin:0 auto;padding:4px 2px 0}
+ .aia-shell .rg-svg-besar{width:min(62vw,230px)}
+ .aia-shell .rg-pratinjau-tombol{margin-top:6px;gap:6px;flex-wrap:nowrap}
+ .aia-shell .rg-pratinjau-tombol .rg-kecil-btn{min-height:40px;padding:6px 10px;font-size:13px;white-space:nowrap}
+ .aia-shell .rg-pratinjau p{margin-top:4px}
+ .aia-shell .rg-coba{max-width:none;margin-top:8px;padding:10px}
+ .aia-shell .rg-kanan{width:100%}
+ .aia-shell .rg-tab-btn{min-height:42px;padding:7px 12px}
+}
+
+/* Fondasi pixel art: HUD blok tegas, avatar crisp */
+.aia-shell .aia-hud-peta-kartu,.aia-shell .rg-panel,.aia-shell .mb-panel{box-shadow:0 4px 0 rgba(10,51,35,.55)}
+.aia-shell .rg-svg-besar,.aia-shell .rg-mini-svg,.mb-avatar-wadah svg{shape-rendering:crispEdges;image-rendering:pixelated}

@@ -39,7 +39,7 @@ interface LapisanRambut {
 }
 
 function lapisanRambut(gaya: string, r: string): LapisanRambut {
-  const kilau = `<path d="M66 28 C84 15 116 15 134 29" stroke="${terang(r, 1.65)}" stroke-width="6" fill="none" opacity="0.7"/>`
+  const kilau = `<path d="M66 28 C84 15 116 15 134 29" stroke="${terang(r, 1.65)}" stroke-width="5" fill="none" opacity="0.85"/>`
   const cap = `<path d="M100 8 C62 8 46 34 47 66 C58 44 76 34 100 34 C124 34 142 44 153 66 C154 34 138 8 100 8 Z" fill="${r}"/>${kilau}`
   const belakangPanjang = `<path d="M100 6 C58 6 42 38 44 78 C45 112 44 140 48 160 C62 169 138 169 152 160 C156 140 155 112 156 78 C158 38 142 6 100 6 Z" fill="${r}"/>`
   const helai = `<path d="M50 48 C44 92 46 128 54 150 C58 155 65 152 64 144 C60 108 60 78 66 52 Z" fill="${r}"/>
@@ -772,8 +772,9 @@ export function svgAvatar(
       L.push(`<path d="M${100 - 36 * lebar} 120 C${100 - 20 * lebar} 112 ${100 + 20 * lebar} 112 ${100 + 36 * lebar} 120 L${100 + 31 * lebar} 133 L${100 + 13 * lebar} 127 L100 142 L${100 - 13 * lebar} 127 L${100 - 31 * lebar} 133 Z" fill="${gaya.kerah}"/>`)
       // Dasi bawaan disembunyikan bila slot Leher terisi (syal menutupi dasi).
       if (!aks.leher) {
-        L.push(`<path d="M93 124 L107 124 L104 156 L100 164 L96 156 Z" fill="#607d8b"/>
-          <path d="M92 116 L108 116 L106 127 L94 127 Z" fill="#455a64"/>`)
+        L.push(siswi
+          ? `<path d="M90 120 L100 132 L110 120 L107 154 L100 166 L93 154 Z" fill="#1e7a3c"/><path d="M93 134 L107 143 M94 146 L106 154" stroke="#ffffff" stroke-width="3.6"/><circle cx="100" cy="126" r="5.4" fill="#14532d"/>`
+          : `<path d="M94 122 L106 122 L103 168 L100 176 L97 168 Z" fill="#5b6670"/><path d="M93 116 L107 116 L105 128 L95 128 Z" fill="#45505a"/>`)
       }
     }
   }
@@ -803,7 +804,7 @@ export function svgAvatar(
         L.push(`<path d="M48 62 C45 112 50 146 58 168 L142 168 C150 146 155 112 152 62 C140 34 60 34 48 62 Z" fill="${rambut}"/>`)
       }
       if (lapisan.samping) L.push(lapisan.samping)
-      L.push(`<path d="M64 36 C80 20 120 20 136 36" stroke="${terang(rambut, 1.6)}" stroke-width="6" fill="none" opacity="0.7"/>`)
+      L.push(`<path d="M64 36 C80 20 120 20 136 36" stroke="${terang(rambut, 1.6)}" stroke-width="5" fill="none" opacity="0.85"/>`)
     }
   } else {
     L.push(`<ellipse cx="49" cy="72" rx="6" ry="9" fill="${kulit}"/>
@@ -815,8 +816,8 @@ export function svgAvatar(
     L.push(mataSvg(gaya.mata, siswi, opsi.kedip === true))
     L.push(`<path d="M101.6 82 q3.4 6 -0.8 8.8 q-2.6 1.8 -5.6 0.4" stroke="${kulitGelap}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`)
     L.push(ekspresiSvg(gaya.ekspresi, siswi))
-    L.push(`<ellipse cx="64" cy="90" rx="10" ry="6" fill="rgba(255,120,110,0.4)"/>
-      <ellipse cx="136" cy="90" rx="10" ry="6" fill="rgba(255,120,110,0.4)"/>`)
+    L.push(`<ellipse cx="64" cy="90" rx="10" ry="6" fill="rgba(255,140,125,0.32)"/>
+      <ellipse cx="136" cy="90" rx="10" ry="6" fill="rgba(255,140,125,0.32)"/>`)
     if (aks.wajah) L.push(aksesorisSvg(aks.wajah))
     if (gaya.hijab) {
       L.push(hijabSvg(gaya.hijab.model, gaya.hijab.warna))
@@ -854,5 +855,5 @@ export function svgAvatar(
   }
 
   const skalaTinggi = gaya.tinggi === 'pendek' ? 0.94 : gaya.tinggi === 'tinggi' ? 1.05 : 1
-  return `<svg viewBox="-34 -50 268 304" class="${opsi.kelas ?? ''}" role="img" aria-hidden="true" focusable="false"><g transform="translate(100 244) scale(1 ${skalaTinggi}) translate(-100 -244)">${L.join('')}</g></svg>`
+  return `<svg viewBox="6 -8 188 260" class="${opsi.kelas ?? ''}" role="img" aria-hidden="true" focusable="false"><g transform="translate(100 244) scale(1 ${skalaTinggi}) translate(-100 -244)">${L.join('')}</g></svg>`
 }

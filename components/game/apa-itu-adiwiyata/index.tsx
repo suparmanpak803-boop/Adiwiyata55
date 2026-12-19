@@ -784,8 +784,8 @@ function Shell() {
       const titik = TITIK_BAB_BARU.find((t) => t.bab === babBerikut)
       setPesanMisi(
         titik
-          ? `Cerita utama Pekan Penilaian: lanjutkan ${titik.label} dari titiknya di peta. Misi lama tetap bisa dimainkan selama masa peralihan.`
-          : 'Cerita utama Pekan Penilaian: Hari Penilaian menunggu di plaza Gerbang. Misi lama tetap bisa dimainkan selama masa peralihan.',
+          ? `Lanjutkan ${titik.label} dari titiknya di peta.`
+          : 'Hari Penilaian menunggu di plaza Gerbang.',
       )
     } else if (hasProgress(save)) {
       const berikut = misiSaatIni(save)

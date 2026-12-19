@@ -201,6 +201,7 @@ export function HudPeta({
   misiBaru?: boolean
 }) {
   const { save } = useCampaign()
+  const [misiTerbuka, setMisiTerbuka] = useState(false)
   const lapar = save.lapar ?? 100
   const haus = save.haus ?? 100
   const misiAktif = misiSaatIni(save)
@@ -286,13 +287,17 @@ export function HudPeta({
         <BarKebutuhan label="Haus" nilai={haus} warna={WARNA_BAR_HAUS} />
       </span>
       {ringkasanMisi && (
-        <span
-          className={`aia-hud-peta-baris aia-hud-peta-baris-misi${pesanMisi ? ' aia-hud-peta-baris-kabar' : ''}`}
-          role="status"
+        <button
+          type="button"
+          className={`aia-hud-peta-baris aia-hud-peta-baris-misi${pesanMisi ? ' aia-hud-peta-baris-kabar' : ''}${misiTerbuka ? ' terbuka' : ''}`}
+          aria-expanded={misiTerbuka}
+          aria-label={misiTerbuka ? 'Tutup petunjuk misi' : `Buka petunjuk misi: ${ringkasanMisi}`}
+          onClick={() => setMisiTerbuka((v) => !v)}
         >
           <Flag aria-hidden="true" />
           <span className="aia-hud-peta-teks-misi">{ringkasanMisi}</span>
-        </span>
+          <span className="aia-hud-peta-chevron" aria-hidden="true">{misiTerbuka ? '▴' : '▾'}</span>
+        </button>
       )}
       <span className="aia-hud-peta-baris aia-hud-detail">
         <Banknote aria-hidden="true" /> Rp <AngkaAnimasi nilai={save.uang ?? 0} />

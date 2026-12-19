@@ -228,6 +228,7 @@ export function NpcSvg({
       <rect x="52" y="94" width="11" height="26" rx="5" fill="#33475e" />
       <ellipse cx="42.5" cy="122" rx="9" ry="5" fill="#26301f" />
       <ellipse cx="57.5" cy="122" rx="9" ry="5" fill="#26301f" />
+      <path d="M36 120 Q42 117 49 120 M51 120 Q58 117 64 120" stroke="rgba(255,255,255,0.35)" strokeWidth="1.6" fill="none" />
       <path
         d="M29 60 Q50 51 71 60 L75 100 Q50 108 25 100 Z"
         fill={baju}
@@ -235,6 +236,7 @@ export function NpcSvg({
         strokeWidth="1.2"
       />
       {celemek && <path d="M38 64 L62 64 L66 100 Q50 105 34 100 Z" fill="#fdf6e3" />}
+      <path d="M42 57 L50 66 L58 57 L54 53 L50 58 L46 53 Z" fill="rgba(255,255,255,0.85)" />
       <rect x="19" y="62" width="11" height="30" rx="5.5" fill={baju} transform="rotate(8 24 62)" />
       <rect x="70" y="62" width="11" height="30" rx="5.5" fill={baju} transform="rotate(-8 76 62)" />
       <circle cx="20.5" cy="93" r="4.6" fill={kulit} />
@@ -307,7 +309,11 @@ export function MagiSvg({
       {(kondisi === 'mekar' || kondisi === 'segar') && (
         <circle cx="50" cy="58" r="42" fill="rgba(255,215,94,0.3)" />
       )}
-      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} />
+      <path d="M50 14 Q82 34 80 68 Q78 98 50 98 Q22 98 20 68 Q18 34 50 14 Z" fill={badan} stroke="rgba(47,92,51,0.35)" strokeWidth="1.6" />
+      <ellipse cx="50" cy="80" rx="17" ry="13" fill="rgba(255,255,255,0.28)" />
+      <ellipse cx="38" cy="99" rx="8" ry="3.6" fill={daun} />
+      <ellipse cx="62" cy="99" rx="8" ry="3.6" fill={daun} />
+      <path d="M50 15 Q48 6 41 3 Q49 -1 52 7 Q56 -1 62 3 Q55 7 52 15 Z" fill={daun} />
       {/* Segmen larva tipis, sama seperti Magi di peta. */}
       <g stroke={WARNA_MAGI.segmen} strokeWidth="2.5" fill="none" strokeLinecap="round">
         <path d="M34 34 Q50 41 66 34" opacity="0.7" />

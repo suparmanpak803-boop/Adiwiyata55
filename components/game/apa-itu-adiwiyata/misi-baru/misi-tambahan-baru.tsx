@@ -757,9 +757,10 @@ const WARGA_GANG = [
   },
 ]
 
-function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [idx, setIdx] = useState(0)
   const [salah, setSalah] = useState<Set<string>>(new Set())
+  const [totalSalah, setTotalSalah] = useState(0)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Magi',
     teks: 'Dengarkan keluhannya, lalu pilih alasan yang menjawab keluhan itu.',
@@ -778,6 +779,7 @@ function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string) => void; raya
       bunyiSalah()
       const salahBaru = new Set(salah).add(alasan)
       setSalah(salahBaru)
+      setTotalSalah((n) => n + 1)
       setToast({
         siapa: salahBaru.size >= 2 ? 'Magi' : warga.nama,
         teks:
@@ -791,7 +793,7 @@ function MainGang({ onBeres, rayakan }: { onBeres: (hasil: string) => void; raya
     if (salah.size === 0) rayakan('#7fb069', 'Langsung nyambung!', 50, 45)
     plop()
     if (idx >= WARGA_GANG.length - 1) {
-      onBeres('Empat warga gang mau mulai memilah. Masing-masing karena alasan yang nyambung dengan hidupnya.')
+      onBeres(totalSalah >= 4 ? `Kamu salah menjawab ${totalSalah} kali. Warga gang belum yakin, tugas ini belum berhasil.` : 'Empat warga gang mau mulai memilah. Masing-masing karena alasan yang nyambung dengan hidupnya.', totalSalah >= 4 ? 'buruk' : totalSalah >= 2 ? 'sedang' : 'baik')
       return
     }
     setIdx(idx + 1)
@@ -850,7 +852,7 @@ const OPSI_WARUNG = [
 ]
 const TARGET_PLASTIK = 80
 
-function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dipilih, setDipilih] = useState<Set<string>>(new Set())
   const [bonusUntung, setBonusUntung] = useState(0)
   const [protes, setProtes] = useState(false)
@@ -956,7 +958,7 @@ function MainWarung({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ra
           disabled={!cukup}
           onClick={() => {
             plop()
-            onBeres(`Kemasan plastik Warung Bu Sari berkurang ${plastik}% dan untungnya ${untung > 0 ? `naik Rp${untung} ribu per minggu` : 'tetap, tidak turun'}. Bu Sari mau melanjutkan.`)
+            onBeres(`Kemasan plastik Warung Bu Sari berkurang ${plastik}% dan untungnya ${untung > 0 ? `naik Rp${untung} ribu per minggu` : 'tetap, tidak turun'}. Bu Sari mau melanjutkan.`, plastik >= 90 && untung >= 10 ? 'baik' : 'sedang')
           }}
         >
           {cukup
@@ -994,12 +996,13 @@ const BOROS_AIR = [
   { id: 'lap', nama: 'Lap kering di gantungan', boros: false },
 ]
 
-function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [tahap, setTahap] = useState<'pilah' | 'air'>('pilah')
   const [idx, setIdx] = useState(0)
   const [ketemu, setKetemu] = useState<Set<string>>(new Set())
   const [sudahDicek, setSudahDicek] = useState<Set<string>>(new Set())
   const [comboDapur, setComboDapur] = useState(0)
+  const [totalSalah, setTotalSalah] = useState(0)
   const [tanyaIbuSisa, setTanyaIbuSisa] = useState(1)
   const [toast, setToast] = useState<Baris>({
     siapa: 'Ibu',
@@ -1011,6 +1014,7 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
     if (!item) return
     if (bak !== item.bak) {
       bunyiSalah()
+      setTotalSalah((n) => n + 1)
       setComboDapur(0)
       setToast({
         siapa: 'Magi',
@@ -1040,6 +1044,7 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
     klik()
     setSudahDicek(new Set(sudahDicek).add(titik.id))
     if (!titik.boros) {
+      setTotalSalah((n) => n + 1)
       setToast({ siapa: 'Magi', teks: `${titik.nama} itu bukan boros. Malah bagus.` })
       return
     }
@@ -1047,7 +1052,7 @@ function MainDapur({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
     setKetemu(baru)
     plop()
     if (baru.size >= BOROS_AIR.filter((b) => b.boros).length) {
-      onBeres('Sampah dapur terpilah ke lima bak dan tiga sumber boros air ketemu: keran menetes, selang bocor, pelampung tandon macet.')
+      onBeres(totalSalah >= 5 ? `Kamu salah ${totalSalah} kali memilah dan mengecek air. Ibu minta tugas ini diulang supaya tidak ada yang tercampur.` : 'Sampah dapur terpilah ke lima bak dan tiga sumber boros air ketemu: keran menetes, selang bocor, pelampung tandon macet.', totalSalah >= 5 ? 'buruk' : totalSalah >= 3 ? 'sedang' : 'baik')
       return
     }
     setToast({ siapa: 'Ibu', teks: `Ketemu: ${titik.nama.toLowerCase()}. Masih ada yang lain.` })
@@ -1170,7 +1175,7 @@ const JAWABAN_HOAKS = [
   },
 ]
 
-function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dicek, setDicek] = useState<Set<string>>(new Set())
   const [salah, setSalah] = useState<Set<string>>(new Set())
   const [ronde, setRonde] = useState(1)
@@ -1300,7 +1305,7 @@ function MainHoaks({ onBeres, rayakan }: { onBeres: (hasil: string) => void; ray
                     bunyiBenar(4)
                     rayakan('#ffd75e', 'Dua hoaks beres!', 50, 45)
                     plop()
-                    onBeres('Dua pesan berantai dicek dan dijawab jujur: foto lama tidak disebar, klaim tanpa bukti tidak diteruskan. Grup kelas belajar mengecek sebelum menyebar.')
+                    onBeres(salah.size + salah2.size >= 3 ? `Kamu memilih jawaban keliru ${salah.size + salah2.size} kali. Grup kelas belum tenang, tugas ini belum berhasil.` : 'Dua pesan berantai dicek dan dijawab jujur: foto lama tidak disebar, klaim tanpa bukti tidak diteruskan. Grup kelas belajar mengecek sebelum menyebar.', salah.size + salah2.size >= 3 ? 'buruk' : salah.size + salah2.size >= 1 ? 'sedang' : 'baik')
                   }}
                 >
                   {jawaban.teks}
@@ -1384,7 +1389,7 @@ const TEMPAT_CARI = [
   { id: 'parkir', nama: 'Pos parkir', isi: 'Tiket parkir lama', berbahaya: false },
 ]
 
-function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [dibuka, setDibuka] = useState<Set<string>>(new Set())
   const [masukB3, setMasukB3] = useState<Set<string>>(new Set())
   const [comboCari, setComboCari] = useState(0)
@@ -1428,7 +1433,7 @@ function MainBarangBerbahaya({ onBeres, rayakan }: { onBeres: (hasil: string) =>
         dibuka.size <= 6
           ? 'Baterai bekas, lampu neon bekas, obat kedaluwarsa, dan kaleng semprot kosong sudah masuk bak B3. Target bonus Pencari Teliti tercapai: hanya membuka sedikit tempat.'
           : 'Baterai bekas, lampu neon bekas, obat kedaluwarsa, dan kaleng semprot kosong sudah masuk bak B3. Tidak ada yang tercampur sampah biasa.',
-      )
+        dibuka.size <= 6 ? 'baik' : 'sedang')
         return
       }
       setToast({ siapa: 'Magi', teks: `${tempat.isi} masuk bak B3. Tinggal ${totalBerbahaya - baru.size} lagi.` })
@@ -1508,12 +1513,13 @@ const NASIB_RESIDU = [
   'Plastiknya pecah jadi serpihan kecil bertahun-tahun.',
 ]
 
-function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
+function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string, tingkat?: TingkatHasil) => void; rayakan: (warna?: string, label?: string, x?: number, y?: number) => void }) {
   const [tahap, setTahap] = useState<'pilih' | 'urut' | 'residu' | 'banding'>('pilih')
   const [pilihanAwal, setPilihanAwal] = useState<'anorganik' | 'residu'>('anorganik')
   const [terurut, setTerurut] = useState<string[]>([])
   const [salah, setSalah] = useState<string | null>(null)
   const [comboUrut, setComboUrut] = useState(0)
+  const [totalSalah, setTotalSalah] = useState(0)
   const [botolJatuh, setBotolJatuh] = useState(false)
   const botolSudahJatuh = useRef(false)
   const [toast, setToast] = useState<Baris>({
@@ -1528,6 +1534,7 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
     const seharusnya = LANGKAH_DAUR[terurut.length]
     if (!seharusnya || seharusnya.id !== id) {
       bunyiSalah()
+      setTotalSalah((n) => n + 1)
       setComboUrut(0)
       setSalah(id)
       setToast({ siapa: 'Magi', teks: 'Belum sampai situ. Botolnya harus melewati langkah sebelumnya dulu.' })
@@ -1692,6 +1699,7 @@ function MainPerjalananBotol({ onBeres, rayakan }: { onBeres: (hasil: string) =>
               pilihanAwal === 'residu'
                 ? 'Kamu memilih bak Residu dan melihat botol itu tertimbun bertahun-tahun, lalu mengikuti jalan daur ulangnya sampai jadi botol baru.'
                 : 'Kamu memilih bak Anorganik dan mengikuti botol itu sampai jadi botol baru, lalu melihat nasib residunya yang tertimbun bertahun-tahun.',
+              totalSalah >= 4 ? 'buruk' : totalSalah >= 2 || pilihanAwal === 'residu' ? 'sedang' : 'baik',
             )
           }}
         >
@@ -1737,6 +1745,7 @@ export function MisiTambahanBaru({
   const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false)
   const [hasil, setHasil] = useState('')
   const [tingkat, setTingkat] = useState<TingkatHasil>('baik')
+  const [percobaan, setPercobaan] = useState(0)
   const [sudahPernahHadiah] = useState(
     () => (save.ceritaBaru?.misiTambahanSelesai ?? []).includes(misiId),
   )
@@ -1769,6 +1778,14 @@ export function MisiTambahanBaru({
   )
 
   const beresMain = useCallback((teksHasil: string, tingkatHasil: TingkatHasil = 'baik') => {
+    if (tingkatHasil === 'buruk') {
+      bunyiSalah()
+      getarAman(60)
+      setHasil(teksHasil)
+      setTingkat(tingkatHasil)
+      setFase('hasil')
+      return
+    }
     lencana()
     getarAman([30, 40, 60])
     rayakan(tingkatHasil === 'baik' ? '#ffd75e' : '#7fb069', tingkatHasil === 'baik' ? 'Misi beres!' : 'Misi selesai')
@@ -1923,7 +1940,7 @@ export function MisiTambahanBaru({
       {fase === 'main' && (
         <div className="mb-main mb-siang mb8-main">
           <p className="mb8-subjudul">{info.tugas}</p>
-          {isiMain}
+          <div key={percobaan}>{isiMain}</div>
         </div>
       )}
 
@@ -1985,8 +2002,11 @@ export function MisiTambahanBaru({
         <div className="mb-main mb8-hasil">
           <LatarSampul jenis={misiId} />
           <div className="mb-panel mb8-panel-hasil" role="status" style={{ margin: 0 }}>
-            <h2>{info.judul} selesai</h2>
+            <h2>{tingkat === 'buruk' ? `${info.judul} belum berhasil` : `${info.judul} selesai`}</h2>
             <p>{hasil}</p>
+            {tingkat === 'buruk' ? (
+              <div className="mb-baris-hasil">Tugas gagal karena kesalahanmu terlalu banyak. Tidak ada hadiah, aspek tidak berubah, dan lingkaran misi di peta tetap ada. Coba lagi dengan lebih teliti.</div>
+            ) : (<>
             <div className="mb-baris-hasil">
               <span className="mb-ikon-bulat mb8-ikon-hasil"><IkonMb8 jenis="pin" kelas="mb8-ikon-hasil-svg" /></span>
               {sudahPernahHadiah
@@ -1999,7 +2019,12 @@ export function MisiTambahanBaru({
                 ? `Hadiah ${HADIAH_KOIN_MISI_TAMBAHAN_BARU} Koin Hijau misi ini sudah pernah kamu terima, jadi tidak diberikan lagi.`
                 : `Hadiah misi: ${HADIAH_KOIN_MISI_TAMBAHAN_BARU} Koin Hijau.`}
             </div>
+            </>)}
             <div className="mb-panel-aksi">
+              {tingkat === 'buruk' ? (<>
+                <button type="button" className="mb-btn-utama" onClick={() => { klik(); setPercobaan((n) => n + 1); setFase('main') }}>Coba lagi</button>
+                <button type="button" className="mb-btn-biru" onClick={keluarSungguhan}>Keluar</button>
+              </>) : (<>
               <button
                 type="button"
                 className="mb-btn-biru"
@@ -2016,6 +2041,7 @@ export function MisiTambahanBaru({
               <button type="button" className="mb-btn-utama" onClick={selesaiMisi}>
                 Selesai
               </button>
+              </>)}
             </div>
           </div>
         </div>

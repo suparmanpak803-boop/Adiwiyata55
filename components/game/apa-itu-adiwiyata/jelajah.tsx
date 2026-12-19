@@ -465,7 +465,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   // (tanpa misi, mis. Plaza / Teras / Taman & Toilet / Pos Data)
   // disembunyikan — warnanya tetap terlihat, hanya teksnya yang hilang.
   for (const z of peta.zona) {
-    g.globalAlpha = 0.35
+    g.globalAlpha = 0.2
     g.fillStyle = z.warna
     rr(g, z.x, z.y, z.w, z.h, 14)
     g.fill()
@@ -479,7 +479,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.lineWidth = 1.5
     rr(g, z.x + 5, z.y + 5, z.w - 10, z.h - 10, 10)
     g.stroke()
-    if (sempit && !z.chapterId) continue
+    if (sempit) continue // HP: label zona diganti HUD lokasi + label NPC/misi dekat
     // Label zona yang sama dengan nama peta (Gerbang/Kantin) tidak digambar:
     // pil titik bab ("Bab 1 · Gerbang") sudah menyebutnya, dua label sama
     // bertumpuk dan saling menutup (audit 18 Des sore).
@@ -604,7 +604,8 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.lineWidth = 1.5
     rr(g, portal.x + 4, portal.y + 4, portal.w - 8, portal.h - 8, 5)
     g.stroke()
-    g.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
+    if (sempit) continue // HP: label portal dinamis hanya saat dekat
+    g.font = fontLabelCanvas(12)
     const lebarLabel = g.measureText(portal.label).width
     const cyLabel = portal.y + portal.h / 2
     let lx = portal.x + portal.w / 2
@@ -2595,7 +2596,7 @@ export function Jelajah({
     const atur = () => {
       const w = wrap.clientWidth
       const h = wrap.clientHeight
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * 0.5) // fondasi pixel: render separuh resolusi, ditampilkan pixelated
       dprRef.current = dpr
       canvas.width = Math.max(1, Math.round(w * dpr))
       canvas.height = Math.max(1, Math.round(h * dpr))
@@ -3194,7 +3195,7 @@ export function Jelajah({
       // seluruh viewport tanpa stretch — proporsi gambar tetap. Pandang
       // efektif (vw/vh, unit dunia) yang dipakai kamera, offset, awan,
       // partikel, dan tint; koordinat dunia tidak berubah.
-      const skala = skalaTutup(view.w, view.h, petaRef.current.lebar, petaRef.current.tinggi)
+      const skala = skalaTutup(view.w, view.h, petaRef.current.lebar, petaRef.current.tinggi) * (view.w < 480 && view.h > view.w ? 1.08 : 1)
       const vw = view.w / skala
       const vh = view.h / skala
       ctx.setTransform(dpr * skala, 0, 0, dpr * skala, 0, 0)
@@ -3229,14 +3230,14 @@ export function Jelajah({
       const saveSekarang = saveRef.current
       for (const z of peta.zona) {
         if (z.chapterId && !selectChapterUnlocked(saveSekarang, z.chapterId)) {
-          ctx.fillStyle = 'rgba(10,20,12,0.45)'
+          ctx.fillStyle = 'rgba(10,20,12,0.26)'
           rr(ctx, z.x, z.y, z.w, z.h, 14)
           ctx.fill()
           ctx.fillStyle = '#ffffff'
           ctx.font = fontLabelCanvas(13)
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
-          ctx.fillText('Terkunci', z.x + z.w / 2, z.y + z.h / 2)
+          ctx.fillText('Terkunci', Math.max(jendelaX + 42, Math.min(jendelaX + vw - 42, z.x + z.w / 2)), Math.max(jendelaY + 18, Math.min(jendelaY + vh - 18, z.y + z.h / 2)))
         }
       }
       // Sekolah Hidup + titik cerita baru (hanya flag aktif).
@@ -3541,7 +3542,7 @@ export function Jelajah({
       // akhir di lapisan ini (di dalam gambarNpc sudah ada, ini
       // menegaskan ulang di atas label benda).
       for (const z of peta.zona) {
-        if ((sempit && !z.chapterId) || z.nama === peta.nama) continue
+        if (sempit || z.nama === peta.nama) continue
         ctx.font = sempit ? fontLabelCanvas(12) : fontLabelCanvas(14)
         const lebarZona = ctx.measureText(z.nama).width
         const cxZona = Math.max(jendelaX + lebarZona / 2 + 14, Math.min(jendelaX + vw - lebarZona / 2 - 14, z.x + z.w / 2))
@@ -3559,6 +3560,7 @@ export function Jelajah({
         ctx.fillText(z.nama, cxZona, cyZona + 1)
       }
       for (const portal of peta.portal) {
+        if (sempit && Math.hypot(p.x - (portal.x + portal.w / 2), p.y - (portal.y + portal.h / 2)) > 230) continue
         ctx.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
         const lebarPortal = ctx.measureText(portal.label).width
         const cxPortal = Math.max(
@@ -3593,6 +3595,7 @@ export function Jelajah({
       // Label nama NPC di atas semua label benda.
       for (const n of npcsRef.current) {
         if (n.x < jendelaX - 20 || n.x > jendelaX + vw + 20 || n.y < jendelaY - 30 || n.y > jendelaY + vh + 20) continue
+        if (sempit && Math.hypot(p.x - n.x, p.y - n.y) > 330 && n.id !== dekatId) continue
         ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
         const lebarNamaNpc = ctx.measureText(n.nama).width
         const setengahPilNpc = lebarNamaNpc / 2 + 7
@@ -3617,21 +3620,21 @@ export function Jelajah({
       if (titikBaruRef.current) {
         const jumlahPin = saveRef.current.ceritaBaru?.pin.length ?? 0
         if (jumlahPin > 0) {
-          const tasX = p.x + 13
-          const tasY = p.y - 6
+          const tasX = p.x + 10
+          const tasY = p.y - 3
           gambarBayangan(ctx, tasX + 8, p.y + 16, 11, 4)
           ctx.fillStyle = '#16324f'
-          rr(ctx, tasX, tasY, 17, 21, 6)
+          rr(ctx, tasX, tasY, 14, 18, 6)
           ctx.fill()
           ctx.strokeStyle = '#0d2038'
           ctx.lineWidth = 2
-          rr(ctx, tasX, tasY, 17, 21, 6)
+          rr(ctx, tasX, tasY, 14, 18, 6)
           ctx.stroke()
           ctx.fillStyle = '#2e7fa8'
-          rr(ctx, tasX, tasY, 17, 8, 6)
+          rr(ctx, tasX, tasY, 14, 7, 6)
           ctx.fill()
           ctx.fillStyle = '#f2b705'
-          rr(ctx, tasX + 6, tasY + 6, 5, 4, 1.5)
+          rr(ctx, tasX + 4.5, tasY + 5, 5, 4, 1.5)
           ctx.fill()
           for (let i = 0; i < jumlahPin; i++) {
             const px = tasX + 4.5 + (i % 3) * 4.5
@@ -3791,6 +3794,7 @@ export function Jelajah({
         // Penanda tepi yang sama untuk NPC penjaga arkade/misi yang
         // badannya terpotong tepi (mis. Kak Bimo di tepi kanan).
         for (const n of npcsRef.current) {
+          if (sempit) continue // panah NPC tepi membingungkan di HP; penanda misi tetap ada
           const terpotong =
             n.x < jendelaX + 18 || n.x > jendelaX + vw - 18 ||
             n.y < jendelaY + 24 || n.y > jendelaY + vh - 18
@@ -3865,7 +3869,7 @@ export function Jelajah({
         const cx = joy.aktif ? joy.cx : 52 + aman.kiri
         const cy = joy.aktif ? joy.cy : view.h - aman.bawah - (portalRef.current ? 132 : 52)
         const jariJoy = joy.aktif ? JARI_JOYSTICK : 36
-        const kuat = joy.aktif ? 1 : 0.32
+        const kuat = joy.aktif ? 1 : 0.62
         // Cincin luar tegas (garis 3px) + cincin dalam tipis supaya area
         // joystick terbaca sebagai kontrol, bukan noda di peta.
         ctx.globalAlpha = 0.22 * kuat
@@ -3888,12 +3892,12 @@ export function Jelajah({
         // saat aktif lebih pekat + garis tepi kuning supaya arah terbaca.
         const kx = cx + (joy.aktif ? joy.kx : 0)
         const ky = cy + (joy.aktif ? joy.ky : 0)
-        ctx.globalAlpha = joy.aktif ? 0.8 : 0.32
+        ctx.globalAlpha = joy.aktif ? 0.9 : 0.62
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
         ctx.arc(kx, ky, joy.aktif ? 22 : 15, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = joy.aktif ? 0.7 : 0.35
+        ctx.globalAlpha = joy.aktif ? 0.85 : 0.65
         ctx.strokeStyle = '#f2b705'
         ctx.lineWidth = 2.5
         ctx.beginPath()
@@ -4488,7 +4492,7 @@ export function Jelajah({
       >
         <canvas
           ref={canvasRef}
-          style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none' }}
+          style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none', imageRendering: 'pixelated' }}
           aria-label="Peta sekolah yang bisa dijelajahi"
         />
 

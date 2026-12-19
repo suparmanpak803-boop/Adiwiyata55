@@ -525,7 +525,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
                 {zoomKepala ? 'Zoom Badan' : 'Zoom Kepala'}
               </button>
             </div>
-            <p>{save.nickname || 'Karaktermu'}</p>
+            <p>{save.nickname || 'Karaktermu'} · {jenisKelamin === 'siswi' ? 'Siswi' : 'Siswa'}</p>
             {setBerjalan.map(({ set }) => (
               <span key={set.id} className="aia-chip rg-gelar">
                 Gelar: {set.gelar}
