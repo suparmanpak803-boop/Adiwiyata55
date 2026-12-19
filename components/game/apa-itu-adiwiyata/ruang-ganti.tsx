@@ -485,10 +485,7 @@ export function RuangGanti({ onTutup }: { onTutup: () => void }) {
           <div className="rg-pratinjau">
             <div className="rg-panggung">
               <div className={`rg-napas rg-pixel-besar${zoomKepala ? ' rg-zoom-kepala' : ''}`} role="img" aria-label="Pratinjau karakter pixelmu dengan penampilan yang dipilih">
-                <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilanPratinjau.hijab)} tinggi={zoomKepala ? 300 : 230} jalan={!belakang} belakang={belakang} ekspresi="semangat" />
-                <span className="rg-pixel-item-aktif">
-                  {[penampilanPratinjau.kepala, penampilanPratinjau.wajah, penampilanPratinjau.leher, penampilanPratinjau.bahu, penampilanPratinjau.depan, penampilanPratinjau.belakang, penampilanPratinjau.pinggang].filter(Boolean).length} item terpasang
-                </span>
+                <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilanPratinjau.hijab)} tinggi={zoomKepala ? 300 : 230} jalan={!belakang} belakang={belakang} ekspresi="semangat" pamer lapisan={penampilanPratinjau} />
               </div>
             </div>
             <div className="rg-pratinjau-tombol">

@@ -5165,3 +5165,18 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell .rg-mini-item{position:absolute;right:0;bottom:0;background:#0a3323;color:#f7f4d5;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:800}
 .aia-shell .rg-pixel-besar{display:flex;flex-direction:column;align-items:center;gap:6px}
 .aia-shell .rg-pixel-item-aktif{background:#0a3323;color:#f7f4d5;border:2px solid #f7f4d5;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800}
+
+.aia-pixel-blok{position:absolute;z-index:1;image-rendering:pixelated;pointer-events:none}
+.aia-pixel-tas{animation:aia-pixel-ayun 1.6s steps(2) infinite}
+.aia-pixel-ayun{animation:aia-pixel-ayun 1.3s steps(2) infinite}
+@keyframes aia-pixel-ayun{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+.aia-pixel-bicara{animation:aia-pixel-bicara .28s steps(2) infinite}
+@keyframes aia-pixel-bicara{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.aia-pixel-avatar--pamer{animation:aia-pixel-pamer 3.2s steps(8) infinite}
+@keyframes aia-pixel-pamer{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.aia-pixel-tas,.aia-pixel-ayun,.aia-pixel-bicara,.aia-pixel-avatar--pamer{animation:none!important}}
+
+/* Bahasa pixel HUD/tombol/joystick: blok tegas, bayangan keras. */
+.aia-shell .jz-btn,.aia-shell .aia-btn{border:2px solid rgba(10,51,35,.72);box-shadow:0 4px 0 rgba(10,51,35,.55);border-radius:12px}
+.aia-shell .jz-btn:active,.aia-shell .aia-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(10,51,35,.55)}
+.aia-shell .aia-hud-peta-kartu{image-rendering:pixelated}

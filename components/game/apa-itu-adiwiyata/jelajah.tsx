@@ -22,6 +22,8 @@ import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/cont
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
+import { PixelAvatar } from './pixel-avatar'
+import { EMOTE, type EmoteId } from '@/lib/apa-itu-adiwiyata/karakter-hidup'
 import { asetPixel, gambarKilauLingkunganPixel, gambarLapisanItemPixel, gambarNpcPixelEkspresif, gambarPemainPixelEkspresif, gambarPropPixel, gambarSpritePixel, isiTilePixel, muatAsetPixel, pixelAktif, TILE } from '@/lib/apa-itu-adiwiyata/pixel'
 import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
 import {
@@ -993,7 +995,7 @@ function gambarKotakMaggot(g: CanvasRenderingContext2D, maggot: Maggot, pos: { x
 
 /** Tempat Sampah Terpilah: papan nama + 5 bak warna-warni (sistem SMAN 55).
  * Digambar tiap frame di draw() supaya bisa disorot saat pemain dekat. */
-function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: { x: number; y: number }, kecil = false, hanyaLabel = false) {
+function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: { x: number; y: number }, kecil = false, hanyaLabel = false, opsi: { pixel?: boolean; pemainX?: number; pemainY?: number; jendelaX?: number; vw?: number } = {}) {
   const cx = pos.x
   const cy = pos.y
   const lebarBak = 32
@@ -1004,17 +1006,22 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
   g.font = kecil ? fontLabelCanvas(12) : fontLabelCanvas(12)
   const label = 'Tempat Sampah Terpilah'
   const lw = g.measureText(label).width
+  const cxPapan = opsi.jendelaX !== undefined && opsi.vw !== undefined
+    ? Math.max(opsi.jendelaX + lw / 2 + 12, Math.min(opsi.jendelaX + opsi.vw - lw / 2 - 12, cx)) : cx
+  const tampilPapan = !opsi.pixel || disorot
+  if (tampilPapan) {
   g.fillStyle = NAVY_PIL
-  rr(g, cx - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
+  rr(g, cxPapan - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
   g.fill()
   g.strokeStyle = 'rgba(255,255,255,0.35)'
   g.lineWidth = 1
-  rr(g, cx - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
+  rr(g, cxPapan - lw / 2 - 10, cy - 46, lw + 20, 22, 11)
   g.stroke()
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText(label, cx, cy - 35)
+  g.fillText(label, cxPapan, cy - 35)
+  }
   // Sorot emas bila pemain dekat (tanda bisa dibuka).
   if (disorot && !hanyaLabel) {
     g.strokeStyle = '#ffd54a'
@@ -1033,7 +1040,13 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
   for (const bak of BAK) {
     const barisBawah = idxBak % 2 === 1
     idxBak += 1
-    if (!hanyaLabel) {
+    if (!hanyaLabel && opsi.pixel) {
+      const namaProp = (['bakOrganik','bakAnorganik','bakKertas','bakResidu','bakB3'] as const)[idxBak - 1]
+      gambarBayangan(g, x + lebarBak / 2, cy + 15, 14, 4)
+      if (!gambarPropPixel(g, namaProp, x + lebarBak / 2, cy + 16, 0.72)) {
+        g.fillStyle = bak.warna; g.fillRect(x, cy - 16, lebarBak, 30)
+      }
+    } else if (!hanyaLabel) {
     // Bayangan alas di bawah tiap bak supaya bak "menapak".
     gambarBayangan(g, x + lebarBak / 2, cy + 15, 14, 4)
     g.fillStyle = bak.warna
@@ -1065,6 +1078,10 @@ function gambarTempatPilah(g: CanvasRenderingContext2D, disorot: boolean, pos: {
     }
     // Nama utuh bak di pil gelap; baris bawah dihubungkan garis kecil
     // ke baknya supaya jelas bak mana yang dimaksud.
+    // Label bak kontekstual: mode pixel hanya bak terdekat saat pemain dekat.
+    const bakTerdekat = opsi.pemainX === undefined ? true
+      : Math.abs((x + lebarBak / 2) - opsi.pemainX) === Math.min(...BAK.map((_, i) => Math.abs((x0 + i * (lebarBak + gap) + lebarBak / 2) - (opsi.pemainX ?? 0))))
+    if (opsi.pixel && (!disorot || !bakTerdekat)) { x += lebarBak + gap; continue }
     g.font = fontLabelCanvas(11)
     const lebarNamaBak = g.measureText(bak.nama).width
     const labelBakY = barisBawah ? cy + 46 : cy + 26
@@ -2086,6 +2103,16 @@ export function Jelajah({
    * Isi tidak lagi bertumpuk dalam satu kartu. */
   const [faseDialog, setFaseDialog] = useState<'baca' | 'pilih' | 'pilih-cerita' | 'aksi'>('baca')
   const [nearby, setNearby] = useState<NpcDunia | null>(null)
+  const [rodaEmote, setRodaEmote] = useState(false)
+  const [emoteAktif, setEmoteAktif] = useState<EmoteId | null>(null)
+  const [kurangiEfek, setKurangiEfek] = useState(false)
+  const emoteRef = useRef<{ id: EmoteId; mulai: number } | null>(null)
+  const diamSejakRef = useRef(0)
+  const kurangiEfekRef = useRef(false)
+  kurangiEfekRef.current = kurangiEfek
+  useEffect(() => {
+    try { setKurangiEfek(window.localStorage.getItem('aia-kurangi-efek') === '1') } catch { /* abaikan */ }
+  }, [])
   /** Portal yang sedang diinjak pemain (null bila tidak ada) — tombol
    * pindah tampil. Portal eksplisit, bukan jalan-masuk otomatis. */
   const [dekatPortal, setDekatPortal] = useState<PortalPeta | null>(null)
@@ -2987,6 +3014,13 @@ export function Jelajah({
               : 'kiri'
       }
       p.bergerak = bergerak
+      // Karakter hidup: input membatalkan emote/idle seketika, tanpa menunda gerak.
+      if (bergerak) {
+        if (emoteRef.current) { emoteRef.current = null; setEmoteAktif(null) }
+        diamSejakRef.current = performance.now() / 1000
+      } else if (!diamSejakRef.current) {
+        diamSejakRef.current = performance.now() / 1000
+      }
 
       // Kamera halus: kejar pemain dengan smoothing eksponensial,
       // deadzone ±24px, dan look-ahead searah gerak (lihat kamera.ts).
@@ -3428,7 +3462,7 @@ export function Jelajah({
       if (kotakMaggot) gambarKotakMaggot(ctx, dunia.maggot, kotakMaggot)
       // Tempat Sampah Terpilah: 5 bak di Plaza Gerbang.
       const pilah = cariTitik(peta, 'pilah')
-      if (pilah) gambarTempatPilah(ctx, pilahDekatRef.current, pilah, sempit)
+      if (pilah) gambarTempatPilah(ctx, pilahDekatRef.current, pilah, sempit, false, { pixel: pixelRef.current, pemainX: p.x, pemainY: p.y, jendelaX, vw })
       // Bank Sampah: meja setor di Kebun.
       const bank = cariTitik(peta, 'bank-sampah')
       if (bank) gambarBankSampah(ctx, bankDekatRef.current, bank, sempit)
@@ -3525,42 +3559,15 @@ export function Jelajah({
               const melayang = n.nama === 'Magi' && !reduced ? Math.round(Math.sin(detik * 2.4 + n.x) * 3) : 0
               const berhasil = n.nama === 'Magi'
                 ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 44, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
-                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 62, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase)
+                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 62, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
+                  jarak: Math.hypot(p.x - n.x, p.y - n.y),
+                  pandangX: Math.max(-1, Math.min(1, (p.x - n.x) / 60)),
+                  pandangY: Math.max(-1, Math.min(1, (p.y - n.y) / 60)),
+                  balasLambai: emoteRef.current?.id === 'lambai',
+                  bicara: dialogRef.current?.id === n.id,
+                  kurangiEfek: kurangiEfekRef.current,
+                })
               if (berhasil) {
-                const tampilLabel =
-                  !sempit || Math.hypot(p.x - n.x, p.y - n.y) < 190 || n.id === dekatId
-                if (tampilLabel) {
-                  ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
-                  const lebarNama = ctx.measureText(n.nama).width
-                  const setengahPil = lebarNama / 2 + 7
-                  const pusatX = Math.max(
-                    jendelaX + setengahPil + 4,
-                    Math.min(jendelaX + vw - setengahPil - 4, n.x),
-                  )
-                  const pusatY = Math.max(jendelaY + 14, n.y - 52)
-                  ctx.fillStyle = NAVY_PIL
-                  rr(ctx, pusatX - setengahPil, pusatY - 9, lebarNama + 14, 18, 9)
-                  ctx.fill()
-                  ctx.strokeStyle = 'rgba(255,255,255,0.4)'
-                  ctx.lineWidth = 1
-                  rr(ctx, pusatX - setengahPil, pusatY - 9, lebarNama + 14, 18, 9)
-                  ctx.stroke()
-                  ctx.textAlign = 'center'
-                  ctx.textBaseline = 'middle'
-                  ctx.fillStyle = '#ffffff'
-                  ctx.fillText(n.nama, pusatX, pusatY + 0.5)
-                  if (adaMisi) {
-                    ctx.fillStyle = '#ffd54a'
-                    ctx.beginPath()
-                    ctx.arc(pusatX, pusatY - 20, 9, 0, Math.PI * 2)
-                    ctx.fill()
-                    ctx.strokeStyle = '#8d6e00'
-                    ctx.lineWidth = 1.5
-                    ctx.stroke()
-                    ctx.fillStyle = '#4e342e'
-                    ctx.fillText('!', pusatX, pusatY - 20)
-                  }
-                }
                 return
               }
             }
@@ -3611,7 +3618,20 @@ export function Jelajah({
                   : 'cewek'
             gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
             if (
-              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId)
+              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 66, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
+                detikIdle: p.bergerak ? 0 : Math.max(0, detik - diamSejakRef.current),
+                emote: emoteRef.current?.id ?? null,
+                emoteMulai: emoteRef.current?.mulai,
+                pandangX: nearbyRef.current ? 0.6 : undefined,
+                lingkungan: (() => {
+                  const jam = new Date().getHours()
+                  if (peta.zona.some((z) => /kolam/i.test(z.nama) && p.x >= z.x - 30 && p.x <= z.x + z.w + 30 && p.y >= z.y - 30 && p.y <= z.y + z.h + 30)) return 'basah' as const
+                  if (Math.sin(detik / 14) > 0.86) return 'angin' as const
+                  if (jam >= 11 && jam < 15 && peta.luarRuang) return 'panas' as const
+                  return null
+                })(),
+                kurangiEfek: kurangiEfekRef.current,
+              })
             ) {
               return
             }
@@ -3695,16 +3715,28 @@ export function Jelajah({
           if (posPetak) gambarPetak(ctx, petak, posPetak, sempit, true)
         }
       }
-      if (pilah) gambarTempatPilah(ctx, false, pilah, sempit, true)
-      // Label nama NPC di atas semua label benda.
-      for (const n of npcsRef.current) {
+      // Satu label per tokoh: manajer label anti-tabrak, dekat saja,
+      // dedupe per id, dijepit ke layar. Tidak ada label NPC lain.
+      const kotakLabel: { x: number; y: number; w: number; h: number }[] = []
+      const labelSudah = new Set<string>()
+      for (const n of [...npcsRef.current].sort((a, b) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(p.x - b.x, p.y - b.y))) {
+        if (labelSudah.has(n.id)) continue
+        labelSudah.add(n.id)
         if (n.x < jendelaX - 20 || n.x > jendelaX + vw + 20 || n.y < jendelaY - 30 || n.y > jendelaY + vh + 20) continue
-        if (sempit && Math.hypot(p.x - n.x, p.y - n.y) > 330 && n.id !== dekatId) continue
+        if (Math.hypot(p.x - n.x, p.y - n.y) > (sempit ? 260 : 420) && n.id !== dekatId) continue
         ctx.font = fontLabelCanvas(sempit ? 12 : 12.5)
         const lebarNamaNpc = ctx.measureText(n.nama).width
         const setengahPilNpc = lebarNamaNpc / 2 + 7
         const cxNpc = Math.max(jendelaX + setengahPilNpc + 4, Math.min(jendelaX + vw - setengahPilNpc - 4, n.x))
-        const cyNpc = Math.max(jendelaY + 13, n.y - 31)
+        let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y - 52))
+        // Anti-tabrak: geser label ke atas sampai tidak menimpa label lain.
+        for (let geser = 0; geser < 4; geser++) {
+          const tabrak = kotakLabel.some((k) => Math.abs(k.x - cxNpc) < (k.w + lebarNamaNpc + 14) / 2 && Math.abs(k.y - cyNpc) < 20)
+          if (!tabrak) break
+          cyNpc -= 21
+        }
+        if (cyNpc < jendelaY + 13) continue
+        kotakLabel.push({ x: cxNpc, y: cyNpc, w: lebarNamaNpc + 14, h: 18 })
         ctx.fillStyle = NAVY_PIL
         rr(ctx, cxNpc - setengahPilNpc, cyNpc - 9, lebarNamaNpc + 14, 18, 9)
         ctx.fill()
@@ -4708,6 +4740,31 @@ export function Jelajah({
           </div>
         )}
 
+        {!dialogNpc && !dialogPilah && !dialogBank && (
+          <div style={{ position: 'absolute', left: 12, bottom: 76, zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start', maxWidth: 'calc(100% - 24px)' }}>
+            {rodaEmote && (
+              <div role="menu" aria-label="Pilih emote" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, background: 'rgba(10,51,35,.94)', border: '2px solid #f7f4d5', borderRadius: 14, padding: 8, maxWidth: 300 }}>
+                {EMOTE.map((e) => (
+                  <button key={e.id} type="button" role="menuitem" className="aia-btn jz-btn" style={{ minHeight: 44, fontSize: 13, padding: '6px 4px' }}
+                    onClick={() => { klik(); emoteRef.current = { id: e.id, mulai: performance.now() / 1000 }; setEmoteAktif(e.id); setRodaEmote(false) }}
+                    aria-label={`Emote ${e.label}`}>
+                    {e.tanda} {e.label}
+                  </button>
+                ))}
+                <button type="button" className="aia-btn jz-btn" style={{ minHeight: 44, fontSize: 13, padding: '6px 4px' }}
+                  onClick={() => { const v = !kurangiEfek; setKurangiEfek(v); try { window.localStorage.setItem('aia-kurangi-efek', v ? '1' : '0') } catch { /* abaikan */ } }}
+                  aria-pressed={kurangiEfek}>
+                  Efek: {kurangiEfek ? 'ringan' : 'penuh'}
+                </button>
+              </div>
+            )}
+            <button type="button" className="aia-btn jz-btn" style={{ minHeight: 48, fontSize: 15 }}
+              onClick={() => setRodaEmote((v) => !v)} aria-expanded={rodaEmote} aria-label="Buka roda emote">
+              Emote{emoteAktif ? `: ${EMOTE.find((e) => e.id === emoteAktif)?.label ?? ''}` : ''}
+            </button>
+          </div>
+        )}
+
         {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru) && !dialogNpc && !dialogPilah && !dialogBank && (
           <div
             style={{
@@ -4816,6 +4873,7 @@ export function Jelajah({
               onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
             >
               <div className="aia-dialog-kepala">
+                <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={64} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
                 <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialogNpc.peran}</span>
                   <h3 className="aia-section-title">
