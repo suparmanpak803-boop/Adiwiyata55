@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { motion } from 'motion/react'
-import { ArrowDown, ArrowUp, Download, Leaf, Medal, RefreshCw, ShieldCheck, Trophy } from 'lucide-react'
-import { BarFill, CountUp, Reveal, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
+import { ArrowDown, ArrowUp, Download, Leaf, RefreshCw, ShieldCheck, Trophy } from 'lucide-react'
+import { CountUp, Reveal, WordReveal } from '@/components/animations'
 import { MagiFace } from '@/components/adiwiyata/magi-face'
 import { fetchJson } from '@/lib/api-client'
 import './leaderboard.css'
@@ -121,6 +120,23 @@ function downloadCsv(rows: Record<string, unknown>[]) {
   link.download = 'leaderboard-adiwiyata.csv'
   link.click()
   URL.revokeObjectURL(url)
+}
+
+
+// Inisial untuk lingkaran gambar entri peringkat. Data papan tidak
+// menyediakan foto profil, jadi inisial nama adalah gambarnya.
+function inisialNama(nama: string): string {
+  const kata = nama.trim().split(/\s+/).filter(Boolean)
+  if (!kata.length) return '?'
+  if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase()
+  return (kata[0][0] + kata[1][0]).toUpperCase()
+}
+const labelPeriodeSampah: Record<string, string> = {
+  bulan_ini: 'bulan ini',
+  minggu_ini: 'minggu ini',
+  semester_ini: 'semester ini',
+  '30_hari': '30 hari terakhir',
+  custom: 'rentang kustom',
 }
 
 export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = false }: { initialTab?: string; initialInitials?: boolean }) {
@@ -267,34 +283,104 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
         {error && <div className="leaderboard-state is-error" role="alert">{error.message}<button onClick={() => void mutate()}>Coba lagi</button></div>}
         {customError && <div className="leaderboard-state" role="alert">{customError}</div>}
         {!isLoading && !error && !customError && rows.length === 0 && <div className="leaderboard-state leaderboard-state--empty"><svg className="leaderboard-empty-art" viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="84" rx="24" ry="5" fill="#839958" opacity=".35" /><path d="M48 84C48 70 48 60 48 50" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /><path d="M48 56C36 54 26 46 24 32C38 32 46 42 48 56Z" fill="#839958" /><path d="M48 56C60 54 70 46 72 32C58 32 50 42 48 56Z" fill="#D3968C" /><path d="M48 50C42 40 44 28 48 20C52 28 54 40 48 50Z" fill="#839958" opacity=".85" /></svg><p>{pesanKosong}</p>{tab === 'kampanye' ? <a className="game-play" href="/game">Main game</a> : tab === 'sampah' ? <a className="game-play" href="/">Ke portal setoran</a> : <button type="button" className="game-play" onClick={() => setTab('kampanye')}>Lihat tab Kampanye</button>}</div>}
-        {!isLoading && !error && !customError && rows.length > 0 && <>
-          {tab !== 'riwayat' && <>
-            <div className="podium-cheer" aria-hidden="true"><span className="podium-cheer-bubble">Terus semangat, ya!</span><span className="podium-cheer-magi"><MagiFace mood="happy" /></span></div>
-            <motion.div className="leaderboard-podium" aria-label="Tiga peringkat teratas" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.slice(0, 3).map((row, index) => {
-            const peringkatPodium = Number(row.peringkat ?? index + 1)
-            const namaPodium = tab === 'sampah' ? String(row.class_name ?? row.kode_kelas ?? '') : String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')
-            const nilaiSampah = tab === 'sampah' ? nilaiPodiumSampah(row) : null
-            return <motion.article className={`podium-card place-${peringkatPodium}`} key={`${peringkatPodium}-${index}`} variants={fadeUpChild} whileHover={{ y: -4 }}>{peringkatPodium === 1 && <span className="podium-trophy"><Trophy aria-hidden="true" /></span>}<span className="podium-medal"><Medal aria-hidden="true" /></span><strong>#{peringkatPodium}</strong><b title={namaPodium}>{namaPodium}</b><span>{nilaiSampah ? <><CountUp value={nilaiSampah.value} decimals={nilaiSampah.decimals} /> {nilaiSampah.label}</> : tab === 'kelas' ? <><CountUp value={Number(row.skor)} decimals={1} /> poin rata-rata arsip</> : tab === 'kampanye' ? <><CountUp value={Number(row.skor)} /> saldo Koin Hijau</> : <><CountUp value={Number(row.skor)} /> poin arsip</>}</span></motion.article>
-          })}</motion.div>
-            <div className="leaderboard-podium-base" aria-hidden="true"><span className="podium-step podium-step--1" /><span className="podium-step podium-step--2" /><span className="podium-step podium-step--3" /></div>
-          </>}
-          <div className="leaderboard-table-wrap" data-lenis-prevent><table className="leaderboard-table"><thead><tr>{tab === 'sampah' ? <><th scope="col">Peringkat</th><th scope="col">Kelas</th><th scope="col">Total (kg)</th><th scope="col">Per siswa (kg/siswa)</th><th scope="col">Rata-rata (kg/hari sekolah)</th><th scope="col">Organik (kg)</th><th scope="col">Anorganik (kg)</th><th scope="col">Kertas (kg)</th><th scope="col">Residu (kg)</th><th scope="col">B3 (kg)</th><th scope="col">Kebiasaan membawa tumbler dan lunch box</th><th scope="col">Hari input</th><th scope="col">Tren</th></> : tab === 'riwayat' ? <><th scope="col">Tanggal arsip</th><th scope="col">Papan</th><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th><th scope="col">Skor</th></> : <><th scope="col">Peringkat</th><th scope="col">Nama / kelas</th>{adaLencana && <th scope="col">Lencana</th>}<th scope="col">{tab === 'kampanye' ? 'Saldo Koin Hijau saat ini' : tab === 'kelas' ? 'Poin rata-rata arsip' : 'Poin arsip'}</th></>}</tr></thead><motion.tbody variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{rows.map((row, index) => {
-            const isOwn = tab === 'sampah' ? row.kode_kelas === data?.currentClass : row.milik_saya === true
-            const badgeList = Array.isArray(row.lencana) ? row.lencana as { badge_key: string; nama: string }[] : []
-            const peringkatBaris = Number(row.peringkat ?? index + 1)
-            // Sorotan 3 besar hanya untuk papan peringkat (bukan arsip riwayat,
-            // yang mencampur beberapa papan sehingga #1 bisa muncul berkali-kali).
-            const isTopTiga = tab !== 'riwayat' && peringkatBaris >= 1 && peringkatBaris <= 3
-            const kelasBaris = `${isOwn ? 'is-own' : ''}${isTopTiga ? ` rank-${peringkatBaris}` : ''}`.trim()
-            const nilaiKepatuhan = Number(row.kepatuhan ?? 0)
-            const tingkatBaris = tingkatKepatuhan(nilaiKepatuhan)
-            return <motion.tr layout variants={fadeUpChild} transition={{ layout: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }} className={kelasBaris} key={`${String(row.peringkat ?? index)}-${String(row.kode_kelas ?? row.created_at ?? '')}-${index}`}>
-              {tab === 'sampah' ? <><td><span className={isTopTiga ? `rank-chip rank-chip--${peringkatBaris}` : undefined}>#{String(row.peringkat)}</span></td><th scope="row">{String(row.class_name ?? row.kode_kelas)}</th><td><CountUp value={Number(row.total_kg)} decimals={1} /> kg<BarFill ratio={maxTotalKg > 0 ? Number(row.total_kg) / maxTotalKg : 0} /></td><td>{formatNumber(row.kg_per_siswa, 2)} kg</td><td>{row.rata_per_hari_sekolah == null ? '-' : `${formatNumber(row.rata_per_hari_sekolah, 1)} kg/hari sekolah`}</td><td>{formatNumber(row.organic, 1)}</td><td>{formatNumber(row.inorganic, 1)}</td><td>{formatNumber(row.paper, 1)}</td><td>{formatNumber(row.residual, 1)}</td><td>{formatNumber(row.hazardous, 1)}</td><td><span>{formatNumber(nilaiKepatuhan, 1)}%<span className={`tumbler-badge tumbler-badge--${tingkatBaris}`}>{labelTingkatKepatuhan[tingkatBaris]}</span></span><BarFill ratio={nilaiKepatuhan / 100} fillClassName={tingkatBaris === 'hijau' ? 'anim-bar-fill' : `anim-bar-fill tumbler-fill--${tingkatBaris}`} /></td><td>{formatNumber(row.days)}</td><td>{row.tren_persen == null ? '-' : `${Number(row.tren_persen) > 0 ? '▲' : Number(row.tren_persen) < 0 ? '▼' : '='} ${formatNumber(Math.abs(Number(row.tren_persen)), 1)}%`}</td></> : tab === 'riwayat' ? <><td>{formatDate(String(row.created_at))}</td><td>{labelPapanRiwayat(String(row.papan))}</td><td>#{String(row.peringkat)}</td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}</th><td><CountUp value={Number(row.skor)} /></td></> : <><td><span className={isTopTiga ? `rank-chip rank-chip--${peringkatBaris}` : undefined}>#{String(row.peringkat)}</span></td><th scope="row">{String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')}{tab === 'kelas' && row.jumlah_pemain_berskor != null ? <small className="table-subtitle">dari {formatNumber(row.jumlah_pemain_berskor)} pemain berskor arsip</small> : row.kode_kelas && tab !== 'kelas' ? <small className="table-subtitle">{String(row.kode_kelas)}</small> : null}{isOwn && <small className="table-subtitle">Peringkatmu</small>}</th>{adaLencana && <td>{badgeList.length ? badgeList.map((badge) => badge.nama).join(', ') : '-'}</td>}<td><CountUp value={Number(row.skor)} decimals={tab === 'kelas' ? 1 : 0} /><BarFill ratio={maxSkor > 0 ? Number(row.skor) / maxSkor : 0} /></td></>}
-            </motion.tr>
-          })}</motion.tbody></table></div>
+        {!isLoading && !error && !customError && rows.length > 0 && (() => {
+          // Papan gelap gaya kartu Adiwiyata: peringkat 1 kartu besar,
+          // baris mulai peringkat 2, 20 teratas. Riwayat mencampur
+          // beberapa papan (peringkat 1 bisa berulang), jadi tanpa
+          // kartu peringkat 1. Urutan dan peringkat persis dari API;
+          // seri berbagi peringkat yang sama dari server.
+          const papanRiwayat = tab === 'riwayat'
+          const teratas = rows.slice(0, 20)
+          const juara = papanRiwayat ? null : teratas[0]
+          const barisDaftar = papanRiwayat ? teratas : teratas.slice(1)
+          const judulPapan =
+            tab === 'kampanye' ? 'Saldo Koin Hijau'
+            : tab === 'sampah' ? 'Sampah Kelas'
+            : tab === 'riwayat' ? 'Arsip peringkat'
+            : tab === 'kelas' ? 'Poin rata-rata kelas (arsip)'
+            : tab === 'game' ? `Skor ${namaGame[game] ?? 'game'} (arsip)`
+            : 'Poin pengguna (arsip)'
+          const keteranganPapan =
+            tab === 'kampanye' ? 'Saldo Koin Hijau pemain game "Apa itu Adiwiyata" saat ini'
+            : tab === 'sampah' ? `Pemilahan sampah kelas, ${labelPeriodeSampah[wastePeriod || data?.period || 'bulan_ini'] ?? 'periode terpilih'}`
+            : tab === 'riwayat' ? 'Peringkat dari periode yang sudah direset'
+            : 'Skor periode lama, tidak bertambah dari permainan saat ini'
+          const namaBaris = (row: Record<string, unknown>) =>
+            tab === 'sampah' ? String(row.class_name ?? row.kode_kelas ?? '') : String(row.nama_tampil ?? row.nama ?? row.kode_kelas ?? '')
+          const skorBaris = (row: Record<string, unknown>): { value: number; decimals: number; label: string } => {
+            if (tab === 'sampah') return nilaiPodiumSampah(row)
+            if (tab === 'kelas') return { value: Number(row.skor), decimals: 1, label: 'poin rata-rata' }
+            if (tab === 'kampanye') return { value: Number(row.skor), decimals: 0, label: 'Koin Hijau' }
+            return { value: Number(row.skor), decimals: 0, label: 'poin' }
+          }
+          const rincianBaris = (row: Record<string, unknown>, isOwn: boolean): string => {
+            const bagian: string[] = []
+            if (tab === 'sampah') {
+              // Rincian ringkas satu-dua baris; rincian per jenis sampah
+              // tetap tersedia lengkap lewat Ekspor CSV di bawah papan.
+              bagian.push(`Total ${formatNumber(row.total_kg, 1)} kg`)
+              bagian.push(`${formatNumber(row.kg_per_siswa, 2)} kg/siswa`)
+              bagian.push(row.rata_per_hari_sekolah == null ? 'rata-rata -' : `${formatNumber(row.rata_per_hari_sekolah, 1)} kg/hari sekolah`)
+              bagian.push(`Tumbler dan lunch box ${formatNumber(row.kepatuhan, 1)}% (${labelTingkatKepatuhan[tingkatKepatuhan(Number(row.kepatuhan ?? 0))]})`)
+              bagian.push(`${formatNumber(row.days)} hari input`)
+              if (row.tren_persen != null) bagian.push(`Tren ${Number(row.tren_persen) > 0 ? 'naik' : Number(row.tren_persen) < 0 ? 'turun' : 'tetap'} ${formatNumber(Math.abs(Number(row.tren_persen)), 1)}%`)
+            } else if (tab === 'riwayat') {
+              bagian.push(labelPapanRiwayat(String(row.papan)))
+              bagian.push(formatDate(String(row.created_at)))
+            } else {
+              if (tab === 'kelas' && row.jumlah_pemain_berskor != null) bagian.push(`dari ${formatNumber(row.jumlah_pemain_berskor)} pemain berskor arsip`)
+              else if (row.kode_kelas && tab !== 'kelas') bagian.push(String(row.kode_kelas))
+              const badgeList = Array.isArray(row.lencana) ? row.lencana as { badge_key: string; nama: string }[] : []
+              if (adaLencana) bagian.push(badgeList.length ? `Lencana: ${badgeList.map((badge) => badge.nama).join(', ')}` : 'Belum ada lencana')
+            }
+            if (isOwn) bagian.push('Peringkatmu')
+            return bagian.join(' · ')
+          }
+          const lingkaran = (row: Record<string, unknown>, besar = false) => {
+            const nama = namaBaris(row)
+            const teks = tab === 'sampah' ? String(row.kode_kelas ?? nama) : inisialNama(nama)
+            return <span className={`lb-avatar${besar ? ' lb-avatar--besar' : ''}${tab === 'sampah' ? ' lb-avatar--kelas' : ''}`} aria-hidden="true">{teks}</span>
+          }
+          return <>
+          <section className="lb-board" aria-label={judulPapan}>
+            <div className="lb-board-head">
+              <div><h2>{judulPapan}</h2><p>{keteranganPapan}</p></div>
+              <div className="podium-cheer lb-cheer" aria-hidden="true"><span className="podium-cheer-bubble">Terus semangat, ya!</span><span className="podium-cheer-magi"><MagiFace mood="happy" /></span></div>
+            </div>
+            {juara && (() => {
+              const skorJuara = skorBaris(juara)
+              const isOwnJuara = tab === 'sampah' ? juara.kode_kelas === data?.currentClass : juara.milik_saya === true
+              return <article className="lb-champion">
+                <span className="lb-champion-rank"><Trophy aria-hidden="true" /> Peringkat {Number(juara.peringkat ?? 1)}</span>
+                {lingkaran(juara, true)}
+                <div className="lb-champion-copy">
+                  <h3 title={namaBaris(juara)}>{namaBaris(juara)}</h3>
+                  <p>{rincianBaris(juara, isOwnJuara)}</p>
+                </div>
+                <p className="lb-champion-score"><CountUp value={skorJuara.value} decimals={skorJuara.decimals} /><small>{skorJuara.label}</small></p>
+              </article>
+            })()}
+            {barisDaftar.length > 0 && <div className="lb-list-scroll" tabIndex={0} role="region" aria-label={`Daftar peringkat ${judulPapan}`}>
+              <ol className="lb-list">
+                {barisDaftar.map((row, index) => {
+                  const peringkatBaris = Number(row.peringkat ?? index + (papanRiwayat ? 1 : 2))
+                  const isOwn = tab === 'sampah' ? row.kode_kelas === data?.currentClass : row.milik_saya === true
+                  const skor = skorBaris(row)
+                  return <li className={`lb-row${isOwn ? ' is-own' : ''}`} key={`${String(row.peringkat ?? index)}-${String(row.kode_kelas ?? row.created_at ?? '')}-${index}`} value={peringkatBaris}>
+                    <span className={`lb-rank${peringkatBaris <= 3 ? ` lb-rank--${peringkatBaris}` : ''}`}>{peringkatBaris}</span>
+                    {lingkaran(row)}
+                    <span className="lb-row-copy"><strong title={namaBaris(row)}>{namaBaris(row)}</strong><small>{rincianBaris(row, isOwn)}</small></span>
+                    <span className="lb-score"><CountUp value={skor.value} decimals={skor.decimals} /><small>{skor.label}</small></span>
+                  </li>
+                })}
+              </ol>
+            </div>}
+            <p className="lb-privacy">Nama yang tampil adalah nama panggilan game. Minta namamu dihapus dari papan lewat <a href="/privasi">Kebijakan Privasi</a>.</p>
+          </section>
           {tab === 'sampah' && (data?.insufficient?.length ?? 0) > 0 && <section className="insufficient-data"><h2>Belum ada data cukup</h2><p>Kelas dengan jumlah hari input di bawah batas minimal tidak ikut diperingkat.</p><ul>{data?.insufficient?.map((row) => <li key={String(row.class_name)}>{String(row.class_name)} <span>{formatNumber(row.days)} / {data.minimumDays} hari{row.tanpa_jumlah_siswa ? ' · jumlah siswa belum diisi' : ''}</span></li>)}</ul></section>}
           {tab === 'sampah' && rows.length > 0 && <div className="leaderboard-export"><button type="button" className="leaderboard-refresh" onClick={() => downloadCsv(rows)}><Download aria-hidden="true" /> Ekspor CSV</button></div>}
-        </>}
+          </>
+          })()}
         {data?.currentRank && (tab === 'pengguna' || tab === 'kampanye') && <p className="current-rank">Peringkatmu: #{data.currentRank}</p>}
         {tab === 'sampah' && <div className="waste-rank-controls"><span>{sort === 'terbanyak' ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />} {showWasteSort ? `Urutan ${sort}` : 'Tampilan ini dinonaktifkan Admin'}</span></div>}
       </section>

@@ -358,3 +358,75 @@
     box-shadow: -8px 0 12px rgba(10,51,35,.12);
   }
 }
+
+/* ==========================================================================
+   Papan peringkat kartu gelap (20 Des 2026) — gaya yang sama dengan
+   auth/kalender: kartu hijau sangat gelap #0A3323 radius 26 ring putih
+   6%, peringkat 1 kartu besar aksen moss, baris mulai peringkat 2,
+   skor mono tabular terbesar di baris. Data, tab, filter, aturan
+   peringkat tidak berubah. Kontras di atas #0A3323: putih 13,9:1,
+   beige #F7F4D5 12,5:1, teks redup #B9CDBF 8,6:1, moss terang
+   #AADF49 8,9:1. Animasi masuk hanya opacity/transform dan mati bila
+   prefers-reduced-motion.
+   ========================================================================== */
+.leaderboard-tabs { gap: 8px; padding-bottom: 4px; border-bottom: 0; }
+.leaderboard-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #17452F; color: #E8F2E4; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35), 0 1px 0 rgba(10,51,35,.25), 0 8px 16px -8px rgba(10,51,35,.55); transition: transform .12s ease, background-color .15s ease; }
+.leaderboard-tabs button:hover { color: #fff; filter: brightness(1.12); }
+.leaderboard-tabs button.active { background: #F7F4D5; color: #0A3323; }
+.leaderboard-tabs button:active { transform: translateY(1px); }
+.lb-board { margin-top: 18px; padding: 20px; border-radius: 26px; background: #0A3323; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px -28px rgba(10,51,35,.65); }
+.lb-board-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.lb-board-head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.lb-board-head p { margin: 4px 0 0; color: #B9CDBF; font-size: 14px; line-height: 1.5; }
+.lb-cheer { margin: 0; flex: none; }
+.lb-cheer .podium-cheer-bubble { border-color: rgba(255,255,255,.14); background: #17452F; color: #F7F4D5; }
+.lb-cheer .podium-cheer-magi { width: 52px; height: 52px; }
+.lb-champion { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding: 18px; border-radius: 20px; background: linear-gradient(135deg, #1D5C3A, #123F28 70%); box-shadow: inset 0 0 0 1px rgba(170,223,73,.35), inset 0 1px 0 rgba(255,255,255,.18); animation: lb-masuk .45s cubic-bezier(.22,1,.36,1) both; }
+.lb-champion-rank { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px; border-radius: 999px; background: #AADF49; color: #0A3323; font-size: 13px; font-weight: 800; }
+.lb-champion-rank svg { width: 15px; height: 15px; }
+.lb-avatar { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 50%; background: #17452F; color: #F7F4D5; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+.lb-avatar--besar { width: 72px; height: 72px; font-size: 24px; background: #F7F4D5; color: #0A3323; }
+.lb-avatar--kelas { font-size: 12px; letter-spacing: -.2px; }
+.lb-avatar--besar.lb-avatar--kelas { font-size: 17px; }
+.lb-champion-copy { min-width: 0; flex: 1; }
+.lb-champion-copy h3 { margin: 0; overflow: hidden; font-size: 22px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.lb-champion-copy p { margin: 4px 0 0; color: #CFE3CF; font-size: 13px; line-height: 1.55; }
+.lb-champion-score { margin: 0; flex: none; text-align: right; color: #F7F4D5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.lb-champion-score small { display: block; margin-top: 3px; color: #B9CDBF; font-family: inherit; font-size: 12px; font-weight: 600; }
+.lb-list-scroll { margin-top: 8px; max-height: 560px; overflow-y: auto; border-radius: 14px; scrollbar-width: thin; }
+.lb-list-scroll:focus-visible { outline: 3px solid #AADF49; outline-offset: 2px; }
+.lb-list { margin: 0; padding: 0; list-style: none; }
+.lb-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.08); animation: lb-masuk .4s cubic-bezier(.22,1,.36,1) both; }
+.lb-row:last-child { border-bottom: 0; }
+.lb-row.is-own { border-radius: 14px; background: rgba(170,223,73,.12); box-shadow: inset 0 0 0 1px rgba(170,223,73,.45); }
+.lb-rank { width: 34px; flex: none; text-align: center; color: #B9CDBF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lb-rank--2 { color: #D8E4DA; }
+.lb-rank--3 { color: #E8C88F; }
+.lb-row-copy { min-width: 0; flex: 1; }
+.lb-row-copy strong { display: block; overflow: hidden; font-size: 16px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.lb-row-copy small { display: block; margin-top: 2px; color: #B9CDBF; font-size: 12.5px; line-height: 1.5; }
+.lb-score { flex: none; text-align: right; color: #F7F4D5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lb-score small { display: block; margin-top: 2px; color: #B9CDBF; font-size: 11.5px; font-weight: 600; }
+.lb-privacy { margin: 14px 2px 0; color: #B9CDBF; font-size: 13px; line-height: 1.55; }
+.lb-privacy a { color: #AADF49; font-weight: 700; }
+.lb-privacy a:focus-visible { outline: 3px solid #AADF49; outline-offset: 2px; }
+@keyframes lb-masuk { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 640px) {
+  .lb-board { padding: 16px 14px; }
+  .lb-cheer .podium-cheer-bubble { display: none; }
+  .lb-champion { flex-wrap: wrap; gap: 12px; padding: 16px; }
+  .lb-avatar--besar { width: 60px; height: 60px; font-size: 20px; }
+  .lb-champion-copy h3 { font-size: 19px; }
+  .lb-champion-score { font-size: 32px; }
+  .lb-list-scroll { max-height: none; overflow: visible; }
+  .lb-row { gap: 10px; padding: 10px 4px; }
+  .lb-rank { width: 28px; font-size: 15px; }
+  .lb-score { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-champion, .lb-row { animation: none; }
+  .leaderboard-tabs button { transition: none; }
+  .leaderboard-tabs button:active { transform: none; }
+}
+.lb-champion-copy h3 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; }
+@media (max-width: 640px) { .lb-champion-copy { min-width: 130px; } .lb-champion-score { margin-left: auto; } }
