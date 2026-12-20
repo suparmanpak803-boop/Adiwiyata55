@@ -3683,17 +3683,20 @@ export function Jelajah({
         ctx.textBaseline = 'middle'
         ctx.fillText(z.nama, cxZona, cyZona + 1)
       }
+      const kotakLabel: { x: number; y: number; w: number; h: number }[] = []
       for (const portal of peta.portal) {
-        if (sempit && Math.hypot(p.x - (portal.x + portal.w / 2), p.y - (portal.y + portal.h / 2)) > 150) continue
+        if (sempit && Math.hypot(p.x - (portal.x + portal.w / 2), p.y - (portal.y + portal.h / 2)) > 105) continue
         ctx.font = sempit ? fontLabelCanvas(11.5) : fontLabelCanvas(12)
         const lebarPortal = ctx.measureText(portal.label).width
         const cxPortal = Math.max(
           jendelaX + lebarPortal / 2 + 14,
           Math.min(jendelaX + vw - lebarPortal / 2 - 14, portal.x + portal.w / 2),
         )
+        // Label portal di ATAS mulut portal, bukan di tengahnya, supaya
+        // tidak menutupi nama NPC di dekat portal (Gang Sebelah/Kak Dara).
         const cyPortal = Math.max(
           jendelaY + 15,
-          Math.min(jendelaY + vh - 15, portal.y + portal.h / 2),
+          Math.min(jendelaY + vh - 15, portal.y - 14),
         )
         // Hanya gambar ulang bila portal (sebagian) terlihat.
         if (portal.x + portal.w < jendelaX || portal.x > jendelaX + vw || portal.y + portal.h < jendelaY || portal.y > jendelaY + vh) continue
@@ -3708,6 +3711,7 @@ export function Jelajah({
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(portal.label, cxPortal, cyPortal + 1)
+        kotakLabel.push({ x: cxPortal, y: cyPortal, w: lebarPortal + 16, h: 22 })
       }
       if (peta.id === 'kebun') {
         for (const petak of dunia.petak) {
@@ -3717,7 +3721,6 @@ export function Jelajah({
       }
       // Satu label per tokoh: manajer label anti-tabrak, dekat saja,
       // dedupe per id, dijepit ke layar. Tidak ada label NPC lain.
-      const kotakLabel: { x: number; y: number; w: number; h: number }[] = []
       const labelSudah = new Set<string>()
       let jumlahLabelNpc = 0
       for (const n of [...npcsRef.current].sort((a, b) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(p.x - b.x, p.y - b.y))) {
@@ -3762,54 +3765,18 @@ export function Jelajah({
       // melayang di atas kepala. Pin terakhir berkilau pelan.
       if (titikBaruRef.current) {
         const jumlahPin = saveRef.current.ceritaBaru?.pin.length ?? 0
-        if (jumlahPin > 0) {
-          const tasX = p.x + 10
-          const tasY = p.y - 3
-          gambarBayangan(ctx, tasX + 8, p.y + 16, 11, 4)
-          ctx.fillStyle = '#16324f'
-          rr(ctx, tasX, tasY, 14, 18, 6)
-          ctx.fill()
-          ctx.strokeStyle = '#0d2038'
-          ctx.lineWidth = 2
-          rr(ctx, tasX, tasY, 14, 18, 6)
-          ctx.stroke()
-          ctx.fillStyle = '#2e7fa8'
-          rr(ctx, tasX, tasY, 14, 7, 6)
-          ctx.fill()
+        // Pin kenangan kecil menempel tali ransel di bahu kanan tokoh,
+        // bukan tas terpisah seperti tong di kaki.
+        for (let i = 0; i < Math.min(jumlahPin, 6); i++) {
+          const px = p.x + 10 + (i % 2) * 5
+          const py = p.y - 24 + Math.floor(i / 2) * 5.5
           ctx.fillStyle = '#f2b705'
-          rr(ctx, tasX + 4.5, tasY + 5, 5, 4, 1.5)
+          ctx.strokeStyle = '#ffffff'
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2)
           ctx.fill()
-          for (let i = 0; i < jumlahPin; i++) {
-            const px = tasX + 4.5 + (i % 3) * 4.5
-            const py = tasY + 13 + Math.floor(i / 3) * 5
-            ctx.fillStyle = '#f2b705'
-            ctx.strokeStyle = '#ffffff'
-            ctx.lineWidth = 1.2
-            ctx.beginPath()
-            ctx.arc(px, py, 2.6, 0, Math.PI * 2)
-            ctx.fill()
-            ctx.stroke()
-          }
-          if (!reducedRef.current) {
-            const kilau = 0.5 + 0.5 * Math.sin((t / 1000) * 4)
-            ctx.globalAlpha = 0.35 + kilau * 0.65
-            ctx.fillStyle = '#ffe89a'
-            const kx = tasX + 15
-            const ky = tasY - 3
-            const r = 3 + kilau * 2.5
-            ctx.beginPath()
-            ctx.moveTo(kx, ky - r)
-            ctx.lineTo(kx + r * 0.32, ky - r * 0.32)
-            ctx.lineTo(kx + r, ky)
-            ctx.lineTo(kx + r * 0.32, ky + r * 0.32)
-            ctx.lineTo(kx, ky + r)
-            ctx.lineTo(kx - r * 0.32, ky + r * 0.32)
-            ctx.lineTo(kx - r, ky)
-            ctx.lineTo(kx - r * 0.32, ky - r * 0.32)
-            ctx.closePath()
-            ctx.fill()
-            ctx.globalAlpha = 1
-          }
+          ctx.stroke()
         }
       }
       // Partikel + angka melayang (F1): koordinat dunia, di atas aktor,
@@ -3906,8 +3873,12 @@ export function Jelajah({
             titik.x > jendelaX + 30 && titik.x < jendelaX + vw - 30 &&
             titik.y > jendelaY + 30 && titik.y < jendelaY + vh - 30
           if (diDalam) continue
-          const ex = Math.max(jendelaX + 24, Math.min(jendelaX + vw - 24, titik.x))
-          const ey = Math.max(jendelaY + 24, Math.min(jendelaY + vh - 24, titik.y))
+          let ex = Math.max(jendelaX + 24, Math.min(jendelaX + vw - 24, titik.x))
+          let ey = Math.max(jendelaY + 24, Math.min(jendelaY + vh - 24, titik.y))
+          // Zona aman kontrol HP: joystick kiri bawah, tombol kanan bawah.
+          if (sempit && ey > jendelaY + vh - 150 && (ex < jendelaX + 130 || ex > jendelaX + vw - 130)) {
+            ey = jendelaY + vh - 150
+          }
           const sudut = Math.atan2(titik.y - ey, titik.x - ex)
           ctx.save()
           ctx.translate(ex, ey)
