@@ -790,3 +790,50 @@
   .sh-nav button{min-height:40px;min-width:42px}
   .sh-nav .sh-ikon{width:19px;height:19px}
 }
+
+/* --- Shift kedai, emosi NPC, tanda kunci, toast kecil --- */
+.sh-toast{width:min(330px,80vw);gap:4px}
+.sh-toast div{padding:6px 10px;font-size:11.5px;border-radius:11px;border-width:1.5px;line-height:1.35}
+@media (orientation:landscape) and (max-height:560px){.sh-toast{bottom:58px;width:min(300px,52vw)}}
+.sh-kedai-isi{padding:8px 10px;background:#fff8e6;color:#16372a;display:flex;flex-direction:column;gap:7px}
+.sh-kedai-status{display:flex;flex-wrap:wrap;gap:5px;font-size:11px;font-weight:800}
+.sh-kedai-status span{background:#0a3323;color:#f4f1ea;border-radius:999px;padding:3px 9px}
+.sh-kedai-status .sh-kedai-pergi{background:#c63b3b}
+.sh-kedai-sabar{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800}
+.sh-kedai-sabar .sh-bar{flex:1;height:10px}
+.sh-kedai-reaksi{margin:0;font-size:12.5px;font-weight:700;background:#fff;border:2px solid #d8e6cf;border-radius:12px;padding:6px 10px;animation:sh-reaksi-masuk .25s ease-out}
+.sh-kedai-reaksi b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f6c945;color:#7a1f2b;margin-right:4px}
+.sh-kedai-reaksi.sh-emosi-marah,.sh-kedai-reaksi.sh-emosi-kesal{border-color:#e8a0a0;background:#fff0f0;animation:sh-goyang .3s ease-in-out}
+.sh-kedai-reaksi.sh-emosi-senang{border-color:#a4e06a;background:#f2ffe0}
+.sh-kedai-pesanan{margin:0;font-size:12.5px;font-weight:800}
+.sh-pesanan-ok{color:#2f8f46;text-decoration:line-through}
+.sh-kedai-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sh-kedai-item{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:2px solid #16372a;border-radius:13px;background:#fff;font-weight:800;font-size:11.5px;color:#16372a;cursor:pointer;min-height:64px}
+.sh-kedai-item small{font-weight:700;color:#5a6b5a;font-size:10px}
+.sh-kedai-item:active{transform:scale(.96)}
+.sh-kedai-item:disabled{opacity:.45}
+.sh-kedai-tolak{background:#f2e8e8;border-style:dashed}
+.sh-kedai-nampan{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px;font-weight:800;min-height:30px}
+.sh-nampan-chip{display:inline-flex;align-items:center;gap:4px;border:2px solid #e8a33d;background:#fff6e0;border-radius:999px;padding:2px 8px 2px 3px;font-size:11px;font-weight:800;cursor:pointer}
+.sh-kedai-selesai{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.sh-kedai-bayar p{margin:0 0 7px;font-weight:800;font-size:13px}
+@keyframes sh-reaksi-masuk{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sh-goyang{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.sh-potret-wrap{position:relative;display:inline-block;flex:none}
+.sh-gelembung-emosi{position:absolute;top:-8px;right:-8px;width:26px;height:26px;display:grid;place-items:center;background:#fff;border:2.5px solid #14121f;border-radius:50% 50% 50% 4px;font-weight:900;font-size:15px;color:#c63b3b;animation:sh-gelembung-pop .3s ease-out;z-index:2}
+.sh-emosi-senang .sh-gelembung-emosi{color:#e56b9a}
+.sh-emosi-marah .sh-potret-canvas{animation:sh-goyang .3s ease-in-out 2}
+.sh-emosi-senang .sh-potret-canvas{animation:sh-lompat-senang .45s ease-out}
+.sh-emosi-terkejut .sh-potret-canvas,.sh-emosi-kaget .sh-potret-canvas{animation:sh-kejut .35s ease-out}
+.sh-emosi-sedih .sh-potret-canvas{animation:sh-turun-sedih .6s ease-out forwards}
+.sh-emosi-kesal .sh-potret-canvas{animation:sh-goyang .25s ease-in-out}
+@keyframes sh-gelembung-pop{from{transform:scale(.4)}to{transform:scale(1)}}
+@keyframes sh-lompat-senang{0%{transform:translateY(0)}40%{transform:translateY(-7px)}100%{transform:translateY(0)}}
+@keyframes sh-kejut{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes sh-turun-sedih{from{transform:translateY(0)}to{transform:translateY(3px)}}
+.sh-peringatan{background:#fff3d6;border:2px solid #e8a33d;border-radius:13px;padding:7px 11px;margin-bottom:9px}
+.sh-peringatan p{margin:2px 0;font-size:12px;font-weight:800;color:#7a4a00}
+.sh-daftar li.sh-terkunci{opacity:.75;background:#f0ece2;border-left:5px solid #8a8a7a}
+.sh-daftar li.sh-kurang{background:#fff3d6;border-left:5px solid #e8a33d}
+.sh-daftar li.sh-siap{background:#eef9dc;border-left:5px solid #5cbf4f}
+@media (prefers-reduced-motion:reduce){.sh-potret-canvas,.sh-kedai-reaksi,.sh-gelembung-emosi{animation:none!important}}

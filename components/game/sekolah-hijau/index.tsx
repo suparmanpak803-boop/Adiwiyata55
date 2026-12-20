@@ -371,6 +371,8 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const [kejadianAktif, setKejadianAktif] = useState<string | null>(null)
   const [pilihanKejadian, setPilihanKejadian] = useState<number | null>(null)
   const [responsDialog, setResponsDialog] = useState('')
+  const [reaksiNpc, setReaksiNpc] = useState<{ npc: string; ekspresi: Ekspresi; simbol: string; n: number } | null>(null)
+  const detailRef = useRef<Record<string, number>>({})
   const [bazarJenis, setBazarJenis] = useState<string[]>([])
   const [modaJalan, setModaJalan] = useState<'jalan' | 'sepeda' | 'angkot' | null>(null)
   const tidurPaksaRef = useRef(false)
@@ -446,9 +448,15 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   }, [panel])
 
   const beriToast = useCallback((teks: string) => {
-    setToast((t) => [...t.slice(-2), teks])
-    window.setTimeout(() => setToast((t) => t.slice(1)), 4200)
+    setToast((t) => [...t.slice(-1), teks])
+    window.setTimeout(() => setToast((t) => t.slice(1)), 3600)
   }, [])
+  const lihatDetail = (id: string, baris: string[]) => {
+    const n = detailRef.current[id] ?? 0
+    detailRef.current[id] = n + 1
+    beriToast(baris[n % baris.length])
+    sfx('blip', 560 + (n % 3) * 60)
+  }
 
   const kirimSimpanan = useCallback((next: SekolahHijauSave) => {
     if (pratinjau) { simpanLokal?.(next); return }
@@ -801,6 +809,10 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     }
   }
 
+  const tajamHint = (item: string) => item === 'botol_kaca' || item === 'kaleng_minuman'
+    ? ' hati-hati, tepinya tajam' + ((gRef.current.inv.sarung_tangan) ? ', sarung tanganmu melindungi' : ', sarung tangan koperasi lebih aman')
+    : item === 'sachet' || item === 'sedotan' || item === 'tisu' ? ', ini residu masuk tong abu'
+    : item === 'baterai_bekas' ? ', ini B3 masuk kotak merah' : ''
   function interaksi() {
     const t = targetRef.current
     const s = gRef.current
@@ -818,13 +830,22 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         st.energi -= tajam && !(st.inv.sarung_tangan) ? 3 : hati(st, 'raka') >= 3 ? 0 : 1
         st.counters.pungutTotal = (st.counters.pungutTotal ?? 0) + 1
         if (l.item === 'botol_plastik' || l.item === 'gelas_plastik') st.counters.pungutPlastik = (st.counters.pungutPlastik ?? 0) + 1
-      }, `Memungut ${namaItem(l.item)}. Pilah di tong lima bak atau setor ke bank sampah.`)
+      }, `Memungut ${namaItem(l.item)}${tajamHint(l.item)}. Pilah di tong lima bak atau setor ke bank sampah.`)
       return
     }
     if (t.jenis === 'petak') { setPetakAktif(t.id); setPanel('petak'); return }
     if (t.jenis === 'kucing') {
       const kcg = KUCING[t.id]
       const pertamaKucing = g.counters[`kucingHari_${t.id}`] !== g.hari
+      const aksiKucing = [
+        `Kamu mengelus ${kcg.nama} pelan. Ia mendengkur, ekornya melingkar di kakimu.`,
+        `${kcg.nama} mengejar daun kering yang kamu gerakkan. Ia melompat, lalu pura-pura cuek.`,
+        `Kamu menuang air bersih di mangkuk ${kcg.nama}. Ia minum, lalu menggesekkan kepala ke tanganmu.`,
+        `${kcg.nama} tidur di pangkuanmu sebentar. Napasnya pelan, dunia terasa tenang.`,
+        `${kcg.nama} mengeong sekali, seolah bercerita soal halaman sekolah hari ini.`,
+      ]
+      const nKucing = detailRef.current[`kucing_${t.id}`] ?? 0
+      detailRef.current[`kucing_${t.id}`] = nKucing + 1
       ubah((st) => {
         if (st.counters[`kucingHari_${t.id}`] !== st.hari) {
           st.counters[`kucingHari_${t.id}`] = st.hari
@@ -832,7 +853,8 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           st.counters[`kucing_${t.id}`] = (st.counters[`kucing_${t.id}`] ?? 0) + 1
         }
         majuWaktu(st, 3)
-      }, pertamaKucing ? `Kamu mengelus ${kcg.nama}. Ia mendengkur senang. Mood +3.` : `${kcg.nama} sudah kamu elus hari ini. Ia tidur lagi dengan tenang.`)
+      }, aksiKucing[nKucing % aksiKucing.length] + (pertamaKucing ? ' Mood +3.' : ''))
+      sfx('blip', 980)
       return
     }
     const obj = objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai').find((o) => o.id === t.id)
@@ -871,9 +893,18 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         tidur(s.menit >= 1439)
         return
       case 'meja_makan': setPanel('menu'); beriToast('Pilih aksi rumah di menu: sarapan, bekal, atau makan malam.'); return
-      case 'wastafel_rumah': case 'wastafel_kantin':
-        ubah((st) => { st.flags.tumbler_terisi = true; majuWaktu(st, 2) }, 'Tumbler terisi penuh.')
+      case 'wastafel_rumah': case 'wastafel_kantin': {
+        const nW = detailRef.current[obj.id] ?? 0
+        detailRef.current[obj.id] = nW + 1
+        if (nW % 3 === 1) {
+          ubah((st) => { st.mood = clamp(st.mood + 1); majuWaktu(st, 2) }, 'Cuci tangan pakai sabun sampai bersih. Segar. Mood +1.')
+        } else if (nW % 3 === 2) {
+          lihatDetail(obj.id + '_lihat', ['Cermin wastafel berembun. Ada stiker hemat air: tutup kran saat menyabun.', 'Air mengalir jernih. Tidak ada bocor di wastafel ini.'])
+        } else {
+          ubah((st) => { st.flags.tumbler_terisi = true; majuWaktu(st, 2) }, 'Tumbler terisi penuh dari kran isi ulang.')
+        }
         return
+      }
       case 'tong_rumah':
         if (s.flags.bantuIbu) { beriToast('Sudah bantu Ibu memilah hari ini.'); return }
         ubah((st) => {
@@ -886,7 +917,11 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         if (s.flags.belajarHariIni) { beriToast('Sudah belajar mandiri hari ini.'); return }
         ubah((st) => { st.flags.belajarHariIni = true; st.pk = clamp(st.pk + 3); st.energi -= 10; majuWaktu(st, 60) }, 'Belajar mandiri 60 menit. Pengetahuan +3.')
         return
-      case 'rak_buku_rumah': beriToast('Buku tentang kebun dan daur ulang. Fakta hari ini: ' + FAKTA_HIJAU[(s.hari - 1) % FAKTA_HIJAU.length]); return
+      case 'rak_buku_rumah': lihatDetail(obj.id, [
+        'Buku tentang kebun dan daur ulang. Fakta hari ini: ' + FAKTA_HIJAU[(s.hari - 1) % FAKTA_HIJAU.length],
+        'Ada buku resep bekal sehat dan atlas tanaman toga di rak ini.',
+        'Pembatas buku daun kering terselip di bab komposter.',
+      ]); return
       case 'sofa': case 'bangku_halaman': case 'bangku_koridor': case 'bangku_kebun': case 'meja_kantin1': case 'meja_kantin2': {
         setDuduk(true)
         const dapatMood = g.counters.dudukHari === g.hari ? (g.counters.dudukJumlah ?? 0) < 3 : true
@@ -895,7 +930,14 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           st.counters.dudukJumlah = (st.counters.dudukJumlah ?? 0) + 1
           if ((st.counters.dudukJumlah ?? 0) <= 3) st.mood = clamp(st.mood + 2)
           majuWaktu(st, 5)
-        }, dapatMood ? 'Duduk santai sebentar. Mood +2. Bergerak untuk berdiri.' : 'Duduk santai sebentar. Bergerak untuk berdiri.')
+         }, (dapatMood ? 'Mood +2. ' : '') + ({
+          sofa: 'Duduk di sofa rumah. Bantalnya empuk, terdengar suara dapur Ibu.',
+          bangku_halaman: 'Duduk di bangku halaman. Angin lewat, daun pohon bergoyang di atasmu.',
+          bangku_koridor: 'Duduk di bangku koridor. Teman-teman lewat sambil menyapa.',
+          bangku_kebun: 'Duduk di bangku kebun. Bau tanah basah dan daun mint tercium.',
+          meja_kantin1: 'Duduk di meja kantin. Aroma gorengan Bu Tini menggoda.',
+          meja_kantin2: 'Duduk di meja kantin dekat jendela. Antrean mulai ramai.',
+        } as Record<string, string>)[obj.id] + ' Bergerak untuk berdiri.')
         return
       }
       case 'audit_tong': auditTitik('tong', 'tong tanpa pilah'); return
@@ -912,8 +954,16 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       case 'tong_organik': case 'tong_anorganik': case 'tong_kertas': case 'tong_residu': case 'tong_b3': case 'tong_campur':
         setPanel('tong'); return
       case 'papan_pengumuman': setPanel('jurnal'); return
-      case 'tiang_bendera': beriToast(`Apel di lapangan ${NAMA_SEKOLAH}. Hari ${s.hari} dari 33, Bab ${babDariHari(s.hari)} ${JUDUL_BAB[babDariHari(s.hari) - 1]}.`); return
-      case 'rak_sepeda': beriToast(`Sepeda siap. Sudah ${(s.counters.naikSepeda ?? 0)} kali berangkat naik sepeda.`); return
+      case 'tiang_bendera': lihatDetail(obj.id, [
+        `Apel di lapangan ${NAMA_SEKOLAH}. Hari ${s.hari} dari 33, Bab ${babDariHari(s.hari)} ${JUDUL_BAB[babDariHari(s.hari) - 1]}.`,
+        'Bendera berkibar. Di bawahnya ada pot bunga yang disiram piket pagi ini.',
+        s.cuaca === 'hujan' ? 'Hujan membasahi lapangan. Apel dipindah ke aula bila deras.' : 'Lapangan cerah. Garis kapur lapangan baru digambar ulang.',
+      ]); return
+      case 'rak_sepeda': lihatDetail(obj.id, [
+        `Sepeda siap. Sudah ${(s.counters.naikSepeda ?? 0)} kali berangkat naik sepeda.`,
+        'Ban dan rem sepeda dicek. Belnya berbunyi nyaring.',
+        'Di rak ada sepeda teman-teman dengan stiker daun hijau.',
+      ]); return
       case 'booth_bazar': {
         if (hariDalamMinggu(s.hari) !== 5 || s.hari < 20) {
           beriToast('Bazar Hijau dibuka hari Sabtu mulai hari 20 (Bazar 1) dan hari 27 (penutup). Siapkan kerajinan kertas, panen, atau kompos.')
@@ -1000,7 +1050,11 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         ubah((st) => { tambahItem(st, 'modul_hidroponik', -1); st.counters.hidroPasang = 1; majuWaktu(st, 20) }, 'Modul hidroponik terpasang, 6 petak hidro aktif.')
         return
       case 'spot_biopori': beriToast(s.fac.sr_biopori.status === 'selesai' ? 'Biopori aktif meresapkan air hujan.' : 'Spot biopori. Bangun dari Papan Rencana sekretariat mulai hari 22.'); return
-      case 'taman_toga': beriToast('Taman toga Sari: jahe, kunyit, dan daun mint tumbuh rapi.'); return
+      case 'taman_toga': lihatDetail(obj.id, [
+        'Taman toga Sari: jahe, kunyit, dan daun mint tumbuh rapi.',
+        'Daun mint dipetik sedikit, baunya segar sekali.',
+        'Papan kecil Sari: siram pagi, jangan injak bedengan.',
+      ]); return
       case 'papan_strategi': setPanel('skor'); return
       case 'papan_rencana': setPanel('rencana'); return
       case 'meja_rapat': {
@@ -1015,8 +1069,14 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       }
       case 'brankas': setPanel('skor'); beriToast(`Dana Hijau saat ini ${fmtRp(s.dana)}. Donasi dan patungan ada di panel Skor.`); return
       case 'rak_kerajinan': setPanel('kerajinan'); return
-      case 'komputer_kevin': setPanel('menu'); beriToast('Komputer Kevin: buka mini-game Patroli Hemat dari menu.'); return
-      default: beriToast(obj.label)
+      case 'komputer_kevin': lihatDetail(obj.id, [
+        'Komputer Kevin menampilkan grafik hemat energi sekolah minggu ini.',
+        'Di layar ada catatan Kevin soal lampu koridor yang sering lupa dimatikan.',
+      ]); return
+      default: lihatDetail(obj.id, [
+        obj.label + '. Ketuk lagi untuk melihat detail lain.',
+        obj.label + (s.cuaca === 'hujan' ? ' basah kena hujan, hati-hati licin.' : ' terlihat terawat hari ini.'),
+      ])
     }
   }
 
@@ -1134,7 +1194,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         <canvas ref={canvasRef} className="sh-canvas" aria-label={`Peta ${PETA[g.peta].nama}`} />
         {!panel && (
           <button type="button" className={`sh-tujuan-chip${misiTerbuka ? ' sh-tujuan-terbuka' : ''}`} aria-expanded={misiTerbuka} aria-label={misiTerbuka ? 'Lipat misi' : 'Lihat misi lengkap'} onClick={() => setMisiTerbuka((v) => !v)}>
-            <span className="sh-tujuan-label">Misi</span>
+            <span className="sh-tujuan-label">{g.hari < 16 && tujuan(g).toLowerCase().includes('bank') ? '[Kunci] Misi' : g.energi < 30 ? '[!] Misi' : 'Misi'}</span>
             <span className="sh-tujuan-teks">{misiTerbuka ? tujuan(g) : (tujuan(g).length > 44 ? `${tujuan(g).slice(0, 44).trimEnd()}…` : tujuan(g))}</span>
             <span className="sh-tujuan-panah" aria-hidden="true">{misiTerbuka ? '▴' : '▾'}</span>
           </button>
@@ -1253,6 +1313,13 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         return (
           <div className="sh-panel-isi">
             <h3>Menu Jeda</h3>
+            {(g.hari < 16 || g.energi < 30 || !g.flags.tumbler_terisi) && (
+              <div className="sh-peringatan" role="note">
+                {g.hari < 16 && <p>[Kunci] Bank Sampah terkunci, buka hari 16. Sekarang hari {g.hari}.</p>}
+                {g.energi < 30 && <p>[!] Energi rendah ({Math.round(g.energi)}). Makan atau istirahat dulu.</p>}
+                {!g.flags.tumbler_terisi && <p>[!] Tumbler kosong. Isi di wastafel atau kantin.</p>}
+              </div>
+            )}
             <div className="sh-menu-grid">
               <button type="button" className="sh-btn" title="Inventaris (I)" onClick={() => setPanel('tas')}><IkonItem id="tas" ukuran={20} label="" />Tas</button>
               <button type="button" className="sh-btn" title="Jurnal Misi (J)" onClick={() => setPanel('jurnal')}><IkonItem id="jurnal" ukuran={20} label="" />Jurnal</button>
@@ -1610,11 +1677,22 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             <ul className="sh-daftar">
               {MILESTONE.filter((m) => m.komponen === komp).map((m) => {
                 const done = g.ms.includes(m.id)
-                const siap = !done && g.hari >= m.bukaHari && syaratMilestone(g, m.id)
+                const terkunciHari = !done && g.hari < m.bukaHari
+                const syaratOk = syaratMilestone(g, m.id)
+                const siap = !done && !terkunciHari && syaratOk
+                const kurang = !done && !terkunciHari && !syaratOk
                 return (
-                  <li key={m.id} className={done ? 'sh-selesai' : ''}>
-                    <span><strong>{done ? 'Selesai' : siap ? 'Siap' : `Hari ${m.bukaHari}+`} · {m.judul}</strong><br />
-                      <small>{m.langkah} (pemberi: {m.pemberi})</small></span>
+                  <li key={m.id} className={done ? 'sh-selesai' : terkunciHari ? 'sh-terkunci' : kurang ? 'sh-kurang' : 'sh-siap'}>
+                    <span>
+                      <strong>
+                        {done ? '✓ Selesai' : siap ? '★ Siap dikerjakan' : terkunciHari ? `[Kunci] Terkunci, buka hari ${m.bukaHari}` : '[!] Syarat belum cukup'} · {m.judul}
+                      </strong><br />
+                      <small>{terkunciHari
+                        ? `Belum terbuka. Syarat nanti: ${m.langkah} (pemberi: ${m.pemberi}). Sekarang hari ${g.hari}, tunggu ${m.bukaHari - g.hari} hari lagi.`
+                        : kurang
+                          ? `Kurang syarat: ${m.langkah} (pemberi: ${m.pemberi}). Selesaikan itu dulu, baru misi ini bisa tuntas.`
+                          : `${m.langkah} (pemberi: ${m.pemberi})`}</small>
+                    </span>
                   </li>
                 )
               })}
@@ -1766,14 +1844,18 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           <ul className="sh-hp-daftar">
             {(Object.keys(PETA) as (keyof typeof PETA)[]).map((id) => {
               const diSini = NPC.filter((n) => posisiNpc(n.id, g.hari, g.menit, g.modeBebas)?.peta === id).length
+              const terkunci = id === 'bank' && g.hari < 16
+              const tutup = id === 'kantin' && g.menit > 16 * 60
               return (
                 <li key={id}><span className="sh-hp-baris-statis">
-                  <span className="sh-hp-avatar"><IkonItem id={id === g.peta ? 'daun' : 'kertas'} ukuran={24} label="" /></span>
-                  <span className="sh-hp-daftar-teks"><strong>{PETA[id].nama}</strong><small>{id === g.peta ? 'Kamu di sini' : `${diSini} orang di sana`}</small></span>
+                  <span className="sh-hp-avatar"><IkonItem id={terkunci ? 'bandul_timbangan' : id === g.peta ? 'daun' : 'kertas'} ukuran={24} label="" /></span>
+                  <span className="sh-hp-daftar-teks"><strong>{terkunci ? '[Kunci] ' : tutup ? '[!] ' : ''}{PETA[id].nama}</strong>
+                    <small>{terkunci ? `Terkunci, buka hari 16 (sekarang hari ${g.hari})` : tutup ? 'Kantin dan koperasi sudah tutup, buka lagi besok pagi' : id === g.peta ? 'Kamu di sini' : `${diSini} orang di sana`}</small></span>
                   {id === g.peta && <span className="sh-hp-titik" aria-hidden="true" />}
                 </span></li>
               )
             })}
+            {!g.flags.rumah_kaca_buka && <li><span className="sh-hp-baris-statis"><span className="sh-hp-daftar-teks"><strong>[Kunci] Rumah Kaca</strong><small>Terkunci, butuh kunci A dari bak air tua dan kunci B dari Pak Joko</small></span></span></li>}
           </ul>
         </div>
       )
@@ -1880,7 +1962,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   function panelKantin() {
     const pnTini = posisiNpc('bu_tini', g.hari, g.menit, g.modeBebas)
     if (!pnTini || pnTini.peta !== g.peta) {
-      return <div className="sh-panel-isi"><h3>Kantin Bu Tini</h3><p>Kantin tutup. Bu Tini hadir di kantin pada jam sekolah sampai pukul 15.00.</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
+      return <div className="sh-panel-isi"><h3>Kantin Bu Tini</h3><p>[!] Kantin tutup. Bu Tini hadir di kantin pada jam sekolah sampai pukul 15.00. Datang lagi besok pagi.</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
     }
     return (
       <div className="sh-panel-isi">
@@ -1918,7 +2000,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   function panelKoperasi() {
     const pnYuni = posisiNpc('bu_yuni', g.hari, g.menit, g.modeBebas)
     if (!pnYuni || pnYuni.peta !== g.peta) {
-      return <div className="sh-panel-isi"><h3>Koperasi Bu Yuni</h3><p>Koperasi tutup. Bu Yuni hadir di kantin pada jam sekolah sampai pukul 16.00.</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
+      return <div className="sh-panel-isi"><h3>Koperasi Bu Yuni</h3><p>[!] Koperasi tutup. Bu Yuni hadir di koperasi pada jam sekolah sampai pukul 16.00. Datang lagi besok pagi.</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
     }
     const jualPanen = Object.entries(TANAMAN).filter(([id]) => (g.inv[id] ?? 0) > 0)
     return (
@@ -1972,7 +2054,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   function panelBank() {
     const pnJoko = posisiNpc('pak_joko', g.hari, g.menit, g.modeBebas)
     if (g.hari < 16 || !pnJoko || pnJoko.peta !== g.peta) {
-      return <div className="sh-panel-isi"><h3>Bank Sampah Pak Joko</h3><p>{g.hari < 16 ? 'Bank sampah belum dibuka, peresmian hari 16.' : 'Pak Joko sedang tidak di bank sampah. Datang pada jam sekolah.'}</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
+      return <div className="sh-panel-isi"><h3>Bank Sampah Pak Joko</h3><p>{g.hari < 16 ? `[Kunci] Bank Sampah terkunci. Peresmian hari 16, sekarang hari ${g.hari}. Sambil menunggu, kumpulkan botol, kaleng, dan kardus di tas.` : '[!] Pak Joko sedang tidak di bank sampah. Datang pada jam sekolah.'}</p><button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Kembali</button></div>
     }
     const bisaJual = Object.entries(g.inv).filter(([id, n]) => n > 0 && ITEM[id]?.jualBank)
     const harga = (id: string) => Math.max(50, Math.round(((ITEM[id].jualBank ?? 0) * (g.hargaMult[id] ?? 1)) / 50) * 50)
@@ -2033,9 +2115,15 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     }
     const komentarAcc = Object.entries(KOMENTAR_AKSESORI).find(
       ([accId, k]) => k.npc === npc.id && Object.values(g.acc).includes(accId) && !g.flags[`komentar_${accId}`])
-    const ekspresi: Ekspresi = cerita ? 'senang'
+    const ekspresi: Ekspresi = reaksiNpc && reaksiNpc.npc === npc.id ? reaksiNpc.ekspresi
+      : cerita ? 'senang'
       : g.cuaca === 'hujan' && (npc.id === 'bimo' || npc.id === 'bu_tini') ? 'khawatir'
-      : rel >= 60 ? 'senang' : 'netral'
+      : rel >= 60 ? 'senang' : rel < 10 && g.hari > 3 ? 'sedih' : 'netral'
+    const bereaksi = (eks: Ekspresi, teks: string) => {
+      const simbol = eks === 'senang' ? '♥' : eks === 'marah' || eks === 'terkejut' ? '!' : eks === 'kesal' ? '?' : '…'
+      setReaksiNpc({ npc: npc.id, ekspresi: eks, simbol, n: Date.now() })
+      setResponsDialog(teks)
+    }
     const posisiKini = posisiNpc(npc.id, g.hari, g.menit, g.modeBebas)
     if (!posisiKini || posisiKini.peta !== g.peta) {
       return (
@@ -2085,7 +2173,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             {ceritaLangkah >= cerita.baris.length - 1 && pilihanCerita === null && (
               <div className="sh-menu-grid">
                 {cerita.pilihan.map((p, i) => (
-                  <button key={i} type="button" className="sh-btn" onClick={() => setPilihanCerita(i)}>{p.teks}</button>
+                  <button key={i} type="button" className="sh-btn" onClick={() => { setPilihanCerita(i); setReaksiNpc({ npc: npc.id, ekspresi: p.rel >= 0 ? 'senang' : 'sedih', simbol: p.rel >= 0 ? '♥' : '…', n: Date.now() }) }}>{p.teks}</button>
                 ))}
               </div>
             )}
@@ -2110,15 +2198,39 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           </div>
         )}
         <div className="sh-menu-grid">
-          <button type="button" className="sh-btn" onClick={() => { ngobrol(); sfx('blip', NADA_NPC[npc.id] ?? 660) }}>Ngobrol{g.talked.includes(npc.id) ? '' : ' (relasi +3 hari ini)'}</button>
+          <button type="button" className="sh-btn" onClick={() => { ngobrol(); bereaksi('senang', `${npc.nama} tersenyum sambil bercerita.`); sfx('blip', NADA_NPC[npc.id] ?? 660) }}>Ngobrol{g.talked.includes(npc.id) ? '' : ' (relasi +3 hari ini)'}</button>
           <button type="button" className="sh-btn" disabled={g.counters[`setuju_${npc.id}`] === g.hari} onClick={() => {
-            setResponsDialog(`${npc.nama} tersenyum: Senang kamu setuju. Tim hijau butuh orang seperti kamu.`)
+            bereaksi('senang', `${npc.nama} tersenyum: Senang kamu setuju. Tim hijau butuh orang seperti kamu.`)
             ubah((s) => { s.counters[`setuju_${npc.id}`] = s.hari; s.mood = clamp(s.mood + 1); majuWaktu(s, 2) })
           }}>Setuju dan dukung{g.counters[`setuju_${npc.id}`] === g.hari ? ' (sudah hari ini)' : ''}</button>
           <button type="button" className="sh-btn" disabled={g.counters[`tanya_${npc.id}`] === g.hari} onClick={() => {
-            setResponsDialog(`${npc.nama} menjelaskan lebih jauh soal ${tujuan(g).toLowerCase()}`)
+            bereaksi('terkejut', `${npc.nama} menjelaskan lebih jauh soal ${tujuan(g).toLowerCase()}`)
             ubah((s) => { s.counters[`tanya_${npc.id}`] = s.hari; s.pk = clamp(s.pk + 1); majuWaktu(s, 5) })
           }}>Tanya soal tujuan tim{g.counters[`tanya_${npc.id}`] === g.hari ? ' (sudah hari ini)' : ''}</button>
+          <button type="button" className="sh-btn" onClick={() => {
+            const kabar = g.cuaca === 'hujan'
+              ? (npc.id === 'bimo' || npc.id === 'bu_tini' ? ['khawatir', `${npc.nama} khawatir: Hujan begini, saluran dan kebun harus dicek.`] : ['sedih', `${npc.nama} menghela napas: Hujan, jemuran dan sepatu basah semua.`])
+              : rel >= 60 ? ['senang', `${npc.nama} ceria: Kabarku baik, apalagi tim kita makin kompak.`]
+              : rel < 10 ? ['sedih', `${npc.nama} pelan: Biasa saja. Kita jarang ngobrol ya.`]
+              : ['netral', `${npc.nama}: Kabarku baik. Hari ${g.hari}, ${g.cuaca}, tetap semangat.`]
+            bereaksi(kabar[0] as Ekspresi, kabar[1]); sfx('blip', NADA_NPC[npc.id] ?? 660)
+          }}>Tanya kabar</button>
+          <button type="button" className="sh-btn" disabled={g.counters[`canda_${npc.id}`] === g.hari} onClick={() => {
+            const serius = npc.id === 'pak_kepsek' || npc.id === 'bu_sulastri' || npc.id === 'bu_ratna'
+            ubah((st) => { st.counters[`canda_${npc.id}`] = st.hari; if (!serius) st.mood = clamp(st.mood + 1); majuWaktu(st, 2) })
+            if (serius) { bereaksi('kesal', `${npc.nama} menatap datar: Bercandanya nanti dulu, fokus ke tugas hijau kita.`); sfx('error') }
+            else { bereaksi('senang', `${npc.nama} tertawa: Hahaha, bisa saja kamu. Mood +1.`); sfx('sukses') }
+          }}>Bercanda{g.counters[`canda_${npc.id}`] === g.hari ? ' (sudah hari ini)' : ''}</button>
+          <button type="button" className="sh-btn" disabled={g.counters[`puji_${npc.id}`] === g.hari} onClick={() => {
+            ubah((st) => { st.counters[`puji_${npc.id}`] = st.hari; st.rel[npc.id] = clamp((st.rel[npc.id] ?? 0) + 1); majuWaktu(st, 2) })
+            bereaksi('senang', `${npc.nama} tersipu senang: Makasih ya, kamu juga hebat. Relasi +1.`); sfx('sukses')
+          }}>Puji{g.counters[`puji_${npc.id}`] === g.hari ? ' (sudah hari ini)' : ''}</button>
+          <button type="button" className="sh-btn" onClick={() => {
+            const tips = g.energi < 35 ? 'Energimu rendah. Makan di kantin atau duduk istirahat dulu.'
+              : g.cuaca === 'hujan' ? 'Hujan: cek saluran, tong, dan kebun. Sampah basah cepat bau.'
+              : `Fokus hari ini: ${tujuan(g)} Cek Jurnal untuk syarat lengkapnya.`
+            bereaksi('terkejut', `${npc.nama} memberi tips: ${tips}`); sfx('blip', 880)
+          }}>Minta tips</button>
           <button type="button" className="sh-btn" onClick={() => setPanel('hadiah')}>Beri hadiah</button>
           {dow === 5 && npc.sahabat && (
             <button type="button" className="sh-btn" onClick={() => {
@@ -2225,6 +2337,8 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
                   if (npc.id === 'raka' && id === 'gorengan') s.counters.hadiahGorenganRaka = 1
                   majuWaktu(s, 5)
                 }, delta > 0 ? `${npc.nama} senang menerima ${namaItem(id)}. Relasi +${delta}.` : `${npc.nama} kurang suka ${namaItem(id)}. Relasi ${delta}.`)
+                setReaksiNpc({ npc: npc.id, ekspresi: delta >= 8 ? 'terkejut' : delta > 0 ? 'senang' : 'kesal', simbol: delta > 0 ? '♥' : '?', n: Date.now() })
+                setResponsDialog(delta >= 8 ? `${npc.nama} terkejut senang: Wah, ini kesukaanku. Makasih banyak.` : delta > 0 ? `${npc.nama} tersenyum: Makasih ya.` : `${npc.nama} kesal pelan: Hmm, ini bukan seleraku.`)
                 setPanel('dialog')
               }}>Beri</button></li>
           ))}
@@ -2643,7 +2757,7 @@ function MagiBesar() {
     </div>
   )
 }
-type Ekspresi = 'netral' | 'senang' | 'khawatir' | 'kaget'
+type Ekspresi = 'netral' | 'senang' | 'khawatir' | 'kaget' | 'marah' | 'kesal' | 'sedih' | 'terkejut'
 // Ciri potret per tokoh: kulit, rambut, gaya, kacamata/topi
 const CIRI_NPC: Record<string, { kulit: string; rambut: string; gaya: string; kacamata?: boolean; topi?: string }> = {
   ibu: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' },
@@ -2719,16 +2833,30 @@ function gambarPotret(
     px(12, 3, 24, 5, '#f6c945')
     px(20, 0, 8, 4, '#2f8f46')
   }
-  // Alis menurut ekspresi
-  const alisY = opsi.ekspresi === 'kaget' ? 17 : opsi.ekspresi === 'khawatir' ? 19 : 18
-  px(18, alisY, 5, 2, '#2d2b45')
-  px(26, alisY, 5, 2, '#2d2b45')
+  // Alis menurut ekspresi: marah/kesal miring ke tengah, sedih naik tengah
+  const e = opsi.ekspresi
+  if (e === 'marah' || e === 'kesal') {
+    px(17, 17, 4, 2, '#2d2b45'); px(20, 19, 4, 2, '#2d2b45')
+    px(28, 17, 4, 2, '#2d2b45'); px(25, 19, 4, 2, '#2d2b45')
+  } else if (e === 'sedih') {
+    px(18, 19, 4, 2, '#2d2b45'); px(21, 17, 3, 2, '#2d2b45')
+    px(27, 19, 4, 2, '#2d2b45'); px(25, 17, 3, 2, '#2d2b45')
+  } else {
+    const alisY = e === 'kaget' || e === 'terkejut' ? 16 : e === 'khawatir' ? 19 : 18
+    px(18, alisY, 5, 2, '#2d2b45')
+    px(26, alisY, 5, 2, '#2d2b45')
+  }
   // Mata
-  const mataH = opsi.ekspresi === 'kaget' ? 5 : 4
+  const mataH = e === 'kaget' || e === 'terkejut' ? 6 : e === 'sedih' ? 3 : 4
   px(19, 21, 3, mataH, '#14121f')
   px(27, 21, 3, mataH, '#14121f')
   px(20, 21, 1, 1, '#ffffff')
   px(28, 21, 1, 1, '#ffffff')
+  if (e === 'sedih') { px(30, 25, 2, 4, '#4aa3d6'); px(30, 29, 2, 2, '#9ad9f2') }
+  if (e === 'khawatir') { px(34, 14, 2, 4, '#4aa3d6') }
+  if (e === 'marah') { px(36, 8, 2, 6, '#c63b3b'); px(34, 10, 6, 2, '#c63b3b') }
+  if (e === 'terkejut' || e === 'kaget') { px(37, 6, 3, 7, '#e8a33d'); px(37, 15, 3, 3, '#e8a33d') }
+  if (e === 'senang') { px(36, 8, 2, 2, '#e56b9a'); px(34, 12, 2, 2, '#f6c945'); px(39, 13, 2, 2, '#e56b9a') }
   if (opsi.kacamata || opsi.accWajah === 'kacamata_bulat') {
     ctx.strokeStyle = '#14121f'
     ctx.lineWidth = Math.max(1.5, u)
@@ -2739,13 +2867,19 @@ function gambarPotret(
   if (opsi.accWajah === 'masker_kain') px(17, 26, 15, 7, '#9ad9f2')
   if (opsi.accWajah === 'plester_pipi') px(29, 26, 5, 2, '#f2a7c3')
   // Pipi dan mulut
-  px(16, 26, 4, 3, 'rgba(242,167,195,0.8)')
+  px(16, 26, 4, 3, opsi.ekspresi === 'marah' ? 'rgba(198,59,59,0.75)' : 'rgba(242,167,195,0.8)')
   px(29, 26, 4, 3, 'rgba(242,167,195,0.8)')
   if (opsi.ekspresi === 'senang') {
     px(21, 28, 7, 2, '#7a1f2b')
     px(22, 30, 5, 2, '#c63b3b')
-  } else if (opsi.ekspresi === 'kaget') {
+  } else if (opsi.ekspresi === 'kaget' || opsi.ekspresi === 'terkejut') {
     px(22, 28, 5, 5, '#7a1f2b')
+  } else if (opsi.ekspresi === 'marah') {
+    px(20, 29, 9, 3, '#7a1f2b'); px(21, 29, 2, 2, '#ffffff'); px(26, 29, 2, 2, '#ffffff')
+  } else if (opsi.ekspresi === 'kesal') {
+    px(21, 30, 8, 2, '#7a1f2b'); px(27, 29, 2, 1, '#7a1f2b')
+  } else if (opsi.ekspresi === 'sedih') {
+    px(21, 31, 7, 2, '#7a1f2b'); px(20, 30, 2, 1, '#7a1f2b'); px(27, 30, 2, 1, '#7a1f2b')
   } else if (opsi.ekspresi === 'khawatir') {
     px(21, 30, 7, 2, '#7a1f2b')
     px(21, 29, 2, 1, '#7a1f2b')
@@ -2774,7 +2908,13 @@ function PotretNpc({ npc, ekspresi }: { npc: (typeof NPC)[number]; ekspresi: Eks
       kacamata: ciri.kacamata, topi: ciri.topi,
     })
   }, [npc, ekspresi])
-  return <canvas ref={ref} width={96} height={96} className="sh-potret-canvas" role="img" aria-label={`Potret ${npc.nama}, ekspresi ${ekspresi}`} />
+  const simbol: Record<Ekspresi, string> = { netral: '', senang: '♥', khawatir: '…', kaget: '!', marah: '!', kesal: '?', sedih: '…', terkejut: '!' }
+  return (
+    <span className={`sh-potret-wrap sh-emosi-${ekspresi}`}>
+      <canvas ref={ref} width={96} height={96} className="sh-potret-canvas" role="img" aria-label={`Potret ${npc.nama}, ekspresi ${ekspresi}`} />
+      {simbol[ekspresi] && <span className="sh-gelembung-emosi" aria-hidden="true">{simbol[ekspresi]}</span>}
+    </span>
+  )
 }
 
 function AvatarPratinjau({ g }: { g: SekolahHijauSave }) {
@@ -2885,39 +3025,175 @@ function Joystick({ joyRef }: { joyRef: React.MutableRefObject<{ x: number; y: n
 }
 
 
-// Kedai hidup: ruangan pixel hangat ala kedai kecil, pelanggan datang
-// antre memesan, ketuk Sajikan untuk melayani. Kosmetik, ekonomi tetap
-// lewat daftar transaksi di bawahnya. Aset gambar sendiri di canvas.
+// Kedai hidup + shift tugas: pesanan majemuk, stok terbatas, kembalian,
+// kesabaran pelanggan, level naik, gagal adil (pelanggan pergi, bukan
+// game over). Latihan di dalam panel; ekonomi inti tetap lewat daftar
+// transaksi di bawahnya. Aset gambar sendiri di canvas.
+type ItemKedai = { id: string; nama: string; harga: number; tolak?: boolean }
+const ITEM_KEDAI: Record<'kantin' | 'koperasi' | 'bank', ItemKedai[]> = {
+  kantin: [
+    { id: 'gorengan', nama: 'Gorengan', harga: 2000 },
+    { id: 'gelas_plastik', nama: 'Es teh', harga: 3000 },
+    { id: 'tumbler', nama: 'Es teh tumbler', harga: 2500 },
+    { id: 'buah_potong', nama: 'Buah potong', harga: 5000 },
+    { id: 'botol_plastik', nama: 'Air botol', harga: 4000 },
+    { id: 'kotak_makan', nama: 'Bekal sehat', harga: 8000 },
+  ],
+  koperasi: [
+    { id: 'bibit_kangkung', nama: 'Bibit', harga: 2000 },
+    { id: 'kompos', nama: 'Kompos', harga: 3000 },
+    { id: 'kain_flanel', nama: 'Kain flanel', harga: 2000 },
+    { id: 'nutrisi_ab', nama: 'Nutrisi AB', harga: 6000 },
+    { id: 'sarung_tangan', nama: 'Sarung tangan', harga: 8000 },
+    { id: 'kotak_makan', nama: 'Kotak makan', harga: 20000 },
+  ],
+  bank: [
+    { id: 'botol_plastik', nama: 'Botol plastik', harga: 500 },
+    { id: 'kaleng_minuman', nama: 'Kaleng', harga: 700 },
+    { id: 'kardus', nama: 'Kardus', harga: 1000 },
+    { id: 'kertas_bekas', nama: 'Kertas bekas', harga: 400 },
+    { id: 'botol_kaca', nama: 'Botol kaca', harga: 800 },
+    { id: 'sachet', nama: 'Sachet residu', harga: 0, tolak: true },
+  ],
+}
+const PELANGGAN_KEDAI = [
+  { nama: 'Nadia', warna: '#e56b9a', hijab: '#f2a7c3', sabar: 1.2, sifat: 'sabar' },
+  { nama: 'Raka', warna: '#2a62a3', hijab: '', sabar: 0.75, sifat: 'buru-buru' },
+  { nama: 'Sari', warna: '#2f8f46', hijab: '#a4e06a', sabar: 1.1, sifat: 'ramah' },
+  { nama: 'Dimas', warna: '#f0803c', hijab: '', sabar: 0.9, sifat: 'lapar' },
+  { nama: 'Laras', warna: '#6a3b8f', hijab: '#d8c8f2', sabar: 1, sifat: 'teliti' },
+  { nama: 'Bimo', warna: '#c63b3b', hijab: '', sabar: 0.85, sifat: 'tidak sabaran' },
+]
+const acakKedai = (seed: number) => {
+  let x = (seed * 2654435761) >>> 0
+  x ^= x << 13; x ^= x >> 17; x ^= x << 5
+  return (x >>> 0) / 4294967296
+}
+
 function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
   jenis: 'kantin' | 'koperasi' | 'bank'; cuaca: string; menit: number
   kurangiGerakan: boolean; beriToast: (t: string) => void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [dilayani, setDilayani] = useState(0)
-  const stateRef = useRef({ antre: 0, keluar: 0, hati: 0 })
-  const menu = jenis === 'kantin'
-    ? [{ id: 'gorengan', nama: 'Gorengan' }, { id: 'buah_potong', nama: 'Buah potong' }, { id: 'gelas_plastik', nama: 'Es teh' }]
-    : jenis === 'koperasi'
-      ? [{ id: 'tumbler', nama: 'Tumbler' }, { id: 'bibit', nama: 'Bibit' }, { id: 'voucher_kantin', nama: 'Voucher' }]
-      : [{ id: 'botol_plastik', nama: 'Botol plastik' }, { id: 'kardus', nama: 'Kardus' }, { id: 'kaleng', nama: 'Kaleng' }]
-  const pelanggan = [
-    { nama: 'Nadia', warna: '#e56b9a', hijab: '#f2a7c3' },
-    { nama: 'Dimas', warna: '#2a62a3', hijab: '' },
-    { nama: 'Sari', warna: '#2f8f46', hijab: '#a4e06a' },
-    { nama: 'Raka', warna: '#f0803c', hijab: '' },
-    { nama: 'Laras', warna: '#6a3b8f', hijab: '#d8c8f2' },
-  ]
-  const kini = pelanggan[dilayani % pelanggan.length]
-  const pesanan = menu[dilayani % menu.length]
-  const sajikan = () => {
-    stateRef.current.keluar = performance.now()
-    stateRef.current.hati = performance.now()
-    setDilayani((n) => n + 1)
-    sfx('blip', 740)
-    beriToast(jenis === 'bank'
-      ? `${kini.nama} menyetor ${pesanan.nama.toLowerCase()}. Terima kasih sudah memilah.`
-      : `${kini.nama} dilayani: ${pesanan.nama}. Selamat menikmati.`)
+  const menu = ITEM_KEDAI[jenis]
+  const bisaPesan = menu.filter((m) => !m.tolak)
+  const target = 8
+  const [level, setLevel] = useState(1)
+  const [nomor, setNomor] = useState(0)
+  const [fase, setFase] = useState<'rakit' | 'bayar' | 'selesai'>('rakit')
+  const [nampan, setNampan] = useState<string[]>([])
+  const [stok, setStok] = useState<Record<string, number>>(() => Object.fromEntries(menu.map((m) => [m.id, 3])))
+  const [sabar, setSabar] = useState(50)
+  const [skor, setSkor] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [benar, setBenar] = useState(0)
+  const [pergi, setPergi] = useState(0)
+  const [salah, setSalah] = useState(0)
+  const [isiUlang, setIsiUlang] = useState(3)
+  const [reaksi, setReaksi] = useState<{ emosi: string; simbol: string; teks: string; n: number }>({ emosi: 'netral', simbol: '', teks: '', n: 0 })
+  const stateRef = useRef({ hati: 0 })
+  const kini = PELANGGAN_KEDAI[nomor % PELANGGAN_KEDAI.length]
+  const sabarMaks = Math.round(Math.max(26, 52 - level * 4) * kini.sabar)
+  // Pesanan majemuk deterministik per pelanggan+level
+  const pesanan: ItemKedai[] = (() => {
+    const jumlah = level <= 1 ? 1 + Math.floor(acakKedai(nomor * 7 + level) * 2)
+      : level === 2 ? 2 : level === 3 ? 2 + Math.floor(acakKedai(nomor * 11) * 2) : 3
+    const hasil: ItemKedai[] = []
+    for (let i = 0; i < jumlah; i++) {
+      hasil.push(bisaPesan[Math.floor(acakKedai(nomor * 31 + level * 97 + i * 13 + jenis.length) * bisaPesan.length)])
+    }
+    return hasil
+  })()
+  const total = pesanan.reduce((s, m) => s + m.harga, 0)
+  const dibayar = [5000, 10000, 20000, 50000, 100000].find((d) => d >= total) ?? 100000
+  const kembalianBenar = jenis === 'bank' ? total : dibayar - total
+  const opsiKembalian = (() => {
+    const langkah = jenis === 'bank' ? 200 : 1000
+    const opsi = [kembalianBenar, kembalianBenar + langkah, Math.max(0, kembalianBenar - langkah)]
+    const unik = [...new Set(opsi)]
+    while (unik.length < 3) unik.push(kembalianBenar + langkah * (unik.length + 1))
+    return unik.sort((a, b) => acakKedai(a + nomor * 17) - acakKedai(b + nomor * 17))
+  })()
+  const diproses = benar + pergi
+
+  const pelangganBerikut = (pesan: { emosi: string; simbol: string; teks: string }) => {
+    setReaksi({ ...pesan, n: Date.now() })
+    setNampan([])
+    setFase('rakit')
+    if (diproses + 1 >= target) { setFase('selesai'); return }
+    setNomor((n) => n + 1)
   }
+  // Kesabaran berjalan; habis = pelanggan pergi marah (gagal adil)
+  useEffect(() => {
+    if (fase === 'selesai') return
+    setSabar(sabarMaks)
+    const iv = window.setInterval(() => setSabar((s) => Math.max(0, s - 0.25)), 250)
+    return () => window.clearInterval(iv)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nomor, level, fase === 'selesai'])
+  useEffect(() => {
+    if (sabar > 0 || fase === 'selesai') return
+    setPergi((n) => n + 1); setStreak(0); sfx('error')
+    pelangganBerikut({ emosi: 'marah', simbol: '!', teks: `${kini.nama} pergi kesal, antrean terlalu lama.` })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sabar <= 0])
+
+  const ambil = (m: ItemKedai) => {
+    if (fase !== 'rakit') return
+    if (m.tolak) {
+      setSalah((n) => n + 1); setSabar((s) => Math.max(1, s - 5)); sfx('error')
+      setReaksi({ emosi: 'kesal', simbol: '?', teks: 'Sachet itu residu, bank sampah tidak menerimanya. Masuk tong abu.', n: Date.now() })
+      return
+    }
+    if ((stok[m.id] ?? 0) <= 0) { beriToast(`Stok ${m.nama} habis. Isi ulang stok dulu.`); return }
+    if (nampan.length >= 4) { beriToast('Nampan penuh, maksimal 4 item. Ketuk item di nampan untuk melepas.'); return }
+    setStok((s) => ({ ...s, [m.id]: (s[m.id] ?? 0) - 1 }))
+    setNampan((n) => [...n, m.id]); sfx('blip', 620)
+  }
+  const lepas = (idx: number) => {
+    const id = nampan[idx]
+    setStok((s) => ({ ...s, [id]: (s[id] ?? 0) + 1 }))
+    setNampan((n) => n.filter((_, i) => i !== idx))
+  }
+  const sajikan = () => {
+    const a = [...nampan].sort().join(',')
+    const b = pesanan.map((m) => m.id).sort().join(',')
+    if (a !== b) {
+      setSalah((n) => n + 1); setSabar((s) => Math.max(1, s - 6)); sfx('error')
+      setReaksi({ emosi: 'kesal', simbol: '?', teks: `${kini.nama}: Pesananku belum pas, cek lagi gelembung pesanannya.`, n: Date.now() })
+      return
+    }
+    setFase('bayar'); sfx('blip', 740)
+    setReaksi({ emosi: 'senang', simbol: '♥', teks: jenis === 'bank' ? `${kini.nama} menyetor rapi. Hitung nilai setornya.` : `${kini.nama}: Pas. Ini uangnya, kembaliannya berapa?`, n: Date.now() })
+  }
+  const bayar = (nilai: number) => {
+    if (nilai !== kembalianBenar) {
+      setSalah((n) => n + 1); setSabar((s) => Math.max(1, s - 5)); sfx('error')
+      setReaksi({ emosi: 'kesal', simbol: '?', teks: `${kini.nama}: Hitung lagi ya, itu belum tepat.`, n: Date.now() })
+      return
+    }
+    const poin = 100 + streak * 15 + Math.ceil(sabar)
+    setSkor((s) => s + poin); setStreak((s) => s + 1); setBenar((n) => n + 1)
+    stateRef.current.hati = performance.now(); sfx('sukses')
+    pelangganBerikut({ emosi: 'senang', simbol: '♥', teks: `${kini.nama} senang. +${poin} poin shift.` })
+  }
+  const isiStok = () => {
+    if (isiUlang <= 0) { beriToast('Isi ulang stok shift ini sudah habis.'); return }
+    setIsiUlang((n) => n - 1)
+    setStok((s) => Object.fromEntries(menu.map((m) => [m.id, (s[m.id] ?? 0) + 2])))
+    setSabar((s) => Math.max(1, s - 4)); sfx('beli')
+    setReaksi({ emosi: 'terkejut', simbol: '!', teks: 'Stok diisi ulang, tapi antrean menunggu. Kesabaran berkurang sedikit.', n: Date.now() })
+  }
+  const shiftBerikut = (naik: boolean) => {
+    if (naik) setLevel((l) => Math.min(6, l + 1))
+    setNomor(0); setBenar(0); setPergi(0); setSalah(0); setStreak(0); setSkor(0)
+    setIsiUlang(3); setNampan([]); setFase('rakit')
+    setStok(Object.fromEntries(menu.map((m) => [m.id, 3])))
+    setReaksi({ emosi: 'netral', simbol: '', teks: naik ? 'Shift berikutnya: pesanan lebih ramai, pelanggan lebih tidak sabar.' : 'Shift diulang dari awal.', n: Date.now() })
+  }
+  const nilaiShift = benar >= 8 && salah <= 2 ? 'S' : benar >= 7 ? 'A' : benar >= 5 ? 'B' : benar >= 3 ? 'C' : 'D'
+  const sabarPersen = Math.max(0, Math.min(100, sabar / sabarMaks * 100))
+
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
@@ -2925,7 +3201,7 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
     if (!ctx) return
     let raf = 0
     const W = 640, H = 300
-    const orang = (x: number, y: number, skala: number, warna: string, hijab: string, langkah: number, kulit = '#e0a878') => {
+    const orang = (x: number, y: number, skala: number, warna: string, hijab: string, langkah: number, kulit = '#e0a878', emosi = '') => {
       const u = skala
       ctx.fillStyle = 'rgba(20,18,31,.3)'
       ctx.beginPath(); ctx.ellipse(x, y + 52 * u, 22 * u, 6 * u, 0, 0, Math.PI * 2); ctx.fill()
@@ -2935,8 +3211,9 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
       ctx.fillStyle = warna; ctx.fillRect(x - 19 * u, y - 6 * u, 38 * u, 38 * u)
       ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - 19 * u, y - 6 * u, 38 * u, 7 * u)
       ctx.fillStyle = warna
-      ctx.fillRect(x - 27 * u, y - 2 * u - langkah * 5 * u, 9 * u, 28 * u)
-      ctx.fillRect(x + 18 * u, y - 2 * u + langkah * 5 * u, 9 * u, 28 * u)
+      const ayun = emosi === 'marah' ? 10 : 5
+      ctx.fillRect(x - 27 * u, y - 2 * u - langkah * ayun * u, 9 * u, 28 * u)
+      ctx.fillRect(x + 18 * u, y - 2 * u + langkah * ayun * u, 9 * u, 28 * u)
       if (hijab) {
         ctx.fillStyle = hijab; ctx.fillRect(x - 19 * u, y - 42 * u, 38 * u, 44 * u)
         ctx.fillStyle = kulit; ctx.fillRect(x - 12 * u, y - 36 * u, 24 * u, 26 * u)
@@ -2945,20 +3222,29 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
         ctx.fillStyle = '#14121f'; ctx.fillRect(x - 16 * u, y - 44 * u, 32 * u, 13 * u)
       }
       ctx.fillStyle = '#14121f'
-      ctx.fillRect(x - 8 * u, y - 24 * u, 4 * u, 6 * u)
-      ctx.fillRect(x + 5 * u, y - 24 * u, 4 * u, 6 * u)
-      ctx.fillStyle = 'rgba(242,167,195,.85)'
+      if (emosi === 'marah' || emosi === 'kesal') {
+        ctx.save(); ctx.translate(x - 6 * u, y - 27 * u); ctx.rotate(0.6); ctx.fillRect(-5 * u, -1.5 * u, 10 * u, 3 * u); ctx.restore()
+        ctx.save(); ctx.translate(x + 7 * u, y - 27 * u); ctx.rotate(-0.6); ctx.fillRect(-5 * u, -1.5 * u, 10 * u, 3 * u); ctx.restore()
+        ctx.fillRect(x - 5 * u, y - 13 * u, 10 * u, 3 * u)
+      } else if (emosi === 'sedih') {
+        ctx.fillRect(x - 8 * u, y - 22 * u, 4 * u, 3 * u); ctx.fillRect(x + 5 * u, y - 22 * u, 4 * u, 3 * u)
+        ctx.fillRect(x - 5 * u, y - 12 * u, 10 * u, 2 * u)
+        ctx.fillStyle = '#4aa3d6'; ctx.fillRect(x + 11 * u, y - 19 * u, 3 * u, 6 * u)
+      } else {
+        ctx.fillRect(x - 8 * u, y - 24 * u, 4 * u, 6 * u)
+        ctx.fillRect(x + 5 * u, y - 24 * u, 4 * u, 6 * u)
+        if (emosi === 'senang') { ctx.fillStyle = '#7a1f2b'; ctx.fillRect(x - 5 * u, y - 15 * u, 11 * u, 4 * u) }
+      }
+      ctx.fillStyle = emosi === 'marah' ? 'rgba(198,59,59,.75)' : 'rgba(242,167,195,.85)'
       ctx.fillRect(x - 14 * u, y - 17 * u, 7 * u, 4 * u)
       ctx.fillRect(x + 8 * u, y - 17 * u, 7 * u, 4 * u)
     }
     const gambarKedai = (now: number) => {
       const malam = menit >= 17 * 60 || menit < 6 * 60
-      // dinding hangat + lantai kayu
       ctx.fillStyle = malam ? '#4a3428' : '#f2e3c2'; ctx.fillRect(0, 0, W, H)
       ctx.fillStyle = malam ? '#5e3b24' : '#c08a52'; ctx.fillRect(0, 228, W, 72)
       ctx.strokeStyle = 'rgba(90,58,36,.5)'; ctx.lineWidth = 2
       for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 228); ctx.lineTo(x - 22, H); ctx.stroke() }
-      // jendela: hujan atau matahari
       ctx.fillStyle = malam ? '#16324f' : '#9ad9f2'; ctx.fillRect(28, 34, 150, 118)
       ctx.strokeStyle = '#5e3b24'; ctx.lineWidth = 8; ctx.strokeRect(28, 34, 150, 118)
       ctx.beginPath(); ctx.moveTo(103, 34); ctx.lineTo(103, 152); ctx.stroke()
@@ -2975,18 +3261,34 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
         ctx.fillStyle = 'rgba(255,255,255,.9)'
         ctx.beginPath(); ctx.ellipse(72, 66, 30, 11, 0, 0, Math.PI * 2); ctx.fill()
       }
-      // papan menu + rak benda
+      // detail ruangan per jenis
+      if (jenis === 'kantin') {
+        ctx.fillStyle = '#8a5a36'; ctx.fillRect(36, 196, 110, 12); ctx.fillRect(48, 208, 10, 34); ctx.fillRect(124, 208, 10, 34)
+        ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.ellipse(74, 192, 22, 7, 0, 0, Math.PI * 2); ctx.fill()
+        ctx.save(); ctx.translate(62, 172); ctx.scale(1.1, 1.1); gambarIkon(ctx, 'gorengan'); ctx.restore()
+        ctx.save(); ctx.translate(104, 168); ctx.scale(1.1, 1.1); gambarIkon(ctx, 'gelas_plastik'); ctx.restore()
+      } else if (jenis === 'koperasi') {
+        ctx.fillStyle = '#8a5a36'; ctx.fillRect(24, 168, 150, 9); ctx.fillRect(24, 206, 150, 9)
+        for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(34 + i * 36, 140); ctx.scale(1.15, 1.15); gambarIkon(ctx, menu[i].id); ctx.restore() }
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = '#f6c945'; ctx.fillRect(40 + i * 44, 182, 26, 13) }
+      } else {
+        ctx.fillStyle = '#4a4a6a'; ctx.fillRect(44, 188, 86, 52)
+        ctx.fillStyle = '#9ad9f2'; ctx.fillRect(56, 196, 62, 22)
+        ctx.fillStyle = '#16372a'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'
+        ctx.fillText(`${total}`, 87, 212)
+        ctx.fillStyle = '#c08a52'; ctx.fillRect(140, 196, 44, 46)
+        ctx.save(); ctx.translate(150, 172); ctx.scale(1.1, 1.1); gambarIkon(ctx, 'botol_plastik'); ctx.restore()
+      }
       ctx.fillStyle = '#16372a'; ctx.fillRect(216, 30, 196, 74)
       ctx.strokeStyle = '#8a5a36'; ctx.lineWidth = 6; ctx.strokeRect(216, 30, 196, 74)
       ctx.fillStyle = '#f4f1ea'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left'
       ctx.fillText(jenis === 'kantin' ? 'MENU HARI INI' : jenis === 'koperasi' ? 'KOPERASI HIJAU' : 'BANK SAMPAH', 232, 58)
-      ctx.font = '14px sans-serif'; ctx.fillStyle = '#d8f2a0'
-      ctx.fillText(menu.map((m) => m.nama).join(' · '), 232, 84)
+      ctx.font = '13px sans-serif'; ctx.fillStyle = '#d8f2a0'
+      ctx.fillText(`Shift level ${level} · Skor ${skor}`, 232, 84)
       for (let i = 0; i < 3; i++) {
         ctx.save(); ctx.translate(452 + i * 56, 44); ctx.scale(1.7, 1.7); gambarIkon(ctx, menu[i].id); ctx.restore()
       }
       ctx.fillStyle = '#8a5a36'; ctx.fillRect(440, 92, 176, 9)
-      // lampu gantung bercahaya hangat
       for (const lx of [150, 320, 490]) {
         ctx.strokeStyle = '#3b2418'; ctx.lineWidth = 3
         ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 26); ctx.stroke()
@@ -2997,9 +3299,7 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
         ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(lx, 38, 13, 0, Math.PI * 2); ctx.fill()
         ctx.fillStyle = '#c9633a'; ctx.beginPath(); ctx.arc(lx, 34, 17, Math.PI, 0); ctx.fill()
       }
-      // penjaga di balik konter
-      orang(500, 168, 1.05, jenis === 'bank' ? '#f0803c' : '#2f8f46', jenis === 'kantin' ? '#f2a7c3' : '', 0)
-      // konter kayu + etalase
+      orang(500, 168, 1.05, jenis === 'bank' ? '#f0803c' : '#2f8f46', jenis === 'kantin' ? '#f2a7c3' : '', 0, '#e0a878', reaksi.emosi)
       ctx.fillStyle = '#8a5a36'; ctx.fillRect(392, 196, 228, 66)
       ctx.fillStyle = '#a8743f'; ctx.fillRect(384, 186, 244, 16)
       ctx.fillStyle = 'rgba(154,217,242,.5)'; ctx.fillRect(404, 150, 92, 38)
@@ -3007,35 +3307,42 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
       for (let i = 0; i < 3; i++) {
         ctx.save(); ctx.translate(414 + i * 28, 156); ctx.scale(1.05, 1.05); gambarIkon(ctx, menu[i].id); ctx.restore()
       }
-      // uap hangat dari etalase
       if (!kurangiGerakan) {
         ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3
         for (let i = 0; i < 3; i++) {
-          const sx = 428 + i * 26, fase = (now / 900 + i * 0.33) % 1
-          ctx.globalAlpha = 1 - fase
-          ctx.beginPath(); ctx.moveTo(sx, 146 - fase * 26)
-          ctx.quadraticCurveTo(sx + 6, 136 - fase * 26, sx, 126 - fase * 26); ctx.stroke()
+          const sx = 428 + i * 26, faseUap = (now / 900 + i * 0.33) % 1
+          ctx.globalAlpha = 1 - faseUap
+          ctx.beginPath(); ctx.moveTo(sx, 146 - faseUap * 26)
+          ctx.quadraticCurveTo(sx + 6, 136 - faseUap * 26, sx, 126 - faseUap * 26); ctx.stroke()
         }
         ctx.globalAlpha = 1
       }
-      // antrean pelanggan: depan dekat konter, berikutnya menunggu
       const t = kurangiGerakan ? 0 : now
       for (let i = 2; i >= 0; i--) {
-        const p = pelanggan[(dilayani + i) % pelanggan.length]
+        const p = PELANGGAN_KEDAI[(nomor + i) % PELANGGAN_KEDAI.length]
         const slotX = 322 - i * 92
-        const masuk = kurangiGerakan ? 1 : Math.min(1, ((now % 6000) / 6000) * 2)
-        const x = i === 0 ? slotX : slotX - (1 - masuk) * 30
+        const emosiDepan = i === 0 ? (sabarPersen < 25 ? 'marah' : sabarPersen < 50 ? 'kesal' : reaksi.emosi) : ''
+        const goyang = i === 0 && emosiDepan === 'marah' && !kurangiGerakan ? Math.sin(t / 60) * 3 : 0
         const langkah = kurangiGerakan ? 0 : Math.sin(t / 180 + i * 2) * (i === 0 ? 0.12 : 0.5)
-        orang(x, 196, 1.02, p.warna, p.hijab, langkah)
-        if (i === 0) {
-          // gelembung pesanan di atas pelanggan depan
+        orang(slotX + goyang, 196, 1.02, p.warna, p.hijab, langkah, '#e0a878', emosiDepan)
+        if (i === 0 && fase !== 'selesai') {
+          const lebar = Math.max(64, pesanan.length * 38 + 16)
           ctx.fillStyle = '#ffffff'
-          ctx.beginPath(); ctx.roundRect(x - 34, 88, 68, 46, 14); ctx.fill()
-          ctx.beginPath(); ctx.moveTo(x - 6, 132); ctx.lineTo(x + 8, 132); ctx.lineTo(x, 146); ctx.closePath(); ctx.fill()
-          ctx.save(); ctx.translate(x - 17, 93); ctx.scale(1.45, 1.45); gambarIkon(ctx, pesanan.id); ctx.restore()
+          ctx.beginPath(); ctx.roundRect(slotX - lebar / 2, 84, lebar, 48, 14); ctx.fill()
+          ctx.beginPath(); ctx.moveTo(slotX - 6, 130); ctx.lineTo(slotX + 8, 130); ctx.lineTo(slotX, 144); ctx.closePath(); ctx.fill()
+          pesanan.forEach((m, j) => {
+            ctx.save(); ctx.translate(slotX - lebar / 2 + 10 + j * 38, 90); ctx.scale(1.45, 1.45); gambarIkon(ctx, m.id); ctx.restore()
+          })
+          // bar kesabaran di atas pelanggan
+          ctx.fillStyle = 'rgba(20,18,31,.55)'; ctx.fillRect(slotX - 38, 70, 76, 9)
+          ctx.fillStyle = sabarPersen > 50 ? '#5cbf4f' : sabarPersen > 25 ? '#f6c945' : '#c63b3b'
+          ctx.fillRect(slotX - 36, 72, 72 * sabarPersen / 100, 5)
+          if (emosiDepan === 'marah' || emosiDepan === 'kesal') {
+            ctx.fillStyle = '#c63b3b'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center'
+            ctx.fillText(emosiDepan === 'marah' ? '!' : '?', slotX + 46, 84)
+          }
         }
       }
-      // hati melayang sesudah disajikan
       const sejakHati = now - stateRef.current.hati
       if (stateRef.current.hati && sejakHati < 1400) {
         ctx.globalAlpha = 1 - sejakHati / 1400
@@ -3047,20 +3354,89 @@ function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
     }
     raf = requestAnimationFrame(gambarKedai)
     return () => cancelAnimationFrame(raf)
-  }, [dilayani, cuaca, menit, kurangiGerakan, jenis])
-  const target = 8
+  }, [nomor, cuaca, menit, kurangiGerakan, jenis, level, skor, sabarPersen, reaksi.emosi, fase, total, menu, pesanan])
+
   return (
     <div className="sh-kedai">
       <canvas ref={ref} width={640} height={300} className="sh-kedai-canvas" role="img"
-        aria-label={`Kedai hidup: ${kini.nama} memesan ${pesanan.nama}`} onClick={sajikan} />
-      <div className="sh-kedai-bawah">
-        <div className="sh-kedai-progres" aria-label={`Pelanggan dilayani ${Math.min(dilayani, target)} dari ${target}`}>
-          <span>{jenis === 'bank' ? 'Penyetor' : 'Dilayani'} {Math.min(dilayani, target)}/{target}</span>
-          <span className="sh-bar"><i style={{ width: `${Math.min(100, dilayani / target * 100)}%`, background: 'linear-gradient(90deg,#e8a33d,#f6c945)' }} /></span>
+        aria-label={`Shift ${jenis} level ${level}: ${kini.nama} memesan ${pesanan.map((m) => m.nama).join(', ')}`} />
+      <div className="sh-kedai-isi">
+        <div className="sh-kedai-status">
+          <span>Level {level}</span><span>Skor {skor}</span><span>Beruntun {streak}</span>
+          <span>{jenis === 'bank' ? 'Penyetor' : 'Dilayani'} {benar}/{target}</span>
+          {pergi > 0 && <span className="sh-kedai-pergi">Pergi {pergi}</span>}
         </div>
-        <button type="button" className="sh-btn sh-utama sh-kedai-saji" onClick={sajikan}>
-          {jenis === 'bank' ? `Terima dari ${kini.nama}` : `Sajikan ke ${kini.nama}`}
-        </button>
+        {fase === 'selesai' ? (
+          <div className="sh-kedai-selesai">
+            <strong>Shift selesai, nilai {nilaiShift}</strong>
+            <span>Benar {benar}, pergi {pergi}, salah {salah}, skor {skor}. {nilaiShift === 'S' || nilaiShift === 'A' ? 'Antrean rapi, pelanggan senang.' : 'Coba lagi, perhatikan gelembung pesanan dan stok.'}</span>
+            <div className="sh-baris-btn">
+              <button type="button" className="sh-btn sh-utama" onClick={() => shiftBerikut(true)}>Shift level {Math.min(6, level + 1)}</button>
+              <button type="button" className="sh-btn" onClick={() => shiftBerikut(false)}>Ulangi level {level}</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="sh-kedai-sabar" aria-label={`Kesabaran ${kini.nama} ${Math.ceil(sabar)} detik`}>
+              <span>{kini.nama} ({kini.sifat})</span>
+              <span className="sh-bar"><i style={{ width: `${sabarPersen}%`, background: sabarPersen > 50 ? '#5cbf4f' : sabarPersen > 25 ? '#f6c945' : '#c63b3b' }} /></span>
+              <span>{Math.ceil(sabar)} dtk</span>
+            </div>
+            {reaksi.teks && <p key={reaksi.n} className={`sh-kedai-reaksi sh-emosi-${reaksi.emosi}`}>{reaksi.simbol && <b>{reaksi.simbol}</b>} {reaksi.teks}</p>}
+            <p className="sh-kedai-pesanan">
+              {jenis === 'bank' ? 'Setoran yang diterima: ' : 'Pesanan: '}
+              {pesanan.map((m, i) => {
+                const sudah = nampan.filter((id) => id === m.id).length
+                const perlu = pesanan.filter((x) => x.id === m.id).length
+                return <span key={i} className={sudah >= perlu ? 'sh-pesanan-ok' : ''}>{m.nama}{sudah >= perlu ? ' ✓' : ''}{i < pesanan.length - 1 ? ' + ' : ''}</span>
+              })}
+              {' '}· Total {fmtRp(total)}
+            </p>
+            {fase === 'rakit' ? (
+              <>
+                <div className="sh-kedai-grid">
+                  {menu.map((m) => (
+                    <button key={m.id} type="button" className={`sh-kedai-item ${m.tolak ? 'sh-kedai-tolak' : ''}`}
+                      disabled={!m.tolak && (stok[m.id] ?? 0) <= 0} onClick={() => ambil(m)}
+                      aria-label={`Ambil ${m.nama}, stok ${stok[m.id] ?? 0}`}>
+                      <IkonItem id={m.id} ukuran={30} label="" />
+                      <span>{m.nama}</span>
+                      <small>{m.tolak ? 'residu, tolak' : `${fmtRp(m.harga)} · stok ${stok[m.id] ?? 0}`}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="sh-kedai-nampan" aria-label="Isi nampan">
+                  <span>{jenis === 'bank' ? 'Karung:' : 'Nampan:'}</span>
+                  {nampan.length === 0 && <small>kosong, ketuk item di atas</small>}
+                  {nampan.map((id, i) => (
+                    <button key={i} type="button" className="sh-nampan-chip" onClick={() => lepas(i)} aria-label={`Lepas ${menu.find((m) => m.id === id)?.nama}`}>
+                      <IkonItem id={id} ukuran={20} label="" />{menu.find((m) => m.id === id)?.nama} ×
+                    </button>
+                  ))}
+                </div>
+                <div className="sh-baris-btn">
+                  <button type="button" className="sh-btn sh-utama sh-kedai-saji" onClick={sajikan}>
+                    {jenis === 'bank' ? `Terima setoran ${kini.nama}` : `Sajikan ke ${kini.nama}`}
+                  </button>
+                  <button type="button" className="sh-btn" onClick={isiStok} disabled={isiUlang <= 0}>
+                    Isi ulang stok ({isiUlang})
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="sh-kedai-bayar">
+                <p>{jenis === 'bank'
+                  ? `Nilai setor ${kini.nama} berapa?`
+                  : `Total ${fmtRp(total)}, ${kini.nama} membayar ${fmtRp(dibayar)}. Kembaliannya?`}</p>
+                <div className="sh-baris-btn">
+                  {opsiKembalian.map((o) => (
+                    <button key={o} type="button" className="sh-btn sh-utama" onClick={() => bayar(o)}>{fmtRp(o)}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   )
