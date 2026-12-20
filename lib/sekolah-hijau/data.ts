@@ -1,7 +1,7 @@
 // Data konten "Adiwiyata Simulator: Sekolahku Hijau" (PDF Prompt Game
 // Pixel Adiwiyata Simulator v1.0). Semua teks Bahasa Indonesia, tanpa
 // emoji. Nama sekolah hanya dari sini (CONFIG setara Bagian 3 PDF).
-export const NAMA_SEKOLAH = 'SMAN 55 Jakarta'
+export const NAMA_SEKOLAH = 'Sekolah Hijau Nusantara'
 export const TOTAL_HARI = 33
 
 export type PetaId = 'rumah' | 'halaman' | 'kelas' | 'kantin' | 'kebun' | 'bank' | 'sekretariat'
@@ -22,7 +22,7 @@ export const fmtJam = (menit: number) =>
   `${String(Math.floor(menit / 60) % 24).padStart(2, '0')}:${String(menit % 60).padStart(2, '0')}`
 export const fmtRp = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`
 
-// --- Tong lima bak SMAN 55 (skema tong di sekolah ini) ---
+// --- Tong lima bak (skema tong di sekolah fiksi ini) ---
 export type BakId = 'organik' | 'anorganik' | 'kertas' | 'residu' | 'b3'
 export const BAK: { id: BakId; nama: string; huruf: string; warna: string; isi: string }[] = [
   { id: 'organik', nama: 'Organik', huruf: 'O', warna: '#2f8f46', isi: 'Sisa makanan, daun, kulit buah' },

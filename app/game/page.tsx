@@ -7,7 +7,7 @@ import { getAuth } from '@/lib/auth/server'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: { absolute: 'Adiwiyata Simulator | Adiwiyata 55' },
+  title: { absolute: 'Adiwiyata Simulator: Sekolahku Hijau' },
   robots: { index: false, follow: false },
 }
 

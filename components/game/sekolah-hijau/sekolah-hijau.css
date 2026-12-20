@@ -216,3 +216,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sh-perjalanan-tokoh { animation: none; }
 }
+
+.sh-ikon{image-rendering:pixelated;flex:none}
+.sh-item-baris{display:flex;align-items:center;gap:10px;min-width:0}
+.sh-hud-ikon{display:inline-flex;align-items:center;gap:5px}
+.sh-bar-baris label .sh-ikon{margin-right:-4px}
+.sh-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0}
+.sh-sabuk-ikon{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sh-judul{background:linear-gradient(#8fd45e 0,#d8f2a0 34%,#f4f1ea 72%)}
+.sh-judul-kartu{border:3px solid #16372a;box-shadow:0 10px 0 #235c3a,0 18px 36px rgba(10,51,35,.35)}
