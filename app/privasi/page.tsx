@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 const gaya = {
   halaman: {
     minHeight: '100vh',
-    background: '#f7f5ec',
-    color: '#21352a',
+    background: '#F7F4D5',
+    color: '#0A3323',
     padding: '32px 18px 64px',
   },
   wadah: {
@@ -27,15 +27,15 @@ const gaya = {
     margin: '0 auto',
   },
   kartu: {
-    background: '#fffdf6',
-    border: '1px solid #d8e2cf',
+    background: '#FFFFFF',
+    border: '1px solid #D8D5B0',
     borderRadius: 24,
     padding: 'clamp(22px, 5vw, 44px)',
     boxShadow: '0 18px 45px rgba(47, 82, 58, 0.10)',
   },
   eyebrow: {
-    color: '#4d8a4f',
-    fontSize: 13,
+    color: '#8A4A44',
+    fontSize: 14,
     fontWeight: 800,
     letterSpacing: '0.14em',
     textTransform: 'uppercase' as const,
@@ -45,7 +45,7 @@ const gaya = {
     fontSize: 'clamp(32px, 7vw, 52px)',
     lineHeight: 1.08,
     margin: '0 0 16px',
-    color: '#173d2a',
+    color: '#0A3323',
   },
   pembuka: {
     fontSize: 17,
@@ -61,7 +61,7 @@ const gaya = {
     fontSize: 24,
     lineHeight: 1.3,
     margin: '0 0 12px',
-    color: '#1f5638',
+    color: '#0A3323',
   },
   teks: {
     lineHeight: 1.75,

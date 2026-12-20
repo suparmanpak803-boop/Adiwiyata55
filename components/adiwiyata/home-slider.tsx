@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Pause, Play } from 'lucide-react'
 import { WordReveal } from '@/components/animations'
 import type { SliderPageData, SliderSlide } from '@/lib/slider/data'
 
@@ -16,12 +16,13 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
   // tidak ada hover: ketukan memicu mouseenter tiruan yang menempel,
   // sehingga autoplay berhenti selamanya setelah sekali ketuk.
   const [canHover, setCanHover] = useState(false)
+  const [dijedaPengguna, setDijedaPengguna] = useState(false)
   const pointerStart = useRef<number | null>(null)
   const count = slides.length
   const current = count ? slides[Math.min(activeIndex, count - 1)] : null
   // Jeda saat hover/fokus hanya berlaku di perangkat berkursor; di HP
   // sentuhan sudah dijeda lewat `touching` selama jari menempel.
-  const automatic = count > 1 && settings.autoplay && !reducedMotion && !(canHover && hovered) && !touching && documentActive
+  const automatic = count > 1 && settings.autoplay && !dijedaPengguna && !reducedMotion && !(canHover && hovered) && !touching && documentActive
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -170,10 +171,11 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
           {count > 1 && (
             <div className="home-slider-bottom">
               {settings.autoplay && !reducedMotion && <div className={`home-slider-track${automatic ? '' : ' is-paused'}`} aria-hidden="true"><span key={activeIndex} style={{ animationDuration: `${durationMs}ms` }} /></div>}
+              {settings.autoplay && !reducedMotion && <button type="button" className="home-slider-pause" aria-label={dijedaPengguna ? 'Putar slider otomatis' : 'Jeda slider otomatis'} aria-pressed={dijedaPengguna} onClick={() => setDijedaPengguna((v) => !v)}>{dijedaPengguna ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button>}
               <span className="home-slider-num" aria-hidden="true">{slideNumber}</span>
             </div>
           )}
-          <span className="sr-only" aria-live="polite" aria-atomic="true">Slide {activeIndex + 1} dari {count}{current.judul ? `: ${current.judul}` : ''}</span>
+          <span className="sr-only">Slide {activeIndex + 1} dari {count}{current.judul ? `: ${current.judul}` : ''}</span>
         </div>
       ) : (
         <div className="home-slider-empty">

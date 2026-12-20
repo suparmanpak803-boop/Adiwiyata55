@@ -174,7 +174,7 @@
 #kegiatan .adi-activity-card{border:2px solid var(--adi-green);border-radius:20px}
 #kegiatan .adi-activity-card h2,#kegiatan .adi-activity-card h3{font-family:var(--font-game-display),'Fredoka',sans-serif;font-weight:600}
 .adi-marquee{width:min(1180px,calc(100% - 64px));margin:20px auto 0;overflow:hidden;white-space:nowrap;background:#0A3323;color:#F7F4D5;padding:12px 0;font-size:14px;font-weight:800;letter-spacing:.12em}
-.adi-marquee-track{display:inline-flex;width:max-content;animation:adi-marquee-scroll 18s linear infinite}
+.adi-marquee-track{display:inline-flex;width:max-content;animation:adi-marquee-scroll 28s linear infinite}
 .adi-marquee-track span{padding-left:12px}
 @keyframes adi-marquee-scroll{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.adi-marquee-track{animation:none}}
@@ -281,3 +281,6 @@
   .adi-nav-tema svg { width: 17px; height: 17px; flex: none; }
 }
 .adi-header .adi-brand > a:last-child { display: inline-flex; align-items: center; min-height: 44px; }
+
+.adi-header{position:relative}
+@media(min-width:701px){.adi-nav{right:0;top:calc(100% + 8px)}}

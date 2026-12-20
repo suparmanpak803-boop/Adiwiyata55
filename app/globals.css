@@ -4029,3 +4029,17 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
 .privasi-page a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .education-brand, .education-footer .education-brand { min-height: 44px; }
 .education-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Audit publik unslop/impeccable 20 Des 2026 */
+.education-filter-chip { background: transparent; color: #335141; border: 2px solid #335141; box-shadow: none; }
+.education-filter-chip:hover { color: #0A3323; filter: none; background: #DCE3C9; }
+.education-filter-chip.is-active { background: #D3968C; color: #0A3323; border-color: #0A3323; }
+@media (hover: none) { .education-play-mark { opacity: 1; } }
+.education-footer { flex-wrap: wrap; }
+.education-duration-text, .education-card-meta { font-size: 14px; }
+.education-filter-chips, .adi-filters { scroll-padding-inline: 16px; mask-image: linear-gradient(to right, #000 88%, transparent); }
+
+.home-slider-pause { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; border: 2px solid #F7F4D5; background: rgba(10,51,35,.72); color: #F7F4D5; cursor: pointer; }
+.home-slider-pause svg { width: 18px; height: 18px; }
+.home-slider-pause:focus-visible { outline: 3px solid #AADF49; outline-offset: 2px; }
+@media (max-width: 760px) { .home-slider-card.is-peek { display: none; } }

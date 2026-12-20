@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Leaf, RotateCcw } from 'lucide-react'
 import { ProgressFill } from '@/components/animations'
 
@@ -28,6 +28,8 @@ const questions = [
 export function GreenActionQuiz() {
   const [step, setStep] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
+  const lanjutRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (selected !== null) lanjutRef.current?.focus() }, [selected])
   const [score, setScore] = useState(0)
   const finished = step === questions.length
   const question = questions[step]
@@ -93,7 +95,7 @@ export function GreenActionQuiz() {
             {selected !== null && (
               <div className={`adi-quiz-feedback ${selected === question.answer ? 'is-correct' : 'is-incorrect'}`} aria-live="polite">
                 <p><strong>{selected === question.answer ? 'Tepat!' : 'Belum tepat, tapi jadi tahu.'}</strong> {question.feedback}</p>
-                <button type="button" onClick={nextQuestion}>{step === questions.length - 1 ? 'Lihat hasil' : 'Lanjut'} <ArrowRight aria-hidden="true" /></button>
+                <button ref={lanjutRef} type="button" onClick={nextQuestion}>{step === questions.length - 1 ? 'Lihat hasil' : 'Lanjut'} <ArrowRight aria-hidden="true" /></button>
               </div>
             )}
           </>

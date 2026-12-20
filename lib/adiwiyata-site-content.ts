@@ -66,7 +66,7 @@ export const DEFAULT_ADIWIYATA_SITE_CONTENT: AdiwiyataSiteContent = {
     visualLabel: 'GERAKAN SEKOLAH',
     visualTitle: 'Adiwiyata 55',
     visualSchool: 'SMAN 55 Jakarta',
-    activitiesEyebrow: 'KEGIATAN TERKINI',
+    activitiesEyebrow: 'DOKUMENTASI KEGIATAN',
     activitiesTitle: 'Aksi nyata warga sekolah',
     activitiesLink: 'Lihat semua kegiatan',
     profileEyebrow: 'TENTANG KAMI',
