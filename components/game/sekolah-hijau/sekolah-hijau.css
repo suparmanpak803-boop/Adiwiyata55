@@ -369,3 +369,370 @@
   .sh-overlay{justify-content:flex-end;padding:0}
   .sh-panel{width:min(440px,48vw);max-height:100dvh;height:100dvh;border-radius:26px 0 0 26px}
 }
+
+/* --- Ukuran ringkas nyaman HP: HUD/panel/kontrol tidak menutup layar --- */
+/* Umum: chip, bar, ikon HUD lebih kecil */
+.sh-hud{padding:5px 8px calc(5px + env(safe-area-inset-top))}
+.sh-hud-atas{font-size:11.5px;gap:4px}
+.sh-chip{padding:2px 8px}
+.sh-hud .sh-ikon{width:14px;height:14px}
+.sh-bar-baris{margin-top:4px;font-size:11px;gap:10px}
+.sh-bar{height:8px;min-width:44px}
+.sh-hud-atas .sh-skor-kecil,.sh-bar-baris .sh-skor-kecil{padding:2px 8px;font-size:11px}
+/* Chip misi kecil bisa dilipat: satu baris, ketuk untuk lengkap */
+.sh-tujuan-chip{
+  pointer-events:auto;cursor:pointer;font:inherit;text-align:left;
+  display:flex;align-items:center;gap:6px;max-width:min(72%,300px);
+  padding:4px 10px 4px 5px;border-radius:999px;font-size:11.5px;line-height:1.3;
+}
+.sh-tujuan-label{flex:none;background:#f6c945;color:#16372a;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;letter-spacing:.04em}
+.sh-tujuan-teks{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-tujuan-terbuka{border-radius:14px;max-width:min(86%,340px)}
+.sh-tujuan-terbuka .sh-tujuan-teks{white-space:normal}
+.sh-tujuan-panah{flex:none;opacity:.85;font-size:10px}
+/* Prompt interaksi ringkas */
+.sh-prompt{font-size:12px;padding:5px 12px 5px 6px;gap:7px;max-width:min(88%,300px)}
+.sh-prompt-tombol{width:24px;height:24px;font-size:12px}
+/* Kontrol proporsional */
+.sh-joystick{width:88px;height:88px;left:12px;bottom:12px}
+.sh-knob{width:40px;height:40px}
+.sh-tombol-aksi{right:12px;bottom:12px;gap:9px}
+.sh-btn-a{width:58px;height:58px;font-size:20px}
+.sh-btn-b{width:46px;height:46px;font-size:16px}
+.sh-kidal .sh-joystick{right:12px}
+.sh-kidal .sh-tombol-aksi{left:12px}
+/* Nav ringkas */
+.sh-nav button{min-height:46px;font-size:11px}
+.sh-nav .sh-ikon{width:20px;height:20px}
+/* Panel dan isi lebih ringkas */
+.sh-panel{padding:14px;border-radius:22px}
+.sh-panel-isi{gap:9px;font-size:14px}
+.sh-panel-isi h3{font-size:18px}
+.sh-panel-isi p{line-height:1.45}
+.sh-btn{min-height:44px;padding:8px 14px}
+.sh-besar{min-height:50px;font-size:16px}
+.sh-kecil-btn{min-height:40px}
+.sh-daftar li{padding:8px 10px;font-size:13.5px;border-radius:14px}
+.sh-daftar .sh-ikon,.sh-item-baris .sh-ikon{width:30px;height:30px}
+.sh-dialog-teks{font-size:16px;padding:11px;border-radius:15px}
+.sh-potret-canvas{width:72px;height:72px}
+.sh-potret-besar{width:92px;height:92px}
+.sh-panel .sh-magi{width:64px;height:64px}
+.sh-soal{font-size:15.5px}
+.sh-sabuk{font-size:18px;padding:15px}
+.sh-tong-btn{min-height:84px}
+.sh-jelas{padding:10px;border-radius:14px}
+.sh-tutup{min-height:40px;padding:5px 12px}
+/* Toast kecil, tidak menutup kontrol */
+.sh-toast{bottom:64px;width:min(420px,88vw)}
+.sh-toast div{padding:7px 12px;font-size:12.5px;border-radius:13px}
+/* Judul dan loading lebih ringkas */
+.sh-judul-kartu{padding:18px;gap:10px}
+.sh-judul-kartu h1{font-size:clamp(24px,6vw,36px)}
+.sh-judul-kartu h2{font-size:clamp(18px,4.5vw,25px)}
+.sh-judul .sh-magi{width:68px;height:68px}
+.sh-muat .sh-magi{width:62px;height:62px}
+.sh-muat-isi h1{font-size:clamp(24px,5vw,42px)}
+.sh-muat-bar{height:14px}
+.sh-muat-label,.sh-muat-tips{font-size:13px;padding:5px 12px}
+
+/* Portrait: panggung mengisi sisa layar, TANPA ruang hijau kosong.
+   Bukan lagi kotak 16:9 kecil di tengah; kamera memperlihatkan
+   lebih banyak tile ke bawah. Landscape tetap 16:9 penuh. */
+@media (orientation:portrait){
+  .sh-shell[data-testid='sh-main']{background:#0a3323}
+  .sh-panggung{flex:1;width:100%;aspect-ratio:auto;max-height:none;border-block:none;min-height:0}
+  .sh-tujuan-chip{top:8px;left:8px;max-width:78%}
+  .sh-tujuan-terbuka{max-width:92%}
+  .sh-prompt{bottom:108px}
+  .sh-joystick{width:84px;height:84px}
+  .sh-knob{width:38px;height:38px}
+  .sh-btn-a{width:56px;height:56px}
+  .sh-btn-b{width:44px;height:44px}
+  .sh-putar-hint{
+    display:block;margin:0;padding:5px 10px calc(5px + env(safe-area-inset-bottom));
+    background:#0a3323;border:none;border-radius:0;color:#d8f2a0;
+    font-size:11px;font-weight:700;text-align:center;line-height:1.3;
+  }
+  .sh-nav button{min-height:44px}
+  .sh-toast{bottom:118px}
+  .sh-muat .sh-magi{width:50px;height:50px}
+}
+
+/* Landscape HP 16:9 penuh: HUD satu baris, semua kontrol kecil */
+@media (orientation:landscape) and (max-height:560px){
+  .sh-hud{
+    display:flex;align-items:center;gap:10px;
+    padding:4px calc(10px + env(safe-area-inset-right)) 14px calc(10px + env(safe-area-inset-left));
+  }
+  .sh-hud-atas{flex:none;font-size:11px}
+  .sh-bar-baris{flex:1;margin-top:0;max-width:380px;font-size:10.5px}
+  .sh-tujuan-chip{top:38px;left:calc(10px + env(safe-area-inset-left));max-width:min(46%,290px)}
+  .sh-tujuan-terbuka{max-width:min(58%,330px)}
+  .sh-prompt{bottom:56px}
+  .sh-joystick{width:84px;height:84px;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+  .sh-knob{width:38px;height:38px}
+  .sh-tombol-aksi{right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+  .sh-btn-a{width:56px;height:56px}
+  .sh-btn-b{width:45px;height:45px}
+  .sh-nav{bottom:calc(5px + env(safe-area-inset-bottom));padding:2px 6px;gap:1px}
+  .sh-nav button{min-height:38px;min-width:44px;font-size:10px;padding:2px 0}
+  .sh-nav .sh-ikon{width:17px;height:17px}
+  .sh-panel{width:min(380px,44vw);padding:12px}
+  .sh-panel-isi{font-size:13.5px;gap:8px}
+  .sh-panel-isi h3{font-size:17px}
+  .sh-dialog-teks{font-size:15px;padding:10px}
+  .sh-potret-canvas{width:60px;height:60px}
+  .sh-potret-besar{width:76px;height:76px}
+  .sh-daftar li{padding:7px 9px;font-size:13px}
+  .sh-daftar .sh-ikon,.sh-item-baris .sh-ikon{width:26px;height:26px}
+  .sh-btn{min-height:42px;padding:7px 12px;font-size:13.5px}
+  .sh-besar{min-height:46px;font-size:15px}
+  .sh-tong-btn{min-height:74px}
+  .sh-sabuk{font-size:17px;padding:13px}
+  .sh-toast{bottom:52px}
+  .sh-judul-kartu{padding:13px 18px;gap:7px}
+  .sh-judul-kartu h1{font-size:28px}
+  .sh-judul-kartu h2{font-size:20px}
+  .sh-judul .sh-magi{width:52px;height:52px}
+  .sh-judul-alam{height:38px}
+}
+/* Menu jeda grid ringkas ikon+label kecil, bukan oval raksasa */
+.sh-menu-grid{grid-template-columns:repeat(3,1fr);gap:7px;grid-auto-rows:min-content;align-content:start}
+.sh-menu-grid .sh-btn{
+  min-height:46px;height:auto;align-self:start;border-radius:14px;
+  padding:6px 4px;font-size:12.5px;line-height:1.2;gap:5px;
+  flex-direction:column;box-shadow:0 2px 0 #235c3a;overflow:hidden;
+}
+.sh-menu-grid .sh-ikon{width:20px;height:20px}
+.sh-keluar-portal{min-height:42px;font-size:13px}
+/* Tutup tidak menimpa isi: ruang di atas panel-isi, tombol kecil */
+.sh-panel{padding-top:12px}
+.sh-tutup{position:sticky;top:0;min-height:36px;padding:4px 12px;font-size:13px;margin:0 0 6px 8px}
+.sh-panel-isi h3{padding-right:76px}
+@media (orientation:landscape) and (max-height:560px){
+  .sh-panel{width:min(340px,42vw)}
+  .sh-menu-grid .sh-btn{min-height:44px;font-size:12px}
+}
+@media (orientation:portrait){
+  .sh-panel{max-height:82dvh}
+  .sh-menu-grid{grid-template-columns:repeat(3,1fr)}
+}
+/* Penyesuaian kritik model lain: target sentuh tetap nyaman */
+.sh-joystick::before{content:'';position:absolute;inset:-14px;border-radius:50%}
+@media (orientation:landscape) and (max-height:560px){
+  .sh-btn-b{width:48px;height:48px}
+  .sh-nav button{min-height:44px;min-width:44px;font-size:0;gap:0}
+  .sh-nav .sh-ikon{width:20px;height:20px}
+  .sh-prompt{bottom:58px}
+}
+@media (orientation:portrait){.sh-btn-b{width:46px;height:46px}}
+
+/* --- Ponsel dalam game mirip ponsel sungguhan --- */
+.sh-overlay:has(.sh-panel-ponsel){align-items:center;justify-content:center;padding:8px}
+.sh-panel-ponsel{
+  background:transparent;border:none;box-shadow:none;padding:0;overflow:visible;
+  width:auto;max-height:none;height:auto;animation:none;
+}
+.sh-panel-ponsel .sh-tutup{
+  position:absolute;top:-4px;right:-52px;float:none;margin:0;
+  background:rgba(244,241,234,.94);
+}
+.sh-hp{
+  width:min(330px,92vw);height:min(620px,86dvh);margin:0 auto;
+  background:#101418;border-radius:38px;padding:9px;
+  box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 0 0 2px #3a424c;
+  position:relative;
+}
+.sh-hp::before,.sh-hp::after{content:'';position:absolute;right:-3px;width:3px;border-radius:2px;background:#3a424c}
+.sh-hp::before{top:110px;height:52px}.sh-hp::after{top:172px;height:34px}
+.sh-hp-layar{
+  height:100%;border-radius:30px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;color:#16372a;font-family:inherit;
+  background:radial-gradient(circle at 18% 8%,rgba(255,246,201,.95),transparent 38%),radial-gradient(circle at 88% 22%,rgba(154,217,242,.75),transparent 42%),linear-gradient(#8fd45e,#d8f2a0 52%,#5cbf4f);
+}
+.sh-hp-status{
+  flex:none;display:flex;align-items:center;gap:8px;width:100%;
+  background:rgba(10,51,35,.28);border:none;color:#fff;font:inherit;
+  font-size:11px;font-weight:800;padding:6px 14px 5px;cursor:pointer;position:relative;z-index:5;
+}
+.sh-hp-status-jam{margin-right:auto}
+.sh-hp-kamera-depan{width:11px;height:11px;border-radius:50%;background:#101418;box-shadow:inset 0 0 0 2px #2a62a3;position:absolute;left:50%;transform:translateX(-50%)}
+.sh-hp-status-kanan{display:flex;align-items:center;gap:6px}
+.sh-hp-sinyal{display:inline-flex;align-items:flex-end;gap:1.5px}
+.sh-hp-sinyal i{width:3px;background:#fff;border-radius:1px}
+.sh-hp-sinyal i:nth-child(1){height:4px}.sh-hp-sinyal i:nth-child(2){height:6px}
+.sh-hp-sinyal i:nth-child(3){height:8px}.sh-hp-sinyal i:nth-child(4){height:10px}
+.sh-hp-baterai{width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;padding:1px;display:inline-block}
+.sh-hp-baterai i{display:block;height:100%;background:#a4e06a;border-radius:1px}
+.sh-hp-notif{
+  position:absolute;top:30px;left:8px;right:8px;z-index:6;
+  background:rgba(16,24,20,.88);backdrop-filter:blur(8px);color:#f4f1ea;
+  border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:7px;
+  box-shadow:0 14px 34px rgba(0,0,0,.4);animation:sh-panel-naik .2s ease-out;
+}
+.sh-hp-notif>strong{font-size:12px;letter-spacing:.05em}
+.sh-hp-notif button{
+  display:flex;gap:9px;align-items:center;text-align:left;font:inherit;color:inherit;
+  background:rgba(244,241,234,.13);border:none;border-radius:14px;padding:8px;cursor:pointer;
+}
+.sh-hp-notif button span{display:flex;flex-direction:column;min-width:0}
+.sh-hp-notif small{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px}
+.sh-hp-beranda{flex:1;display:flex;flex-direction:column;padding:12px 14px 8px;min-height:0}
+.sh-hp-widget{
+  background:rgba(244,241,234,.82);border-radius:20px;padding:11px 14px;
+  display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;
+  box-shadow:0 8px 20px rgba(10,51,35,.22);
+}
+.sh-hp-widget-jam{font-size:30px;font-weight:900;line-height:1}
+.sh-hp-widget-misi{display:flex;gap:7px;align-items:flex-start}
+.sh-hp-widget-misi strong{background:#f6c945;border-radius:999px;padding:1px 8px;font-size:10px;flex:none}
+.sh-hp-widget-misi span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sh-hp-aplikasi{
+  flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;
+  align-content:start;padding:16px 2px 8px;overflow-y:auto;
+}
+.sh-hp-app-ikon{
+  background:none;border:none;font:inherit;font-size:11px;font-weight:800;color:#16372a;
+  display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:2px 0;
+  text-shadow:0 1px 0 rgba(244,241,234,.8);
+}
+.sh-hp-ikon-kotak{
+  width:46px;height:46px;border-radius:13px;position:relative;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 5px 12px rgba(10,51,35,.3),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.sh-hp-ikon-kotak em{
+  position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:999px;
+  background:#c63b3b;color:#fff;font-size:10px;font-style:normal;font-weight:900;
+  display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #f4f1ea;
+}
+.sh-hp-dock{
+  flex:none;display:flex;justify-content:space-around;gap:6px;
+  background:rgba(244,241,234,.55);backdrop-filter:blur(8px);
+  border-radius:24px;padding:8px 10px;margin-top:4px;
+}
+.sh-hp-dock button{background:none;border:none;cursor:pointer;padding:0}
+.sh-hp-home{
+  flex:none;background:none;border:none;cursor:pointer;padding:5px 0 7px;
+  display:flex;justify-content:center;
+}
+.sh-hp-home span{width:110px;height:4px;border-radius:999px;background:rgba(16,20,24,.75);display:block}
+.sh-hp-app{
+  flex:1;display:flex;flex-direction:column;min-height:0;
+  background:#f4f1ea;margin:0;overflow:hidden;
+}
+.sh-hp-app-kepala{
+  flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;
+  background:#0a3323;color:#f4f1ea;font-size:14px;
+}
+.sh-hp-kembali{
+  width:32px;height:32px;border-radius:50%;border:none;flex:none;cursor:pointer;
+  background:rgba(244,241,234,.16);color:inherit;font:inherit;font-size:20px;font-weight:900;line-height:1;
+}
+.sh-hp-online{margin-left:auto;font-size:11px;color:#a4e06a;font-weight:800}
+.sh-hp-daftar{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+.sh-hp-daftar li{border-bottom:1px solid #e2ead8}
+.sh-hp-daftar button,.sh-hp-baris-statis{
+  display:flex;align-items:center;gap:10px;width:100%;padding:8px 6px;
+  background:none;border:none;font:inherit;text-align:left;color:inherit;font-size:13px;
+}
+.sh-hp-daftar button{cursor:pointer}
+.sh-hp-avatar{
+  width:38px;height:38px;border-radius:50%;flex:none;background:#d8f2a0;
+  display:flex;align-items:center;justify-content:center;font-weight:900;color:#235c3a;
+}
+.sh-hp-daftar-teks{flex:1;display:flex;flex-direction:column;min-width:0}
+.sh-hp-daftar-teks small{opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-hp-daftar-jam{font-size:11px;opacity:.65;flex:none}
+.sh-hp-titik{width:10px;height:10px;border-radius:50%;background:#2f8f46;flex:none}
+.sh-hp-hati{color:#c94f7c;font-weight:900;flex:none}
+.sh-hp-plus{color:#2f8f46;font-weight:900}.sh-hp-minus{color:#c63b3b;font-weight:900}
+.sh-hp-chat{
+  flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(rgba(216,242,160,.5),rgba(244,241,234,.4));
+}
+.sh-hp-gelembung{
+  max-width:82%;padding:8px 11px;border-radius:16px;font-size:13px;line-height:1.4;
+  display:flex;flex-direction:column;gap:2px;box-shadow:0 2px 6px rgba(10,51,35,.15);
+}
+.sh-hp-gelembung small{font-size:10px;opacity:.6;align-self:flex-end}
+.sh-hp-gelembung.masuk{background:#fff;align-self:flex-start;border-bottom-left-radius:4px}
+.sh-hp-gelembung.keluar{background:#d8f2a0;align-self:flex-end;border-bottom-right-radius:4px}
+.sh-hp-balas{flex:none;display:flex;gap:6px;padding:8px;overflow-x:auto;background:#fff}
+.sh-hp-balas button{
+  flex:none;border:2px solid #2f8f46;background:#f4f1ea;color:#16372a;border-radius:999px;
+  font:inherit;font-size:12px;font-weight:800;padding:7px 12px;cursor:pointer;min-height:38px;
+}
+.sh-hp-kamera{background:#101418;color:#f4f1ea}
+.sh-hp-visor{
+  flex:1;margin:10px;border-radius:18px;position:relative;min-height:0;
+  background:radial-gradient(circle at 78% 16%,#fff6c9,transparent 30%),linear-gradient(#9ad9f2 52%,#5cbf4f 52%);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.sh-hp-visor-label{position:absolute;top:9px;left:11px;background:rgba(16,20,24,.55);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
+.sh-hp-fokus{position:absolute;width:74px;height:74px;border:2px solid #f6c945;border-radius:8px}
+.sh-hp-kamera-mode{flex:none;display:flex;justify-content:center;gap:18px;font-size:12px;padding:2px}
+.sh-hp-kamera-mode strong{color:#f6c945}
+.sh-hp-kamera-bawah{flex:none;display:flex;align-items:center;justify-content:space-between;padding:9px 22px 13px}
+.sh-hp-rana{
+  width:58px;height:58px;border-radius:50%;cursor:pointer;flex:none;
+  background:#f4f1ea;border:5px solid #7a7a9a;box-shadow:0 0 0 3px #f4f1ea;
+}
+.sh-hp-rana:active{transform:scale(.93)}
+.sh-hp-galeri-mini{
+  width:42px;height:42px;border-radius:11px;border:2px solid #f4f1ea;cursor:pointer;position:relative;
+  background:#5cbf4f;display:flex;align-items:center;justify-content:center;
+}
+.sh-hp-galeri-mini em{position:absolute;top:-7px;right:-7px;background:#c63b3b;color:#fff;border-radius:999px;min-width:17px;height:17px;font-size:10px;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center}
+.sh-hp-galeri{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;align-content:start}
+.sh-hp-foto{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.sh-hp-foto.f0{background:linear-gradient(#9ad9f2,#5cbf4f)}.sh-hp-foto.f1{background:linear-gradient(#f2a7c3,#f6c945)}
+.sh-hp-foto.f2{background:linear-gradient(#d8f2a0,#2f8f46)}.sh-hp-foto.f3{background:linear-gradient(#9ad9f2,#4aa3d6)}
+.sh-hp-foto.f4{background:linear-gradient(#ffe9a8,#e8a33d)}.sh-hp-foto.f5{background:linear-gradient(#7fe3b0,#235c3a)}
+.sh-hp-catatan{font-size:12.5px;line-height:1.5;padding:10px 14px;margin:0;text-align:center}
+.sh-hp-saldo{
+  margin:12px;border-radius:18px;padding:14px;color:#f4f1ea;
+  background:linear-gradient(135deg,#0d4029,#2f8f46);display:flex;flex-direction:column;gap:3px;
+}
+.sh-hp-saldo strong{font-size:26px}
+.sh-hp-saldo small,.sh-hp-saldo span{opacity:.88;font-size:12px}
+.sh-hp-tengah-app{align-items:stretch}
+.sh-hp-tengah-app>.sh-ikon{align-self:center;margin-top:16px}
+.sh-hp-jam-besar{font-size:44px;font-weight:900;text-align:center;line-height:1.1;padding-top:14px}
+.sh-hp-alarm{
+  margin:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fff;border:2px solid #d8e6cf;border-radius:16px;padding:12px 14px;
+  font:inherit;font-weight:800;cursor:pointer;color:inherit;
+}
+.sh-hp-saklar{width:46px;height:26px;border-radius:999px;background:#b8b8cc;position:relative;flex:none;transition:background .2s}
+.sh-hp-saklar i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sh-hp-saklar.nyala{background:#2f8f46}.sh-hp-saklar.nyala i{left:23px}
+/* Landscape: ponsel miring nyaman, tidak menutup separuh layar */
+@media (orientation:landscape) and (max-height:560px){
+  .sh-panel-ponsel{width:auto;height:auto;max-height:none}
+  .sh-hp{width:min(560px,92vw);height:min(326px,94dvh);border-radius:30px;padding:7px}
+  .sh-hp-layar{border-radius:24px}
+  .sh-hp-beranda{padding:8px 14px 5px}
+  .sh-hp-widget{flex-direction:row;align-items:center;gap:14px;padding:8px 13px}
+  .sh-hp-widget-jam{font-size:24px}
+  .sh-hp-widget-misi{flex:1}
+  .sh-hp-aplikasi{grid-template-columns:repeat(6,1fr);gap:7px 4px;padding:10px 2px 5px}
+  .sh-hp-ikon-kotak{width:40px;height:40px;border-radius:11px}
+  .sh-hp-app-ikon{font-size:10.5px;gap:3px}
+  .sh-hp-dock{padding:5px 10px;border-radius:20px}
+  .sh-hp-dock .sh-hp-ikon-kotak{width:36px;height:36px}
+  .sh-hp-home{padding:3px 0 5px}
+  .sh-hp-galeri{grid-template-columns:repeat(6,1fr)}
+  .sh-hp-jam-besar{font-size:36px;padding-top:8px}
+  .sh-panel-ponsel .sh-tutup{right:-56px;top:0}
+}
+@media (orientation:portrait){
+  .sh-panel-ponsel{max-height:none}
+  .sh-panel-ponsel .sh-tutup{right:0;top:-44px}
+}
+@media (orientation:portrait){
+  .sh-cuaca-teks{display:none}
+  .sh-hud-atas{font-size:11px}
+  .sh-chip{padding:2px 7px}
+}

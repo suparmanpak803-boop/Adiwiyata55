@@ -335,6 +335,13 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const promptRef = useRef('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [prompt, setPrompt] = useState('')
+  const [misiTerbuka, setMisiTerbuka] = useState(false)
+  const [appPonsel, setAppPonsel] = useState<string | null>(null)
+  const [threadPesan, setThreadPesan] = useState<string | null>(null)
+  const [balasanPesan, setBalasanPesan] = useState<Record<string, string[]>>({})
+  const [fotoPonsel, setFotoPonsel] = useState(0)
+  const [notifPonsel, setNotifPonsel] = useState(false)
+  const [alarmPonsel, setAlarmPonsel] = useState(true)
   const [muat, setMuat] = useState<{ langkah: number; label: string } | null>(null)
   const mulaiMain = useCallback(async (aksi?: () => void) => {
     setMuat({ langkah: 0, label: 'Menyiapkan layar horizontal 16:9' })
@@ -1107,7 +1114,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       <header className="sh-hud">
         <div className="sh-hud-atas">
           <span className="sh-chip sh-chip-hari">Hari {g.hari} {NAMA_HARI[dow]} · Bab {babDariHari(g.hari)}</span>
-          <span className="sh-chip">{fmtJam(g.menit)} {g.cuaca}</span>
+          <span className="sh-chip">{fmtJam(g.menit)}<span className="sh-cuaca-teks"> {g.cuaca}</span></span>
           <span className="sh-chip sh-hud-ikon"><IkonItem id="koin" ukuran={18} label="Uang dan Poin Hijau" />{fmtRp(g.rp)} · {g.ph} PH</span>
         </div>
         <div className="sh-bar-baris">
@@ -1120,7 +1127,13 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
 
       <div className="sh-panggung">
         <canvas ref={canvasRef} className="sh-canvas" aria-label={`Peta ${PETA[g.peta].nama}`} />
-        {!panel && <div className="sh-tujuan-chip">{tujuan(g)}</div>}
+        {!panel && (
+          <button type="button" className={`sh-tujuan-chip${misiTerbuka ? ' sh-tujuan-terbuka' : ''}`} aria-expanded={misiTerbuka} aria-label={misiTerbuka ? 'Lipat misi' : 'Lihat misi lengkap'} onClick={() => setMisiTerbuka((v) => !v)}>
+            <span className="sh-tujuan-label">Misi</span>
+            <span className="sh-tujuan-teks">{misiTerbuka ? tujuan(g) : (tujuan(g).length > 44 ? `${tujuan(g).slice(0, 44).trimEnd()}…` : tujuan(g))}</span>
+            <span className="sh-tujuan-panah" aria-hidden="true">{misiTerbuka ? '▴' : '▾'}</span>
+          </button>
+        )}
         {prompt && !panel && <div className="sh-prompt" aria-live="polite"><span className="sh-prompt-tombol">A</span>{prompt}</div>}
         <Joystick joyRef={joyRef} />
         <div className="sh-tombol-aksi">
@@ -1140,13 +1153,13 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
 
       {panel && (
         <div className="sh-overlay" role="dialog" aria-modal="true">
-          <div className="sh-panel">
+          <div className={`sh-panel${panel === 'ponsel' ? ' sh-panel-ponsel' : ''}`}>
             {!panelWajib && <button type="button" className="sh-tutup" aria-label="Tutup panel" onClick={() => setPanel(null)}>Tutup</button>}
             {renderPanel()}
           </div>
         </div>
       )}
-      <div className="sh-putar-hint">Putar HP mendatar untuk layar 16:9 penuh. Joystick kiri, tombol A kanan.</div>
+      <div className="sh-putar-hint">Putar HP mendatar untuk 16:9 penuh</div>
       <Toast toast={toast} />
       {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} />}
     </div>
@@ -1236,26 +1249,26 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           <div className="sh-panel-isi">
             <h3>Menu Jeda</h3>
             <div className="sh-menu-grid">
-              <button type="button" className="sh-btn" onClick={() => setPanel('tas')}>Inventaris (I)</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('jurnal')}>Jurnal Misi (J)</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('skor')}>Skor Adiwiyata (K)</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('ponsel')}>Ponsel (P)</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('aksesori')}>Aksesori dan Hijab</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('pilah')}>Mini-game Pilah</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('patroli')}>Mini-game Patroli</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('kuis')}>Mini-game Kuis</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('arkade')}>Arkade Lama</button>
-              <button type="button" className="sh-btn" onClick={tunggu}>Tunggu sampai segmen berikut</button>
-              <button type="button" className="sh-btn" onClick={aksiRumahSarapan}>Sarapan di rumah</button>
-              <button type="button" className="sh-btn" onClick={aksiBekal}>Bawa bekal</button>
-              <button type="button" className="sh-btn" onClick={aksiMakanMalam}>Makan malam</button>
-              <button type="button" className="sh-btn" onClick={async () => { await simpanSekarang?.(); beriToast('Simpanan dikirim ke akun.') }}>Simpan sekarang</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('pengaturan')}>Pengaturan dan Suara</button>
-              <button type="button" className="sh-btn" onClick={() => setPanel('bantuan')}>Cara Bermain</button>
-              <button type="button" className="sh-btn" onClick={() => { setPanel(null); setLayar('judul') }}>Ke Judul</button>
+              <button type="button" className="sh-btn" title="Inventaris (I)" onClick={() => setPanel('tas')}><IkonItem id="tas" ukuran={20} label="" />Tas</button>
+              <button type="button" className="sh-btn" title="Jurnal Misi (J)" onClick={() => setPanel('jurnal')}><IkonItem id="jurnal" ukuran={20} label="" />Jurnal</button>
+              <button type="button" className="sh-btn" title="Skor Adiwiyata (K)" onClick={() => setPanel('skor')}><IkonItem id="skor" ukuran={20} label="" />Skor</button>
+              <button type="button" className="sh-btn" title="Ponsel (P)" onClick={() => setPanel('ponsel')}><IkonItem id="ponsel" ukuran={20} label="" />Ponsel</button>
+              <button type="button" className="sh-btn" title="Aksesori dan Hijab" onClick={() => setPanel('aksesori')}><IkonItem id="flanel" ukuran={20} label="" />Aksesori</button>
+              <button type="button" className="sh-btn" title="Mini-game Pilah" onClick={() => setPanel('pilah')}><IkonItem id="tong_organik" ukuran={20} label="" />Pilah</button>
+              <button type="button" className="sh-btn" title="Mini-game Patroli" onClick={() => setPanel('patroli')}><IkonItem id="lampu" ukuran={20} label="" />Patroli</button>
+              <button type="button" className="sh-btn" title="Mini-game Kuis" onClick={() => setPanel('kuis')}><IkonItem id="buku" ukuran={20} label="" />Kuis</button>
+              <button type="button" className="sh-btn" title="Arkade Lama" onClick={() => setPanel('arkade')}><IkonItem id="voucher" ukuran={20} label="" />Arkade</button>
+              <button type="button" className="sh-btn" title="Tunggu sampai segmen berikut" onClick={tunggu}><IkonItem id="energi" ukuran={20} label="" />Tunggu</button>
+              <button type="button" className="sh-btn" title="Sarapan di rumah" onClick={aksiRumahSarapan}><IkonItem id="gorengan" ukuran={20} label="" />Sarapan</button>
+              <button type="button" className="sh-btn" title="Bawa bekal" onClick={aksiBekal}><IkonItem id="kotak_makan" ukuran={20} label="" />Bekal</button>
+              <button type="button" className="sh-btn" title="Makan malam" onClick={aksiMakanMalam}><IkonItem id="buah" ukuran={20} label="" />Makan</button>
+              <button type="button" className="sh-btn" title="Simpan sekarang" onClick={async () => { await simpanSekarang?.(); beriToast('Simpanan dikirim ke akun.') }}><IkonItem id="jurnal" ukuran={20} label="" />Simpan</button>
+              <button type="button" className="sh-btn" title="Pengaturan dan Suara" onClick={() => setPanel('pengaturan')}><IkonItem id="menu" ukuran={20} label="" />Atur</button>
+              <button type="button" className="sh-btn" title="Cara Bermain" onClick={() => setPanel('bantuan')}><IkonItem id="magi" ukuran={20} label="" />Bantuan</button>
+              <button type="button" className="sh-btn" title="Ke Judul" onClick={() => { setPanel(null); setLayar('judul') }}><IkonItem id="daun" ukuran={20} label="" />Judul</button>
+              <Link className="sh-btn" title="Game lama (rollback)" href="/game?sekolah-hijau=0"><IkonItem id="kardus" ukuran={20} label="" />Lama</Link>
             </div>
-            <Link className="sh-btn" href="/game?sekolah-hijau=0">Game lama (rollback)</Link>
-            <Link className="sh-btn" href="/">Keluar ke Portal</Link>
+            <Link className="sh-btn sh-keluar-portal" href="/">Keluar ke Portal</Link>
           </div>
         )
       case 'arkade':
@@ -1659,31 +1672,202 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   }
 
   function panelPonsel() {
+    const baterai = Math.max(8, Math.min(100, Math.round(g.energi)))
+    const pesanMasuk: Record<string, { nama: string; ikon: string; teks: string; jam: string }> = {
+      ratna: { nama: 'Bu Ratna', ikon: 'jurnal', teks: tujuan(g), jam: '06:00' },
+      magi: { nama: 'Magi', ikon: 'magi', teks: `Fakta hari ini: ${FAKTA_HIJAU[(g.hari - 1) % FAKTA_HIJAU.length]}`, jam: '05:45' },
+      joko: { nama: 'Pak Joko', ikon: 'bandul_timbangan', teks: g.hari >= 16 ? 'Bank sampah buka, harga minggu ini sudah ditempel.' : 'Bank sampah buka mulai Bab 3 ya.', jam: 'Kemarin' },
+    }
+    const aplikasi: { id: string; nama: string; ikon: string; warna: string; lencana?: number }[] = [
+      { id: 'pesan', nama: 'Pesan', ikon: 'ponsel', warna: '#2f8f46', lencana: 2 },
+      { id: 'kamera', nama: 'Kamera', ikon: 'lampu', warna: '#4a4a6a' },
+      { id: 'galeri', nama: 'Galeri', ikon: 'buah', warna: '#e56b9a', lencana: fotoPonsel || undefined },
+      { id: 'peta', nama: 'Peta', ikon: 'daun', warna: '#5cbf4f' },
+      { id: 'dompet', nama: 'Dompet', ikon: 'koin', warna: '#f6c945' },
+      { id: 'kontak', nama: 'Kontak', ikon: 'hati', warna: '#c94f7c' },
+      { id: 'jam', nama: 'Jam', ikon: 'energi', warna: '#16324f' },
+      { id: 'cuaca', nama: 'Cuaca', ikon: 'tumbler', warna: '#4aa3d6' },
+      { id: 'jurnal', nama: 'Jurnal', ikon: 'jurnal', warna: '#235c3a' },
+      { id: 'skor', nama: 'Skor', ikon: 'skor', warna: '#e8a33d' },
+      { id: 'magi', nama: 'Magi', ikon: 'magi', warna: '#7fe3b0' },
+      { id: 'pengaturan', nama: 'Atur', ikon: 'menu', warna: '#7a7a9a' },
+    ]
+    const bukaApp = (id: string) => {
+      sfx('klik')
+      if (id === 'jurnal' || id === 'skor' || id === 'magi' || id === 'pengaturan') { setPanel(id as Panel); return }
+      setThreadPesan(null); setAppPonsel(id)
+    }
+    const isiApp = () => {
+      if (appPonsel === 'pesan' && threadPesan && pesanMasuk[threadPesan]) {
+        const t = pesanMasuk[threadPesan]
+        return (
+          <div className="sh-hp-app">
+            <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali ke daftar pesan" onClick={() => setThreadPesan(null)}>‹</button><IkonItem id={t.ikon} ukuran={24} label="" /><strong>{t.nama}</strong><span className="sh-hp-online">online</span></div>
+            <div className="sh-hp-chat">
+              <div className="sh-hp-gelembung masuk">{t.teks}<small>{t.jam}</small></div>
+              {(balasanPesan[threadPesan] ?? []).map((b, i) => <div key={i} className="sh-hp-gelembung keluar">{b}<small>{fmtJam(g.menit)} ✓✓</small></div>)}
+            </div>
+            <div className="sh-hp-balas">
+              {['Siap, terima kasih!', 'Baik, aku kerjakan.', 'Nanti aku kabari ya.'].map((b) => (
+                <button key={b} type="button" onClick={() => setBalasanPesan((r) => ({ ...r, [threadPesan]: [...(r[threadPesan] ?? []), b] }))}>{b}</button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+      if (appPonsel === 'pesan') return (
+        <div className="sh-hp-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Pesan</strong></div>
+          <ul className="sh-hp-daftar">
+            {Object.entries(pesanMasuk).map(([id, t]) => (
+              <li key={id}><button type="button" onClick={() => setThreadPesan(id)}>
+                <span className="sh-hp-avatar"><IkonItem id={t.ikon} ukuran={26} label="" /></span>
+                <span className="sh-hp-daftar-teks"><strong>{t.nama}</strong><small>{(balasanPesan[id]?.length ? 'Kamu: ' : '') + (balasanPesan[id]?.[balasanPesan[id].length - 1] ?? t.teks)}</small></span>
+                <span className="sh-hp-daftar-jam">{t.jam}</span>
+              </button></li>
+            ))}
+          </ul>
+        </div>
+      )
+      if (appPonsel === 'kamera') return (
+        <div className="sh-hp-app sh-hp-kamera">
+          <div className="sh-hp-visor">
+            <span className="sh-hp-visor-label">{PETA[g.peta].nama} · {fmtJam(g.menit)}</span>
+            <span className="sh-hp-fokus" aria-hidden="true" />
+            <IkonItem id="daun" ukuran={54} label="" />
+          </div>
+          <div className="sh-hp-kamera-mode"><span>Video</span><strong>Foto</strong><span>Potret</span></div>
+          <div className="sh-hp-kamera-bawah">
+            <button type="button" className="sh-hp-galeri-mini" aria-label="Buka galeri" onClick={() => setAppPonsel('galeri')}><IkonItem id="buah" ukuran={26} label="" />{fotoPonsel > 0 && <em>{fotoPonsel}</em>}</button>
+            <button type="button" className="sh-hp-rana" aria-label="Ambil foto" onClick={() => { setFotoPonsel((n) => n + 1); sfx('blip', 880); beriToast('Foto tersimpan di Galeri ponsel.') }} />
+            <button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button>
+          </div>
+        </div>
+      )
+      if (appPonsel === 'galeri') return (
+        <div className="sh-hp-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Galeri</strong><span className="sh-hp-online">{fotoPonsel} foto</span></div>
+          <div className="sh-hp-galeri">
+            {Array.from({ length: Math.max(6, fotoPonsel) }, (_, i) => (
+              <div key={i} className={`sh-hp-foto f${i % 6}`}><IkonItem id={['daun', 'buah', 'magi', 'tumbler', 'bibit', 'tong_organik'][i % 6]} ukuran={30} label="" /></div>
+            ))}
+          </div>
+          <p className="sh-hp-catatan">Pencapaian ({g.ach.length}/12): {g.ach.join(', ') || 'belum ada'}.</p>
+        </div>
+      )
+      if (appPonsel === 'peta') return (
+        <div className="sh-hp-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Peta Sekolah</strong></div>
+          <ul className="sh-hp-daftar">
+            {(Object.keys(PETA) as (keyof typeof PETA)[]).map((id) => {
+              const diSini = NPC.filter((n) => posisiNpc(n.id, g.hari, g.menit, g.modeBebas)?.peta === id).length
+              return (
+                <li key={id}><span className="sh-hp-baris-statis">
+                  <span className="sh-hp-avatar"><IkonItem id={id === g.peta ? 'daun' : 'kertas'} ukuran={24} label="" /></span>
+                  <span className="sh-hp-daftar-teks"><strong>{PETA[id].nama}</strong><small>{id === g.peta ? 'Kamu di sini' : `${diSini} orang di sana`}</small></span>
+                  {id === g.peta && <span className="sh-hp-titik" aria-hidden="true" />}
+                </span></li>
+              )
+            })}
+          </ul>
+        </div>
+      )
+      if (appPonsel === 'dompet') return (
+        <div className="sh-hp-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Dompet Hijau</strong></div>
+          <div className="sh-hp-saldo"><small>Saldo</small><strong>{fmtRp(g.rp)}</strong><span>{g.ph} Poin Hijau · Tabungan {fmtRp(g.tabungan ?? 0)}</span></div>
+          <ul className="sh-hp-daftar">
+            {[...g.ledger].reverse().slice(0, 8).map((l, i) => (
+              <li key={i}><span className="sh-hp-baris-statis"><span className="sh-hp-daftar-teks"><strong>{l.desc}</strong><small>Hari {l.hari}</small></span><span className={l.amt >= 0 ? 'sh-hp-plus' : 'sh-hp-minus'}>{l.amt >= 0 ? '+' : ''}{fmtRp(l.amt)}</span></span></li>
+            ))}
+            {g.ledger.length === 0 && <li><span className="sh-hp-baris-statis">Belum ada transaksi.</span></li>}
+          </ul>
+        </div>
+      )
+      if (appPonsel === 'kontak') return (
+        <div className="sh-hp-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Kontak</strong></div>
+          <ul className="sh-hp-daftar">
+            {NPC.map((n) => (
+              <li key={n.id}><span className="sh-hp-baris-statis">
+                <span className="sh-hp-avatar">{n.nama.slice(0, 1)}</span>
+                <span className="sh-hp-daftar-teks"><strong>{n.nama}</strong><small>{n.peran} · {posisiNpc(n.id, g.hari, g.menit, g.modeBebas) ? PETA[posisiNpc(n.id, g.hari, g.menit, g.modeBebas)!.peta].nama : 'tidak di sekolah'}</small></span>
+                <span className="sh-hp-hati">♥ {hati(g, n.id)}</span>
+              </span></li>
+            ))}
+          </ul>
+        </div>
+      )
+      if (appPonsel === 'jam') return (
+        <div className="sh-hp-app sh-hp-tengah-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Jam</strong></div>
+          <div className="sh-hp-jam-besar">{fmtJam(g.menit)}</div>
+          <p className="sh-hp-catatan">{NAMA_HARI[dow]} · Hari {g.hari} · Bab {babDariHari(g.hari)}</p>
+          <button type="button" className="sh-hp-alarm" aria-pressed={alarmPonsel} onClick={() => setAlarmPonsel((v) => !v)}>
+            <span>Alarm bangun 05:30</span><span className={`sh-hp-saklar${alarmPonsel ? ' nyala' : ''}`}><i /></span>
+          </button>
+          <p className="sh-hp-catatan">Streak tumbler {g.streak} hari · sampah dipungut {g.counters.pungutTotal ?? 0} · dipilah benar {g.counters.pilahBenarTotal ?? 0}.</p>
+        </div>
+      )
+      if (appPonsel === 'cuaca') return (
+        <div className="sh-hp-app sh-hp-tengah-app">
+          <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Cuaca</strong></div>
+          <IkonItem id={g.cuaca === 'hujan' ? 'tumbler' : 'lampu'} ukuran={64} label="" />
+          <div className="sh-hp-jam-besar">{g.cuaca}</div>
+          <p className="sh-hp-catatan">{PETA[g.peta].nama} · {fmtJam(g.menit)}. {g.cuaca === 'hujan' ? 'Bawa payung, saluran air perlu dicek.' : 'Hari baik untuk kebun dan patroli.'}</p>
+        </div>
+      )
+      return null
+    }
     return (
-      <div className="sh-panel-isi">
-        <h3>Ponsel</h3>
-        <h4>Pesan</h4>
-        <ul className="sh-daftar">
-          <li><span>Bu Ratna: {tujuan(g)}</span></li>
-          <li><span>Magi: Fakta hari ini — {FAKTA_HIJAU[(g.hari - 1) % FAKTA_HIJAU.length]}</span></li>
-          {g.hari >= 16 && <li><span>Pak Joko: Bank sampah buka, harga minggu ini sudah ditempel.</span></li>}
-        </ul>
-        <h4>Dompet</h4>
-        <ul className="sh-daftar">
-          {[...g.ledger].reverse().slice(0, 12).map((l, i) => (
-            <li key={i}><span>Hari {l.hari} · {l.desc}</span><strong>{l.amt >= 0 ? '+' : ''}{fmtRp(l.amt)}</strong></li>
-          ))}
-          {g.ledger.length === 0 && <li><span>Belum ada transaksi.</span></li>}
-        </ul>
-        <h4>Jejak Hijau dan Pencapaian</h4>
-        <p className="sh-kecil">Indeks perkiraan sederhana, bukan angka ilmiah: streak tumbler {g.streak}, sampah dipungut {g.counters.pungutTotal ?? 0}, dipilah benar {g.counters.pilahBenarTotal ?? 0}, kompos dipakai {g.counters.komposDipakai ?? 0}.</p>
-        <p className="sh-kecil">Pencapaian ({g.ach.length}/12): {g.ach.join(', ') || 'belum ada'}</p>
-        <h4>Kontak dan Hubungan</h4>
-        <ul className="sh-daftar">
-          {NPC.map((n) => (
-            <li key={n.id}><span>{n.nama} — {n.peran}</span><strong>Hati {hati(g, n.id)} ({g.rel[n.id] ?? 0})</strong></li>
-          ))}
-        </ul>
+      <div className="sh-hp">
+        <div className="sh-hp-layar">
+          <button type="button" className="sh-hp-status" aria-label="Notifikasi" aria-expanded={notifPonsel} onClick={() => setNotifPonsel((v) => !v)}>
+            <span className="sh-hp-status-jam">{fmtJam(g.menit)}</span>
+            <span className="sh-hp-kamera-depan" aria-hidden="true" />
+            <span className="sh-hp-status-kanan">
+              <span className="sh-hp-sinyal" aria-hidden="true"><i /><i /><i /><i /></span>
+              <span aria-hidden="true">WiFi</span>
+              <span className="sh-hp-baterai" aria-label={`Baterai ${baterai} persen`}><i style={{ width: `${baterai}%` }} /></span>
+              <span>{baterai}%</span>
+            </span>
+          </button>
+          {notifPonsel && (
+            <div className="sh-hp-notif">
+              <strong>Notifikasi</strong>
+              <button type="button" onClick={() => { setNotifPonsel(false); setAppPonsel('pesan'); setThreadPesan('ratna') }}><IkonItem id="jurnal" ukuran={22} label="" /><span><strong>Bu Ratna</strong><small>{tujuan(g)}</small></span></button>
+              <button type="button" onClick={() => { setNotifPonsel(false); setAppPonsel('pesan'); setThreadPesan('magi') }}><IkonItem id="magi" ukuran={22} label="" /><span><strong>Magi</strong><small>{FAKTA_HIJAU[(g.hari - 1) % FAKTA_HIJAU.length]}</small></span></button>
+              <button type="button" onClick={() => { setNotifPonsel(false); setAppPonsel('jam') }}><IkonItem id="energi" ukuran={22} label="" /><span><strong>Alarm</strong><small>{alarmPonsel ? 'Bangun 05:30 aktif' : 'Alarm mati'}</small></span></button>
+            </div>
+          )}
+          {appPonsel ? isiApp() : (
+            <div className="sh-hp-beranda">
+              <div className="sh-hp-widget">
+                <div><div className="sh-hp-widget-jam">{fmtJam(g.menit)}</div><div>{NAMA_HARI[dow]}, Hari {g.hari} · {g.cuaca}</div></div>
+                <div className="sh-hp-widget-misi"><strong>Misi</strong><span>{tujuan(g)}</span></div>
+              </div>
+              <div className="sh-hp-aplikasi">
+                {aplikasi.map((a) => (
+                  <button key={a.id} type="button" className="sh-hp-app-ikon" onClick={() => bukaApp(a.id)}>
+                    <span className="sh-hp-ikon-kotak" style={{ background: a.warna }}>
+                      <IkonItem id={a.ikon} ukuran={26} label="" />
+                      {!!a.lencana && <em>{a.lencana}</em>}
+                    </span>
+                    <span>{a.nama}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="sh-hp-dock">
+                {aplikasi.slice(0, 4).map((a) => (
+                  <button key={a.id} type="button" aria-label={a.nama} onClick={() => bukaApp(a.id)}>
+                    <span className="sh-hp-ikon-kotak" style={{ background: a.warna }}><IkonItem id={a.ikon} ukuran={26} label="" /></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <button type="button" className="sh-hp-home" aria-label="Ke layar utama ponsel" onClick={() => { setAppPonsel(null); setThreadPesan(null); setNotifPonsel(false) }}><span /></button>
+        </div>
       </div>
     )
   }
@@ -2679,7 +2863,7 @@ function Joystick({ joyRef }: { joyRef: React.MutableRefObject<{ x: number; y: n
     if (len > 1) { dx /= len; dy /= len }
     if (len < 0.2) { dx = 0; dy = 0 }
     joyRef.current = { x: dx, y: dy, aktif: true }
-    setKnob({ x: dx * 34, y: dy * 34 })
+    setKnob({ x: dx * 27, y: dy * 27 })
   }
   const lepas = () => { joyRef.current = { x: 0, y: 0, aktif: false }; setKnob({ x: 0, y: 0 }) }
   return (
@@ -2795,9 +2979,10 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.imageSmoothingEnabled = false
   const m = PETA[s.peta]
-  // Tile besar: di HP portrait terlihat ~7,6 tile selebar layar,
-  // karakter terbaca jelas; landscape mengikuti tinggi.
-  const tile = Math.round(Math.max(44, Math.min(64, w < h ? w / 7.2 : h / 8.4)))
+  // Tile ringkas: landscape ~10,5 tile setinggi layar, portrait ~10,5
+  // selebar panggung 16:9, jadi dunia terlihat luas dan HUD/kontrol
+  // tidak menutup permainan. Dibatasi 30-40px supaya tetap terbaca.
+  const tile = Math.round(Math.max(30, Math.min(40, w < h ? w / 10.5 : h / 10.5)))
   const lihatX = pos.dir === 'left' ? -tile * 0.32 : pos.dir === 'right' ? tile * 0.32 : 0
   const lihatY = pos.dir === 'up' ? -tile * 0.22 : pos.dir === 'down' ? tile * 0.22 : 0
   const camTujuanX = Math.max(0, Math.min(Math.max(0, m.w * tile - w), pos.x * tile - w / 2 + lihatX))
@@ -3267,10 +3452,10 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   // Tokoh pixel: kaki melangkah, lengan ayun, tas, wajah per arah
   const tokoh = (x: number, y: number, warna: string, hijab: string | undefined, nama: string, kulit: string, accKepala?: string | null, dir: string = 'down', idTokoh = '', bergerak = false, gayaRambut = 'pendek', warnaRambut = '#14121f', perempuan = false) => {
     const cx = x + 0.5, cy = y + 0.5
-    // Skala tokoh 1,42x dari tile: terbaca jelas di HP, kaki tetap di titik tanah
+    // Skala tokoh 1,1x dari tile: proporsional, tidak raksasa di layar HP
     ctx.save()
     const squash = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 900 + x * 3) * 0.012)
-    ctx.translate(px(cx), py(cy + 0.58)); ctx.scale(1.42 * (1 + squash), 1.42 * (1 - squash)); ctx.translate(-px(cx), -py(cy + 0.58))
+    ctx.translate(px(cx), py(cy + 0.58)); ctx.scale(1.18 * (1 + squash), 1.18 * (1 - squash)); ctx.translate(-px(cx), -py(cy + 0.58))
     const fase = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) : 0
     const bob = bergerak && !kurangiGerakan ? Math.abs(Math.sin(now / 130 + x * 2)) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 700 + x * 3) * 0.018)
     ctx.fillStyle = 'rgba(20,18,31,.35)'; ctx.beginPath(); ctx.ellipse(px(cx), py(cy + 0.5), tile * 0.32, tile * 0.11, 0, 0, Math.PI * 2); ctx.fill()
@@ -3378,7 +3563,7 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     // label nama hanya dekat pemain (atau pemain sendiri)
     const dekat = Math.hypot(cx - pos.x, cy - pos.y) < 3.2 || idTokoh === 'pemain'
     if (dekat) {
-      ctx.font = `bold ${Math.max(10, tile * 0.3)}px sans-serif`; ctx.textAlign = 'center'
+      ctx.font = `bold ${Math.max(9, tile * 0.28)}px sans-serif`; ctx.textAlign = 'center'
       const tw = ctx.measureText(nama).width + 10
       ctx.fillStyle = 'rgba(10,51,35,.85)'
       ctx.beginPath(); ctx.roundRect(px(cx) - tw / 2, py(cy - 1.12 - bob), tw, tile * 0.38, 7); ctx.fill()
