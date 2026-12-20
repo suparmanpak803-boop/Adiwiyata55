@@ -110,7 +110,7 @@ export function gambarSpritePixel(
   if (!img) return false
   const baris = BARIS_ARAH[arah] ?? 0
   const kolom = bergerak ? Math.abs(Math.floor(fase / Math.PI)) % 4 : 1
-  const lebar = (tinggi * 64) / 80
+  const lebar = (tinggi * 64) / 80 * 1.12 // proporsional, tidak kurus tampak samping
   const selW = img.naturalWidth / 4
   const selH = img.naturalHeight / 4
   // Idle hidup: napas naik-turun 1px, snap bulat supaya tidak shimmer.
@@ -569,9 +569,11 @@ export function gambarNpcPixelEkspresif(
       }
     }
   }
-  const hue = benih % 360
   const identitas = identitasTokoh(nama)
-  const warnaBaju = identitas?.baju ?? `hsl(${hue} 58% 42%)`
+  // Palet terkurasi sekolah Indonesia sore hari: hijau, navy, cokelat,
+  // bata, kunyit, teal. Tanpa hue acak yang menghasilkan ungu mencolok.
+  const PALET_NPC = ['#2e7d4f', '#16324f', '#8a5a3b', '#a13b3b', '#c98a2e', '#105666', '#839958', '#335141']
+  const warnaBaju = identitas?.baju ?? PALET_NPC[benih % PALET_NPC.length]
   // Identitas warna NPC sebagai rompi/slempang membulat di dada, BUKAN
   // blok raksasa menutupi badan (keluhan screenshot pengguna).
   // Slempang diagonal + kerah warna identitas: terbaca beda tiap NPC
@@ -581,13 +583,13 @@ export function gambarNpcPixelEkspresif(
   else if (/Kantin|Sari|Dewi/.test(nama)) { if (arah !== 'atas') { rr2(-8.5, -41, 17, 15, 4, '#fdf6e3', 'rgba(0,0,0,.2)'); rr2(-8.5, -41, 17, 4.4, 2.4, '#a13b3b'); garis2([[-5.5, -31], [5.5, -31]], '#d8c9a8', 1.1) } }
   else if (/Satpam|Jaga|Sehat/.test(nama)) { rr2(-10.5, -78, 21, 6.8, 3.4, '#16324f'); rr2(-12, -72.2, 24, 3, 1.5, '#16324f'); if (arah !== 'atas') rr2(-9, -38.5, 18, 3.6, 1.8, '#f2b705') }
   else if (/Plastik/.test(nama)) { rr2(11.5, -38, 6.4, 13, 2.6, '#bfe3f2', '#2e7fa8'); rr2(13.2, -42.5, 3, 5, 1.4, '#2e7fa8'); garis2([[12.6, -32], [16.8, -32]], '#ffffff', 1.1) }
-  else if (benih % 3 === 1) { rr2(-12.5, -78.5, 25, 7, 3.4, `hsl(${(hue + 90) % 360} 55% 40%)`); rr2(-14, -72.5, 28, 3.2, 1.6, `hsl(${(hue + 90) % 360} 55% 34%)`) }
+  else if (benih % 3 === 1) { rr2(-12.5, -78.5, 25, 7, 3.4, PALET_NPC[(benih + 3) % PALET_NPC.length]); rr2(-14, -72.5, 28, 3.2, 1.6, PALET_NPC[(benih + 5) % PALET_NPC.length]) }
   // NPC sekolah terlihat membawa tas ransel sungguhan: badan membulat,
   // tutup, kantong, tali bahu melengkung, berayun saat jalan.
   if (!/Kebun|Kantin|Satpam|Jaka|Sari|Dewi/.test(nama)) {
     const ayunTas = bergerakJalan && !reduced ? Math.round(Math.sin(detik * 9 + benih) * 1.2) : 0
-    const warnaTas = `hsl(${(hue + 140) % 360} 55% 38%)`
-    const warnaTasTerang = `hsl(${(hue + 140) % 360} 65% 52%)`
+    const warnaTas = PALET_NPC[(benih + 2) % PALET_NPC.length]
+    const warnaTasTerang = PALET_NPC[(benih + 4) % PALET_NPC.length]
     if (arah === 'atas') {
       rr2(-8.5 + ayunTas, -42, 17, 17, 4.4, warnaTas, 'rgba(0,0,0,.3)')
       rr2(-8.5 + ayunTas, -42, 17, 5.6, 3.2, warnaTasTerang)

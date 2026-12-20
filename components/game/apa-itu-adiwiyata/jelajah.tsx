@@ -642,6 +642,8 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.fillText(portal.label, align === 'center' ? lx : align === 'left' ? lx + 8 : lx - 8, cyLabel + 1)
   }
 
+  gambarDetailIndonesia(g, peta)
+
   // Pohon hias di tepi peta (benih dari id peta supaya tiap peta beda).
   const benihPohon = 20261124 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0)
   for (const t of posisiPohon(peta, benihPohon)) {
@@ -669,12 +671,107 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   return c
 }
 
+
+/** Detail slice-of-life sekolah Indonesia (inspirasi gaya umum pixel
+ * hangat, aset digambar sendiri): bayangan sore panjang, pot tanaman,
+ * sepeda, bangku, papan menu kantin, jemuran gang, gerobak, tiang
+ * bendera, dan benda kecil lain. Statis di prerender, di bawah aktor,
+ * tidak mengubah tabrakan/mekanik. */
+function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): void {
+  const px = (x: number, y: number, w: number, h: number, warna: string) => {
+    g.fillStyle = warna
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+  }
+  const bayangan = (x: number, y: number, w: number) => {
+    g.fillStyle = 'rgba(59,42,74,0.22)'
+    g.beginPath()
+    g.ellipse(x + w * 0.55, y, w, w * 0.16, -0.12, 0, Math.PI * 2)
+    g.fill()
+  }
+  const pot = (x: number, y: number, bunga = '#e76f9a') => {
+    bayangan(x, y + 10, 16)
+    px(x - 7, y, 14, 10, '#a85b3a'); px(x - 8, y - 3, 16, 4, '#c46a42')
+    px(x - 6, y - 12, 4, 9, '#2e7d4f'); px(x + 2, y - 14, 4, 11, '#4d8a4f')
+    px(x - 7, y - 15, 4, 4, bunga); px(x + 3, y - 17, 4, 4, '#f2b705')
+  }
+  const bangku = (x: number, y: number) => {
+    bayangan(x, y + 16, 34)
+    px(x - 24, y, 48, 5, '#8a5a3b'); px(x - 24, y + 8, 48, 5, '#a9713f')
+    px(x - 20, y + 13, 5, 9, '#5d4037'); px(x + 15, y + 13, 5, 9, '#5d4037')
+    px(x - 24, y - 12, 48, 4, '#8a5a3b'); px(x - 22, y - 12, 4, 12, '#6d4c41'); px(x + 18, y - 12, 4, 12, '#6d4c41')
+  }
+  const sepeda = (x: number, y: number) => {
+    bayangan(x, y + 12, 30)
+    g.strokeStyle = '#263238'; g.lineWidth = 3
+    for (const dx of [-16, 16]) { g.beginPath(); g.arc(x + dx, y + 6, 9, 0, Math.PI * 2); g.stroke() }
+    g.strokeStyle = '#a13b3b'; g.lineWidth = 3
+    g.beginPath(); g.moveTo(x - 16, y + 6); g.lineTo(x - 2, y - 8); g.lineTo(x + 14, y - 6); g.lineTo(x + 16, y + 6); g.lineTo(x - 2, y + 6); g.closePath(); g.stroke()
+    px(x - 8, y - 13, 12, 3, '#263238'); px(x + 11, y - 13, 8, 3, '#263238')
+    px(x + 18, y - 5, 10, 8, '#c98a2e')
+  }
+  const papan = (x: number, y: number, judul: string, baris: string[]) => {
+    bayangan(x, y + 34, 28)
+    px(x - 3, y + 12, 6, 24, '#6d4c41')
+    px(x - 30, y - 24, 60, 38, '#fdf6e3'); px(x - 30, y - 24, 60, 9, '#2e7d4f')
+    g.fillStyle = '#ffffff'; g.font = fontLabelCanvas(9); g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText(judul, x, y - 19)
+    g.fillStyle = '#335141'; g.font = fontLabelCanvas(8)
+    baris.forEach((b, i) => g.fillText(b, x, y - 6 + i * 9))
+  }
+  if (peta.id === 'gerbang') {
+    // Tiang bendera + umbul-umbul sore, sepeda parkir, pot, bangku.
+    bayangan(612, 150, 42); px(610, 54, 4, 96, '#e8e0cc')
+    px(614, 54, 30, 9, '#c62828'); px(614, 63, 30, 9, '#ffffff')
+    sepeda(96, 150); bangku(590, 286); pot(250, 150); pot(474, 150, '#f2b705'); pot(128, 392)
+    papan(642, 392, 'PIKET', ['Sapu', 'Siram'])
+    // Sapu lidi + pengki bersandar, sepatu berjejer di luar kelas.
+    g.strokeStyle = '#8a6a2f'; g.lineWidth = 3
+    g.beginPath(); g.moveTo(560, 392); g.lineTo(572, 356); g.stroke()
+    px(552, 390, 18, 6, '#c98a2e'); px(578, 386, 16, 10, '#105666')
+    for (let i = 0; i < 4; i++) { px(196 + i * 22, 132, 14, 6, '#263238'); px(196 + i * 22, 128, 14, 4, '#ffffff') }
+    // Gang sebelah: pagar rumah, jemuran, pot di mulut gang kiri bawah.
+    for (let i = 0; i < 5; i++) px(28 + i * 18, 348, 5, 34, '#8a5a3b')
+    px(24, 360, 92, 4, '#a9713f')
+    g.strokeStyle = 'rgba(38,50,56,.65)'; g.lineWidth = 2
+    g.beginPath(); g.moveTo(30, 330); g.quadraticCurveTo(72, 342, 116, 330); g.stroke()
+    px(42, 334, 14, 18, '#fdf6e3'); px(62, 337, 14, 16, '#7ec8e8'); px(82, 334, 14, 18, '#e76f9a')
+  } else if (peta.id === 'kantin') {
+    papan(128, 150, 'MENU', ['Nasi', 'Es teh', 'Buah'])
+    bangku(180, 356); bangku(360, 356); bangku(540, 356)
+    pot(96, 300); pot(624, 300, '#f2b705')
+    // Etalase warung: toples kerupuk + botol sambal kecil.
+    for (let i = 0; i < 4; i++) { px(250 + i * 34, 118, 22, 28, 'rgba(191,227,242,.85)'); px(250 + i * 34, 112, 22, 6, '#a13b3b'); px(255 + i * 34, 130, 12, 10, '#e8c98a') }
+    sepeda(646, 150)
+    // Termos es teh + kursi plastik warung.
+    px(606, 330, 16, 26, '#a13b3b'); px(609, 324, 10, 7, '#7a2a2a'); px(610, 340, 8, 8, '#fdf6e3')
+    px(96, 352, 26, 6, '#3b7ea1'); px(100, 358, 5, 14, '#2e6b8c'); px(113, 358, 5, 14, '#2e6b8c'); px(96, 338, 26, 5, '#3b7ea1')
+  } else if (peta.id === 'kebun') {
+    papan(110, 300, 'KEBUN', ['Siram', 'Pupuk'])
+    pot(90, 392); pot(650, 392); bangku(360, 404)
+    // Gerobak tanah + cangkul bersandar.
+    bayangan(610, 310, 36); px(584, 286, 52, 18, '#6d4c41'); px(590, 278, 40, 10, '#4e342e')
+    g.fillStyle = '#263238'; g.beginPath(); g.arc(610, 312, 9, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = '#8a6a2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(560, 316); g.lineTo(574, 282); g.stroke()
+  } else if (peta.id === 'taman') {
+    bangku(150, 300); pot(96, 150); pot(624, 392, '#f2b705'); sepeda(646, 150)
+    papan(620, 300, 'TAMAN', ['Jaga', 'air'])
+  } else if (peta.id === 'maggot') {
+    papan(120, 380, 'KOMPOS', ['Sisa', 'daun'])
+    pot(640, 392); bangku(360, 404)
+  }
+}
+
 /**
  * Satu pohon (batang + tajuk 3 lingkaran + bayangan alas). Dipakai pohon
  * hias di tepi peta dan pohon hasil tanam di Taman.
  */
 function gambarPohon(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   // Bayangan alas di bawah pohon supaya pohon "menapak" di rumput.
+  // Bayangan pohon panjang ke kanan-bawah khas cahaya sore.
+  g.fillStyle = 'rgba(59,42,74,0.22)'
+  g.beginPath()
+  g.ellipse(x + r * 1.15, y + 18, r * 1.55, r * 0.30, -0.10, 0, Math.PI * 2)
+  g.fill()
   gambarBayangan(g, x, y + 16, r * 0.9, r * 0.28)
   g.fillStyle = '#6d4c41'
   g.fillRect(x - 3, y + 4, 6, 12)
@@ -1280,10 +1377,12 @@ function gambarPanelSurya(g: CanvasRenderingContext2D, pos: { x: number; y: numb
 
 /** Warna tint waktu nyata: pagi hangat, siang netral, sore jingga, malam biru gelap. */
 function warnaTintWaktu(): string {
+  // Grade sore hangat slice-of-life: emas lembut selalu terasa, lebih
+  // kuat pagi/sore, malam tetap biru supaya waktu nyata terbaca.
   const jam = new Date().getHours()
-  if (jam >= 5 && jam < 10) return 'rgba(255,214,120,0.10)'
-  if (jam >= 10 && jam < 15) return 'rgba(255,255,255,0.02)'
-  if (jam >= 15 && jam < 18) return 'rgba(255,140,60,0.12)'
+  if (jam >= 5 && jam < 10) return 'rgba(255,196,96,0.16)'
+  if (jam >= 10 && jam < 15) return 'rgba(255,214,140,0.09)'
+  if (jam >= 15 && jam < 18) return 'rgba(255,140,60,0.18)'
   return 'rgba(20,40,90,0.18)'
 }
 
@@ -3719,6 +3818,23 @@ export function Jelajah({
           if (posPetak) gambarPetak(ctx, petak, posPetak, sempit, true)
         }
       }
+      // Cadangkan kotak pil misi (mis. Gang Sebelah) SEBELUM label NPC:
+      // pil digambar paling akhir, jadi tanpa cadangan ini ia menutupi
+      // nama NPC di bawahnya (Kak Dara, screenshot pengguna).
+      if (titikBaruRef.current) {
+        for (const titik of titikBaruDiPeta(peta.id, saveRef.current.ceritaBaru)) {
+          const jarakTokoh = Math.hypot(p.x - titik.x, p.y - titik.y)
+          if (sempit && jarakTokoh > (titik.jenis === 'tambahan' ? 180 : 250)) continue
+          ctx.font = sempit ? fontLabelCanvas(12.5) : fontLabelCanvas(13)
+          const lebarTitik = ctx.measureText(titik.labelPeta).width
+          const labelXTitik = Math.max(
+            Math.max(lebarTitik / 2 + 12, jendelaX + lebarTitik / 2 + 14),
+            Math.min(Math.min(peta.lebar - lebarTitik / 2 - 12, jendelaX + vw - lebarTitik / 2 - 14), titik.x),
+          )
+          const labelYTitik = Math.max(jendelaY + 18, Math.min(titik.y + titik.labelDy, titik.y - 70))
+          kotakLabel.push({ x: labelXTitik, y: labelYTitik, w: lebarTitik + 22, h: 26 })
+        }
+      }
       // Satu label per tokoh: manajer label anti-tabrak, dekat saja,
       // dedupe per id, dijepit ke layar. Tidak ada label NPC lain.
       const labelSudah = new Set<string>()
@@ -3739,10 +3855,11 @@ export function Jelajah({
         // tubuh chibi utuh tidak tertutup label di atas kepala.
         let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y + 29))
         // Anti-tabrak: geser label ke bawah sampai tidak menimpa label lain.
-        for (let geser = 0; geser < 4; geser++) {
-          const tabrak = kotakLabel.some((k) => Math.abs(k.x - cxNpc) < (k.w + lebarNamaNpc + 14) / 2 && Math.abs(k.y - cyNpc) < 20)
-          if (!tabrak) break
-          cyNpc += 21
+        for (const dy of [0, 21, -21, 42, -42]) {
+          const calon = cyNpc + dy
+          if (calon < jendelaY + 13 || calon > jendelaY + vh - 13) continue
+          const tabrak = kotakLabel.some((k) => Math.abs(k.x - cxNpc) < (k.w + lebarNamaNpc + 14) / 2 && Math.abs(k.y - calon) < (k.h + 18) / 2 + 2)
+          if (!tabrak) { cyNpc = calon; break }
         }
         if (cyNpc > jendelaY + vh - 13) continue
         jumlahLabelNpc += 1
