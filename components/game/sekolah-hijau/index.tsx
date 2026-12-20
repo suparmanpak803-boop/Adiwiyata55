@@ -1880,6 +1880,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     return (
       <div className="sh-panel-isi">
         <h3>Kantin Bu Tini</h3>
+        <KedaiHidup jenis="kantin" cuaca={g.cuaca} menit={g.menit} kurangiGerakan={pengaturan.kurangiGerakan} beriToast={beriToast} />
         <p className="sh-kecil">{fmtRp(g.rp)} · Voucher kantin: {g.inv.voucher_kantin ?? 0} (potongan Rp 10.000 untuk menu minimal Rp 10.000, otomatis dipakai bila ada)</p>
         {g.flags.kantin_tanpa_plastik && <p className="sh-jelas">Kantin tanpa plastik sekali pakai aktif: gelas dan botol diganti pakai ulang dan isi ulang.</p>}
         <ul className="sh-daftar">
@@ -1918,6 +1919,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     return (
       <div className="sh-panel-isi">
         <h3>Koperasi Bu Yuni</h3>
+        <KedaiHidup jenis="koperasi" cuaca={g.cuaca} menit={g.menit} kurangiGerakan={pengaturan.kurangiGerakan} beriToast={beriToast} />
         <p className="sh-kecil">{fmtRp(g.rp)} · {g.ph} PH · Tukar 30 PH jadi Voucher Kantin</p>
         <button type="button" className="sh-btn" onClick={() => {
           if (g.ph < 30) { beriToast('Poin Hijau kurang dari 30.'); return }
@@ -1989,6 +1991,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     return (
       <div className="sh-panel-isi">
         <h3>Bank Sampah Pak Joko</h3>
+        <KedaiHidup jenis="bank" cuaca={g.cuaca} menit={g.menit} kurangiGerakan={pengaturan.kurangiGerakan} beriToast={beriToast} />
         <p className="sh-kecil">Tabungan Hijau {fmtRp(g.tabungan)} · Setor pada {g.setoranHari.length} hari berbeda · Harga berubah tiap Senin</p>
         <ul className="sh-daftar">
           {Object.entries(ITEM).filter(([, d]) => d.jualBank).map(([id, d]) => (
@@ -2872,6 +2875,188 @@ function Joystick({ joyRef }: { joyRef: React.MutableRefObject<{ x: number; y: n
       onPointerMove={(e) => { if (joyRef.current.aktif) gerak(e) }}
       onPointerUp={lepas} onPointerCancel={lepas}>
       <span className="sh-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+    </div>
+  )
+}
+
+
+// Kedai hidup: ruangan pixel hangat ala kedai kecil, pelanggan datang
+// antre memesan, ketuk Sajikan untuk melayani. Kosmetik, ekonomi tetap
+// lewat daftar transaksi di bawahnya. Aset gambar sendiri di canvas.
+function KedaiHidup({ jenis, cuaca, menit, kurangiGerakan, beriToast }: {
+  jenis: 'kantin' | 'koperasi' | 'bank'; cuaca: string; menit: number
+  kurangiGerakan: boolean; beriToast: (t: string) => void
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [dilayani, setDilayani] = useState(0)
+  const stateRef = useRef({ antre: 0, keluar: 0, hati: 0 })
+  const menu = jenis === 'kantin'
+    ? [{ id: 'gorengan', nama: 'Gorengan' }, { id: 'buah_potong', nama: 'Buah potong' }, { id: 'gelas_plastik', nama: 'Es teh' }]
+    : jenis === 'koperasi'
+      ? [{ id: 'tumbler', nama: 'Tumbler' }, { id: 'bibit', nama: 'Bibit' }, { id: 'voucher_kantin', nama: 'Voucher' }]
+      : [{ id: 'botol_plastik', nama: 'Botol plastik' }, { id: 'kardus', nama: 'Kardus' }, { id: 'kaleng', nama: 'Kaleng' }]
+  const pelanggan = [
+    { nama: 'Nadia', warna: '#e56b9a', hijab: '#f2a7c3' },
+    { nama: 'Dimas', warna: '#2a62a3', hijab: '' },
+    { nama: 'Sari', warna: '#2f8f46', hijab: '#a4e06a' },
+    { nama: 'Raka', warna: '#f0803c', hijab: '' },
+    { nama: 'Laras', warna: '#6a3b8f', hijab: '#d8c8f2' },
+  ]
+  const kini = pelanggan[dilayani % pelanggan.length]
+  const pesanan = menu[dilayani % menu.length]
+  const sajikan = () => {
+    stateRef.current.keluar = performance.now()
+    stateRef.current.hati = performance.now()
+    setDilayani((n) => n + 1)
+    sfx('blip', 740)
+    beriToast(jenis === 'bank'
+      ? `${kini.nama} menyetor ${pesanan.nama.toLowerCase()}. Terima kasih sudah memilah.`
+      : `${kini.nama} dilayani: ${pesanan.nama}. Selamat menikmati.`)
+  }
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    let raf = 0
+    const W = 640, H = 300
+    const orang = (x: number, y: number, skala: number, warna: string, hijab: string, langkah: number, kulit = '#e0a878') => {
+      const u = skala
+      ctx.fillStyle = 'rgba(20,18,31,.3)'
+      ctx.beginPath(); ctx.ellipse(x, y + 52 * u, 22 * u, 6 * u, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#2d2b45'
+      ctx.fillRect(x - 13 * u, y + 28 * u + Math.max(0, langkah) * 4 * u, 10 * u, 22 * u)
+      ctx.fillRect(x + 3 * u, y + 28 * u + Math.max(0, -langkah) * 4 * u, 10 * u, 22 * u)
+      ctx.fillStyle = warna; ctx.fillRect(x - 19 * u, y - 6 * u, 38 * u, 38 * u)
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - 19 * u, y - 6 * u, 38 * u, 7 * u)
+      ctx.fillStyle = warna
+      ctx.fillRect(x - 27 * u, y - 2 * u - langkah * 5 * u, 9 * u, 28 * u)
+      ctx.fillRect(x + 18 * u, y - 2 * u + langkah * 5 * u, 9 * u, 28 * u)
+      if (hijab) {
+        ctx.fillStyle = hijab; ctx.fillRect(x - 19 * u, y - 42 * u, 38 * u, 44 * u)
+        ctx.fillStyle = kulit; ctx.fillRect(x - 12 * u, y - 36 * u, 24 * u, 26 * u)
+      } else {
+        ctx.fillStyle = kulit; ctx.fillRect(x - 15 * u, y - 40 * u, 30 * u, 32 * u)
+        ctx.fillStyle = '#14121f'; ctx.fillRect(x - 16 * u, y - 44 * u, 32 * u, 13 * u)
+      }
+      ctx.fillStyle = '#14121f'
+      ctx.fillRect(x - 8 * u, y - 24 * u, 4 * u, 6 * u)
+      ctx.fillRect(x + 5 * u, y - 24 * u, 4 * u, 6 * u)
+      ctx.fillStyle = 'rgba(242,167,195,.85)'
+      ctx.fillRect(x - 14 * u, y - 17 * u, 7 * u, 4 * u)
+      ctx.fillRect(x + 8 * u, y - 17 * u, 7 * u, 4 * u)
+    }
+    const gambarKedai = (now: number) => {
+      const malam = menit >= 17 * 60 || menit < 6 * 60
+      // dinding hangat + lantai kayu
+      ctx.fillStyle = malam ? '#4a3428' : '#f2e3c2'; ctx.fillRect(0, 0, W, H)
+      ctx.fillStyle = malam ? '#5e3b24' : '#c08a52'; ctx.fillRect(0, 228, W, 72)
+      ctx.strokeStyle = 'rgba(90,58,36,.5)'; ctx.lineWidth = 2
+      for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 228); ctx.lineTo(x - 22, H); ctx.stroke() }
+      // jendela: hujan atau matahari
+      ctx.fillStyle = malam ? '#16324f' : '#9ad9f2'; ctx.fillRect(28, 34, 150, 118)
+      ctx.strokeStyle = '#5e3b24'; ctx.lineWidth = 8; ctx.strokeRect(28, 34, 150, 118)
+      ctx.beginPath(); ctx.moveTo(103, 34); ctx.lineTo(103, 152); ctx.stroke()
+      if (cuaca === 'hujan') {
+        ctx.strokeStyle = 'rgba(220,240,255,.85)'; ctx.lineWidth = 2
+        for (let i = 0; i < 26; i++) {
+          const rx = 36 + ((i * 53 + (kurangiGerakan ? 0 : now / 7)) % 134)
+          const ry = 40 + ((i * 37 + (kurangiGerakan ? 0 : now / 4)) % 104)
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 11); ctx.stroke()
+        }
+      } else {
+        ctx.fillStyle = malam ? '#f4f1ea' : '#f6c945'
+        ctx.beginPath(); ctx.arc(140, 66, malam ? 15 : 21, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = 'rgba(255,255,255,.9)'
+        ctx.beginPath(); ctx.ellipse(72, 66, 30, 11, 0, 0, Math.PI * 2); ctx.fill()
+      }
+      // papan menu + rak benda
+      ctx.fillStyle = '#16372a'; ctx.fillRect(216, 30, 196, 74)
+      ctx.strokeStyle = '#8a5a36'; ctx.lineWidth = 6; ctx.strokeRect(216, 30, 196, 74)
+      ctx.fillStyle = '#f4f1ea'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left'
+      ctx.fillText(jenis === 'kantin' ? 'MENU HARI INI' : jenis === 'koperasi' ? 'KOPERASI HIJAU' : 'BANK SAMPAH', 232, 58)
+      ctx.font = '14px sans-serif'; ctx.fillStyle = '#d8f2a0'
+      ctx.fillText(menu.map((m) => m.nama).join(' · '), 232, 84)
+      for (let i = 0; i < 3; i++) {
+        ctx.save(); ctx.translate(452 + i * 56, 44); ctx.scale(1.7, 1.7); gambarIkon(ctx, menu[i].id); ctx.restore()
+      }
+      ctx.fillStyle = '#8a5a36'; ctx.fillRect(440, 92, 176, 9)
+      // lampu gantung bercahaya hangat
+      for (const lx of [150, 320, 490]) {
+        ctx.strokeStyle = '#3b2418'; ctx.lineWidth = 3
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 26); ctx.stroke()
+        const g = ctx.createRadialGradient(lx, 40, 3, lx, 40, malam ? 105 : 72)
+        g.addColorStop(0, malam ? 'rgba(255,214,140,.75)' : 'rgba(255,230,160,.5)')
+        g.addColorStop(1, 'rgba(255,230,160,0)')
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, 40, malam ? 105 : 72, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(lx, 38, 13, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#c9633a'; ctx.beginPath(); ctx.arc(lx, 34, 17, Math.PI, 0); ctx.fill()
+      }
+      // penjaga di balik konter
+      orang(500, 168, 1.05, jenis === 'bank' ? '#f0803c' : '#2f8f46', jenis === 'kantin' ? '#f2a7c3' : '', 0)
+      // konter kayu + etalase
+      ctx.fillStyle = '#8a5a36'; ctx.fillRect(392, 196, 228, 66)
+      ctx.fillStyle = '#a8743f'; ctx.fillRect(384, 186, 244, 16)
+      ctx.fillStyle = 'rgba(154,217,242,.5)'; ctx.fillRect(404, 150, 92, 38)
+      ctx.strokeStyle = '#5e3b24'; ctx.lineWidth = 4; ctx.strokeRect(404, 150, 92, 38)
+      for (let i = 0; i < 3; i++) {
+        ctx.save(); ctx.translate(414 + i * 28, 156); ctx.scale(1.05, 1.05); gambarIkon(ctx, menu[i].id); ctx.restore()
+      }
+      // uap hangat dari etalase
+      if (!kurangiGerakan) {
+        ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3
+        for (let i = 0; i < 3; i++) {
+          const sx = 428 + i * 26, fase = (now / 900 + i * 0.33) % 1
+          ctx.globalAlpha = 1 - fase
+          ctx.beginPath(); ctx.moveTo(sx, 146 - fase * 26)
+          ctx.quadraticCurveTo(sx + 6, 136 - fase * 26, sx, 126 - fase * 26); ctx.stroke()
+        }
+        ctx.globalAlpha = 1
+      }
+      // antrean pelanggan: depan dekat konter, berikutnya menunggu
+      const t = kurangiGerakan ? 0 : now
+      for (let i = 2; i >= 0; i--) {
+        const p = pelanggan[(dilayani + i) % pelanggan.length]
+        const slotX = 322 - i * 92
+        const masuk = kurangiGerakan ? 1 : Math.min(1, ((now % 6000) / 6000) * 2)
+        const x = i === 0 ? slotX : slotX - (1 - masuk) * 30
+        const langkah = kurangiGerakan ? 0 : Math.sin(t / 180 + i * 2) * (i === 0 ? 0.12 : 0.5)
+        orang(x, 196, 1.02, p.warna, p.hijab, langkah)
+        if (i === 0) {
+          // gelembung pesanan di atas pelanggan depan
+          ctx.fillStyle = '#ffffff'
+          ctx.beginPath(); ctx.roundRect(x - 34, 88, 68, 46, 14); ctx.fill()
+          ctx.beginPath(); ctx.moveTo(x - 6, 132); ctx.lineTo(x + 8, 132); ctx.lineTo(x, 146); ctx.closePath(); ctx.fill()
+          ctx.save(); ctx.translate(x - 17, 93); ctx.scale(1.45, 1.45); gambarIkon(ctx, pesanan.id); ctx.restore()
+        }
+      }
+      // hati melayang sesudah disajikan
+      const sejakHati = now - stateRef.current.hati
+      if (stateRef.current.hati && sejakHati < 1400) {
+        ctx.globalAlpha = 1 - sejakHati / 1400
+        ctx.fillStyle = '#e56b9a'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'
+        ctx.fillText('♥', 322, 96 - sejakHati / 22)
+        ctx.globalAlpha = 1
+      }
+      if (!kurangiGerakan) raf = requestAnimationFrame(gambarKedai)
+    }
+    raf = requestAnimationFrame(gambarKedai)
+    return () => cancelAnimationFrame(raf)
+  }, [dilayani, cuaca, menit, kurangiGerakan, jenis])
+  const target = 8
+  return (
+    <div className="sh-kedai">
+      <canvas ref={ref} width={640} height={300} className="sh-kedai-canvas" role="img"
+        aria-label={`Kedai hidup: ${kini.nama} memesan ${pesanan.nama}`} onClick={sajikan} />
+      <div className="sh-kedai-bawah">
+        <div className="sh-kedai-progres" aria-label={`Pelanggan dilayani ${Math.min(dilayani, target)} dari ${target}`}>
+          <span>{jenis === 'bank' ? 'Penyetor' : 'Dilayani'} {Math.min(dilayani, target)}/{target}</span>
+          <span className="sh-bar"><i style={{ width: `${Math.min(100, dilayani / target * 100)}%`, background: 'linear-gradient(90deg,#e8a33d,#f6c945)' }} /></span>
+        </div>
+        <button type="button" className="sh-btn sh-utama sh-kedai-saji" onClick={sajikan}>
+          {jenis === 'bank' ? `Terima dari ${kini.nama}` : `Sajikan ke ${kini.nama}`}
+        </button>
+      </div>
     </div>
   )
 }
