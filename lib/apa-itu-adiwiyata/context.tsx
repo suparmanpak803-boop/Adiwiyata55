@@ -89,6 +89,7 @@ import {
   type PilihanBab1,
   type PilihanBabUmum,
 } from './misi-baru/cerita-baru'
+import type { SekolahHijauSave } from '../sekolah-hijau/state'
 import type { CampaignSave, Carryover, ChapterId, JenisKelamin, PakPlastikStatus, Penampilan, PetaAktif, Report, StageProgress, TongSampah, TugasKaderId } from './types'
 
 /** Jeda minum dari kulkas: 30 menit waktu nyata antar tegukan. Dipakai
@@ -254,6 +255,8 @@ export type CampaignAction =
    * yang dipulihkan; ekonomi, galeri, dan registri hadiah tidak ikut
    * mundur. */
   | { type: 'ULANG_DARI_BAB_BARU'; bab: number }
+  /** Simpan state Sekolahku Hijau (aditif; field lama tidak disentuh). */
+  | { type: 'SET_SEKOLAH_HIJAU'; state: SekolahHijauSave }
 
 function touch(save: CampaignSave, patch: Partial<CampaignSave> = {}): CampaignSave {
   return { ...save, ...patch, updatedAt: new Date().toISOString() }
@@ -348,6 +351,7 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
         penampilan: normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin),
         badges: badgesSesudahMulaiBaru(save),
         ...(save.ceritaBaru ? { ceritaBaru: save.ceritaBaru } : {}),
+        ...(save.sekolahHijau ? { sekolahHijau: save.sekolahHijau } : {}),
       })
     }
     case 'COMPLETE_STAGE': {
@@ -1041,6 +1045,8 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
         bekalDipakai: dipakaiHariIni + 1,
       })
     }
+    case 'SET_SEKOLAH_HIJAU':
+      return touch(save, { sekolahHijau: action.state })
     default:
       return save
   }

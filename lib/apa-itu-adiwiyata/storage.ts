@@ -12,6 +12,7 @@ import { freshDunia, type DuniaHidup } from './dunia-hidup'
 import { ID_LENCANA_PERINTIS } from './lencana'
 import { normalisasiCeritaBaru } from './misi-baru/cerita-baru'
 import { normalisasiDaftarKecil } from './referensi-unbound'
+import { normalisasiSekolahHijau } from '../sekolah-hijau/state'
 import { TUGAS_ORDER } from './types'
 import type { CampaignSave, Carryover, ChapterId, ChapterProgress, StageProgress, TugasKaderId, TugasProgress } from './types'
 
@@ -146,6 +147,7 @@ export function hasProgress(save: CampaignSave): boolean {
   if (save.completedAt !== null) return true
   if (Object.keys(save.cerita ?? {}).length > 0 || save.pakPlastik !== 'netral') return true
   if (save.ceritaBaru?.mulai) return true
+  if (save.sekolahHijau?.mulai) return true
   if (Object.keys(save.pilihanNpc ?? {}).length > 0) return true
   if ((save.tekaTekiSelesai?.length ?? 0) > 0) return true
   const dunia = save.dunia
@@ -515,6 +517,9 @@ export function normalisasiSave(value: unknown): CampaignSave {
     // Fase 4 tidak menginisialisasinya paksa: cerita baru mulai dari
     // Bab 1 saat pemain sendiri masuk titiknya.
     merged.ceritaBaru = normalisasiCeritaBaru(parsed.ceritaBaru)
+    // Pengaman Sekolahku Hijau: field aditif opsional, bentuk rusak
+    // jadi undefined (belum mulai), sisa progres tetap utuh.
+    merged.sekolahHijau = normalisasiSekolahHijau((parsed as Partial<CampaignSave>).sekolahHijau)
     // Migrasi lencana Perintis (Fase 4): pemberian malas saat simpanan
     // dinormalisasi/dimuat, idempoten, tanpa koin hadiah migrasi, tanpa
     // menghapus field lama, versi simpanan tetap 1. Pemain di tengah

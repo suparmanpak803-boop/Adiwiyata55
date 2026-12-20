@@ -14,6 +14,7 @@ import type { CampaignSave } from './apa-itu-adiwiyata/types'
 import { totalHadiahLevelKoin } from './apa-itu-adiwiyata/rpg'
 import { HADIAH_TEKA_TEKI } from './apa-itu-adiwiyata/content/teka-teki'
 import { normalisasiDaftarKecil } from './apa-itu-adiwiyata/referensi-unbound'
+import { isSekolahHijauValid, normalisasiSekolahHijau } from './sekolah-hijau/state'
 import {
   ENDING_BARU,
   HADIAH_KOIN_BAB_BARU,
@@ -439,6 +440,8 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
   // rentangnya dijaga (lihat isCeritaBaruValid). Apa pun keadaan
   // saklar misi baru, simpanan berisi cerita baru tetap diterima.
   if (v.ceritaBaru !== undefined && !isCeritaBaruValid(v.ceritaBaru)) return false
+  // Sekolahku Hijau: field aditif opsional; bila ada bentuknya dijaga.
+  if (v.sekolahHijau !== undefined && !isSekolahHijauValid(v.sekolahHijau)) return false
   if (v.completedAt !== null && typeof v.completedAt !== 'string') return false
   if (typeof v.updatedAt !== 'string') return false
   const updatedMs = Date.parse(v.updatedAt)
@@ -1265,6 +1268,7 @@ export function cekSimpananServer(
   )
   // Daftar Kecilku kosmetik tanpa koin: hanya id dikenal yang disimpan.
   save.daftarKecil = normalisasiDaftarKecil(save.daftarKecil)
+  if (save.sekolahHijau) save.sekolahHijau = normalisasiSekolahHijau(save.sekolahHijau)
 
   // --- Registri koleksi: hanya id dikenal dan didukung progres. ---
   const babSelesaiLama = CHAPTER_IDS.filter((id) => save.chapters[id]?.done)

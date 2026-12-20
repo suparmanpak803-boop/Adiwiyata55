@@ -4,6 +4,7 @@
 import type { DuniaHidup } from './dunia-hidup'
 import type { CeritaBaruSave } from './misi-baru/cerita-baru'
 import type { DaftarKecilSave } from './referensi-unbound'
+import type { SekolahHijauSave } from '../sekolah-hijau/state'
 
 export type ChapterId = 'gerbang' | 'kantin' | 'maggot' | 'kompos' | 'air-energi' | 'biodiversitas'
 export type TongSampah = 'organik' | 'anorganik' | 'kertas' | 'residu' | 'b3'
@@ -274,6 +275,10 @@ export interface CampaignSave {
    * kucing sekolah yang dielus + tutup botol bank sampah. Aditif
    * opsional, kosmetik tanpa hadiah koin; simpanan lama -> kosong. */
   daftarKecil?: DaftarKecilSave
+  /** Game pixel baru Sekolahku Hijau (33 hari): state aditif opsional,
+   * simpanan lama tanpa field ini berarti belum mulai; data lama
+   * (koin, item, bab, arkade) tidak dihapus atau diubah. */
+  sekolahHijau?: SekolahHijauSave
   completedAt: string | null
   updatedAt: string
 }
