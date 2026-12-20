@@ -35,6 +35,7 @@
 // Node: semua akses window/navigator/localStorage dibungkus penjaga.
 
 import { freshSave, hasProgress, isSaveValid, normalisasiSave } from './storage'
+import { normalisasiDaftarKecil } from './referensi-unbound'
 import type { CampaignSave } from './types'
 
 /** Status sinkronisasi yang benar untuk model server-saja. Tidak ada lagi
@@ -375,6 +376,10 @@ export function gabungSimpanan(
     species: gabungDaftar(dasar.species, lain.species),
     hadiahLevel: gabungDaftar(dasar.hadiahLevel, lain.hadiahLevel),
     tekaTekiSelesai: gabungDaftar(dasar.tekaTekiSelesai, lain.tekaTekiSelesai),
+    daftarKecil: normalisasiDaftarKecil({
+      kucing: gabungDaftar(dasar.daftarKecil?.kucing, lain.daftarKecil?.kucing),
+      tutupBotol: gabungDaftar(dasar.daftarKecil?.tutupBotol, lain.daftarKecil?.tutupBotol),
+    }),
     arkade: {
       tangkap: Math.max(dasar.arkade?.tangkap ?? 0, lain.arkade?.tangkap ?? 0),
       kuis: Math.max(dasar.arkade?.kuis ?? 0, lain.arkade?.kuis ?? 0),

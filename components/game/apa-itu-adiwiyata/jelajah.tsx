@@ -72,6 +72,7 @@ import { benar, duckMusik, getar, hentikanAmbience, klik, koin, langkah, maggot 
 import { insetAman } from '@/lib/apa-itu-adiwiyata/safe-area'
 import { identitasTokoh, NAVY_PIL, WARNA_MAGI } from '@/lib/apa-itu-adiwiyata/content/identitas-tokoh'
 import { fontLabelCanvas } from '@/lib/apa-itu-adiwiyata/font-canvas'
+import { KUCING_SEKOLAH, sebabNpc, TUTUP_BOTOL } from '@/lib/apa-itu-adiwiyata/referensi-unbound'
 
 const KECEPATAN = 205 // unit dunia per detik (audit rasa main 4: naik dari 160)
 const JARAK_BICARA = 56
@@ -578,7 +579,7 @@ function gambarBangunanArea(
  * Surya baru dibeli (dirty-flag di update(), via panelStatisRef), pohon
  * baru ditanam (dirty-flag yang sama, via pohonStatisRef), atau
  * lebar pandang melewati ambang 480px (di atur()). */
-function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohonDitanam = 0, pixel = false): HTMLCanvasElement {
+function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohonDitanam = 0, pixel = false, babSelesai = 0): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = peta.lebar
   c.height = peta.tinggi
@@ -939,7 +940,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
     g.fillText(portal.label, align === 'center' ? lx : align === 'left' ? lx + 8 : lx - 8, cyLabel + 1)
   }
 
-  gambarDetailIndonesia(g, peta)
+  gambarDetailIndonesia(g, peta, babSelesai)
 
   // Pohon hias di tepi peta (benih dari id peta supaya tiap peta beda).
   const benihPohon = 20261124 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0)
@@ -974,7 +975,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
  * sepeda, bangku, papan menu kantin, jemuran gang, gerobak, tiang
  * bendera, dan benda kecil lain. Statis di prerender, di bawah aktor,
  * tidak mengubah tabrakan/mekanik. */
-function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): void {
+function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia, babSelesai = 0): void {
   const px = (x: number, y: number, w: number, h: number, warna: string) => {
     g.fillStyle = warna
     g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
@@ -1156,6 +1157,7 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): vo
     g.fillStyle = '#e8c98a'; g.beginPath(); g.arc(384, 108, 11, 0, Math.PI * 2); g.fill()
     px(368, 94, 32, 6, '#c98a2e')
     semak(56, 250, 20); semak(676, 330, 20)
+    kucingTidur(600, 300, '#c9a86a')
   } else if (peta.id === 'taman') {
     bangku(150, 300); pot(96, 150); pot(624, 392, '#f2b705'); sepeda(646, 150)
     papan(620, 300, 'TAMAN', ['Jaga', 'air'])
@@ -1191,6 +1193,43 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): vo
       px(bx, 322, 38, 26, '#263238'); px(bx + 3, 325, 32, 20, '#37474f')
       px(bx + 6, 328, 26, 6, 'rgba(232,201,138,0.7)')
     }
+  }
+  // Hub berubah tiap bab (referensi slice-of-life): sekolah yang sama,
+  // tetapi bekas perbuatan pemain menumpuk pelan-pelan. Semua prerender
+  // statis dari jumlah bab cerita baru yang selesai, tanpa biaya frame.
+  if (babSelesai >= 1 && peta.id === 'gerbang') {
+    // Spanduk kecil + pot bunga baru sesudah Bab 1.
+    px(300, 96, 120, 16, '#fdf6e3'); px(300, 96, 120, 4, '#4d8a4f')
+    g.fillStyle = '#335141'; g.font = fontLabelCanvas(10); g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText('GERBANG BERSIH', 360, 105)
+    pot(250, 392); pot(470, 392)
+  }
+  if (babSelesai >= 2 && peta.id === 'kantin') {
+    // Kaleng biskuit teratai penampung tutup botol di meja kantin.
+    px(452, 318, 22, 18, '#2e7d4f'); px(452, 318, 22, 4, '#f2b705')
+    g.fillStyle = '#f7c8d8'; g.beginPath(); g.arc(463, 329, 4, 0, Math.PI * 2); g.fill()
+  }
+  if (babSelesai >= 3 && peta.id === 'kebun') {
+    // Kaleng yang sama jadi pot semai; bibitnya makin tinggi per bab.
+    px(596, 332, 22, 18, '#2e7d4f'); px(596, 332, 22, 4, '#f2b705')
+    px(605, 332 - Math.min(18, babSelesai * 3), 3, Math.min(18, babSelesai * 3), '#4d8a4f')
+    g.fillStyle = '#6fbf5e'; g.beginPath(); g.arc(607, 330 - Math.min(18, babSelesai * 3), 6, 0, Math.PI * 2); g.fill()
+  }
+  if (babSelesai >= 4 && peta.id === 'taman') {
+    // Bunga teratai kolam mekar bertambah, motif sekolah sendiri.
+    for (let i = 0; i < Math.min(5, babSelesai); i += 1) {
+      const bx = 116 + i * 18
+      g.fillStyle = '#f7c8d8'; g.beginPath(); g.arc(bx, 104 + (i % 2) * 12, 5, 0, Math.PI * 2); g.fill()
+      g.fillStyle = '#f2b705'; g.beginPath(); g.arc(bx, 104 + (i % 2) * 12, 2, 0, Math.PI * 2); g.fill()
+    }
+  }
+  if (babSelesai >= 5 && peta.id === 'maggot') {
+    papan(452, 140, 'PANEN', ['Sudah', 'rutin'])
+  }
+  if (babSelesai >= 6 && peta.id === 'gerbang') {
+    // Hari Penilaian lewat: bendera kecil di pot gerbang.
+    px(252, 360, 3, 26, '#8a6a2f'); px(255, 360, 18, 10, '#4d8a4f')
+    px(472, 360, 3, 26, '#8a6a2f'); px(475, 360, 18, 10, '#f2b705')
   }
 }
 
@@ -2779,6 +2818,8 @@ export function Jelajah({
    * dibangun (dirty-flag C-41): bila save berubah, update() membangun
    * ulang statis sekali supaya pohon baru langsung muncul di Taman. */
   const pohonStatisRef = useRef(0)
+  /** Jumlah bab selesai untuk hub berubah tiap bab di lapisan statis. */
+  const babStatisRef = useRef(0)
   /** Varian lebar terakhir yang dipakai lapisan statis (null = belum ada
    * lapisan): dipakai atur() untuk membangun ulang hanya bila lebar
    * melewati ambang 480px. */
@@ -3269,6 +3310,7 @@ export function Jelajah({
           saveRef.current.panelSurya,
           saveRef.current.pohonDitanam ?? 0,
           pixelRef.current,
+          saveRef.current.ceritaBaru?.babSelesai.length ?? 0,
         )
         panelStatisRef.current = saveRef.current.panelSurya
         pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
@@ -3382,6 +3424,7 @@ export function Jelajah({
       saveRef.current.panelSurya,
       saveRef.current.pohonDitanam ?? 0,
       pixelRef.current,
+      saveRef.current.ceritaBaru?.babSelesai.length ?? 0,
     )
     panelStatisRef.current = saveRef.current.panelSurya
     pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
@@ -3397,6 +3440,7 @@ export function Jelajah({
       saveRef.current.panelSurya,
       saveRef.current.pohonDitanam ?? 0,
       pixelRef.current,
+      saveRef.current.ceritaBaru?.babSelesai.length ?? 0,
     )
     panelStatisRef.current = saveRef.current.panelSurya
     pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
@@ -3421,20 +3465,24 @@ export function Jelajah({
           saveRef.current.panelSurya,
           saveRef.current.pohonDitanam ?? 0,
           true,
+          saveRef.current.ceritaBaru?.babSelesai.length ?? 0,
         )
       }
       if (
         panelStatisRef.current !== saveRef.current.panelSurya ||
-        pohonStatisRef.current !== (saveRef.current.pohonDitanam ?? 0)
+        pohonStatisRef.current !== (saveRef.current.pohonDitanam ?? 0) ||
+        babStatisRef.current !== (saveRef.current.ceritaBaru?.babSelesai.length ?? 0)
       ) {
         panelStatisRef.current = saveRef.current.panelSurya
         pohonStatisRef.current = saveRef.current.pohonDitanam ?? 0
+        babStatisRef.current = saveRef.current.ceritaBaru?.babSelesai.length ?? 0
         staticRef.current = bangunStatis(
           peta,
           pandangSempit(viewRef.current.w),
           saveRef.current.panelSurya,
           saveRef.current.pohonDitanam ?? 0,
           pixelRef.current,
+          saveRef.current.ceritaBaru?.babSelesai.length ?? 0,
         )
         sempitRef.current = pandangSempit(viewRef.current.w)
       }
@@ -3774,6 +3822,31 @@ export function Jelajah({
           }
         }
       }
+      // Daftar Kecilku (referensi slice-of-life): tutup botol bank
+      // sampah dipungut dengan berjalan mendekat, kucing sekolah dielus
+      // saat dekat. Kosmetik kenangan, tanpa koin, sekali per id.
+      if (!dialogTerbuka) {
+        const kecil = saveRef.current.daftarKecil
+        for (const tb of TUTUP_BOTOL) {
+          if (tb.peta !== peta.id || kecil?.tutupBotol.includes(tb.id)) continue
+          if (Math.hypot(tb.x - p.x, tb.y - p.y) < 26) {
+            popsRef.current.push({ x: tb.x, y: tb.y, t: 0, teks: 'Tutup botol' })
+            feedback(partikelRef.current, 'kecil', tb.x, tb.y, [], { reduced: reducedRef.current })
+            dispatch({ type: 'DAFTAR_KECIL', jenis: 'tutupBotol', id: tb.id })
+            klik()
+          }
+        }
+        for (const kucing of KUCING_SEKOLAH) {
+          if (kucing.peta !== peta.id || kecil?.kucing.includes(kucing.id)) continue
+          if (Math.hypot(kucing.x - p.x, kucing.y - p.y) < 38) {
+            popsRef.current.push({ x: kucing.x, y: kucing.y - 14, t: 0, teks: kucing.nama })
+            feedback(partikelRef.current, 'kecil', kucing.x, kucing.y, [], { reduced: reducedRef.current })
+            dispatch({ type: 'DAFTAR_KECIL', jenis: 'kucing', id: kucing.id })
+            showToast(kucing.sapa)
+            klik()
+          }
+        }
+      }
       popsRef.current = popsRef.current.filter((pp) => (pp.t += dt) < 0.6)
 
       // NPC terdekat untuk tombol Bicara.
@@ -4004,6 +4077,25 @@ export function Jelajah({
         ctx.globalAlpha = 1
         gambarSampah(ctx, s.x, s.y, i)
       })
+      // Daftar Kecilku: tutup botol belum terkumpul berkilau kecil,
+      // kucing belum dielus diberi penanda hati lembut di atasnya.
+      const kecilGambar = saveRef.current.daftarKecil
+      for (const tb of TUTUP_BOTOL) {
+        if (tb.peta !== peta.id || kecilGambar?.tutupBotol.includes(tb.id)) continue
+        ctx.fillStyle = tb.warna
+        ctx.beginPath(); ctx.arc(tb.x, tb.y, 5, 0, Math.PI * 2); ctx.fill()
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5
+        ctx.beginPath(); ctx.arc(tb.x, tb.y, 5, 0, Math.PI * 2); ctx.stroke()
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'
+        ctx.beginPath(); ctx.arc(tb.x - 1.5, tb.y - 1.5, 1.6, 0, Math.PI * 2); ctx.fill()
+      }
+      for (const kucing of KUCING_SEKOLAH) {
+        if (kucing.peta !== peta.id || kecilGambar?.kucing.includes(kucing.id)) continue
+        const naik = reducedRef.current ? 0 : Math.sin(detik * 2.4) * 2
+        ctx.fillStyle = '#e76f9a'
+        ctx.font = fontLabelCanvas(11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.fillText('♥', kucing.x, kucing.y - 22 + naik)
+      }
       // R2: panduan pemula — pemain baru di Gerbang diarahkan ke sampah
       // liar terdekat dengan panah emas yang memantul lembut (tanpa
       // reduced motion: panah diam). Tampil hanya bila belum ada progres
@@ -5487,7 +5579,10 @@ export function Jelajah({
               onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
             >
               <div className="aia-dialog-kepala">
-                <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={76} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
+                <span className="aia-profil-dekat" aria-hidden="true">
+                  <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={92} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
+                  <span className="aia-teratai-mini" />
+                </span>
                 <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialogNpc.peran}</span>
                   <h3 className="aia-section-title">
@@ -5520,6 +5615,11 @@ export function Jelajah({
                   <>
                     <p className="aia-dialog-teks">{barisDialog[dialogIdx]}</p>
                     {diAkhir && kontenDialog?.tips && <p className="aia-muted aia-dialog-tips">{kontenDialog.tips}</p>}
+                    {diAkhir && sebabNpc(dialogNpc.nama, save.ceritaBaru?.babSelesai.length ?? 0) && (
+                      <p className="aia-muted aia-dialog-tips aia-sebab-npc">
+                        {sebabNpc(dialogNpc.nama, save.ceritaBaru?.babSelesai.length ?? 0)}
+                      </p>
+                    )}
                     <div className="aia-dialog-lanjut-baris">
                       <button
                         type="button"

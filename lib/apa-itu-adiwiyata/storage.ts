@@ -11,6 +11,7 @@ import { normalisasiPenampilan, PENAMPILAN_BAWAAN } from './content/penampilan'
 import { freshDunia, type DuniaHidup } from './dunia-hidup'
 import { ID_LENCANA_PERINTIS } from './lencana'
 import { normalisasiCeritaBaru } from './misi-baru/cerita-baru'
+import { normalisasiDaftarKecil } from './referensi-unbound'
 import { TUGAS_ORDER } from './types'
 import type { CampaignSave, Carryover, ChapterId, ChapterProgress, StageProgress, TugasKaderId, TugasProgress } from './types'
 
@@ -105,6 +106,7 @@ export function freshSave(nickname = ''): CampaignSave {
     dekatNpc: {},
     hadiahLevel: [],
     tekaTekiSelesai: [],
+    daftarKecil: { kucing: [], tutupBotol: [] },
     completedAt: null,
     updatedAt: new Date().toISOString(),
   }
@@ -503,6 +505,9 @@ export function normalisasiSave(value: unknown): CampaignSave {
     merged.tekaTekiSelesai = Array.isArray(tekaTersimpan)
       ? [...new Set(tekaTersimpan.filter((id) => typeof id === 'string' && id.length <= 50))]
       : []
+    merged.daftarKecil = normalisasiDaftarKecil(
+      (parsed as Partial<CampaignSave>).daftarKecil,
+    )
     // Pengaman cerita baru rombak misi (Fase 2): field aditif opsional.
     // Simpanan lama tanpa field ini -> undefined (belum mulai, dibedakan
     // dari sudah mulai); bentuk rusak berat juga undefined, sisa progres

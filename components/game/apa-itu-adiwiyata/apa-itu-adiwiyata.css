@@ -5194,3 +5194,19 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 .aia-shell .jz-btn,.aia-shell .aia-btn{border:2px solid rgba(10,51,35,.72);box-shadow:0 4px 0 rgba(10,51,35,.55);border-radius:12px}
 .aia-shell .jz-btn:active,.aia-shell .aia-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(10,51,35,.55)}
 .aia-shell .aia-hud-peta-kartu{image-rendering:pixelated}
+
+/* Referensi slice-of-life: close-up profil dialog + motif kolam teratai. */
+.aia-profil-dekat{position:relative;flex:none;display:inline-flex;align-items:flex-end;justify-content:center;width:84px;min-height:92px;background:linear-gradient(180deg,#fdf6e3,#eaf3d8);border:2px solid rgba(10,51,35,.55);border-radius:14px;overflow:hidden}
+.aia-teratai-mini{position:absolute;left:50%;bottom:5px;width:34px;height:14px;transform:translateX(-50%);background:radial-gradient(circle at 50% 65%,#f2b705 0 3px,transparent 4px),radial-gradient(ellipse at 28% 60%,#f7c8d8 0 7px,transparent 8px),radial-gradient(ellipse at 72% 60%,#f7c8d8 0 7px,transparent 8px),radial-gradient(ellipse at 50% 38%,#f9d7e4 0 8px,transparent 9px);pointer-events:none}
+.aia-sebab-npc{border-left:3px solid #839958;padding-left:10px;font-style:italic}
+.aia-daftar-kecil{margin-top:14px;border-top:2px dashed rgba(131,153,88,.55);padding-top:12px}
+.aia-daftar-kecil ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.aia-daftar-kecil li{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px}
+.aia-daftar-kecil .selesai{color:#335141}
+.aia-daftar-kecil .selesai .teks{text-decoration:line-through;text-decoration-color:rgba(131,153,88,.8)}
+@media (max-width:640px){
+  .aia-profil-dekat{width:54px;min-height:58px;border-radius:12px}
+  .aia-profil-dekat>*:first-child{transform:scale(.62);transform-origin:bottom center}
+  .aia-dialog-npc .aia-dialog-isi{padding-left:76px}
+}
+.aia-daftar-kecil .aia-chip{flex:none;white-space:nowrap}

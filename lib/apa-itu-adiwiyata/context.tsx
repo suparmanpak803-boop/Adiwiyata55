@@ -75,6 +75,7 @@ import { BATAS_KOIN_ARKADE_HARIAN } from './arkade'
 import { hadiahLevel, hitungLevel } from './rpg'
 import { PILIHAN_DIALOG_NPC } from './content/dialog-pilihan-npc'
 import { HADIAH_TEKA_TEKI } from './content/teka-teki'
+import { ID_KUCING_DIKENAL, ID_TUTUP_BOTOL_DIKENAL, normalisasiDaftarKecil } from './referensi-unbound'
 import { hitungSetoran } from './content/bank-sampah'
 import { HADIAH_PILAH_KOIN, HADIAH_PILAH_UANG } from './content/bak'
 import { WASTE_ITEMS } from '@/lib/waste-items'
@@ -226,6 +227,7 @@ export type CampaignAction =
   | { type: 'KLAIM_HADIAH_LEVEL'; level: number }
   /** Selesaikan satu level Teka-Teki Bak (hadiah Koin Hijau sekali). */
   | { type: 'SELESAI_TEKA_TEKI'; id: string }
+  | { type: 'DAFTAR_KECIL'; jenis: 'kucing' | 'tutupBotol'; id: string }
   /** Selesaikan Bab 1 cerita baru rombak misi (atomik): pilihan + skor
    * mini diterapkan ke ceritaBaru, hadiah Koin Hijau sekali per bab dan
    * Koin Daun penyelesaian pertama sendiri ditambahkan di sini.
@@ -494,6 +496,17 @@ function reducer(save: CampaignSave, action: CampaignAction): CampaignSave {
       return touch(save, {
         tekaTekiSelesai: [...(save.tekaTekiSelesai ?? []), action.id],
         coins: save.coins + hadiah,
+      })
+    }
+    case 'DAFTAR_KECIL': {
+      // Koleksi kenangan Daftar Kecilku: kosmetik, tanpa koin, sekali
+      // per id dikenal (validasi id di referensi-unbound + server).
+      const dikenal = action.jenis === 'kucing' ? ID_KUCING_DIKENAL : ID_TUTUP_BOTOL_DIKENAL
+      if (!dikenal.has(action.id)) return save
+      const sekarang = normalisasiDaftarKecil(save.daftarKecil)
+      if (sekarang[action.jenis].includes(action.id)) return save
+      return touch(save, {
+        daftarKecil: { ...sekarang, [action.jenis]: [...sekarang[action.jenis], action.id] },
       })
     }
     case 'SELESAI_BAB_BARU_1': {

@@ -13,6 +13,7 @@
 import type { CampaignSave } from './apa-itu-adiwiyata/types'
 import { totalHadiahLevelKoin } from './apa-itu-adiwiyata/rpg'
 import { HADIAH_TEKA_TEKI } from './apa-itu-adiwiyata/content/teka-teki'
+import { normalisasiDaftarKecil } from './apa-itu-adiwiyata/referensi-unbound'
 import {
   ENDING_BARU,
   HADIAH_KOIN_BAB_BARU,
@@ -428,6 +429,11 @@ export function isGameSaveValid(value: unknown, now = new Date()): value is Camp
     return false
   }
   if (v.tekaTekiSelesai !== undefined && !isStringArray(v.tekaTekiSelesai, 50, 50)) return false
+  if (v.daftarKecil !== undefined) {
+    if (!isRecord(v.daftarKecil)) return false
+    if (!isStringArray(v.daftarKecil.kucing ?? [], 10, 50)) return false
+    if (!isStringArray(v.daftarKecil.tutupBotol ?? [], 20, 50)) return false
+  }
   // Cerita baru rombak misi (Fase 2): field aditif opsional, boleh
   // tidak ada (simpanan lama / belum mulai); bila ada bentuk dan
   // rentangnya dijaga (lihat isCeritaBaruValid). Apa pun keadaan
@@ -1257,6 +1263,8 @@ export function cekSimpananServer(
   save.tekaTekiSelesai = [...new Set(save.tekaTekiSelesai ?? [])].filter(
     (id) => id in HADIAH_TEKA_TEKI,
   )
+  // Daftar Kecilku kosmetik tanpa koin: hanya id dikenal yang disimpan.
+  save.daftarKecil = normalisasiDaftarKecil(save.daftarKecil)
 
   // --- Registri koleksi: hanya id dikenal dan didukung progres. ---
   const babSelesaiLama = CHAPTER_IDS.filter((id) => save.chapters[id]?.done)

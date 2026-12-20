@@ -13,6 +13,12 @@ import { TUGAS_ORDER } from '@/lib/apa-itu-adiwiyata/types'
 import { useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import { statusMisi, statusTugas } from '@/lib/apa-itu-adiwiyata/misi'
 import { hadiahLevel, hitungLevel, LEVEL_MAKS } from '@/lib/apa-itu-adiwiyata/rpg'
+import {
+  BENDA_BERPINDAH,
+  KUCING_SEKOLAH,
+  normalisasiDaftarKecil,
+  TUTUP_BOTOL,
+} from '@/lib/apa-itu-adiwiyata/referensi-unbound'
 import { koin as suaraKoin, klik, naikLevel } from './suara'
 
 export function JurnalMisi() {
@@ -171,6 +177,75 @@ export function JurnalMisi() {
         <Sparkles aria-hidden="true" style={{ width: 16, height: 16, verticalAlign: -2 }} />{' '}
         Ngobrol dengan warga sekolah juga menambah pengalaman. Jawabanmu ke mereka diingat.
       </p>
+
+      <DaftarKecilku />
     </section>
+  )
+}
+
+
+/** Daftar Kecilku: penuntun lembut versi Adiwiyata (referensi
+ * slice-of-life). Tidak ada tenggat, tidak ada hukuman, tidak ada
+ * hadiah koin; hanya hal kecil yang enak dilakukan sambil jalan. */
+function DaftarKecilku() {
+  const { save } = useCampaign()
+  const kecil = normalisasiDaftarKecil(save.daftarKecil)
+  const babSelesai = save.ceritaBaru?.babSelesai.length ?? 0
+  const benda = BENDA_BERPINDAH.filter((b) => babSelesai >= b.bab)
+  const daftar = [
+    {
+      teks: `Elus semua kucing sekolah (${kecil.kucing.length}/${KUCING_SEKOLAH.length})`,
+      selesai: kecil.kucing.length >= KUCING_SEKOLAH.length,
+    },
+    {
+      teks: `Kumpulkan tutup botol untuk bank sampah (${kecil.tutupBotol.length}/${TUTUP_BOTOL.length})`,
+      selesai: kecil.tutupBotol.length >= TUTUP_BOTOL.length,
+    },
+    { teks: 'Selesaikan Bab 1 di gerbang', selesai: babSelesai >= 1 },
+    { teks: 'Kenali sebab warga sekolah yang tampak mengganggu', selesai: babSelesai >= 2 },
+    { teks: 'Lihat sekolah berubah sesudah tiap bab', selesai: babSelesai >= 3 },
+    { teks: 'Sampai di Hari Penilaian', selesai: babSelesai >= 6 },
+  ]
+  return (
+    <div className="aia-daftar-kecil">
+      <h3 className="aia-jurnal-judul">
+        <Sparkles aria-hidden="true" /> Daftar Kecilku
+      </h3>
+      <p className="aia-muted">
+        Hal kecil yang enak dilakukan sambil jalan. Tidak ada tenggat dan tidak ada hukuman;
+        yang terlewat bisa dikerjakan kapan saja.
+      </p>
+      <ul>
+        {daftar.map((item) => (
+          <li key={item.teks} className={item.selesai ? 'selesai' : undefined}>
+            <span className="teks">{item.teks}</span>
+            <span className={item.selesai ? 'aia-chip done' : 'aia-chip'}>
+              {item.selesai ? 'Sudah' : 'Nanti saja'}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {kecil.kucing.length > 0 && (
+        <p className="aia-muted">
+          Kucing yang sudah kamu elus:{' '}
+          {KUCING_SEKOLAH.filter((k) => kecil.kucing.includes(k.id))
+            .map((k) => k.nama)
+            .join(', ')}
+          .
+        </p>
+      )}
+      {benda.length > 0 && (
+        <>
+          <h3 className="aia-jurnal-judul">Kaleng teratai berpindah tangan</h3>
+          <ul>
+            {benda.map((b) => (
+              <li key={b.bab}>
+                <span className="teks">{b.teks}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }

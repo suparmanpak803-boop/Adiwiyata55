@@ -3,6 +3,7 @@
 
 import type { DuniaHidup } from './dunia-hidup'
 import type { CeritaBaruSave } from './misi-baru/cerita-baru'
+import type { DaftarKecilSave } from './referensi-unbound'
 
 export type ChapterId = 'gerbang' | 'kantin' | 'maggot' | 'kompos' | 'air-energi' | 'biodiversitas'
 export type TongSampah = 'organik' | 'anorganik' | 'kertas' | 'residu' | 'b3'
@@ -269,6 +270,10 @@ export interface CampaignSave {
   hadiahLevel: number[]
   /** Id level Teka-Teki Bak yang sudah selesai (hadiah sekali). */
   tekaTekiSelesai: string[]
+  /** Daftar Kecilku (referensi slice-of-life, lihat referensi-unbound.ts):
+   * kucing sekolah yang dielus + tutup botol bank sampah. Aditif
+   * opsional, kosmetik tanpa hadiah koin; simpanan lama -> kosong. */
+  daftarKecil?: DaftarKecilSave
   completedAt: string | null
   updatedAt: string
 }
