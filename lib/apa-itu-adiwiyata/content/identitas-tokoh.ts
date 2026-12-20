@@ -39,7 +39,7 @@ export const IDENTITAS_TOKOH: Record<string, IdentitasTokoh> = {
   Raka: { baju: '#a13b3b', rambut: '#26301f', kulit: '#f2c79b' },
   'Kak Raka': { baju: '#a13b3b', rambut: '#26301f', kulit: '#f2c79b' },
   'Kang Kantin': { baju: '#e76f51', rambut: '#26301f', kulit: '#f2c79b' },
-  Penilai: { baju: '#7a4a8c', rambut: '#3a3a3a', kulit: '#f2c79b' },
+  Penilai: { baju: '#335141', rambut: '#3a3a3a', kulit: '#f2c79b' },
   // Hanya adegan; di peta tetap botol (keputusan pengguna masih terbuka).
   'Pak Plastik': { baju: '#5a7186', rambut: '#3a3a3a', kulit: '#d9a06b' },
 }

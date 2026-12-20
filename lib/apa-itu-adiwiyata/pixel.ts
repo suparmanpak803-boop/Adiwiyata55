@@ -161,13 +161,13 @@ export function gambarWajahPixel(
   // garis mata atas, dan kilau kecil. Digambar ulang di posisi
   // mata sprite supaya jelas di peta maupun potret setengah badan.
   for (const cx of mataCx) {
-    blok(cx - 1.45, mataY - 1.75, 2.9, 3.9, kulit)
+    blok(cx - 1.25, mataY - 1.65, 2.5, 3.6, kulit)
     if (buka < 0.35 || ekspresi === 'tertawa' || ekspresi === 'lega') {
       blok(cx - 1.3, mataY + 0.45, 2.6, 0.85, '#3a2418')
     } else {
       const tinggiMata = ekspresi === 'kaget' || ekspresi === 'takut' ? 3.7 : 3.25
-      blok(cx - 1.15, mataY - 1.55, 2.3, 0.8, '#2d1b12')
-      blok(cx - 0.95, mataY - 0.85, 1.9, tinggiMata - 0.8, '#4a2c1c')
+      blok(cx - 1.0, mataY - 1.5, 2.0, 0.7, '#2d1b12')
+      blok(cx - 0.8, mataY - 0.85, 1.6, tinggiMata - 0.8, '#4a2c1c')
       blok(cx - 0.55, mataY - 0.35, 0.75, 0.95, '#ffffff')
       if (ekspresi === 'sedih' || ekspresi === 'lelah' || ekspresi === 'kesal') {
         blok(cx - 1.15, mataY - 1.55, 2.3, 0.95, kulit)
@@ -293,6 +293,12 @@ export function gambarLapisanItemPixel(
     }
   }
   const warnaDari = (id: string) => {
+    if (id.startsWith('#')) return id
+    if (id === 'putih') return '#eceff1'
+    if (id === 'merah') return '#c62828'
+    if (id === 'biru') return '#1565c0'
+    if (id === 'hijau') return '#2e7d32'
+    if (id === 'cokelat') return '#5d4037'
     if (/mahkota|emas|medali/.test(id)) return '#d9a514'
     if (/sayap-daun|jubah-hutan|ransel|syal|hasduk|rompi|lencana/.test(id)) return '#2e7d4f'
     if (/sayap-malaikat/.test(id)) return '#eef3f6'
@@ -306,6 +312,12 @@ export function gambarLapisanItemPixel(
   }
   const sampingItem = arah === 'kiri' || arah === 'kanan'
   const hadapItem = arah === 'kiri' ? -1 : 1
+  // Warna baju pilihan terlihat sebagai rompi/kerah, bukan diabaikan.
+  if (penampilan.baju && !/putih|seragam|biasa/.test(penampilan.baju)) {
+    const wBaju = warnaDari(penampilan.baju)
+    if (sampingItem) rr2(hadapItem > 0 ? -4.8 : -3.2, -52, 8, 15, 2.4, wBaju)
+    else { rr2(-8.4, -52, 3.4, 16, 2.2, wBaju); rr2(5, -52, 3.4, 16, 2.2, wBaju); rr2(-8.4, -52, 16.8, 3, 2, wBaju) }
+  }
   // Tas sekolah bawaan selalu terlihat dipakai (ransel di sisi badan +
   // tali bahu di dada), berayun saat jalan. Item belakang menggantikannya.
   if (!penampilan.belakang) {
@@ -326,8 +338,8 @@ export function gambarLapisanItemPixel(
       rr2(tx - 2.5, -41, 5, 4.8, 1.8, '#1d4568')
       garis2([[belakang * 2.8, -51], [belakang * 5.8, -43], [belakang * 4.2, -36]], '#16324f', 2.15)
     } else {
-      rr2(-11.2 + ay, -48, 3.2, 12.5, 2.4, '#16324f', '#0d2038')
-      rr2(8 + ay, -48, 3.2, 12.5, 2.4, '#16324f', '#0d2038')
+      rr2(-10.4 + ay, -47, 2.2, 10.5, 2.4, '#16324f', '#0d2038')
+      rr2(8.2 + ay, -47, 2.2, 10.5, 2.4, '#16324f', '#0d2038')
       garis2([[-8.1, -51.5], [-9.2, -44], [-8.4, -37]], '#16324f', 2.25)
       garis2([[8.1, -51.5], [9.2, -44], [8.4, -37]], '#16324f', 2.25)
       el2(9.6 + ay, -36.5, 1.25, 1.25, '#f2b705')
@@ -404,7 +416,7 @@ export function gambarLapisanItemPixel(
     if (penampilan.wajah.includes('masker')) rr2(sampingItem ? (hadapItem > 0 ? 0.2 : -6.4) : -6.2, -67.4, sampingItem ? 6.2 : 12.4, 5.2, 2.2, w, 'rgba(0,0,0,.18)')
     else {
       g.strokeStyle = w; g.lineWidth = Math.max(1, 1.5 * s)
-      for (const cx of sampingItem ? [hadapItem * 3.1] : [-3.2, 3.2]) g.strokeRect(Math.round(x + (cx - 2.9) * s), Math.round(y - 71.2 * s), Math.round(5.8 * s), Math.round(5.4 * s))
+      for (const cx of sampingItem ? [hadapItem * 3.1] : [-3.2, 3.2]) g.strokeRect(Math.round(x + (cx - 2.45) * s), Math.round(y - 70.9 * s), Math.round(4.9 * s), Math.round(4.7 * s))
       if (!sampingItem) garis2([[-0.5, -69], [0.5, -69]], w, 1.1)
     }
   }
@@ -798,7 +810,7 @@ export function gambarRigPixel(
     // Bahu anatomi: depan/belakang di tepi torso, samping di tengah
     // torso sedikit ke arah hadap. Lengan jauh samping digeser ke
     // belakang badan dan digelapkan, bukan hilang atau menembus.
-    const bahuX = samping ? hadap * (jauh ? -1.7 : 1.35) : sisi * 8.15
+    const bahuX = samping ? hadap * (jauh ? -1.7 : 1.35) : sisi * 7.55
     const bahuY = 28.1 + dyBahu
     let sikuX: number, sikuY: number, tanganX: number, tanganY: number
     if (p.target) {
@@ -861,18 +873,18 @@ export function gambarRigPixel(
     // Cap bahu mengikuti potongan lengan baju sprite: melebar di
     // pangkal, menyempit ke lengan atas, tidak bola terpisah.
     const arahBahu = samping ? hadap : sisi
-    segmen(bx - arahBahu * 1.15, bahuY - 0.85, bx + arahBahu * 0.85, bahuY + 0.55,
-      3.95, 3.6, w.lengan, w.lenganGelap, w.lenganTerang)
+    segmen(bx - arahBahu * 0.75, bahuY - 0.65, bx + arahBahu * 0.55, bahuY + 0.45,
+      3.15, 2.95, w.lengan, w.lenganGelap, w.lenganTerang)
     if (w.panjang) {
-      segmen(bx, bahuY, sxu, sikuY, 3.65, 3.15, w.lengan, w.lenganGelap, w.lenganTerang)
+      segmen(bx, bahuY, sxu, sikuY, 3.25, 2.85, w.lengan, w.lenganGelap, w.lenganTerang)
     } else {
       // Lengan baju pendek berhenti di pertengahan lengan atas
       // seperti seragam sprite, lalu kulit sampai siku.
       const tSleeve = 0.46
       const mx = bahuX + (sikuX - bahuX) * tSleeve
       const my = bahuY + (sikuY - bahuY) * tSleeve
-      segmen(bx, bahuY, 31.5 + mx, my, 3.85, 3.55, w.lengan, w.lenganGelap, w.lenganTerang)
-      segmen(31.5 + mx, my, sxu, sikuY, 3.05, 2.8, w.kulit, w.kulitGelap)
+      segmen(bx, bahuY, 31.5 + mx, my, 3.4, 3.15, w.lengan, w.lenganGelap, w.lenganTerang)
+      segmen(31.5 + mx, my, sxu, sikuY, 2.75, 2.55, w.kulit, w.kulitGelap)
       // Ujung lengan baju: pita tipis tegak lurus tulang.
       const ux = sikuX - bahuX, uy = sikuY - bahuY, ul = Math.hypot(ux, uy) || 1
       segmen(31.5 + mx - (uy / ul) * 1.75, my + (ux / ul) * 1.75,
@@ -880,10 +892,10 @@ export function gambarRigPixel(
         0.95, 0.95, w.lenganGelap, w.lenganGelap)
     }
     // Siku kecil menyatu, bukan sendi bola.
-    cap(sxu, sikuY, 3.15, 3.15, GARIS_LENGAN)
-    cap(sxu, sikuY - 0.18, 2.55, 2.55, w.panjang ? w.lengan : w.kulit)
+    cap(sxu, sikuY, 2.85, 2.85, GARIS_LENGAN)
+    cap(sxu, sikuY - 0.18, 2.3, 2.3, w.panjang ? w.lengan : w.kulit)
     if (w.panjang) {
-      segmen(sxu, sikuY, txu, tanganY, 3.1, 2.75, w.lengan, w.lenganGelap, w.lenganTerang)
+      segmen(sxu, sikuY, txu, tanganY, 2.85, 2.55, w.lengan, w.lenganGelap, w.lenganTerang)
       const mx = sikuX + (tanganX - sikuX) * 0.88
       const my = sikuY + (tanganY - sikuY) * 0.88
       const ux = tanganX - sikuX, uy = tanganY - sikuY, ul = Math.hypot(ux, uy) || 1
@@ -891,7 +903,7 @@ export function gambarRigPixel(
         31.5 + mx + (uy / ul) * 1.55, my - (ux / ul) * 1.55,
         1.05, 1.05, w.manset, w.manset)
     } else {
-      segmen(sxu, sikuY, txu, tanganY, 2.85, 2.55, w.kulit, w.kulitGelap)
+      segmen(sxu, sikuY, txu, tanganY, 2.6, 2.35, w.kulit, w.kulitGelap)
     }
     // Tangan memanjang searah lengan bawah, ukuran sprite asli.
     // Jari menyatu dengan satu alur, terbaca tanpa jadi bola besar.
@@ -905,7 +917,7 @@ export function gambarRigPixel(
         tebalT, tebalT * 0.88, w.kulit, w.kulitGelap)
     }
     if (bentuk === 'telapak') {
-      tanganSegmen(3.85, 3.5)
+      tanganSegmen(3.45, 3.1)
       // Alur jari dan ibu jari kecil di sisi dalam telapak.
       cap(hx + vx * 1.55 - vy * 0.55, hy + vy * 1.55 + vx * 0.55, 1.05, 1.05, GARIS_LENGAN)
       cap(hx - (samping ? hadap : sisi) * 1.55, hy + 0.4, 1.55, 1.55, w.kulit)
@@ -916,7 +928,7 @@ export function gambarRigPixel(
       tanganSegmen(3.0, 3.15)
       segmen(hx, hy, hx + vx * 3.9, hy + vy * 3.9, 1.45, 1.25, w.kulit, w.kulitGelap)
     } else {
-      tanganSegmen(3.6, 3.25)
+      tanganSegmen(3.3, 2.95)
       cap(hx + vx * 1.35, hy + vy * 1.35, 1.0, 1.0, w.kulitGelap)
     }
     g.restore()
@@ -931,8 +943,9 @@ export function gambarRigPixel(
     if (hadap > 0) {
       tanganKiri = lengan(-1, pose.lenganKiri, true)
       tanganKanan = [0, 0]
-      return { tanganKiri, tanganKanan,
-        lenganDepan: () => (tanganKanan = lengan(1, pose.lenganKanan, false)) }
+      const hasilKanan = { tanganKiri, tanganKanan,
+        lenganDepan: () => (hasilKanan.tanganKanan = lengan(1, pose.lenganKanan, false)) }
+      return hasilKanan
     }
     tanganKanan = lengan(1, pose.lenganKanan, true)
     tanganKiri = [0, 0]
@@ -942,8 +955,9 @@ export function gambarRigPixel(
   }
   tanganKiri = lengan(-1, pose.lenganKiri, arah === 'atas')
   tanganKanan = [0, 0]
-  return { tanganKiri, tanganKanan,
-    lenganDepan: () => (tanganKanan = lengan(1, pose.lenganKanan, false)) }
+  const hasilDepan = { tanganKiri, tanganKanan,
+    lenganDepan: () => (hasilDepan.tanganKanan = lengan(1, pose.lenganKanan, false)) }
+  return hasilDepan
 }
 
 /** NPC pixel hidup: rutinitas kontekstual (menyiram/menyapu/ngobrol/
@@ -1053,10 +1067,10 @@ export function gambarNpcPixelEkspresif(
     if (arah === 'atas') return
     const pusatLensa = arah === 'kiri' ? [-3.1] : arah === 'kanan' ? [3.1] : [-3.2, 3.2]
     for (const cx of pusatLensa) {
-      blokPx(cx - 3, -71.4, 6, 0.9, '#263238')
-      blokPx(cx - 3, -66.2, 6, 0.9, '#263238')
-      blokPx(cx - 3, -71.4, 0.9, 6.1, '#263238')
-      blokPx(cx + 2.1, -71.4, 0.9, 6.1, '#263238')
+      blokPx(cx - 2.4, -70.8, 4.8, 0.7, '#263238')
+      blokPx(cx - 2.4, -66.4, 4.8, 0.7, '#263238')
+      blokPx(cx - 2.4, -70.8, 0.7, 5.1, '#263238')
+      blokPx(cx + 1.7, -70.8, 0.7, 5.1, '#263238')
     }
     if (pusatLensa.length === 2) blokPx(-0.7, -69.4, 1.4, 0.9, '#263238')
   }
@@ -1086,11 +1100,12 @@ export function gambarNpcPixelEkspresif(
     }
     blokPx(-5.6, -52.4, 2, 5.6, aksen)
     blokPx(3.6, -52.4, 2, 5.6, aksen)
-    bentukPx(-7.2, -48, 14.4, 15.2, '#fdf6e3')
-    blokPx(-7.2, -48, 14.4, 3.2, aksen)
-    bentukPx(-3.2, -39.2, 6.4, 4.8, '#f3e5c3')
-    blokPx(-3.2, -39.2, 6.4, 0.8, aksen)
-    blokPx(-7.2, -34.4, 14.4, 1.6, aksen)
+    bentukPx(-5.6, -48, 11.2, 7.2, '#fdf6e3')
+    bentukPx(-6.4, -41.6, 12.8, 8.8, '#fdf6e3')
+    blokPx(-5.6, -48, 11.2, 2.4, aksen)
+    bentukPx(-2.8, -39.2, 5.6, 4.4, '#f3e5c3')
+    blokPx(-2.8, -39.2, 5.6, 0.8, aksen)
+    blokPx(-6.4, -34.4, 12.8, 1.4, aksen)
   }
   const peluitPx = () => {
     if (arah === 'atas') return
@@ -1109,6 +1124,28 @@ export function gambarNpcPixelEkspresif(
     bentukPx(bxBuku, -43.2, 5.6, 7.6, warna)
     blokPx(bxBuku + 0.8, -41.6, 4, 0.8, '#ffffff')
     blokPx(bxBuku + 0.8, -40, 4, 0.8, 'rgba(255,255,255,.72)')
+  }
+  const hijabPx = (warna: string, terang: string) => {
+    const dy = poseNpc.kepalaDy
+    if (arah === 'atas') {
+      // Belakang hijab meruncing ke bawah, bukan persegi biru/kuning.
+      bentukPx(-5.6, -78.4 + dy, 11.2, 5.6, terang)
+      bentukPx(-6.4, -73.6 + dy, 12.8, 8.8, warna)
+      bentukPx(-4.8, -65.6 + dy, 9.6, 6.4, warna)
+      blokPx(-0.8, -73.6 + dy, 1.6, 12.8, 'rgba(0,0,0,.14)')
+      blokPx(-5.6, -60.8 + dy, 11.2, 1.6, 'rgba(0,0,0,.16)')
+    } else if (arah === 'kiri' || arah === 'kanan') {
+      const belakang = arah === 'kanan' ? -1 : 1
+      bentukPx(-5.6, -79.2 + dy, 11.2, 4, terang)
+      bentukPx(belakang > 0 ? 2.4 : -7.2, -76 + dy, 4.8, 15.2, warna)
+      bentukPx(belakang > 0 ? 0.8 : -5.6, -62.4 + dy, 4.8, 4.8, warna)
+    } else {
+      bentukPx(-5.6, -79.2 + dy, 11.2, 4, terang)
+      bentukPx(-7.2, -76 + dy, 3.2, 14.4, warna)
+      bentukPx(4, -76 + dy, 3.2, 14.4, warna)
+      bentukPx(-5.6, -63.2 + dy, 11.2, 4, warna)
+      blokPx(-5.6, -60.8 + dy, 11.2, 1.4, 'rgba(0,0,0,.16)')
+    }
   }
   if (arah !== 'atas') {
     blokPx(-7.2, -52.4, 14.4, 3.2, warnaBaju)
@@ -1153,20 +1190,16 @@ export function gambarNpcPixelEkspresif(
     }
   } else if (/Plastik/.test(nama)) {
     const bxBotol = arah === 'kiri' ? 6.4 : arah === 'kanan' ? -12.8 : 9.6
-    bentukPx(bxBotol, -48.8, 6.4, 15.2, '#bfe3f2')
+    bentukPx(bxBotol + 0.8, -48.8, 4.8, 15.2, '#bfe3f2')
     blokPx(bxBotol + 1.6, -52, 3.2, 3.2, '#2e7fa8')
-    if (arah === 'bawah') blokPx(bxBotol, -42.4, 6.4, 4, '#2e7fa8')
+    if (arah === 'bawah') blokPx(bxBotol + 0.8, -42.4, 4.8, 4, '#2e7fa8')
     blokPx(bxBotol + 0.8, -47.2, 1.6, 11.2, 'rgba(255,255,255,.72)')
   } else if (/Sinta/.test(nama)) {
-    if (arah === 'atas') { blokPx(-6.4, -78.4 + poseNpc.kepalaDy, 12.8, 19.2, '#5aa7c9'); blokPx(-6.4, -78.4 + poseNpc.kepalaDy, 12.8, 3.2, '#7ec8e8'); blokPx(-1.6, -74 + poseNpc.kepalaDy, 1.6, 13.6, 'rgba(0,0,0,.18)') }
-    else if (arah === 'kiri' || arah === 'kanan') { blokPx(-6.4, -79.2 + poseNpc.kepalaDy, 12.8, 3.2, '#7ec8e8'); blokPx(arah === 'kanan' ? -7.2 : 4.8, -76.8 + poseNpc.kepalaDy, 2.4, 16, '#7ec8e8') }
-    else { blokPx(-6.4, -79.2 + poseNpc.kepalaDy, 12.8, 3.2, '#7ec8e8'); blokPx(-7.2, -76.8 + poseNpc.kepalaDy, 2.4, 15.2, '#7ec8e8'); blokPx(4.8, -76.8 + poseNpc.kepalaDy, 2.4, 15.2, '#7ec8e8') }
+    hijabPx('#5aa7c9', '#7ec8e8')
     kacamataPx()
     bukuPx('#2e7fa8')
   } else if (/Rani/.test(nama)) {
-    if (arah === 'atas') { blokPx(-6.4, -78.4 + poseNpc.kepalaDy, 12.8, 19.2, '#e0a83e'); blokPx(-6.4, -78.4 + poseNpc.kepalaDy, 12.8, 3.2, '#f6bd60'); blokPx(-1.6, -74 + poseNpc.kepalaDy, 1.6, 13.6, 'rgba(0,0,0,.18)') }
-    else if (arah === 'kiri' || arah === 'kanan') { blokPx(-6.4, -79.2 + poseNpc.kepalaDy, 12.8, 3.2, '#f6bd60'); blokPx(arah === 'kanan' ? -7.2 : 4.8, -76.8 + poseNpc.kepalaDy, 2.4, 16, '#f6bd60') }
-    else { blokPx(-6.4, -79.2 + poseNpc.kepalaDy, 12.8, 3.2, '#f6bd60'); blokPx(-7.2, -76.8 + poseNpc.kepalaDy, 2.4, 15.2, '#f6bd60'); blokPx(4.8, -76.8 + poseNpc.kepalaDy, 2.4, 15.2, '#f6bd60') }
+    hijabPx('#e0a83e', '#f6bd60')
     bukuPx('#c96f3b')
   } else if (/Naya|Yoga/.test(nama)) {
     topiPx('#2e7fa8')
@@ -1210,7 +1243,7 @@ export function gambarNpcPixelEkspresif(
   // Lengan dekat digambar sesudah tas/identitas; alat rutinitas
   // menempel di tangan hasil rig, bukan melayang sendiri.
   const tanganDekat = tanganAwal ?? (rig ? rig.lenganDepan() : null)
-  const tangan = rig ? rig.tanganKanan : tanganDekat
+  const tangan = tanganDekat ?? (rig ? rig.tanganKanan : null)
   if (!reduced && lod < 2 && !bergerakJalan && !dekat && tangan && tangan[0] !== 0 && !melambai) {
     const s2 = tinggi / 80
     const tx = (tangan[0] - x) / s2, ty = (tangan[1] - yy) / s2 // rr2/px berbasis yy bergeser pose
@@ -1225,7 +1258,7 @@ export function gambarNpcPixelEkspresif(
       rr2(tx - 2.5, -13.5, 13, 5.4, 2.4, '#c98a2e')
     }
   }
-  if (lod === 0) gambarWajahPixel(g, x, y, tinggi, arah, ekspresi, detik, benih,
+  if (lod === 0 && nama !== 'Magi') gambarWajahPixel(g, x, y, tinggi, arah, ekspresi, detik, benih,
     { ...opsi, kepalaDx: poseNpc.kepalaDx, kepalaDy: poseNpc.kepalaDy + poseNpc.badanDy + poseNpc.bahuDy,
       bicara: opsi.bicara || (rutinitas === 'ngobrol' && !dekat && Math.sin(detik * 0.9 + benih) > 0.2) })
   return true
@@ -1263,7 +1296,8 @@ export function gambarPemainPixelEkspresif(
         lenganKanan: T(14.5 + Math.sin(detik * 10) * 3.4, 15, 'telapak'),
         kepalaDy: 1.4, bahuDy: 1 }, 1)
     : opsi.duduk && !bergerak ? poseGabung({ // duduk di bangku: badan turun, tangan di pangkuan
-        badanDy: 14, badanSkalaY: 0.8, bahuDy: 2, kepalaDy: 2,
+        badanDy: 7, badanSkalaY: 0.9, bahuDy: 2, kepalaDy: 2,
+        kakiKiri: 38, kakiKanan: -38,
         lenganKiri: T(-6.5, 45), lenganKanan: T(6.5, 45),
         kepalaMiring: Math.sin(detik * 1.4) * 0.03 }, 1)
     : dekatNpc && !bergerak ? poseGabung({ // dekat NPC: gestur bicara kecil, bukan lambai terus-menerus
@@ -1381,11 +1415,9 @@ export function gambarPotretDialogPixel(
   const warnaBaju = identitas?.baju
   const pose = posePotret(ekspresi, detik)
   if (nama === 'magi') {
-    const ok = gambarSpritePixel(g, 'magi', x, y - tinggi * 0.18, tinggi * 0.72, 'bawah', false, detik)
-    if (ok) gambarWajahPixel(g, x, y - tinggi * 0.18, tinggi * 0.72, 'bawah',
-      ekspresi === 'tegas' ? 'fokus' : ekspresi === 'lega' ? 'senang' : ekspresi,
-      detik, 7, { bicara: true })
-    return ok
+    // Sprite Magi sudah berwajah krem/mint seperti web; overlay wajah
+    // manusia di atasnya adalah bug, jadi tidak digambar lagi.
+    return gambarSpritePixel(g, 'magi', x, y - tinggi * 0.18, tinggi * 0.72, 'bawah', false, detik)
   }
   const rig = gambarRigPixel(g, nama, x, y, tinggi, 'bawah', pose, warnaBaju)
   if (!rig) return gambarSpritePixel(g, nama, x, y, tinggi, 'bawah', false, detik)
@@ -1409,9 +1441,7 @@ export function gambarPotretDialogPixel(
   if (dewasa && warnaBaju) {
     // Rompi/baju dewasa sebagai panel sisi + kerah, bukan blok penuh
     // yang menelan celemek dan torso sprite.
-    rr(-8.6, -56.5, 3.4, 24.5, warnaBaju)
-    rr(5.2, -56.5, 3.4, 24.5, warnaBaju)
-    rr(-8.2, -56.5, 16.4, 3.2, warnaBaju)
+    rr(-7.8, -56.5, 15.6, 3.2, warnaBaju)
     rr(-8.2, -56.5, 16.4, 1.2, 'rgba(255,255,255,.22)')
   } else if (warnaBaju && nama === 'npc') {
     rr(-7.4, -52.2, 14.8, 3.2, warnaBaju)
@@ -1419,14 +1449,14 @@ export function gambarPotretDialogPixel(
   if (/Ibu|Sari/.test(namaTokoh)) {
     // Sanggul + celemek; tanpa ransel sekolah.
     g.fillStyle = identitas?.rambut ?? '#26301f'
-    rr(-6.8, -47.5, 13.6, 15.5, /Sari/.test(namaTokoh) ? '#fdf6e3' : '#f7ead2')
-    rr(-6.8, -47.5, 13.6, 3.8, /Sari/.test(namaTokoh) ? '#a13b3b' : '#c96f3b')
+    rr(-5.6, -47.5, 11.2, 15.5, /Sari/.test(namaTokoh) ? '#fdf6e3' : '#f7ead2')
+    rr(-5.6, -47.5, 11.2, 3.2, /Sari/.test(namaTokoh) ? '#a13b3b' : '#c96f3b')
     px(-3.2, -39.2, 6.4, 4.8, '#f3e5c3')
     px(-3.2, -39.2, 6.4, 0.9, /Sari/.test(namaTokoh) ? '#a13b3b' : '#c96f3b')
-    px(-6.8, -33.6, 13.6, 1.6, /Sari/.test(namaTokoh) ? '#a13b3b' : '#c96f3b')
+    px(-5.6, -33.6, 11.2, 1.4, /Sari/.test(namaTokoh) ? '#a13b3b' : '#c96f3b')
   } else if (/Kantin/.test(namaTokoh)) {
-    rr(-6.8, -47.5, 13.6, 15.5, '#fdf6e3')
-    rr(-6.8, -47.5, 13.6, 3.8, '#a13b3b')
+    rr(-5.6, -47.5, 11.2, 15.5, '#fdf6e3')
+    rr(-5.6, -47.5, 11.2, 3.2, '#a13b3b')
     px(-3.2, -39.2, 6.4, 4.8, '#f3e5c3')
     rr(-8.2, -79, 16.4, 5.4, '#a13b3b')
   } else if (/Kebun|Jaka/.test(namaTokoh)) {
@@ -1441,11 +1471,22 @@ export function gambarPotretDialogPixel(
     rr(-9.2, -73.8, 18.4, 2.4, warnaTopi)
     px(-1.2, -77.4, 2.4, 2.4, '#f2b705')
     if (!/Raka/.test(namaTokoh)) { px(-0.8, -46.4, 1.6, 2.6, '#cfd8dc') }
-  } else if (/Penilai|Sinta/.test(namaTokoh)) {
+  } else if (/Sinta|Rani/.test(namaTokoh)) {
+    const warnaHijab = /Sinta/.test(namaTokoh) ? '#5aa7c9' : '#e0a83e'
+    const terangHijab = /Sinta/.test(namaTokoh) ? '#7ec8e8' : '#f6bd60'
+    rr(-5.6, -79.2, 11.2, 4, terangHijab)
+    rr(-7.2, -76, 3.2, 14.4, warnaHijab)
+    rr(4, -76, 3.2, 14.4, warnaHijab)
+    rr(-5.6, -63.2, 11.2, 4, warnaHijab)
+    if (/Sinta/.test(namaTokoh)) {
+      g.strokeStyle = '#263238'; g.lineWidth = Math.max(1.2, 0.45 * s)
+      for (const cx of [-3.2, 3.2]) g.strokeRect(Math.round(x + (cx - 2.45) * s), Math.round(y - 70.9 * s), Math.round(4.9 * s), Math.round(4.7 * s))
+    }
+  } else if (/Penilai/.test(namaTokoh)) {
     g.strokeStyle = '#263238'; g.lineWidth = Math.max(1.4, 0.55 * s)
     for (const cx of [-3.2, 3.2]) {
-      g.strokeRect(Math.round(x + (cx - 2.9) * s), Math.round(y - 71.2 * s),
-        Math.round(5.8 * s), Math.round(5.4 * s))
+      g.strokeRect(Math.round(x + (cx - 2.45) * s), Math.round(y - 70.9 * s),
+        Math.round(4.9 * s), Math.round(4.7 * s))
     }
   }
   // Tas: pemain dan NPC siswa memakai ransel kecil di belakang badan;

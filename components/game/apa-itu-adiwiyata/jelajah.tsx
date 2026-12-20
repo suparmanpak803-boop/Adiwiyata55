@@ -4414,15 +4414,22 @@ export function Jelajah({
               const melayang = n.nama === 'Magi' && !reduced ? Math.round(Math.sin(detik * 2.4 + n.x) * 3) : 0
               const berhasil = n.nama === 'Magi'
                 ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 50, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
-                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 71, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
+                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 71, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced && dialogRef.current?.id !== n.id, n.fase, {
                   jarak: Math.hypot(p.x - n.x, p.y - n.y),
                   pandangX: Math.max(-1, Math.min(1, (p.x - n.x) / 60)),
                   pandangY: Math.max(-1, Math.min(1, (p.y - n.y) / 60)),
-                  balasLambai: n.id === dekatId && emoteRef.current?.id === 'lambai',
+                  balasLambai: n.id === dekatId && emoteRef.current?.id === 'lambai' && detik - emoteRef.current.mulai < 2.6,
                   bicara: dialogRef.current?.id === n.id,
                   kurangiEfek: kurangiEfekRef.current,
                 })
               if (berhasil) {
+                if (adaMisi) {
+                  ctx.fillStyle = '#0a3323'
+                  ctx.beginPath(); ctx.arc(n.x + 24, n.y - 58, 11, 0, Math.PI * 2); ctx.fill()
+                  ctx.fillStyle = '#ffd75e'; ctx.font = '900 15px system-ui'
+                  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+                  ctx.fillText('!', n.x + 24, n.y - 57)
+                }
                 return
               }
             }

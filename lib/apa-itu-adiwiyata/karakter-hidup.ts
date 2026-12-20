@@ -124,7 +124,8 @@ export function rutinitasNpc(nama: string, bergerak: boolean): RutinitasNpc {
   if (/Satpam|Jaga|Sehat/.test(nama)) return 'patroli'
   if (/Kantin|Sari|Dewi|Bu |Ibu/.test(nama)) return 'ngobrol'
   if (/Kak|Dimas|Bimo|Yoga|Raka|Fajar|Sinta|Rani|Dara|Lala|Naya|Penilai/.test(nama)) return 'ngobrol'
-  return 'menyapu'
+  if (/Bersih|Petugas|Kebersihan/.test(nama)) return 'menyapu'
+  return 'ngobrol'
 }
 
 /** LOD animasi dari jarak ke pemain (px dunia): 0 penuh, 1 sedang

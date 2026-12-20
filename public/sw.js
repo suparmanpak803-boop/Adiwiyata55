@@ -6,7 +6,7 @@
    (termasuk portal sesudah login) TIDAK pernah ditulis ke cache,
    jadi perangkat bersama tidak menyajikan halaman akun orang lain. */
 
-const CACHE_NAME = "adiwiyata55-v12";
+const CACHE_NAME = "adiwiyata55-v13";
 const CACHE_PREFIX = "adiwiyata55-";
 const OFFLINE_URL = "/offline.html";
 
