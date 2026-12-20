@@ -647,3 +647,33 @@
     display: none;
   }
 }
+
+
+/* Gerak masuk halus penjelas lima bak + sorotan kartu Bukti,
+   pola scroll gratis tanpa shader berat. */
+.langkah {
+  transform: translateY(14px);
+  transition: opacity .45s ease, transform .45s ease, border-color .35s ease, box-shadow .35s ease;
+}
+.langkahAktif { transform: translateY(0); }
+.langkahBukti {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.langkahBukti::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(420px circle at 18% 0%, rgba(131,153,88,.38), transparent 62%),
+              radial-gradient(360px circle at 92% 100%, rgba(211,150,140,.30), transparent 60%);
+  opacity: .45;
+  transition: opacity .45s ease;
+}
+.langkahBukti.langkahAktif::before { opacity: 1; }
+.langkahBukti.langkahAktif {
+  box-shadow: 0 18px 42px rgba(10,51,35,.18), inset 0 0 0 2px rgba(131,153,88,.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .langkah { transform: none; transition: none; }
+  .langkahBukti::before { transition: none; }
+}

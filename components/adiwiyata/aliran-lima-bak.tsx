@@ -369,7 +369,7 @@ export function AliranLimaBak() {
           })}
 
           <article
-            className={langkahAktif === BAKS.length + 1 ? `${styles.langkah} ${styles.langkahAktif}` : styles.langkah}
+            className={langkahAktif === BAKS.length + 1 ? `${styles.langkah} ${styles.langkahAktif} ${styles.langkahBukti}` : `${styles.langkah} ${styles.langkahBukti}`}
             data-langkah={BAKS.length + 1}
             ref={(el) => { langkahRefs.current[BAKS.length + 1] = el }}
           >

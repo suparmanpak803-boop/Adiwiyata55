@@ -55,6 +55,7 @@ const navigation: { id: Section; label: string }[] = [
 
 export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/' }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [headerState, setHeaderState] = useState<'atas' | 'ringkas' | 'sembunyi'>('atas')
   const [darkMode, setDarkMode] = useState<boolean | null>(null)
   const [filter, setFilter] = useState('Semua')
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
@@ -63,6 +64,25 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
   const [openKaders, setOpenKaders] = useState<Set<number>>(new Set())
   const toggleKader = (index: number) => setOpenKaders((prev) => { const next = new Set(prev); if (next.has(index)) next.delete(index); else next.add(index); return next })
   const galleryPhotos = content.activities.flatMap((activity) => (activity.images ?? []).map((src) => ({ src, caption: activity.title })))
+
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        const y = window.scrollY
+        if (menuOpen || y < 24) setHeaderState('atas')
+        else if (y > lastY + 6 && y > 160) setHeaderState('sembunyi')
+        else if (y < lastY - 4) setHeaderState('ringkas')
+        lastY = y
+        ticking = false
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [menuOpen])
 
   useEffect(() => {
     const currentTheme = document.documentElement.dataset.theme
@@ -90,9 +110,10 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
   const visibleActivities = content.activities.filter((activity) => filter === 'Semua' || activity.category === filter)
 
   return <main className="adi-site" id="isi-utama" tabIndex={-1}>
-    <header className="adi-header">
+    <header className={`adi-header adi-header-${headerState}`}>
       <Link className="adi-brand" href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span className="adi-brand-mark"><AdiwiyataLogoMark /></span><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link>
       <button className="adi-theme-toggle" type="button" aria-label={darkMode ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} aria-pressed={darkMode === true} onClick={toggleTema}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button>
+      <Link className="adi-main-game" href="/game">Main Game</Link>
       {tautanPortal === '/sign-in' && <Link className="adi-masuk" href="/sign-in">Masuk</Link>}
       <SiteSearch />
       <button className="adi-menu-toggle" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="adi-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>

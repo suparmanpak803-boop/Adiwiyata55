@@ -63,3 +63,54 @@ footer.ft-footer {
     flex: none;
   }
 }
+
+/* Navbar ringkas pola Navbar Gallery + gerak scroll halus Scrolltide
+   gratis, disesuaikan identitas hijau-krem. Tanpa shader. */
+.adi-site .adi-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--adi-paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  transition: transform .28s ease, min-height .28s ease, box-shadow .28s ease;
+}
+.adi-site .adi-header-ringkas { min-height: 60px; box-shadow: 0 8px 24px color-mix(in srgb, #0A3323 10%, transparent); }
+.adi-site .adi-header-sembunyi { transform: translateY(-110%); }
+.adi-site .adi-header .adi-brand-mark { transition: width .28s ease, height .28s ease; }
+.adi-site .adi-header-ringkas .adi-brand-mark { width: 34px; height: 34px; }
+.adi-site .adi-main-game {
+  margin-left: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 9px 16px; flex: none;
+  border: 2px solid #0A3323; border-radius: 999px;
+  background: #F7F4D5; color: #0A3323; font-size: 15px; font-weight: 700;
+  box-shadow: 0 4px 0 #839958; transition: transform .18s ease, box-shadow .18s ease;
+}
+.adi-site .adi-main-game:active { transform: translateY(3px); box-shadow: 0 1px 0 #839958; }
+.adi-site .adi-header .adi-theme-toggle { margin-left: 0; }
+.adi-site .adi-nav a { min-height: 44px; border-radius: 10px; }
+.adi-site .adi-nav a[aria-current="page"] {
+  background: #0A3323; color: #F7F4D5; font-weight: 800;
+  box-shadow: inset 4px 0 0 #839958;
+}
+@media (max-width: 700px) {
+  .adi-site .adi-nav {
+    position: fixed; top: 0; right: 0; left: auto;
+    width: min(320px, 86vw); height: 100dvh; max-height: none;
+    padding: 76px 14px 24px; border-radius: 0; overflow-y: auto;
+    transform: translateX(105%); transition: transform .3s ease;
+    display: flex; visibility: hidden;
+  }
+  .adi-site .adi-nav.is-open { transform: translateX(0); visibility: visible; }
+  .adi-site .adi-menu-toggle { position: relative; z-index: 41; }
+}
+@media (max-width: 560px) {
+  .adi-site .adi-header .adi-brand strong { display: none; }
+  .adi-site .adi-search-toggle { display: none; }
+  .adi-site .adi-main-game { padding: 9px 12px; font-size: 14px; }
+  .adi-site .adi-header-ringkas { min-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adi-site .adi-header, .adi-site .adi-nav, .adi-site .adi-main-game { transition: none; }
+  .adi-site .adi-header-sembunyi { transform: none; }
+}
