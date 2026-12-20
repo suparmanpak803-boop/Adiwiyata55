@@ -342,7 +342,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page" id="isi-utama" tabIndex={-1}>
       <AuthDecor />
       <section className="auth-card" aria-labelledby="auth-heading">
         <Link className="auth-brand" href="/" aria-label="Adiwiyata 55 SMAN 55 Jakarta">
@@ -410,6 +410,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
                   <label htmlFor="auth-name-input">Nama lengkap</label>
                   <input
                     autoComplete="name"
+                    aria-describedby={error ? 'auth-error' : undefined}
                     id="auth-name-input"
                     maxLength={80}
                     name="name"
@@ -425,6 +426,8 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
                 <label htmlFor="auth-email-input">Email</label>
                 <input
                   autoComplete="email"
+                  aria-describedby={error ? 'auth-error' : undefined}
+                  aria-invalid={error ? true : undefined}
                   id="auth-email-input"
                   maxLength={254}
                   name="email"
@@ -446,7 +449,7 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
                 value={password}
               />
               {!isSignUp && <p className="auth-recovery-link"><Link href="/forgot-password">Lupa kata sandi?</Link></p>}
-              {error && <p className="auth-error" role="alert">{error}</p>}
+              {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
               <TurnstileWidget ref={turnstileRef} onToken={handleTurnstileToken} onStatus={setTurnstileStatus} />
               <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
               <button

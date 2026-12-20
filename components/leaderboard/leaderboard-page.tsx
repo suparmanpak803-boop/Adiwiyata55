@@ -259,7 +259,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
   }
 
   return (
-    <main className="leaderboard-page">
+    <main className="leaderboard-page" id="isi-utama" tabIndex={-1}>
       <header className="leaderboard-header">
         <svg className="leaderboard-leaves" viewBox="0 0 200 130" aria-hidden="true">
           <path d="M148 128C158 92 172 58 198 22" fill="none" stroke="#839958" strokeWidth="3" strokeLinecap="round" opacity=".5" />
@@ -304,7 +304,7 @@ export function LeaderboardPage({ initialTab = 'kampanye', initialInitials = fal
           <button type="button" className="leaderboard-refresh" onClick={() => void mutate()} aria-label="Muat ulang leaderboard"><RefreshCw aria-hidden="true" /> Perbarui</button>
         </div>
 
-        {tab === 'pengguna' && <div className="privacy-setting"><label><input type="checkbox" checked={showInitials} disabled={savingPrivacy} onChange={(event) => void savePrivacy(event.target.checked)} /> Tampilkan sebagai inisial</label><span>{privacyMessage}</span></div>}
+        {tab === 'pengguna' && <div className="privacy-setting"><label><input type="checkbox" checked={showInitials} disabled={savingPrivacy} onChange={(event) => void savePrivacy(event.target.checked)} /> Tampilkan sebagai inisial</label><span role="status" aria-live="polite">{privacyMessage}</span></div>}
         {tab === 'sampah' && data?.summary && <Reveal className="waste-summary"><div><span>Total terkumpul</span><strong><CountUp value={Number(data.summary.total_kg)} decimals={1} /> kg</strong></div><div><span>Kelas dengan data</span><strong><CountUp value={Number(data.summary.jumlah_kelas)} /></strong></div><div><span>Minimal hari input</span><strong><CountUp value={data.minimumDays ?? 3} /> hari</strong></div><div><span>Hari sekolah periode ini</span><strong>{data.hariSekolah == null ? '-' : <><CountUp value={data.hariSekolah} /> hari</>}</strong></div></Reveal>}
         {tab === 'sampah' && <p className="leaderboard-note"><ShieldCheck aria-hidden="true" /> Peringkat ini berdasarkan data pemilahan sampah asli dan tidak terpengaruh reset leaderboard game.</p>}
         {tab === 'kampanye' && <p className="leaderboard-note"><Trophy aria-hidden="true" /> Peringkat berdasarkan saldo Koin Hijau saat ini di simpanan game &ldquo;Adiwiyata Simulator&rdquo; pemain yang sudah masuk — bukan total Koin Hijau yang pernah dikumpulkan. Membelanjakan Koin Hijau, misalnya di Ruang Ganti atau Eco-Shop, menurunkan saldo dan bisa menurunkan peringkat. Saldo yang sama mendapat peringkat yang sama. Nama yang tampil adalah nama panggilan game; pemain yang menyembunyikan namanya tampil sebagai &ldquo;Anonim&rdquo;. Peringkat ini tidak terpengaruh reset leaderboard game.</p>}

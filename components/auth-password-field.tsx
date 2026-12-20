@@ -80,7 +80,7 @@ export function AuthPasswordField({
   const kuat = denganKekuatan && tigaAturan && (bocor === 'bersih' || bocor === 'gagal')
   const segmen = !value ? 0 : bocor === 'bocor' ? 1 : kuat ? 4 : Math.max(1, aturanTerpenuhi)
   const kataTingkat = !value ? '' : bocor === 'bocor' ? 'Bocor' : KATA_TINGKAT[segmen - 1]
-  const warnaTingkat = bocor === 'bocor' ? '#e5484d' : WARNA_TINGKAT[Math.max(0, segmen - 1)]
+  const warnaTingkat = bocor === 'bocor' ? '#ff8a8e' : segmen <= 1 ? '#ff8a8e' : WARNA_TINGKAT[Math.max(0, segmen - 1)]
 
   // Cek kebocoran 800ms sesudah ketikan terakhir, hanya bila tiga
   // aturan terpenuhi. Hasil untuk kata sandi lama tidak pernah

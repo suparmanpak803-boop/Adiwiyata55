@@ -89,7 +89,7 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
   const categories = ['Semua', ...Array.from(new Set(content.activities.map((activity) => activity.category)))]
   const visibleActivities = content.activities.filter((activity) => filter === 'Semua' || activity.category === filter)
 
-  return <main className="adi-site">
+  return <main className="adi-site" id="isi-utama" tabIndex={-1}>
     <header className="adi-header">
       <Link className="adi-brand" href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span className="adi-brand-mark"><AdiwiyataLogoMark /></span><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link>
       <button className="adi-theme-toggle" type="button" aria-label={darkMode ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} aria-pressed={darkMode === true} onClick={toggleTema}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button>

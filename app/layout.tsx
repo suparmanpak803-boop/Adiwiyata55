@@ -73,6 +73,7 @@ export default function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning className={`${fontDisplay.variable} ${fontSans.variable} ${fontGameDisplay.variable} ${fontGameSans.variable} ${fontCondensed.variable}`}>
       <body className="antialiased">
+        <a className="skip-link" href="#isi-utama">Lewati ke isi utama</a>
         <script
           dangerouslySetInnerHTML={{
             __html:

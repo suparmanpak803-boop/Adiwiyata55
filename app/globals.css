@@ -4000,3 +4000,32 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
 }
 .ft-footer { padding-bottom: 96px; }
 .site-footer { padding-bottom: 96px; }
+
+/* Unslop + impeccable + antislop + UI/UX Pro Max, 20 Des 2026:
+   chrome tenang, target sentuh 44px, kontras AA, fokus jelas,
+   label tidak terpotong di HP 360. Identitas kolam teratai tetap. */
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 200; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #0A3323; color: #F7F4D5; font-weight: 700; text-decoration: none; transition: top .15s ease; }
+.skip-link:focus-visible { top: calc(12px + env(safe-area-inset-top)); outline: 3px solid #AADF49; outline-offset: 2px; }
+.theme-toggle, .education-menu-toggle, .education-theme-toggle { width: 44px; height: 44px; }
+.slider-order-controls button, .slider-icon-button { width: 44px; height: 44px; }
+.notice-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+.auth-card .auth-field > input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #AADF49; }
+.auth-password-control:focus-within { box-shadow: inset 0 0 0 2px #AADF49; }
+.auth-password-control.is-leaked:focus-within { box-shadow: inset 0 0 0 2px #ff8a8e; }
+.auth-otp-cell.is-active.is-focused { box-shadow: inset 0 0 0 2px #AADF49; }
+.auth-card .auth-submit.is-waiting { opacity: 1; background: #DCE3C9; color: #335141; }
+.auth-pw-level { font-size: 14px; }
+.live-card-game { background: linear-gradient(150deg, #B7C98E, #9DB473); }
+.live-card-magi { background: linear-gradient(150deg, #E3B7AF, #D3968C); }
+.live-card-magi .eyebrow { color: #0A3323; }
+.auth-security a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 400px) {
+  .auth-card .auth-turnstile { padding: 0; border-width: 0; background: transparent; }
+}
+@media (max-width: 480px) {
+  .brand-lockup small { display: none; }
+}
+
+.privasi-page a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+.education-brand, .education-footer .education-brand { min-height: 44px; }
+.education-footer a { display: inline-flex; align-items: center; min-height: 44px; }

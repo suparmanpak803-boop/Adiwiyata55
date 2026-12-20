@@ -88,7 +88,7 @@ const gaya = {
 
 export default function HalamanPrivasi() {
   return (
-    <main style={gaya.halaman}>
+    <main className="privasi-page" style={gaya.halaman} id="isi-utama" tabIndex={-1}>
       <div style={gaya.wadah}>
         <article style={gaya.kartu}>
           <p style={gaya.eyebrow}>Adiwiyata SMAN 55 Jakarta</p>
