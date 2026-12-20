@@ -272,7 +272,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const [duduk, setDuduk] = useState(false)
   const [pos, setPos] = useState({ x: g.x, y: g.y, dir: g.dir })
   const posRef = useRef(pos)
-  posRef.current = pos
+  const setPosSync = (p: typeof pos) => { posRef.current = p; setPos(p) }
   const gRef = useRef(g)
   gRef.current = g
   const pengaturanRef = useRef(PENGATURAN_BAWAAN)
@@ -282,9 +282,11 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   layarRef.current = layar
   const keysRef = useRef<Set<string>>(new Set())
   const joyRef = useRef({ x: 0, y: 0, aktif: false })
+  const velRef = useRef({ x: 0, y: 0 })
+  const promptRef = useRef('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [prompt, setPrompt] = useState('')
-  const targetRef = useRef<{ jenis: 'npc' | 'objek' | 'litter' | 'petak' | 'kucing'; id: string; label: string } | null>(null)
+  const targetRef = useRef<{ jenis: 'npc' | 'objek' | 'litter' | 'petak' | 'kucing'; id: string; label: string; x: number; y: number } | null>(null)
   const simpanTimer = useRef<number | null>(null)
   const [pengaturan, setPengaturan] = useState<Pengaturan>(PENGATURAN_BAWAAN)
   const [audioAktif, setAudioAktif] = useState(false)
@@ -446,7 +448,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         s.mood = clamp(s.mood - 5)
         s.menit = Math.min(1439, s.menit + 90)
         if (s.peta !== 'rumah') { s.peta = 'kelas'; s.x = 4; s.y = 9 }
-        window.setTimeout(() => { setPos({ x: s.x, y: s.y, dir: 'down' }); setPanel(null); beriToast('Kamu pingsan kelelahan dan dibawa beristirahat. Energi pulih sebagian.'); sfx('gagal') }, 60)
+        window.setTimeout(() => { setPosSync({ x: s.x, y: s.y, dir: 'down' }); setPanel(null); beriToast('Kamu pingsan kelelahan dan dibawa beristirahat. Energi pulih sebagian.'); sfx('gagal') }, 60)
       }
       // Peringatan pukul 23.00
       if (s.menit >= 1380 && !s.flags.peringatan23) {
@@ -459,7 +461,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         else { s.menit += 10; s.energi = clamp(s.energi - 2) }
         s.peta = 'halaman'; s.x = 15; s.y = 16
         tibaSekolah(s)
-        window.setTimeout(() => { setPos({ x: 15, y: 16, dir: 'up' }); setPanel(null); beriToast('Ibu menegur: sudah lewat 07.30, kamu diberangkatkan otomatis ke sekolah.'); sfx('bel') }, 60)
+        window.setTimeout(() => { setPosSync({ x: 15, y: 16, dir: 'up' }); setPanel(null); beriToast('Ibu menegur: sudah lewat 07.30, kamu diberangkatkan otomatis ke sekolah.'); sfx('bel') }, 60)
       }
       // Gerbang tutup: pulang otomatis pukul 17.00 (Sabtu 15.00)
       if (s.mulai && s.peta !== 'rumah' && ((hariDalamMinggu(s.hari) < 5 && s.menit >= 1020) || (hariDalamMinggu(s.hari) === 5 && s.menit >= 900))) {
@@ -467,7 +469,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         s.peta = 'rumah'
         if (!sabtu) s.menit = Math.max(s.menit, 1050)
         s.x = 10; s.y = 11
-        window.setTimeout(() => { setPos({ x: 10, y: 11, dir: 'up' }); setPanel(null); beriToast('Gerbang sekolah tutup, kamu pulang ke rumah.'); sfx('pintu') }, 60)
+        window.setTimeout(() => { setPosSync({ x: 10, y: 11, dir: 'up' }); setPanel(null); beriToast('Gerbang sekolah tutup, kamu pulang ke rumah.'); sfx('pintu') }, 60)
       }
       s.pk = clamp(s.pk); s.kp = clamp(s.kp); s.kl = clamp(s.kl); s.kr = clamp(s.kr)
       s.rp = Math.max(0, Math.round(s.rp)); s.ph = Math.max(0, Math.round(s.ph))
@@ -546,7 +548,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       spawnLitter(s)
       if (s.litter.length > 36) s.litter = s.litter.slice(-36)
       window.setTimeout(() => {
-        setPos({ x: 4, y: 6, dir: 'down' })
+        setPosSync({ x: 4, y: 6, dir: 'down' })
         sfx('bel')
         if (PERISTIWA[s.hari] && !s.modeBebas) setPanel('event')
         else if (hariDalamMinggu(s.hari) < 5 && s.hari <= 33 && rngHari(s.hari, 77) < 0.4) {
@@ -592,12 +594,17 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         if (k.has('w') || k.has('arrowup')) vy -= 1
         if (k.has('s') || k.has('arrowdown')) vy += 1
         const len = Math.hypot(vx, vy)
-        if (len > 0.15) {
-          const lari = k.has('shift') || len > 0.9
-          const speed = (lari ? 6.4 : 4.4) * dt
+        const lari = k.has('shift') || len > 0.92
+        const maks = lari ? 6.6 : 4.7
+        const tvx = len > 0.15 ? (vx / Math.max(1, len)) * maks : 0
+        const tvy = len > 0.15 ? (vy / Math.max(1, len)) * maks : 0
+        const licin = Math.min(1, dt * 11)
+        velRef.current.x += (tvx - velRef.current.x) * licin
+        velRef.current.y += (tvy - velRef.current.y) * licin
+        if (Math.hypot(velRef.current.x, velRef.current.y) > 0.25) {
           const p = posRef.current
-          const nx = p.x + (vx / Math.max(1, len)) * speed
-          const ny = p.y + (vy / Math.max(1, len)) * speed
+          const nx = p.x + velRef.current.x * dt
+          const ny = p.y + velRef.current.y * dt
           const tabrak = (x: number, y: number) => {
             const m = PETA[s.peta]
             if (x < 1.2 || y < 1.4 || x > m.w - 1.2 || y > m.h - 1.1) return true
@@ -610,12 +617,14 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             }
             return false
           }
-          const dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up'
-          setPos({
+          const dir = len > 0.15 ? (Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up') : posRef.current.dir
+          const posBaru = {
             x: tabrak(nx, p.y) ? p.x : nx,
             y: tabrak(p.x, ny) ? p.y : ny,
             dir: dir as typeof p.dir,
-          })
+          }
+          posRef.current = posBaru
+          if (posBaru.dir !== p.dir) setPosSync(posBaru)
           setDuduk(false)
         }
       }
@@ -625,7 +634,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       let bestD = 1.9
       const cek = (jenis: NonNullable<typeof best>['jenis'], id: string, label: string, x: number, y: number) => {
         const d = Math.hypot(x - p.x, y - p.y)
-        if (d < bestD) { bestD = d; best = { jenis, id, label } }
+        if (d < bestD) { bestD = d; best = { jenis, id, label, x, y } }
       }
       for (const n of NPC) { const pn = posisiNpc(n.id, s.hari, s.menit, s.modeBebas); if (pn && pn.peta === s.peta) cek('npc', n.id, `Bicara dengan ${n.nama}`, pn.x, pn.y) }
       for (const o of objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')) cek('objek', o.id, o.label, o.x + ((o.w ?? 1) - 1) / 2, o.y)
@@ -638,8 +647,9 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       }
       for (const [id, kcg] of Object.entries(KUCING)) if (kcg.peta === s.peta) cek('kucing', id, `Kucing ${kcg.nama}`, kcg.x, kcg.y)
       targetRef.current = best
-      setPrompt(best ? (best as { label: string }).label : '')
-      gambar(canvasRef.current, s, posRef.current, now, pengaturanRef.current.kurangiGerakan)
+      const labelPrompt = best ? (best as { label: string }).label : ''
+      if (labelPrompt !== promptRef.current) { promptRef.current = labelPrompt; setPrompt(labelPrompt) }
+      gambar(canvasRef.current, s, posRef.current, now, pengaturanRef.current.kurangiGerakan, best ? { x: (best as {x:number}).x, y: (best as {y:number}).y } : null)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
@@ -679,7 +689,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     if (hariDalamMinggu(s.hari) === 6 && peta !== 'rumah') { beriToast('Sekolah libur hari Minggu.'); return }
     sfx('pintu')
     ubah((st) => { st.peta = peta; st.x = x; st.y = y })
-    setPos({ x, y, dir: 'down' })
+    setPosSync({ x, y, dir: 'down' })
     beriToast(PETA[peta].nama)
   }
 
@@ -780,7 +790,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       case 'pintu_depan': setPanel('perjalanan'); return
       case 'gerbang':
         ubah((st) => { st.peta = 'rumah'; st.menit = Math.max(st.menit, 1050) })
-        setPos({ x: 10, y: 11, dir: 'up' })
+        setPosSync({ x: 10, y: 11, dir: 'up' })
         beriToast('Pulang ke rumah. Malam ini bisa belajar, bantu Ibu, makan malam, lalu tidur.')
         return
       case 'kasur':
@@ -968,7 +978,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           <MagiBesar />
           <p>Kamu siswa baru kelas X. Dalam 33 hari, bantu Tim Adiwiyata meraih rekomendasi predikat Sekolah Adiwiyata, rawat kebun, pilah sampah lima bak, dan ungkap misteri Rumah Kaca Terkunci.</p>
           {g.mulai && (
-            <button type="button" className="sh-btn sh-utama sh-besar" onClick={() => { setLayar('main'); setPos({ x: g.x, y: g.y, dir: g.dir }) }}>
+            <button type="button" className="sh-btn sh-utama sh-besar" onClick={() => { setLayar('main'); setPosSync({ x: g.x, y: g.y, dir: g.dir }) }}>
               Lanjutkan Hari {g.hari} ({NAMA_HARI[dow]}) · Skor {skor.total}
             </button>
           )}
@@ -1021,7 +1031,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           gRef.current = baru
           setG(baru)
           kirimSimpanan(baru)
-          setPos({ x: 4, y: 6, dir: 'down' })
+          setPosSync({ x: 4, y: 6, dir: 'down' })
           setLayar('main')
           setPanel('event')
         }}
@@ -1033,26 +1043,22 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     <div className={`sh-shell ${pengaturan.kidal ? 'sh-kidal' : ''} ${pengaturan.teksBesar ? 'sh-teks-besar' : ''}`} data-testid="sh-main" data-hari={g.hari} data-peta={g.peta} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) sfx('klik') }}>
       <header className="sh-hud">
         <div className="sh-hud-atas">
-          <strong>Hari {g.hari} ({NAMA_HARI[dow]}) · Bab {babDariHari(g.hari)}</strong>
-          <span>{fmtJam(g.menit)} · {g.cuaca}</span>
-          <span className="sh-hud-ikon"><IkonItem id="koin" ukuran={22} label="Uang dan Poin Hijau" />{fmtRp(g.rp)} · {g.ph} PH</span>
-          <span className="sh-skor-kecil">Skor {skor.total}</span>
-          <button type="button" className="sh-btn sh-kecil-btn" aria-label={pengaturan.bisu ? 'Nyalakan suara' : 'Bisukan suara'}
-            onClick={() => { ubahPengaturan({ bisu: !pengaturan.bisu }); setAudioAktif(true) }}>
-            {pengaturan.bisu ? 'Suara mati' : 'Suara nyala'}
-          </button>
-          <button type="button" className="sh-btn sh-kecil-btn" disabled={panelWajib} onClick={() => setPanel('menu')} aria-label="Menu">Menu</button>
+          <span className="sh-chip sh-chip-hari">Hari {g.hari} {NAMA_HARI[dow]} · Bab {babDariHari(g.hari)}</span>
+          <span className="sh-chip">{fmtJam(g.menit)} {g.cuaca}</span>
+          <span className="sh-chip sh-hud-ikon"><IkonItem id="koin" ukuran={18} label="Uang dan Poin Hijau" />{fmtRp(g.rp)} · {g.ph} PH</span>
         </div>
         <div className="sh-bar-baris">
-          <label><IkonItem id="energi" ukuran={20} label="Energi" />Energi {g.energi}<span className="sh-bar"><i style={{ width: `${g.energi}%`, background: '#5cbf4f' }} /></span></label>
-          <label><IkonItem id="mood" ukuran={20} label="Mood" />Mood {g.mood}<span className="sh-bar"><i style={{ width: `${g.mood}%`, background: '#e56b9a' }} /></span></label>
+          <label><IkonItem id="energi" ukuran={18} label="Energi" />{g.energi}<span className="sh-bar"><i style={{ width: `${g.energi}%`, background: 'linear-gradient(90deg,#2f8f46,#a4e06a)' }} /></span></label>
+          <label><IkonItem id="mood" ukuran={18} label="Mood" />{g.mood}<span className="sh-bar"><i style={{ width: `${g.mood}%`, background: 'linear-gradient(90deg,#c94f7c,#f2a7c3)' }} /></span></label>
+          <span className="sh-skor-kecil">Skor {skor.total}</span>
+          <span className="sh-chip sh-chip-peta">{PETA[g.peta].nama}</span>
         </div>
-        <p className="sh-tujuan">{tujuan(g)}</p>
       </header>
 
       <div className="sh-panggung">
         <canvas ref={canvasRef} className="sh-canvas" aria-label={`Peta ${PETA[g.peta].nama}`} />
-        {prompt && !panel && <div className="sh-prompt" aria-live="polite">E / tombol A: {prompt}</div>}
+        {!panel && <div className="sh-tujuan-chip">{tujuan(g)}</div>}
+        {prompt && !panel && <div className="sh-prompt" aria-live="polite"><span className="sh-prompt-tombol">A</span>{prompt}</div>}
         <Joystick joyRef={joyRef} />
         <div className="sh-tombol-aksi">
           <button type="button" className="sh-btn-b" aria-label="Batal atau tutup" disabled={panelWajib} onClick={() => { if (!panelWajib) setPanel(null) }}>B</button>
@@ -2271,7 +2277,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         s.peta = 'halaman'
         tibaSekolah(s)
       }, 'Tiba di halaman sekolah.')
-      setPos({ x: 15, y: 16, dir: 'up' })
+      setPosSync({ x: 15, y: 16, dir: 'up' })
       setPanel(null)
     }
     return (
@@ -2352,7 +2358,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         <div className="sh-baris-btn">
           <button type="button" className="sh-btn sh-utama" onClick={() => {
             ubah((s) => { s.endingTier = tier; s.modeBebas = true; s.hari += 1; s.menit = 330; s.peta = 'rumah'; spawnLitter(s) }, 'Mode Bebas: hari terus berjalan, rapor mingguan tetap ada.')
-            setPos({ x: 4, y: 6, dir: 'down' }); setPanel(null)
+            setPosSync({ x: 4, y: 6, dir: 'down' }); setPanel(null)
           }}>Lanjut Mode Bebas</button>
           <button type="button" className="sh-btn" onClick={() => { setPanel(null); setLayar('buat') }}>Main Lagi (game baru)</button>
         </div>
@@ -2709,13 +2715,13 @@ function PenilaianFlow({ onSelesai }: { onSelesai: (bonus: number[]) => void }) 
 }
 
 // --- Gambar dunia pixel detail di canvas ---
-function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x: number; y: number; dir: string }, now: number, kurangiGerakan = false) {
+function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x: number; y: number; dir: string }, now: number, kurangiGerakan = false, target: { x: number; y: number } | null = null) {
   if (!canvas) return
   const parent = canvas.parentElement
   if (!parent) return
   const w = parent.clientWidth, h = parent.clientHeight
   if (!w || !h) return
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
   }
@@ -2724,11 +2730,28 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.imageSmoothingEnabled = false
   const m = PETA[s.peta]
-  const tile = Math.max(28, Math.min(46, Math.floor(Math.min(w, h) / 10.5)))
-  const camX = Math.max(0, Math.min(m.w * tile - w, pos.x * tile - w / 2))
-  const camY = Math.max(0, Math.min(m.h * tile - h, pos.y * tile - h / 2))
+  // Tile besar: di HP portrait terlihat ~7,6 tile selebar layar,
+  // karakter terbaca jelas; landscape mengikuti tinggi.
+  const tile = Math.round(Math.max(42, Math.min(60, w < h ? w / 7.6 : h / 9.5)))
+  const lihatX = pos.dir === 'left' ? -tile * 0.32 : pos.dir === 'right' ? tile * 0.32 : 0
+  const lihatY = pos.dir === 'up' ? -tile * 0.22 : pos.dir === 'down' ? tile * 0.22 : 0
+  const camTujuanX = Math.max(0, Math.min(Math.max(0, m.w * tile - w), pos.x * tile - w / 2 + lihatX))
+  const camTujuanY = Math.max(0, Math.min(Math.max(0, m.h * tile - h), pos.y * tile - h / 2 + tile * 0.4 + lihatY))
+  // Kamera halus (lerp), snap saat ganti peta
+  if (canvas.dataset.petaKamera !== s.peta || kurangiGerakan) {
+    if (canvas.dataset.petaKamera && !kurangiGerakan) canvas.dataset.fadeMulai = String(now)
+    canvas.dataset.petaKamera = s.peta
+    canvas.dataset.camX = String(camTujuanX); canvas.dataset.camY = String(camTujuanY)
+  }
+  const dtKamera = Math.min(0.05, Math.max(0.001, (now - Number(canvas.dataset.nowLalu ?? now)) / 1000))
+  canvas.dataset.nowLalu = String(now)
+  const kKamera = kurangiGerakan ? 1 : 1 - Math.exp(-7 * dtKamera)
+  const camX = Number(canvas.dataset.camX ?? camTujuanX) + (camTujuanX - Number(canvas.dataset.camX ?? camTujuanX)) * kKamera
+  const camY = Number(canvas.dataset.camY ?? camTujuanY) + (camTujuanY - Number(canvas.dataset.camY ?? camTujuanY)) * kKamera
+  canvas.dataset.camX = String(camX); canvas.dataset.camY = String(camY)
   const ox = m.w * tile < w ? (w - m.w * tile) / 2 : -camX
   const oy = m.h * tile < h ? (h - m.h * tile) / 2 : -camY
+  const antri: { y: number; f: () => void }[] = []
   const px = (x: number) => ox + x * tile
   const py = (y: number) => oy + y * tile
   const R = (x: number, y: number, rw: number, rh: number, warna: string) => { ctx.fillStyle = warna; ctx.fillRect(px(x), py(y), rw * tile, rh * tile) }
@@ -2743,19 +2766,41 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     sekretariat: ['#dfe8d2', '#ccd8ba', '#a8ba92'],
   }
   const [f1, f2, f3] = palet[s.peta] ?? palet.halaman
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-    R(x, y, 1, 1, (x + y) % 2 ? f1 : f2)
+  const tx0 = Math.max(0, Math.floor(-ox / tile) - 1), tx1 = Math.min(m.w - 1, Math.ceil((w - ox) / tile) + 1)
+  const ty0 = Math.max(0, Math.floor(-oy / tile) - 1), ty1 = Math.min(m.h - 1, Math.ceil((h - oy) / tile) + 1)
+  R(0, 0, m.w, m.h, f1)
+  for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const a = acak(x, y, 1)
+    // Bercak warna organik besar, bukan papan catur
+    if (a % 4 === 0) { ctx.fillStyle = f2; ctx.globalAlpha = m.indoor ? 0.4 : 0.85; ctx.beginPath(); ctx.ellipse(px(x + 0.5), py(y + 0.55), tile * 0.62, tile * 0.4, (a % 7) / 7, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1 }
+    if (a % 9 === 0 && !m.indoor) { ctx.fillStyle = f3; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.ellipse(px(x + 0.35), py(y + 0.4), tile * 0.34, tile * 0.2, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1 }
     if (m.indoor) {
-      // ubin/papan: garis sambung + serat
-      R(x, y + 0.94, 1, 0.06, f3); R(x + 0.94, y, 0.06, 1, 'rgba(0,0,0,.08)')
-      if (a % 5 === 0) R(x + 0.15, y + 0.3 + (a % 40) / 100, 0.5, 0.05, 'rgba(90,60,30,.25)')
-      if (s.peta === 'kantin' && (x + y) % 4 === 0) R(x + 0.4, y + 0.4, 0.2, 0.2, 'rgba(198,59,59,.18)')
+      R(x, y + 0.97, 1, 0.03, 'rgba(90,60,30,.28)'); R(x + 0.97, y, 0.03, 1, 'rgba(90,60,30,.16)')
+      if (s.peta === 'rumah') { // papan kayu memanjang
+        if (y % 2 === 0) R(x, y + 0.5, 1, 0.025, 'rgba(90,60,30,.2)')
+        if (a % 4 === 0) R(x + 0.12, y + 0.24 + (a % 40) / 90, 0.55, 0.04, 'rgba(90,60,30,.3)')
+      } else { // ubin: motif titik tengah + kilau
+        if ((x + y) % 2 === 0) R(x + 0.44, y + 0.44, 0.12, 0.12, 'rgba(120,95,60,.22)')
+        if (a % 6 === 0) R(x + 0.15, y + 0.15, 0.3, 0.05, 'rgba(255,255,255,.4)')
+      }
+      if (s.peta === 'kantin' && (x * 3 + y) % 7 === 0) R(x + 0.38, y + 0.38, 0.24, 0.24, 'rgba(198,59,59,.16)')
     } else {
-      // rumput: helai, bunga kecil, bercak tanah
-      if (a % 3 === 0) { R(x + 0.2, y + 0.62, 0.07, 0.22, '#2f8f46'); R(x + 0.55, y + 0.5, 0.07, 0.26, '#3da355'); R(x + 0.78, y + 0.68, 0.06, 0.18, '#2f8f46') }
-      if (a % 17 === 0) { R(x + 0.45, y + 0.4, 0.14, 0.14, ['#f6c945', '#f2a7c3', '#ffffff'][a % 3]); R(x + 0.5, y + 0.54, 0.05, 0.2, '#2f8f46') }
-      if (a % 23 === 0) R(x + 0.25, y + 0.7, 0.45, 0.16, 'rgba(94,59,36,.35)')
+      // rumput rapat: rumpun helai, bunga, kerikil, bercak tanah
+      const rumpun = a % 5 === 0 ? 0 : 1 + (a % 3)
+      for (let i = 0; i < rumpun; i++) {
+        const gx = x + 0.12 + ((a >> (i * 4)) % 70) / 100, gy = y + 0.45 + ((a >> (i * 3 + 2)) % 42) / 100
+        R(gx, gy, 0.05, 0.15, i % 2 ? 'rgba(47,143,70,.75)' : 'rgba(61,163,85,.75)')
+        R(gx + 0.065, gy + 0.04, 0.045, 0.11, 'rgba(92,191,79,.7)')
+      }
+      if (a % 11 === 0) {
+        const fx = x + 0.3 + (a % 40) / 100, fy = y + 0.35 + (a % 30) / 100
+        R(fx, fy + 0.1, 0.05, 0.18, '#235c3a')
+        ctx.fillStyle = ['#f6c945', '#f2a7c3', '#ffffff', '#e56b9a'][a % 4]
+        ctx.beginPath(); ctx.arc(px(fx + 0.03), py(fy), tile * 0.085, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#f0803c'; ctx.beginPath(); ctx.arc(px(fx + 0.03), py(fy), tile * 0.035, 0, Math.PI * 2); ctx.fill()
+      }
+      if (a % 19 === 0) R(x + 0.22, y + 0.68, 0.5, 0.18, 'rgba(94,59,36,.4)')
+      if (a % 13 === 0) { ctx.fillStyle = 'rgba(160,155,140,.8)'; ctx.beginPath(); ctx.ellipse(px(x + 0.7), py(y + 0.78), tile * 0.11, tile * 0.06, 0, 0, Math.PI * 2); ctx.fill() }
     }
   }
   // Jalan setapak halaman/kebun
@@ -2764,28 +2809,58 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       ? [[5, 3, 21, 1.4], [14.6, 3, 1.8, 16], [5, 12, 21, 1.4]]
       : [[2, 8.4, 24, 1.4], [12.4, 3, 1.6, 13]]
     for (const [jx, jy, jw, jh] of jalan) {
-      R(jx, jy, jw, jh, '#e8dcc0')
-      for (let i = 0; i < jw * jh * 2; i++) {
-        const sx = jx + ((acak(i, 3, 7) % 100) / 100) * jw, sy = jy + ((acak(i, 9, 4) % 100) / 100) * jh
-        R(sx, sy, 0.16, 0.1, 'rgba(140,115,80,.5)')
+      R(jx - 0.08, jy - 0.08, jw + 0.16, jh + 0.16, '#b89a6a')
+      R(jx, jy, jw, jh, '#ecdfc2')
+      const langkah = 0.92
+      for (let sx = jx; sx < jx + jw - 0.2; sx += langkah) for (let sy = jy; sy < jy + jh - 0.2; sy += langkah) {
+        const a = acak(Math.round(sx * 10), Math.round(sy * 10), 3)
+        ctx.fillStyle = ['#e2d2ae', '#e9dcbc', '#dcc9a0'][a % 3]
+        ctx.beginPath(); ctx.roundRect(px(sx + 0.05), py(sy + 0.05), tile * (langkah - 0.1), tile * (langkah - 0.1), tile * 0.14); ctx.fill()
+        if (a % 5 === 0) R(sx + 0.2, sy + 0.55, 0.3, 0.06, 'rgba(120,95,60,.35)')
       }
-      ctx.strokeStyle = 'rgba(120,95,60,.55)'; ctx.lineWidth = 2; ctx.strokeRect(px(jx), py(jy), jw * tile, jh * tile)
     }
   }
-  if (s.peta === 'rumah') { // karpet
-    R(5, 6, 9, 5, '#c63b3b'); R(5.3, 6.3, 8.4, 4.4, '#e56b9a'); R(5.7, 6.7, 7.6, 3.6, '#f2a7c3')
-    for (let i = 0; i < 7; i++) R(6 + i * 1.1, 8.4, 0.4, 0.4, '#fff6e0')
+  if (s.peta === 'rumah') { // karpet ruang keluarga berbingkai pola
+    R(5, 6, 9, 5, '#a83a4a'); R(5.25, 6.25, 8.5, 4.5, '#e8b4b8'); R(5.55, 6.55, 7.9, 3.9, '#f2d7d5')
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
+      ctx.fillStyle = 'rgba(168,58,74,.5)'; ctx.save()
+      ctx.translate(px(6.3 + i * 1.1), py(7.4 + j * 1.1)); ctx.rotate(Math.PI / 4)
+      ctx.fillRect(-tile * 0.1, -tile * 0.1, tile * 0.2, tile * 0.2); ctx.restore()
+    }
   }
   // Dinding tepi berdetail: bata/panel, jendela, lis
-  const dinding = m.indoor ? '#a9713f' : '#235c3a'
-  R(0, 0, m.w, 0.85, dinding); R(0, m.h - 0.7, m.w, 0.7, dinding)
+  const dinding = m.indoor ? '#c9a05e' : '#235c3a'
+  if (m.indoor) {
+    // Dinding belakang tinggi: cat krem, wainscot kayu, lis, bayangan ke lantai
+    R(0, 0, m.w, 1.55, '#f0e2c4')
+    for (let x = 0; x < m.w; x++) if (acak(x, 0, 8) % 3 === 0) R(x + 0.2, 0.25, 0.5, 0.5, 'rgba(201,160,94,.18)')
+    R(0, 1.08, m.w, 0.47, '#a9713f')
+    for (let x = 0; x < m.w; x++) R(x + 0.06, 1.14, 0.88, 0.35, 'rgba(255,255,255,.14)')
+    R(0, 1.02, m.w, 0.09, '#5e3b24'); R(0, 1.55, m.w, 0.16, 'rgba(59,36,24,.4)')
+    // poster + jam dinding + papan nama ruangan
+    for (let x = 2; x < m.w - 2; x += 5) {
+      const a = acak(x, 1, 6)
+      R(x, 0.22, 0.85, 0.68, '#f4f1ea'); R(x + 0.07, 0.29, 0.71, 0.54, ['#a4e06a', '#9ad9f2', '#f2a7c3', '#f6c945'][a % 4])
+      R(x + 0.16, 0.4, 0.5, 0.09, 'rgba(20,18,31,.55)'); R(x + 0.16, 0.56, 0.36, 0.07, 'rgba(20,18,31,.4)')
+      ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.arc(px(x + 0.62), py(0.68), tile * 0.11, 0, Math.PI * 2); ctx.fill()
+    }
+    ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.arc(px(m.w / 2), py(0.55), tile * 0.34, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#16372a'; ctx.lineWidth = 3; ctx.stroke()
+    const jarum = (s.menit / 60) * Math.PI / 6 - Math.PI / 2
+    ctx.strokeStyle = '#14121f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px(m.w / 2), py(0.55)); ctx.lineTo(px(m.w / 2) + Math.cos(jarum) * tile * 0.2, py(0.55) + Math.sin(jarum) * tile * 0.2); ctx.stroke()
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px(m.w / 2), py(0.55)); ctx.lineTo(px(m.w / 2) + Math.cos((s.menit % 60) * Math.PI / 30 - Math.PI / 2) * tile * 0.28, py(0.55) + Math.sin((s.menit % 60) * Math.PI / 30 - Math.PI / 2) * tile * 0.28); ctx.stroke()
+  }
+  R(0, m.h - 0.7, m.w, 0.7, dinding)
   R(0, 0, 0.55, m.h, dinding); R(m.w - 0.55, 0, 0.55, m.h, dinding)
-  R(0, 0.78, m.w, 0.1, m.indoor ? '#5e3b24' : '#16372a')
+  R(0.55, 0, 0.22, m.h, 'rgba(59,36,24,.28)'); R(m.w - 0.77, 0, 0.22, m.h, 'rgba(59,36,24,.28)')
+  R(0, m.h - 0.85, m.w, 0.16, 'rgba(59,36,24,.3)')
   for (let x = 1; x < m.w - 1; x += 2) {
-    if (m.indoor) { // jendela kaca + tirai + pantulan
-      R(x, 0.12, 1.3, 0.55, '#f4f1ea'); R(x + 0.08, 0.18, 1.14, 0.43, '#9ad9f2')
-      R(x + 0.18, 0.2, 0.22, 0.4, 'rgba(255,255,255,.65)'); R(x + 0.6, 0.18, 0.07, 0.43, '#f4f1ea')
-      R(x, 0.12, 0.22, 0.55, '#e56b9a'); R(x + 1.08, 0.12, 0.22, 0.55, '#e56b9a')
+    if (m.indoor && x % 4 === 1) { // jendela kaca + tirai + cahaya masuk
+      R(x, 0.14, 1.35, 0.82, '#f4f1ea'); R(x + 0.09, 0.22, 1.17, 0.66, '#bfe6f7')
+      R(x + 0.2, 0.24, 0.26, 0.6, 'rgba(255,255,255,.7)'); R(x + 0.63, 0.22, 0.08, 0.66, '#f4f1ea'); R(x + 0.09, 0.52, 1.17, 0.06, '#f4f1ea')
+      R(x, 0.14, 0.24, 0.82, '#e56b9a'); R(x + 1.11, 0.14, 0.24, 0.82, '#e56b9a')
+      ctx.fillStyle = 'rgba(255,240,190,.28)'
+      ctx.beginPath(); ctx.moveTo(px(x + 0.1), py(1.0)); ctx.lineTo(px(x + 1.3), py(1.0)); ctx.lineTo(px(x + 1.9), py(2.6)); ctx.lineTo(px(x + 0.6), py(2.6)); ctx.closePath(); ctx.fill()
     } else { // pagar + semak bunga
       R(x, 0.25, 0.14, 0.55, '#f4f1ea'); R(x + 0.7, 0.25, 0.14, 0.55, '#f4f1ea'); R(x, 0.42, 1.4, 0.1, '#d8d2c4')
       if (x % 4 === 1) { R(x + 0.3, 0.55, 0.7, 0.3, '#2f8f46'); R(x + 0.45, 0.5, 0.16, 0.16, '#f2a7c3'); R(x + 0.75, 0.62, 0.14, 0.14, '#f6c945') }
@@ -2805,18 +2880,116 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     ctx.fillStyle = '#f4f1ea'; ctx.font = `bold ${Math.max(9, tile*0.26)}px sans-serif`; ctx.textAlign = 'center'
     ctx.fillText('SEKOLAH HIJAU', px(15.5), py(1.68))
   }
+  // --- Dekor padat per peta (visual, tidak menghalangi jalan) ---
+  const semak = (x: number, y: number, skala = 1) => {
+    ctx.fillStyle = 'rgba(20,50,30,.3)'; ctx.beginPath(); ctx.ellipse(px(x + 0.5), py(y + 0.78), tile * 0.44 * skala, tile * 0.13, 0, 0, Math.PI * 2); ctx.fill()
+    for (const [dx, dy, r, warna] of [[0.5, 0.5, 0.36, '#235c3a'], [0.3, 0.42, 0.27, '#2f8f46'], [0.7, 0.4, 0.26, '#3da355'], [0.5, 0.3, 0.24, '#5cbf4f']] as [number, number, number, string][]) {
+      ctx.fillStyle = warna; ctx.beginPath(); ctx.arc(px(x + dx), py(y + dy), tile * r * skala, 0, Math.PI * 2); ctx.fill()
+    }
+    for (let i = 0; i < 5; i++) { const a = acak(Math.round(x * 10), i, 11); ctx.fillStyle = ['#f2a7c3', '#f6c945', '#ffffff'][a % 3]; ctx.beginPath(); ctx.arc(px(x + 0.25 + (a % 50) / 100), py(y + 0.28 + (a % 35) / 100), tile * 0.05, 0, Math.PI * 2); ctx.fill() }
+  }
+  const potTanaman = (x: number, y: number) => {
+    ctx.fillStyle = 'rgba(20,18,31,.28)'; ctx.beginPath(); ctx.ellipse(px(x + 0.5), py(y + 0.92), tile * 0.3, tile * 0.09, 0, 0, Math.PI * 2); ctx.fill()
+    R(x + 0.3, y + 0.62, 0.4, 0.32, '#b5502e'); R(x + 0.26, y + 0.56, 0.48, 0.12, '#c9633a')
+    for (const [dx, dy, r] of [[0.5, 0.34, 0.26], [0.34, 0.44, 0.19], [0.66, 0.42, 0.19]] as [number, number, number][]) {
+      ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.arc(px(x + dx), py(y + dy), tile * r, 0, Math.PI * 2); ctx.fill()
+    }
+    ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.arc(px(x + 0.44), py(y + 0.26), tile * 0.15, 0, Math.PI * 2); ctx.fill()
+  }
+  const lampuTaman = (x: number, y: number) => {
+    ctx.fillStyle = 'rgba(20,50,30,.3)'; ctx.beginPath(); ctx.ellipse(px(x + 0.5), py(y + 0.95), tile * 0.26, tile * 0.09, 0, 0, Math.PI * 2); ctx.fill()
+    R(x + 0.46, y + 0.05, 0.09, 0.9, '#2d2b45'); R(x + 0.36, y + 0.88, 0.3, 0.1, '#2d2b45')
+    const nyala = s.menit >= 1020 || s.menit < 360
+    if (nyala) { const g = ctx.createRadialGradient(px(x + 0.5), py(y), 2, px(x + 0.5), py(y), tile * 1.5); g.addColorStop(0, 'rgba(255,230,160,.5)'); g.addColorStop(1, 'rgba(255,230,160,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px(x + 0.5), py(y), tile * 1.5, 0, Math.PI * 2); ctx.fill() }
+    R(x + 0.34, y - 0.22, 0.33, 0.3, nyala ? '#ffe9a8' : '#d8eef7'); R(x + 0.3, y - 0.3, 0.42, 0.1, '#16372a')
+  }
+  const bedengBunga = (x: number, y: number, lebar: number) => {
+    R(x, y + 0.55, lebar, 0.4, '#5e3b24'); R(x, y + 0.5, lebar, 0.12, '#8a5a36')
+    for (let i = 0; i < lebar * 3; i++) {
+      const fx = x + 0.25 + i * (lebar - 0.4) / Math.max(1, lebar * 3 - 1)
+      R(fx, y + 0.3, 0.05, 0.28, '#235c3a')
+      ctx.fillStyle = ['#e56b9a', '#f6c945', '#ffffff', '#f0803c'][i % 4]
+      ctx.beginPath(); ctx.arc(px(fx + 0.03), py(y + 0.26), tile * 0.11, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(px(fx + 0.03), py(y + 0.26), tile * 0.04, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  if (!m.indoor) {
+    for (let x = 1.6; x < m.w - 1.6; x += 3.1) { semak(x, 0.55, 0.95); semak(x + 1.4, m.h - 1.75, 0.9) }
+    for (let y = 3.4; y < m.h - 2.4; y += 3.4) { semak(0.75, y, 0.9); semak(m.w - 1.8, y + 1.2, 0.9) }
+    if (s.peta === 'halaman') {
+      bedengBunga(4.2, 4.7, 4.6); bedengBunga(21.2, 4.7, 4.6); bedengBunga(4.2, 13.7, 3.6); bedengBunga(22.4, 13.7, 3.6)
+      lampuTaman(13.4, 5.2); lampuTaman(16.8, 5.2); lampuTaman(13.4, 11.2); lampuTaman(16.8, 11.2); lampuTaman(5.2, 9.6); lampuTaman(24.2, 9.6)
+      // plaza bendera: lingkaran paving
+      ctx.strokeStyle = 'rgba(184,154,106,.8)'; ctx.lineWidth = tile * 0.14
+      ctx.beginPath(); ctx.ellipse(px(15.5), py(8.6), tile * 2.1, tile * 1.15, 0, 0, Math.PI * 2); ctx.stroke()
+      ctx.strokeStyle = 'rgba(47,143,70,.55)'; ctx.lineWidth = tile * 0.07
+      ctx.beginPath(); ctx.ellipse(px(15.5), py(8.6), tile * 1.55, tile * 0.82, 0, 0, Math.PI * 2); ctx.stroke()
+    }
+    if (s.peta === 'kebun') {
+      bedengBunga(3.4, 6.1, 3.4); bedengBunga(21.5, 11.6, 4.2); bedengBunga(4.4, 15.8, 4.6)
+      lampuTaman(11.4, 7.4); lampuTaman(15.2, 10.6); lampuTaman(23.4, 7.2)
+      // orang-orangan sawah
+      R(10.9, 5.2, 0.12, 1.5, '#8a5a36'); R(10.35, 5.55, 1.25, 0.12, '#8a5a36')
+      R(10.62, 5.35, 0.7, 0.85, '#4aa3d6'); R(10.62, 5.35, 0.7, 0.2, '#2a62a3')
+      ctx.fillStyle = '#f2d492'; ctx.beginPath(); ctx.arc(px(10.97), py(5.12), tile * 0.3, 0, Math.PI * 2); ctx.fill()
+      R(10.55, 4.78, 0.85, 0.14, '#e8c88a'); R(10.72, 4.58, 0.5, 0.24, '#dcb87e')
+      R(10.86, 5.06, 0.08, 0.1, '#14121f'); R(11.04, 5.06, 0.08, 0.1, '#14121f'); R(10.9, 5.24, 0.16, 0.05, '#a14a3a')
+    }
+  } else {
+    potTanaman(1.1, m.h - 2.1); potTanaman(m.w - 2.1, m.h - 2.1); potTanaman(1.1, 1.9); potTanaman(m.w - 2.1, 1.9)
+    // karpet/runner tengah ruangan
+    const karpetWarna: Record<string, string> = { rumah: '#c63b3b', kelas: '#2a62a3', kantin: '#c9633a', bank: '#2f8f46', sekretariat: '#235c3a' }
+    const kw = karpetWarna[s.peta] ?? '#2f8f46'
+    if (s.peta !== 'rumah') {
+      const kx = m.w / 2 - 3.6, ky = m.h / 2 + 0.9
+      R(kx, ky, 7.2, 2.9, kw); R(kx + 0.22, ky + 0.22, 6.76, 2.46, 'rgba(255,255,255,.16)'); R(kx + 0.45, ky + 0.45, 6.3, 2.0, kw)
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) {
+        ctx.fillStyle = 'rgba(255,246,224,.55)'; ctx.save()
+        ctx.translate(px(kx + 0.95 + i * 0.92), py(ky + 0.95 + j * 1.0)); ctx.rotate(Math.PI / 4)
+        ctx.fillRect(-tile * 0.11, -tile * 0.11, tile * 0.22, tile * 0.22); ctx.restore()
+      }
+    }
+    if (s.peta === 'kantin') {
+      // lampu gantung + papan menu
+      for (const lx of [5, 9, 14, 18]) {
+        R(lx, 1.55, 0.05, 0.55, '#2d2b45')
+        ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(px(lx + 0.03), py(2.28), tile * 0.17, 0, Math.PI * 2); ctx.fill()
+        ctx.strokeStyle = '#c9633a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px(lx + 0.03), py(2.28), tile * 0.2, Math.PI, 0); ctx.stroke()
+      }
+    }
+    if (s.peta === 'kelas') {
+      // sudut baca: bantal lantai + rak rendah visual
+      for (const [bx, by, bw] of [[21.5, 13.6, '#e56b9a'], [22.6, 13.9, '#f6c945'], [21.9, 14.7, '#4aa3d6']] as [number, number, string][]) {
+        ctx.fillStyle = bw; ctx.beginPath(); ctx.ellipse(px(bx), py(by), tile * 0.42, tile * 0.26, 0.2, 0, Math.PI * 2); ctx.fill()
+      }
+    }
+  }
+  // Kursi di sekeliling meja kantin/makan/rapat
+  for (const o of objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')) {
+    if (!o.id.includes('meja_kantin') && o.id !== 'meja_makan' && o.id !== 'meja_rapat') continue
+    const ow = o.w ?? 1
+    for (const [cx2, cy2] of [[o.x + 0.25, o.y - 0.55], [o.x + ow - 0.75, o.y - 0.55], [o.x + 0.25, o.y + 0.95], [o.x + ow - 0.75, o.y + 0.95]] as [number, number][]) {
+      R(cx2, cy2, 0.5, 0.42, '#8a5a36'); R(cx2 + 0.05, cy2 + 0.05, 0.4, 0.3, '#c08a52')
+      R(cx2, cy2 - 0.14, 0.5, 0.14, '#5e3b24')
+    }
+  }
   // Pohon berlapis + bayangan
   if (!m.indoor) {
-    for (const [tx, ty, skala] of [[3, 4, 1], [26, 5, 1.15], [5, 16, 0.9], [25, 16, 1.05], [13, 4, 0.8], [21, 16, 0.85]] as [number, number, number][]) {
+    for (const [tx, ty, skala] of [[3, 4, 1.25], [26, 5, 1.4], [5, 16, 1.1], [25, 16, 1.3], [13, 4, 1], [21, 16, 1.05], [8.5, 16.5, 0.95], [18.5, 16.5, 1.1]] as [number, number, number][]) {
       if (tx >= m.w - 2 || ty >= m.h - 2) continue
+      antri.push({ y: ty + 1.3, f: () => {
       const goyang = kurangiGerakan ? 0 : Math.sin(now / 900 + tx) * 0.03
       ctx.fillStyle = 'rgba(20,50,30,.3)'; ctx.beginPath(); ctx.ellipse(px(tx + 0.7), py(ty + 1.25), tile * 0.75 * skala, tile * 0.2, 0, 0, Math.PI * 2); ctx.fill()
       R(tx + 0.42, ty + 0.55, 0.18, 0.7, '#5e3b24'); R(tx + 0.47, ty + 0.6, 0.06, 0.6, '#8a5a36')
       const daunLapis: [number, number, number, string][] = [[0.5, 0.28, 0.62, '#1e4d2e'], [0.32, 0.12, 0.45, '#235c3a'], [0.68, 0.1, 0.42, '#2f8f46'], [0.5, -0.05, 0.4, '#3da355']]
+      const pemainDiBelakang = Math.abs(pos.x - (tx + 0.5)) < 1.15 && pos.y < ty + 1.25 && pos.y > ty - 0.6
+      ctx.globalAlpha = pemainDiBelakang ? 0.42 : 1
       for (const [dx, dy, r, warna] of daunLapis) {
         ctx.fillStyle = warna; ctx.beginPath(); ctx.arc(px(tx + dx + goyang), py(ty + dy), tile * r * skala, 0, Math.PI * 2); ctx.fill()
       }
+      ctx.globalAlpha = 1
       R(tx + 0.28, ty + 0.18, 0.14, 0.14, '#f0803c'); R(tx + 0.72, ty + 0.34, 0.13, 0.13, '#f6c945'); R(tx + 0.55, ty + 0.02, 0.12, 0.12, '#f2a7c3')
+      } })
     }
   }
   // Petak kebun detail
@@ -2997,7 +3170,7 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       ctx.fillText(o.huruf, px(x + ow / 2), py(y + oh * 0.82))
     }
   }
-  for (const o of objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')) gambarObjek(o)
+  for (const o of objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')) antri.push({ y: o.y + (o.h ?? 1), f: () => gambarObjek(o) })
   // Sampah berserakan: gambar bendanya + kilau
   for (const l of s.litter) {
     if (l.peta !== s.peta) continue
@@ -3008,6 +3181,7 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   // Kucing detail: badan, belang, telinga, ekor goyang, mata kedip
   for (const kcg of Object.values(KUCING)) {
     if (kcg.peta !== s.peta) continue
+    antri.push({ y: kcg.y + 1, f: () => {
     const cx = kcg.x + 0.5, cy = kcg.y + 0.62
     const warnaK = kcg.nama === 'Abu' ? '#9a9ab0' : kcg.nama === 'Belang' ? '#f4f1ea' : '#f0803c'
     ctx.fillStyle = 'rgba(20,18,31,.3)'; ctx.beginPath(); ctx.ellipse(px(cx), py(cy + 0.24), tile * 0.36, tile * 0.11, 0, 0, Math.PI * 2); ctx.fill()
@@ -3023,11 +3197,16 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     R(cx + 0.24, cy - 0.24, 0.07, kedip ? 0.02 : 0.1, '#14121f'); R(cx + 0.4, cy - 0.24, 0.07, kedip ? 0.02 : 0.1, '#14121f')
     R(cx + 0.33, cy - 0.12, 0.07, 0.05, '#e56b9a')
     R(cx - 0.22, cy + 0.18, 0.16, 0.1, warnaK); R(cx + 0.14, cy + 0.18, 0.16, 0.1, warnaK)
+    } })
   }
   // Tokoh pixel: kaki melangkah, lengan ayun, tas, wajah per arah
-  const tokoh = (x: number, y: number, warna: string, hijab: string | undefined, nama: string, kulit: string, accKepala?: string | null, dir: string = 'down', idTokoh = '', bergerak = false) => {
+  const tokoh = (x: number, y: number, warna: string, hijab: string | undefined, nama: string, kulit: string, accKepala?: string | null, dir: string = 'down', idTokoh = '', bergerak = false, gayaRambut = 'pendek', warnaRambut = '#14121f', perempuan = false) => {
     const cx = x + 0.5, cy = y + 0.5
-    const fase = bergerak && !kurangiGerakan ? Math.sin(now / 130 + x * 2) : 0
+    // Skala tokoh 1,42x dari tile: terbaca jelas di HP, kaki tetap di titik tanah
+    ctx.save()
+    const squash = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 900 + x * 3) * 0.012)
+    ctx.translate(px(cx), py(cy + 0.58)); ctx.scale(1.42 * (1 + squash), 1.42 * (1 - squash)); ctx.translate(-px(cx), -py(cy + 0.58))
+    const fase = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) : 0
     const bob = bergerak && !kurangiGerakan ? Math.abs(Math.sin(now / 130 + x * 2)) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 700 + x * 3) * 0.018)
     ctx.fillStyle = 'rgba(20,18,31,.35)'; ctx.beginPath(); ctx.ellipse(px(cx), py(cy + 0.5), tile * 0.32, tile * 0.11, 0, 0, Math.PI * 2); ctx.fill()
     // kaki + sepatu
@@ -3039,36 +3218,81 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     // tas punggung (belakang penuh, samping sebagian, depan tali)
     if (dir === 'up') { R(cx - 0.3, cy - 0.08 - bob, 0.6, 0.52, '#2f8f46'); R(cx - 0.3, cy - 0.08 - bob, 0.6, 0.14, '#5cbf4f'); R(cx - 0.16, cy + 0.14 - bob, 0.32, 0.24, '#235c3a') }
     else if (dir === 'left' || dir === 'right') { const sisi = dir === 'left' ? 0.18 : -0.42; R(cx + sisi, cy - 0.04 - bob, 0.26, 0.48, '#2f8f46'); R(cx + sisi, cy - 0.04 - bob, 0.26, 0.12, '#5cbf4f') }
+    // outline gelap supaya tokoh lepas dari latar
+    R(cx - 0.35, cy - 0.14 - bob, 0.7, 0.54, 'rgba(20,18,31,.85)')
     // badan seragam + kerah + kancing/dasi
     R(cx - 0.31, cy - 0.1 - bob, 0.62, 0.46, warna)
+    if (perempuan && idTokoh !== 'ibu' && !idTokoh.startsWith('bu_') && idTokoh !== 'kak_laras') {
+      // rok seragam trapesium di atas kaki
+      ctx.fillStyle = '#2d3a6b'; ctx.beginPath()
+      ctx.moveTo(px(cx - 0.3), py(cy + 0.3 - bob)); ctx.lineTo(px(cx + 0.3), py(cy + 0.3 - bob))
+      ctx.lineTo(px(cx + 0.4), py(cy + 0.52 - bob)); ctx.lineTo(px(cx - 0.4), py(cy + 0.52 - bob)); ctx.closePath(); ctx.fill()
+      R(cx - 0.4, cy + 0.48 - bob, 0.8, 0.05, 'rgba(255,255,255,.35)')
+    }
     R(cx - 0.31, cy - 0.1 - bob, 0.62, 0.1, 'rgba(255,255,255,.35)')
     R(cx - 0.31, cy + 0.28 - bob, 0.62, 0.09, 'rgba(0,0,0,.2)')
     if (dir === 'down') { R(cx - 0.13, cy - 0.1 - bob, 0.26, 0.12, '#c63b3b'); R(cx - 0.035, cy + 0.02 - bob, 0.07, 0.26, '#c63b3b'); R(cx - 0.24, cy - 0.08 - bob, 0.09, 0.34, '#235c3a'); R(cx + 0.15, cy - 0.08 - bob, 0.09, 0.34, '#235c3a') }
-    // lengan ayun + tangan
+    // lengan ayun + tangan; NPC dekat pemain melambai/berkegiatan
     const ayun = fase * 0.16
+    const dekatPemain = idTokoh !== 'pemain' && Math.hypot(cx - pos.x, cy - pos.y) < 2.6 && !kurangiGerakan
+    const lambai = dekatPemain ? Math.sin(now / 160 + x * 5) * 0.14 : 0
     R(cx - 0.43, cy - 0.06 - bob + ayun, 0.14, 0.36, warna); R(cx - 0.43, cy + 0.28 - bob + ayun, 0.14, 0.12, kulit)
-    R(cx + 0.3, cy - 0.06 - bob - ayun, 0.14, 0.36, warna); R(cx + 0.3, cy + 0.28 - bob - ayun, 0.14, 0.12, kulit)
+    if (!bergerak && ['bu_ratna', 'pak_kepsek', 'bu_sulastri', 'nadia'].includes(idTokoh) && dir === 'down' && !dekatPemain) {
+      // pose peran: lengan menyilang di dada
+      R(cx - 0.34, cy + 0.08 - bob, 0.68, 0.13, warna); R(cx - 0.34, cy + 0.2 - bob, 0.68, 0.13, warna)
+      R(cx - 0.38, cy + 0.06 - bob, 0.13, 0.16, kulit); R(cx + 0.26, cy + 0.18 - bob, 0.13, 0.16, kulit)
+    } else if (dekatPemain && dir === 'down') {
+      // lengan kanan terangkat melambai
+      R(cx + 0.3, cy - 0.42 - bob + lambai, 0.14, 0.38, warna); R(cx + 0.3, cy - 0.54 - bob + lambai, 0.14, 0.13, kulit)
+    } else {
+      R(cx + 0.3, cy - 0.06 - bob - ayun, 0.14, 0.36, warna); R(cx + 0.3, cy + 0.28 - bob - ayun, 0.14, 0.12, kulit)
+    }
     // benda khas NPC di tangan
     if (idTokoh === 'pak_joko' || idTokoh === 'bu_tini') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.22 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'pak_joko' ? 'bandul_timbangan' : 'gorengan'); ctx.restore() }
     if (idTokoh === 'sari' || idTokoh === 'bu_ratna') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.2 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'sari' ? 'gembor' : 'jurnal'); ctx.restore() }
     // kepala
     const hy = cy - 0.42 - bob
     if (hijab) {
+      R(cx - 0.38, hy - 0.34, 0.76, 0.86, 'rgba(20,18,31,.85)')
       R(cx - 0.34, hy - 0.3, 0.68, 0.62, hijab)
       R(cx - 0.34, hy - 0.3, 0.68, 0.14, 'rgba(255,255,255,.35)')
       R(cx - 0.3, hy + 0.24, 0.6, 0.22, hijab)
+      R(cx - 0.34, hy + 0.05, 0.09, 0.4, 'rgba(0,0,0,.14)'); R(cx + 0.25, hy + 0.05, 0.09, 0.4, 'rgba(0,0,0,.14)')
+      R(cx - 0.12, hy - 0.32, 0.24, 0.07, 'rgba(255,255,255,.5)')
       if (dir !== 'up') {
         const geser = dir === 'left' ? -0.1 : dir === 'right' ? 0.1 : 0
         R(cx - 0.21 + geser, hy - 0.2, 0.42, 0.44, kulit)
       }
     } else {
+      R(cx - 0.3, hy - 0.3, 0.6, 0.58, 'rgba(20,18,31,.85)')
       R(cx - 0.27, hy - 0.26, 0.54, 0.52, kulit)
-      const rambut = CIRI_NPC[idTokoh]?.rambut ?? '#14121f'
-      if (dir === 'up') R(cx - 0.29, hy - 0.3, 0.58, 0.56, rambut)
-      else {
-        R(cx - 0.29, hy - 0.32, 0.58, 0.24, rambut)
-        R(cx - 0.29, hy - 0.32, 0.14, 0.42, rambut); R(cx + 0.15, hy - 0.32, 0.14, 0.42, rambut)
-        R(cx - 0.2, hy - 0.36, 0.3, 0.08, rambut)
+      const rambut = idTokoh === 'pemain' ? warnaRambut : (CIRI_NPC[idTokoh]?.rambut ?? warnaRambut)
+      const gaya = idTokoh === 'pemain' ? gayaRambut : (CIRI_NPC[idTokoh]?.gaya ?? gayaRambut)
+      if (dir === 'up') {
+        R(cx - 0.29, hy - 0.3, 0.58, gaya === 'panjang' ? 0.95 : 0.56, rambut)
+        R(cx - 0.2, hy - 0.34, 0.34, 0.1, 'rgba(255,255,255,.22)')
+        if (gaya === 'kuncir') R(cx - 0.09, hy - 0.05, 0.18, 0.62, rambut)
+      } else {
+        R(cx - 0.29, hy - 0.34, 0.58, 0.26, rambut)
+        R(cx - 0.2, hy - 0.38, 0.32, 0.09, rambut)
+        R(cx - 0.14, hy - 0.3, 0.2, 0.07, 'rgba(255,255,255,.25)')
+        if (gaya === 'panjang') { R(cx - 0.34, hy - 0.3, 0.14, 0.8, rambut); R(cx + 0.2, hy - 0.3, 0.14, 0.8, rambut); R(cx - 0.32, hy - 0.1, 0.05, 0.55, 'rgba(255,255,255,.28)'); R(cx + 0.22, hy - 0.1, 0.05, 0.55, 'rgba(255,255,255,.28)') }
+        else if (gaya === 'kuncir') {
+          R(cx - 0.29, hy - 0.3, 0.13, 0.4, rambut); R(cx + 0.16, hy - 0.3, 0.13, 0.4, rambut)
+          const sisiK = dir === 'left' ? -0.48 : 0.34
+          R(cx + sisiK, hy - 0.28, 0.15, 0.55, rambut); R(cx + sisiK - 0.02, hy - 0.34, 0.19, 0.13, '#e56b9a')
+        } else if (gaya === 'keriting') {
+          for (const [dx, dy] of [[-0.3, -0.36], [-0.12, -0.44], [0.08, -0.44], [0.22, -0.34], [-0.34, -0.16], [0.26, -0.16]] as [number, number][]) {
+            ctx.fillStyle = rambut; ctx.beginPath(); ctx.arc(px(cx + dx + 0.07), py(hy + dy + 0.07), tile * 0.13, 0, Math.PI * 2); ctx.fill()
+          }
+        } else if (gaya === 'belah') {
+          R(cx - 0.29, hy - 0.3, 0.14, 0.46, rambut); R(cx + 0.15, hy - 0.3, 0.14, 0.46, rambut)
+          R(cx - 0.025, hy - 0.34, 0.05, 0.2, kulit)
+        } else {
+          R(cx - 0.29, hy - 0.3, 0.12, 0.34, rambut); R(cx + 0.17, hy - 0.3, 0.12, 0.34, rambut)
+          // poni bergerigi
+          for (let i = 0; i < 4; i++) R(cx - 0.24 + i * 0.13, hy - 0.12, 0.1, i % 2 ? 0.07 : 0.12, rambut)
+        }
       }
     }
     if (accKepala) { R(cx - 0.32, hy - 0.4, 0.64, 0.15, '#f6c945'); R(cx - 0.32, hy - 0.27, 0.64, 0.06, '#e8a33d') }
@@ -3076,8 +3300,10 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     if (dir !== 'up') {
       const geser = dir === 'left' ? -0.11 : dir === 'right' ? 0.11 : 0
       const kedip = Math.floor(now / 2600 + x * 7) % 14 === 0
-      R(cx - 0.16 + geser, hy - 0.02, 0.09, kedip ? 0.025 : 0.13, '#14121f')
-      R(cx + 0.08 + geser, hy - 0.02, 0.09, kedip ? 0.025 : 0.13, '#14121f')
+      const pupilX = idTokoh === 'pemain' ? 0 : Math.max(-0.035, Math.min(0.035, (pos.x - cx) * 0.02))
+      const pupilY = idTokoh === 'pemain' ? 0 : Math.max(-0.02, Math.min(0.035, (pos.y - cy) * 0.015))
+      R(cx - 0.16 + geser + pupilX, hy - 0.02 + pupilY, 0.09, kedip ? 0.025 : 0.13, '#14121f')
+      R(cx + 0.08 + geser + pupilX, hy - 0.02 + pupilY, 0.09, kedip ? 0.025 : 0.13, '#14121f')
       if (!kedip) { R(cx - 0.14 + geser, hy, 0.035, 0.045, '#fff'); R(cx + 0.1 + geser, hy, 0.035, 0.045, '#fff') }
       R(cx - 0.05 + geser, hy + 0.16, 0.11, 0.045, '#a14a3a')
       R(cx - 0.26 + geser, hy + 0.1, 0.11, 0.07, 'rgba(242,167,195,.8)')
@@ -3093,6 +3319,7 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       ctx.beginPath(); ctx.roundRect(px(cx) - tw / 2, py(cy - 1.12 - bob), tw, tile * 0.38, 7); ctx.fill()
       ctx.fillStyle = '#f4f1ea'; ctx.fillText(nama, px(cx), py(cy - 1.12 - bob) + tile * 0.27)
     }
+    ctx.restore()
   }
   const jangkarNpc = NPC
     .map((n) => ({ n, pn: posisiNpc(n.id, s.hari, s.menit, s.modeBebas) }))
@@ -3123,26 +3350,48 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     const dirNpc = Math.hypot(dxPemain, dyPemain) < 2.4
       ? (Math.abs(dxPemain) > Math.abs(dyPemain) ? (dxPemain > 0 ? 'right' : 'left') : dyPemain > 0 ? 'down' : 'up')
       : Math.abs(goyang) > 0.12 ? (goyang > 0 ? 'right' : 'left') : 'down'
-    tokoh(pn.x + goyang, pn.y + goyangY, n.warna, n.hijab, n.nama, CIRI_NPC[n.id]?.kulit ?? '#e0a878', null, dirNpc, n.id, Math.abs(goyang) > 0.05)
+    const perempuanNpc = ['ibu', 'naya', 'nadia', 'sari', 'ayu', 'bu_ratna', 'bu_tini', 'bu_yuni', 'bu_sulastri', 'kak_laras'].includes(n.id)
+    antri.push({ y: pn.y + goyangY + 1.05, f: () => tokoh(pn.x + goyang, pn.y + goyangY, n.warna, n.hijab, n.nama, CIRI_NPC[n.id]?.kulit ?? '#e0a878', null, dirNpc, n.id, Math.abs(goyang) > 0.05, CIRI_NPC[n.id]?.gaya ?? 'pendek', CIRI_NPC[n.id]?.rambut ?? '#14121f', perempuanNpc) })
     const emote = n.id === 'raka' && (s.inv.gorengan ?? 0) > 0 ? '!'
       : n.id === 'bu_tini' && (s.inv.botol_plastik ?? 0) > 0 ? '?'
       : s.energi < 25 && n.id === 'bu_ratna' ? 'z'
       : null
-    if (emote) {
-      const ex = px(pn.x + goyang + 1.0), ey = py(pn.y + goyangY - 0.62)
+    if (emote) antri.push({ y: pn.y + goyangY + 1.06, f: () => {
+      const ex = px(pn.x + goyang + 1.0), ey = py(pn.y + goyangY - 0.95)
       ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.arc(ex, ey, tile * 0.27, 0, Math.PI * 2); ctx.fill()
       ctx.strokeStyle = '#14121f'; ctx.lineWidth = 1.5; ctx.stroke()
       ctx.fillStyle = '#14121f'; ctx.font = `bold ${Math.max(11, tile * 0.42)}px sans-serif`; ctx.textAlign = 'center'
       ctx.fillText(emote, ex, ey + tile * 0.15)
-    }
+    } })
   }
   // Pemain (bergerak bila posisi berubah dari frame lalu disimpan di canvas dataset)
   const kunciPos = `${pos.x.toFixed(2)},${pos.y.toFixed(2)}`
   const pemainBergerak = canvas.dataset.posTerakhir !== undefined && canvas.dataset.posTerakhir !== kunciPos
   canvas.dataset.posTerakhir = kunciPos
-  tokoh(pos.x - 0.5, pos.y - 0.5, s.peta === 'rumah' ? '#4aa3d6' : '#f4f1ea',
+  antri.push({ y: pos.y + 0.55, f: () => tokoh(pos.x - 0.5, pos.y - 0.5, s.peta === 'rumah' ? '#4aa3d6' : '#f4f1ea',
     s.look.hijab ? WARNA_HIJAB[s.look.warnaHijab] : undefined,
-    s.nama || 'Kamu', KULIT[s.look.kulit], s.acc.kepala, pos.dir, 'pemain', pemainBergerak)
+    s.nama || 'Kamu', KULIT[s.look.kulit], s.acc.kepala, pos.dir, 'pemain', pemainBergerak,
+    ['pendek', 'belah', 'panjang', 'kuncir', 'keriting', 'hijab'][s.look.rambut], WARNA_RAMBUT[s.look.warna], s.gender === 'P') })
+  // Sortir kedalaman: yang lebih selatan digambar belakangan
+  antri.sort((a, b) => a.y - b.y)
+  for (const a of antri) a.f()
+  // Debu langkah pemain
+  if (pemainBergerak && !kurangiGerakan) {
+    for (let i = 0; i < 3; i++) {
+      const t = ((now / 260) + i / 3) % 1
+      ctx.fillStyle = `rgba(230,220,195,${0.5 * (1 - t)})`
+      ctx.beginPath(); ctx.ellipse(px(pos.x) + (i - 1) * tile * 0.18, py(pos.y + 0.55) - t * tile * 0.22, tile * (0.09 + t * 0.12), tile * 0.06, 0, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  // Cincin target interaksi berdenyut
+  if (target) {
+    const denyut = kurangiGerakan ? 0 : Math.sin(now / 240) * 0.07
+    ctx.strokeStyle = 'rgba(246,201,69,.95)'; ctx.lineWidth = 3.5
+    ctx.beginPath(); ctx.ellipse(px(target.x + 0.5), py(target.y + 1.02), tile * (0.52 + denyut), tile * (0.2 + denyut * 0.4), 0, 0, Math.PI * 2); ctx.stroke()
+    ctx.fillStyle = '#f6c945'
+    const ay = py(target.y - 0.55) + (kurangiGerakan ? 0 : Math.sin(now / 240) * 4)
+    ctx.beginPath(); ctx.moveTo(px(target.x + 0.5) - 8, ay); ctx.lineTo(px(target.x + 0.5) + 8, ay); ctx.lineTo(px(target.x + 0.5), ay + 11); ctx.closePath(); ctx.fill()
+  }
   // Magi krem daun mint mata ungu pipi pink, sayap daun + jejak kilau
   const mx = px(pos.x + 0.88), my = py(pos.y - 0.82) + (kurangiGerakan ? 0 : Math.sin(now / 300) * 3)
   if (!kurangiGerakan) for (let i = 0; i < 4; i++) {
@@ -3165,6 +3414,28 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   ctx.beginPath(); ctx.arc(mx - tile * 0.2, my + tile * 0.1, 4.4, 0, Math.PI * 2); ctx.fill()
   ctx.beginPath(); ctx.arc(mx + tile * 0.2, my + tile * 0.1, 4.4, 0, Math.PI * 2); ctx.fill()
   ctx.strokeStyle = '#14121f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(mx, my + tile * 0.08, tile * 0.09, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+  // Kupu-kupu beterbangan di atas bunga (luar ruangan, siang)
+  if (!m.indoor && !kurangiGerakan && s.menit > 360 && s.menit < 1050 && s.cuaca !== 'hujan') {
+    for (let i = 0; i < 5; i++) {
+      const bx = ((i * 211 + now / 26) % (w + 60)) - 30
+      const by = h * 0.3 + Math.sin(now / 420 + i * 2.4) * 46 + i * 34
+      const kepak = Math.abs(Math.sin(now / 90 + i * 3)) * 0.75 + 0.25
+      ctx.fillStyle = ['#f2a7c3', '#f6c945', '#9ad9f2', '#e56b9a', '#ffffff'][i]
+      ctx.beginPath(); ctx.ellipse(bx - 6 * kepak, by, 7 * kepak, 5, -0.5, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(bx + 6 * kepak, by, 7 * kepak, 5, 0.5, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#2d2b45'; ctx.fillRect(bx - 1.2, by - 5, 2.4, 10)
+    }
+    // burung jauh melintas sesekali
+    const burungT = (now / 14000) % 1
+    if (burungT < 0.24) {
+      const bx = burungT / 0.24 * (w + 80) - 40, by = 54 + Math.sin(now / 500) * 10
+      ctx.strokeStyle = 'rgba(45,43,69,.75)'; ctx.lineWidth = 2.4
+      for (const [ox2, oy2] of [[0, 0], [26, 9], [52, 2]] as [number, number][]) {
+        const kepak = Math.sin(now / 130 + ox2) * 5
+        ctx.beginPath(); ctx.moveTo(bx + ox2 - 9, by + oy2 + kepak); ctx.quadraticCurveTo(bx + ox2, by + oy2 - 4, bx + ox2 + 9, by + oy2 + kepak); ctx.stroke()
+      }
+    }
+  }
   // Daun jatuh / kupu-kupu terbatas di luar ruangan
   if (!m.indoor && !kurangiGerakan) {
     for (let i = 0; i < 14; i++) {
@@ -3174,6 +3445,10 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       ctx.save(); ctx.translate(lx, ly); ctx.rotate(now / 600 + i); ctx.fillRect(-4, -2, 8, 4); ctx.restore()
     }
   }
+  // Cahaya hangat + vignette lembut
+  const cahaya = ctx.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.78)
+  cahaya.addColorStop(0, 'rgba(255,246,210,.10)'); cahaya.addColorStop(0.62, 'rgba(0,0,0,0)'); cahaya.addColorStop(1, 'rgba(10,35,22,.34)')
+  ctx.fillStyle = cahaya; ctx.fillRect(0, 0, w, h)
   // Tint waktu dan cuaca
   const menit = s.menit
   let tint = ''
@@ -3184,6 +3459,11 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   if (s.cuaca === 'berawan') tint = 'rgba(120,130,150,0.12)'
   if (s.cuaca === 'hujan') tint = 'rgba(40,60,90,0.2)'
   if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h) }
+  const fadeMulai = Number(canvas.dataset.fadeMulai ?? 0)
+  if (fadeMulai && now - fadeMulai < 320) {
+    ctx.fillStyle = `rgba(10,51,35,${0.85 * (1 - (now - fadeMulai) / 320)})`
+    ctx.fillRect(0, 0, w, h)
+  }
   if (s.cuaca === 'hujan' && !m.indoor) {
     ctx.strokeStyle = 'rgba(154,217,242,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath()
     for (let i = 0; i < (kurangiGerakan ? 30 : 100); i++) {

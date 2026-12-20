@@ -91,13 +91,13 @@ export function Pilah({ onSelesai }: { onSelesai: (skor: number) => void }) {
     <div className="sh-panel-isi">
       <h3>Mini-game Pilah Sampah</h3>
       <p className="sh-kecil">Item {Math.min(i + 1, 20)} dari 20 · Poin {poin} · Kombo {kombo}</p>
-      <div className="sh-sabuk sh-sabuk-ikon" aria-live="polite">{items[i] && <IkonItem id={items[i].nama} ukuran={72} label={items[i].nama} />}<span>{items[i]?.nama ?? 'Selesai'}</span></div>
+      <div className="sh-sabuk sh-sabuk-ikon" aria-live="polite">{items[i] && <IkonItem id={items[i].nama} ukuran={104} label={items[i].nama} />}<span>{items[i]?.nama ?? 'Selesai'}</span></div>
       <p>{pesan}</p>
       <div className="sh-tong-baris">
         {BAK.map((b, idx) => (
           <button key={b.id} type="button" className="sh-tong-btn" style={{ background: b.warna }}
             onClick={() => pilih(b.id)} aria-label={`Tong ${b.nama}`}>
-            <IkonItem id={`tong_${b.id}`} ukuran={34} label={`Tong ${b.nama}`} /><strong>{b.huruf}</strong><span>{b.nama}</span><small>{idx + 1}</small>
+            <IkonItem id={`tong_${b.id}`} ukuran={46} label={`Tong ${b.nama}`} /><strong>{b.huruf}</strong><span>{b.nama}</span><small>{idx + 1}</small>
           </button>
         ))}
       </div>

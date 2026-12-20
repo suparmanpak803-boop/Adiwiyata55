@@ -31,12 +31,19 @@ function tasGambar(c: Ctx) {
 }
 
 export function gambarIkon(c: Ctx, id: string) {
-  c.clearRect(0, 0, 24, 24)
+  // Tanpa clearRect: fungsi ini juga dipanggil di canvas dunia dengan
+  // transformasi skala; clearRect akan menghapus benda di belakang ikon.
   const n = id.toLowerCase()
   if (n.startsWith('tong_')) {
     const warnaTong: Record<string,string> = { tong_organik:'#2f8f46', tong_anorganik:'#f6c945', tong_kertas:'#2a62a3', tong_residu:'#7a7a9a', tong_b3:'#c63b3b' }
     R(c,5,4,14,3,O); R(c,6,7,12,14,warnaTong[n] ?? '#2f8f46'); R(c,8,9,2,10,'rgba(255,255,255,.45)')
-    R(c,9,11,6,5,'#f4f1ea'); daun(c,'#2f8f46',8,11,0.35); return
+    R(c,9,11,6,5,'#f4f1ea')
+    if (n.includes('anorganik')) { R(c,11,10,2,2,'#2a62a3'); R(c,10,12,4,4,'#9ad9f2') }
+    else if (n.includes('kertas')) { R(c,10,11,4,5,'#ffffff'); R(c,11,13,2,1,'#7a7a9a'); R(c,11,15,2,1,'#7a7a9a') }
+    else if (n.includes('residu')) { R(c,10,11,4,5,'#f0803c'); R(c,10,11,4,1,'#c63b3b') }
+    else if (n.includes('b3')) { R(c,11,11,2,5,'#16324f'); R(c,11,11,2,2,'#f6c945') }
+    else daun(c,'#2f8f46',8,11,0.35)
+    return
   }
   if (n.includes('tas') && !n.includes('kertas')) return tasGambar(c)
   if (n.includes('botol_plastik') || n.includes('botol plastik')) return botol(c, '#9ad9f2', '#2a62a3')
@@ -89,7 +96,7 @@ export function IkonItem({ id, ukuran = 40, label }: { id: string; ukuran?: numb
     const cv = ref.current; if (!cv) return
     const c = cv.getContext('2d'); if (!c) return
     c.imageSmoothingEnabled = false
-    c.save(); c.scale(ukuran / 24, ukuran / 24); gambarIkon(c, id); c.restore()
+    c.clearRect(0, 0, ukuran, ukuran); c.save(); c.scale(ukuran / 24, ukuran / 24); gambarIkon(c, id); c.restore()
   }, [id, ukuran])
   return <canvas ref={ref} width={ukuran} height={ukuran} className="sh-ikon" role="img" aria-label={label ?? id} />
 }
