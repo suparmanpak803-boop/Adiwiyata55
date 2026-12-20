@@ -26,6 +26,9 @@ export interface OpsiHidup {
   /** Jarak ke pemain untuk LOD animasi. */
   jarak?: number
   kurangiEfek?: boolean
+  /** Offset kepala rig (unit sprite) supaya wajah mengikuti angguk/geleng. */
+  kepalaDx?: number
+  kepalaDy?: number
 }
 
 export type SpritePixel = 'cewek' | 'cowok' | 'hijab' | 'magi' | 'npc'
@@ -64,6 +67,14 @@ export function muatAsetPixel(): void {
     const img = new Image()
     img.src = /\/(cewek|cowok|hijab|magi|npc)\.png$/.test(src) ? src.replace('/pixel-game', folder) : src
     cache.set(nama, img)
+  }
+  // Sheet badan tanpa lengan untuk rig emote (hanya gaya pixel bawaan).
+  if (folder === '/pixel-game') {
+    for (const nama of ['cewek', 'cowok', 'hijab', 'npc'] as const) {
+      const img = new Image()
+      img.src = `/pixel-game/${nama}-badan.png`
+      cache.set(`${nama}-badan`, img)
+    }
   }
 }
 
@@ -136,11 +147,11 @@ export function gambarWajahPixel(
   const q = (v: number) => Math.round(v / 1.6) * 1.6
   const blok = (dx: number, dy: number, w: number, h: number, warna: string) => {
     g.fillStyle = warna
-    g.fillRect(Math.round(x + q(dx) * s), Math.round(y + q(dy) * s),
+    g.fillRect(Math.round(x + q(dx + (opsi.kepalaDx ?? 0)) * s), Math.round(y + q(dy + (opsi.kepalaDy ?? 0)) * s),
       Math.max(1, Math.round(q(w) * s)), Math.max(1, Math.round(q(h) * s)))
   }
   const samping = arah === 'kiri' ? -1 : arah === 'kanan' ? 1 : 0
-  const mataY = -56
+  const mataY = -66.5
   const buka = ekspresi === 'ngantuk' || ekspresi === 'lelah' ? 0.2 : keterbukaanMata(detik, benih)
   const mataCx = samping === 0 ? [-7.2, 7.2] : [samping * 6.5]
   if (buka < 0.35 || ekspresi === 'tertawa') {
@@ -154,8 +165,8 @@ export function gambarWajahPixel(
   // Alis emosi blok pixel di atas mata.
   const alis = (cx: number, miring: number) => {
     const naik = ekspresi === 'kaget' || ekspresi === 'takut' ? -1.6 : 0
-    blok(cx - 3.2, -64 + naik + miring, 3.2, 1.6, '#4a3220')
-    blok(cx, -64 + naik - miring, 3.2, 1.6, '#4a3220')
+    blok(cx - 3.2, -69.5 + naik + miring, 3.2, 1.6, '#4a3220')
+    blok(cx, -69.5 + naik - miring, 3.2, 1.6, '#4a3220')
   }
   if (ekspresi === 'marah' || ekspresi === 'kesal' || ekspresi === 'fokus' || ekspresi === 'sedih') {
     const m = ekspresi === 'sedih' ? -1.6 : 1.6
@@ -164,9 +175,9 @@ export function gambarWajahPixel(
     mataCx.forEach((cx) => alis(cx, 0))
   }
   // Mulut ekspresi blok pixel: tutup mulut tergambar, gambar ulang.
-  const mx = samping === 0 ? 0 : samping * 10.5
-  const my = -47.5
-  blok(mx - 4.8, my - 3.2, 9.6, 6.4, '#ffd6b2')
+  const mx = samping === 0 ? 0 : samping * 6.5
+  const my = -62.5
+  blok(mx - 3.2, my - 1.6, 6.4, 4.8, '#ffd6b2')
   if (opsi.bicara) {
     const bukaMulut = Math.abs(Math.sin(detik * 11 + benih)) > 0.45
     blok(mx - 1.6, my - 1.6, 3.2, bukaMulut ? 4.8 : 1.6, '#8a4636')
@@ -190,12 +201,12 @@ export function gambarWajahPixel(
     blok(mx + 1.6, my - 1.6, 1.6, 1.6, '#964a3a')
   }
   if (ekspresi === 'malu' || ekspresi === 'senang' || ekspresi === 'tertawa') {
-    for (const cx of samping === 0 ? [-11, 11] : [samping * 3]) {
-      blok(cx - 3.2, -51.2, 6.4, 3.2, 'rgba(248,150,150,.55)')
+    for (const cx of samping === 0 ? [-4.2, 4.2] : [samping * 2.5]) {
+      blok(cx - 1.6, -63.5, 3.2, 3.2, 'rgba(248,150,150,.25)')
     }
   }
   if (ekspresi === 'takut' || ekspresi === 'lelah' || opsi.lingkungan === 'basah') {
-    const ty = -64 + ((detik * 14 + benih) % 9)
+    const ty = -70 + ((detik * 14 + benih) % 9)
     blok(13.6, ty, 1.6, 3.2, '#7ec8e8')
   }
   if (opsi.lingkungan === 'silau') {
@@ -513,6 +524,215 @@ function tandaEkspresi(g: CanvasRenderingContext2D, x: number, y: number, s: num
   g.fillText(tanda, x + 20 * s, y - 84 * s)
 }
 
+
+// ── Rig tubuh emote ──────────────────────────────────────────────────
+// Sebab lama emote terasa bukan karakternya: sprite diam, lalu persegi
+// lengan digambar TERPISAH di luar badan + kotak simbol melayang.
+// Sekarang badan dipotong dari sheet *-badan.png (lengan asli dihapus)
+// menjadi kepala/badan/pinggang/kaki, dan lengan digambar berengsel
+// dari bahu karakter sendiri. Emote = tubuh yang bergerak.
+export interface PoseLengan { sudut: number; siku: number }
+export interface PoseRig {
+  kepalaDx: number; kepalaDy: number; kepalaMiring: number
+  badanMiring: number; badanDy: number; badanSkalaY: number
+  lenganKiri: PoseLengan; lenganKanan: PoseLengan
+  kakiKiri: number; kakiKanan: number
+}
+const POSE_NETRAL: PoseRig = {
+  kepalaDx: 0, kepalaDy: 0, kepalaMiring: 0, badanMiring: 0, badanDy: 0,
+  badanSkalaY: 1, lenganKiri: { sudut: 6, siku: 4 }, lenganKanan: { sudut: 6, siku: 4 },
+  kakiKiri: 0, kakiKanan: 0,
+}
+function poseGabung(a: Partial<PoseRig>, k: number): PoseRig {
+  const lerp = (u: number, v: number) => u + (v - u) * k
+  const lengan = (u: PoseLengan, v?: PoseLengan): PoseLengan =>
+    v ? { sudut: lerp(u.sudut, v.sudut), siku: lerp(u.siku, v.siku) } : u
+  return {
+    kepalaDx: lerp(POSE_NETRAL.kepalaDx, a.kepalaDx ?? 0),
+    kepalaDy: lerp(POSE_NETRAL.kepalaDy, a.kepalaDy ?? 0),
+    kepalaMiring: lerp(0, a.kepalaMiring ?? 0),
+    badanMiring: lerp(0, a.badanMiring ?? 0),
+    badanDy: lerp(0, a.badanDy ?? 0),
+    badanSkalaY: lerp(1, a.badanSkalaY ?? 1),
+    lenganKiri: lengan(POSE_NETRAL.lenganKiri, a.lenganKiri),
+    lenganKanan: lengan(POSE_NETRAL.lenganKanan, a.lenganKanan),
+    kakiKiri: lerp(0, a.kakiKiri ?? 0),
+    kakiKanan: lerp(0, a.kakiKanan ?? 0),
+  }
+}
+const D2R = Math.PI / 180
+
+/** Pose emote pemain dari waktu sejak mulai (detik). Sudut lengan:
+ * 0 = turun di sisi badan, positif = terangkat keluar/ke depan,
+ * siku positif = lengan bawah menekuk ke atas/ke wajah. */
+export function poseEmote(id: EmoteId, t: number, detik: number, durasi: number): PoseRig {
+  const masuk = Math.min(1, t / 0.18)
+  const keluar = durasi > 100 ? 1 : Math.min(1, Math.max(0, (durasi - t) / 0.25))
+  const e = masuk * keluar
+  const os = (f: number, amp: number, fase = 0) => Math.sin(detik * f + fase) * amp * e
+  switch (id) {
+    case 'lambai': // lengan kanan terangkat penuh, lengan bawah melambai
+      return poseGabung({ lenganKanan: { sudut: 158, siku: os(11, 26) },
+        lenganKiri: { sudut: 10, siku: 8 }, kepalaMiring: -0.07, badanDy: -Math.abs(os(5.5, 1.6)) }, e)
+    case 'angguk':
+      return poseGabung({ kepalaDy: 2.6 + os(7, 1.8), badanDy: 1 + os(7, 0.7),
+        lenganKiri: { sudut: 8, siku: 10 }, lenganKanan: { sudut: 8, siku: 10 } }, e)
+    case 'tepuk': // dua lengan ke depan dada, telapak bertemu berulang
+      return poseGabung({ lenganKiri: { sudut: 30 + os(10, 8), siku: 102 - os(10, 16) },
+        lenganKanan: { sudut: 30 - os(10, 8), siku: 102 + os(10, 16) },
+        kepalaDy: -0.6 + os(10, 0.6), badanDy: -Math.abs(os(10, 1.2)) }, e)
+    case 'tertawa': // badan berguncang, tangan memegang perut, kepala mendongak
+      return poseGabung({ badanMiring: os(9, 0.055), kepalaDy: -2 + os(9, 1.1), kepalaMiring: os(9, 0.06),
+        lenganKiri: { sudut: 26, siku: 74 }, lenganKanan: { sudut: 26, siku: 74 }, badanDy: os(9, 1) }, e)
+    case 'menangis': // kepala tunduk, bahu bergetar, tangan menutup wajah
+      return poseGabung({ kepalaDy: 4.2, badanDy: 2.4 + os(13, 0.7), badanSkalaY: 0.965,
+        lenganKiri: { sudut: 45, siku: 142 }, lenganKanan: { sudut: 45, siku: 142 } }, e)
+    case 'menari': // lengan bergantian naik, pinggul goyang, kaki melangkah
+      return poseGabung({ lenganKiri: { sudut: 95 + os(6.4, 62), siku: 24 + os(6.4, 18) },
+        lenganKanan: { sudut: 95 - os(6.4, 62), siku: 24 - os(6.4, 18) },
+        badanMiring: os(6.4, 0.07), kepalaMiring: os(6.4, 0.09), kepalaDy: -Math.abs(os(12.8, 1.4)),
+        kakiKiri: os(6.4, 13), kakiKanan: -os(6.4, 13), badanDy: -Math.abs(os(6.4, 2)) }, e)
+    case 'bersorak': // lompat, dua lengan V ke atas, kaki menekuk
+      return poseGabung({ lenganKiri: { sudut: 152, siku: 8 }, lenganKanan: { sudut: 152, siku: 8 },
+        kepalaDy: -1.6, badanDy: -Math.abs(os(7.5, 5)), kakiKiri: 16, kakiKanan: -16 }, e)
+    case 'angkat-bahu': // bahu naik, telapak terbuka ke samping, kepala miring
+      return poseGabung({ badanDy: -2.2, kepalaMiring: 0.1, kepalaDy: 0.8,
+        lenganKiri: { sudut: 58, siku: 66 }, lenganKanan: { sudut: 58, siku: 66 } }, e)
+    case 'menunjuk': // lengan kanan lurus menunjuk, badan condong mengikuti
+      return poseGabung({ lenganKanan: { sudut: 88, siku: 2 }, lenganKiri: { sudut: 14, siku: 22 },
+        badanMiring: 0.045, kepalaMiring: 0.04 }, e)
+    case 'membungkuk': // badan + kepala membungkuk, lengan menggantung
+      return poseGabung({ badanSkalaY: 0.86, badanDy: 6, kepalaDy: 8.4,
+        lenganKiri: { sudut: 2, siku: 2 }, lenganKanan: { sudut: 2, siku: 2 } }, e)
+    case 'jempol': // siku menekuk, jempol ke atas di depan dada
+      return poseGabung({ lenganKanan: { sudut: 34, siku: 106 }, lenganKiri: { sudut: 12, siku: 18 },
+        kepalaMiring: -0.05, badanDy: -Math.abs(os(6, 1)) }, e)
+    case 'facepalm': // telapak menutup dahi, kepala tunduk menggeleng pelan
+      return poseGabung({ lenganKanan: { sudut: 75, siku: 138 }, lenganKiri: { sudut: 8, siku: 14 },
+        kepalaDy: 3.4, kepalaDx: os(4.5, 1.6), badanDy: 1.6 }, e)
+    case 'tidur': // kepala miring terkulai, badan bergoyang sangat pelan
+      return poseGabung({ kepalaMiring: 0.16 + os(1.1, 0.03), kepalaDy: 2.6, badanDy: 3.4,
+        badanMiring: os(1.1, 0.02), lenganKiri: { sudut: 4, siku: 6 }, lenganKanan: { sudut: 4, siku: 6 } }, e)
+  }
+}
+
+/** Pose idle berlapis: tangan benar-benar bergerak (garuk, regang, jam). */
+export function poseIdle(id: string, detik: number): PoseRig {
+  const os = (f: number, amp: number) => Math.sin(detik * f) * amp
+  switch (id) {
+    case 'garuk': return poseGabung({ lenganKanan: { sudut: 128, siku: 42 + os(13, 14) }, kepalaMiring: 0.08 }, 1)
+    case 'regang': return poseGabung({ lenganKiri: { sudut: 168, siku: 6 }, lenganKanan: { sudut: 168, siku: 6 },
+      badanDy: -2.4, kepalaDy: -1.8, kakiKiri: 5, kakiKanan: -5 }, 1)
+    case 'lihat-jam': return poseGabung({ lenganKiri: { sudut: 34, siku: 88 }, kepalaDy: 2.2, kepalaMiring: 0.06 }, 1)
+    case 'cek-aksesori': return poseGabung({ lenganKanan: { sudut: 30, siku: 82 + os(3, 8) }, kepalaDy: 1.6 }, 1)
+    case 'rapikan-baju': return poseGabung({ lenganKiri: { sudut: 22, siku: 58 + os(6, 10) },
+      lenganKanan: { sudut: 22, siku: 58 - os(6, 10) }, kepalaDy: 2 }, 1)
+    case 'nguap': return poseGabung({ lenganKanan: { sudut: 40, siku: 128 }, kepalaDy: -1.4, badanDy: os(2, 0.8) }, 1)
+    case 'main-aksesori': return poseGabung({ lenganKanan: { sudut: 28, siku: 76 + os(7, 16) }, kepalaMiring: os(3.5, 0.05) }, 1)
+    case 'tari-kecil': return poseGabung({ lenganKiri: { sudut: 58 + os(5, 30), siku: 30 },
+      lenganKanan: { sudut: 58 - os(5, 30), siku: 30 }, badanMiring: os(5, 0.05),
+      kakiKiri: os(5, 8), kakiKanan: -os(5, 8) }, 1)
+    case 'lihat-sekitar': return poseGabung({ kepalaDx: os(1.4, 2.2), kepalaMiring: os(1.4, 0.05) }, 1)
+    case 'duduk': return poseGabung({ badanDy: 5.5, kakiKiri: 34, kakiKanan: -34,
+      lenganKiri: { sudut: 24, siku: 40 }, lenganKanan: { sudut: 24, siku: 40 } }, 1)
+    default: return poseGabung({ badanDy: Math.round(Math.sin(detik * 2.2)) * 0.7,
+      lenganKiri: { sudut: 6 + os(2.2, 2), siku: 4 }, lenganKanan: { sudut: 6 - os(2.2, 2), siku: 4 } }, 1)
+  }
+}
+
+interface WarnaLengan { lengan: string; lenganGelap: string; kulit: string; kulitGelap: string; panjang: boolean }
+function warnaLengan(nama: SpritePixel, warnaBaju?: string): WarnaLengan {
+  if (nama === 'npc') return { lengan: warnaBaju ?? '#5c7a3a', lenganGelap: 'rgba(20,32,16,.55)', kulit: '#f2c79b', kulitGelap: '#c98d5f', panjang: true }
+  return { lengan: '#f4f1e6', lenganGelap: 'rgba(90,90,80,.5)', kulit: '#ffd6b2', kulitGelap: '#d99e72', panjang: false }
+}
+
+/** Gambar rig tubuh: kaki, pinggang, badan, kepala, lengan jauh.
+ * Mengembalikan fungsi menggambar lengan dekat (sesudah item/wajah)
+ * + posisi tangan, atau null bila sheet badan belum termuat. */
+export function gambarRigPixel(
+  g: CanvasRenderingContext2D, nama: SpritePixel,
+  x: number, y: number, tinggi: number, arah: string, pose: PoseRig,
+  warnaBaju?: string,
+): { lenganDepan: () => [number, number]; tanganKiri: [number, number]; tanganKanan: [number, number] } | null {
+  const img = cache.get(`${nama}-badan`)
+  if (!img || !img.complete || img.naturalWidth === 0) return null
+  const baris = BARIS_ARAH[arah] ?? 0
+  const s = tinggi / 80
+  const lebar = (tinggi * 64) / 80 * 1.12
+  const sx = lebar / 64
+  const X = (cx: number) => x + (cx - 31.5) * sx
+  const Y = (cy: number) => y + (cy - 80) * s
+  g.imageSmoothingEnabled = false
+  const potong = (cx: number, cy: number, w: number, h: number,
+    pivotCx: number, pivotCy: number, miring: number, dx = 0, dy = 0, skalaY = 1) => {
+    g.save()
+    g.translate(X(pivotCx) + dx * s, Y(pivotCy) + dy * s)
+    if (miring) g.rotate(miring)
+    if (skalaY !== 1) g.scale(1, skalaY)
+    g.drawImage(img, cx, baris * 80 + cy, w, h,
+      (cx - pivotCx) * sx, (cy - pivotCy) * s, w * sx, h * s)
+    g.restore()
+  }
+  const samping = arah === 'kiri' || arah === 'kanan'
+  const hadap = arah === 'kiri' ? -1 : 1
+  // Kaki berengsel di pinggul, lalu pinggang/rok, badan, kepala.
+  potong(14, 56, 18, 24, 27, 58, pose.kakiKiri * D2R * (samping ? hadap : 1), 0, pose.badanDy)
+  potong(32, 56, 18, 24, 36, 58, pose.kakiKanan * D2R * (samping ? hadap : -1), 0, pose.badanDy)
+  potong(8, 42, 48, 18, 31.5, 46, pose.badanMiring * 0.5, 0, pose.badanDy, pose.badanSkalaY)
+  potong(8, 20, 48, 26, 31.5, 45, pose.badanMiring, 0, pose.badanDy, pose.badanSkalaY)
+  potong(8, 0, 48, 25, 31.5, 23, pose.kepalaMiring + pose.badanMiring,
+    pose.kepalaDx, pose.kepalaDy + pose.badanDy)
+
+  const w = warnaLengan(nama, warnaBaju)
+  const segmen = (x1: number, y1: number, x2: number, y2: number, tebal: number, warna: string) => {
+    g.strokeStyle = warna
+    g.lineWidth = Math.max(2, tebal * s)
+    g.lineCap = 'square'
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke()
+  }
+  // Lengan berengsel bahu -> siku -> tangan. sudut positif keluar/depan.
+  const lengan = (sisi: -1 | 1, p: PoseLengan, jauh: boolean): [number, number] => {
+    const bahuCx = samping ? 31.5 : 31.5 + sisi * 6.4
+    const bx = X(bahuCx), by = Y(28.5) + pose.badanDy * s
+    const arahPutar = samping ? -hadap : -sisi
+    const a1 = arahPutar * p.sudut * D2R
+    const a2 = arahPutar * (p.sudut - p.siku) * D2R
+    const L1 = 9.5 * s, L2 = 8.5 * s
+    const ex = bx - Math.sin(a1) * L1, ey = by + Math.cos(a1) * L1
+    const hx = ex - Math.sin(a2) * L2, hy = ey + Math.cos(a2) * L2
+    const gelap = jauh ? 0.82 : 1
+    g.save()
+    if (jauh) g.globalAlpha = 0.9
+    segmen(bx, by, ex, ey, 5.4, w.lenganGelap)
+    segmen(bx, by, ex, ey, 4.3, w.lengan)
+    if (w.panjang) {
+      segmen(ex, ey, hx, hy, 4.8, w.lenganGelap)
+      segmen(ex, ey, hx, hy, 3.8, w.lengan)
+    } else {
+      segmen(ex, ey, hx, hy, 4.4, w.kulitGelap)
+      segmen(ex, ey, hx, hy, 3.4, w.kulit)
+    }
+    // Tangan dengan jari sederhana mengikuti arah lengan bawah.
+    const ux = (hx - ex) / L2, uy = (hy - ey) / L2
+    segmen(hx, hy, hx + ux * 3.2 * s, hy + uy * 3.2 * s, 4, w.kulitGelap)
+    segmen(hx, hy, hx + ux * 3.2 * s, hy + uy * 3.2 * s, 3.1, w.kulit)
+    g.restore()
+    void gelap
+    return [hx + ux * 3.4 * s, hy + uy * 3.4 * s]
+  }
+  let tanganKiri: [number, number], tanganKanan: [number, number]
+  if (samping) {
+    tanganKiri = [x, y]
+    tanganKanan = [0, 0]
+    return { tanganKiri, tanganKanan,
+      lenganDepan: () => (tanganKanan = lengan(1, pose.lenganKanan, false)) }
+  }
+  tanganKiri = lengan(-1, pose.lenganKiri, arah === 'atas')
+  tanganKanan = [0, 0]
+  return { tanganKiri, tanganKanan,
+    lenganDepan: () => (tanganKanan = lengan(1, pose.lenganKanan, false)) }
+}
+
 /** NPC pixel hidup: rutinitas kontekstual (menyiram/menyapu/ngobrol/
  * duduk/patroli), menoleh ke pemain saat dekat, membalas lambaian,
  * ekspresi overlay wajah + kedip acak, idle berlapis, LOD jauh. */
@@ -533,15 +753,37 @@ export function gambarNpcPixelEkspresif(
     : dekat ? 'senang'
     : idle.lapisan > 0 && !bergerakJalan ? idle.ekspresi
     : EKSPRESI[Math.floor(detik / 3.2 + benih) % EKSPRESI.length]
-  const lompat = !reduced && lod < 2 && (ekspresi === 'semangat' || ekspresi === 'tertawa') ? -Math.abs(Math.round(Math.sin(detik * 6 + benih) * 4)) : 0
-  const duduk = !reduced && rutinitas === 'duduk' ? 7 : !reduced && idle.id === 'duduk' && !bergerakJalan ? 7 : 0
-  const yy = y + lompat + duduk
+  const yy = y
+  // Pose tubuh NPC: membalas lambai / menyapa dekat / rutinitas / idle.
+  // Tubuh NPC sendiri yang bergerak, bukan garis tangan terpisah.
+  const melambai = !reduced && lod < 2 && !bergerakJalan && (opsi.balasLambai || dekat)
+  const poseNpc: PoseRig = reduced || bergerakJalan ? POSE_NETRAL
+    : melambai ? poseEmote('lambai', 1, detik + benih * 0.13, 999)
+    : rutinitas === 'menyiram' ? poseGabung({ lenganKanan: { sudut: 62 + Math.sin(detik * 3.4 + benih) * 9, siku: 18 },
+        lenganKiri: { sudut: 18, siku: 30 }, badanMiring: 0.03, kepalaDy: 1.2 }, 1)
+    : rutinitas === 'menyapu' ? poseGabung({ lenganKanan: { sudut: 48 + Math.sin(detik * 3.4 + benih) * 14, siku: 12 },
+        lenganKiri: { sudut: 40 + Math.sin(detik * 3.4 + benih) * 14, siku: 34 },
+        badanSkalaY: 0.96, badanDy: 2, kepalaDy: 2.6 }, 1)
+    : rutinitas === 'ngobrol' ? poseGabung({
+        lenganKanan: { sudut: 34 + Math.max(0, Math.sin(detik * 2.2 + benih)) * 30, siku: 46 + Math.sin(detik * 4.4 + benih) * 16 },
+        lenganKiri: { sudut: 34 + Math.max(0, -Math.sin(detik * 2.2 + benih)) * 30, siku: 46 - Math.sin(detik * 4.4 + benih) * 16 },
+        kepalaMiring: Math.sin(detik * 1.8 + benih) * 0.05, kepalaDy: Math.sin(detik * 3.6 + benih) * 0.8 }, 1)
+    : ekspresi === 'semangat' || ekspresi === 'tertawa' ? poseEmote('bersorak', 1, detik + benih * 0.13, 999)
+    : poseIdle(idle.id, detik + benih * 0.13)
   // Menoleh ke pemain saat dekat (mata/kepala), selain itu arah jalan/rutinitas.
   const arah = dekat && opsi.pandangX !== undefined
     ? (Math.abs(opsi.pandangX) > 0.55 ? (opsi.pandangX < 0 ? 'kiri' : 'kanan') : (opsi.pandangY ?? 0) < -0.55 ? 'atas' : 'bawah')
     : arahJalan
-  const berhasil = gambarSpritePixel(g, jenisNpcPixel(nama), x, yy, tinggi, arah, bergerakJalan && !reduced, bergerakJalan ? faseJalan : reduced ? 1 : detik + benih * 0.01)
-  if (!berhasil) return false
+  const identitasAwal = identitasTokoh(nama)
+  const PALET_AWAL = ['#2e7d4f', '#16324f', '#8a5a3b', '#a13b3b', '#c98a2e', '#105666', '#839958', '#335141']
+  const rig = !bergerakJalan && !reduced
+    ? gambarRigPixel(g, jenisNpcPixel(nama), x, yy, tinggi, arah, poseNpc,
+        identitasAwal?.baju ?? PALET_AWAL[benih % PALET_AWAL.length])
+    : null
+  if (!rig) {
+    const berhasil = gambarSpritePixel(g, jenisNpcPixel(nama), x, yy, tinggi, arah, bergerakJalan && !reduced, bergerakJalan ? faseJalan : reduced ? 1 : detik + benih * 0.01)
+    if (!berhasil) return false
+  }
   const s = tinggi / 80
   const px = (dx: number, dy: number, w: number, h: number, warna: string) => {
     g.fillStyle = warna
@@ -604,35 +846,24 @@ export function gambarNpcPixelEkspresif(
       garis2([[8.5, -43], [9.5, -35], [8.5, -29.5]], warnaTas, 2)
     }
   }
-  // Rutinitas: alat + gestur, hanya LOD penuh/sedang dan tidak dekat dialog.
-  if (!reduced && lod < 2 && !bergerakJalan) {
-    const ayun = Math.round(Math.sin(detik * 3.4 + benih) * 5)
+  // Lengan dekat digambar sesudah tas/identitas; alat rutinitas
+  // menempel di tangan hasil rig, bukan melayang sendiri.
+  const tangan = rig ? rig.lenganDepan() : null
+  if (!reduced && lod < 2 && !bergerakJalan && tangan && !melambai) {
+    const s2 = tinggi / 80
+    const tx = (tangan[0] - x) / s2, ty = (tangan[1] - yy) / s2
     if (rutinitas === 'menyiram') {
-      rr2(11, -35 + ayun, 9, 7.4, 2.6, '#3b7ea1', '#256b8c'); garis2([[19, -32 + ayun], [24.5, -28.5 + ayun]], '#3b7ea1', 2.2)
-      for (let i = 0; i < 3; i++) px(23 + i * 2.6, -24 + ayun + ((detik * 22 + i * 5 + benih) % 10), 1.8, 3.6, '#7ec8e8')
+      rr2(tx - 2, ty - 3, 10, 7.4, 2.6, '#3b7ea1', '#256b8c')
+      garis2([[tx + 7, ty], [tx + 13, ty + 3.4]], '#3b7ea1', 2.2)
+      for (let i = 0; i < 3; i++) px(tx + 11.5 + i * 2.6, ty + 5 + ((detik * 22 + i * 5 + benih) % 10), 1.8, 3.6, '#7ec8e8')
     } else if (rutinitas === 'menyapu') {
-      garis2([[13 + ayun, -42], [10 + ayun, -13]], '#8a6a2f', 2.4)
-      rr2(4 + ayun, -13.5, 13, 5.4, 2.4, '#c98a2e')
-    } else if (rutinitas === 'ngobrol') {
-      // Gestur tangan bergantian seperti mengobrol.
-      const sisi = Math.sin(detik * 2.2 + benih) > 0 ? 1 : -1
-      garis2([[sisi * 12, -40], [sisi * 16, -48 + ayun]], warnaBaju, 4.6)
-      g.fillStyle = identitas?.kulit ?? '#f2c79b'
-      g.fillRect(Math.round(x + (sisi * 16.5 - 3.2) * s), Math.round(yy + (-53.2 + ayun) * s), Math.max(2, Math.round(6.4 * s)), Math.max(2, Math.round(6.4 * s)))
+      garis2([[tx, ty], [tx + 4, -13]], '#8a6a2f', 2.4)
+      rr2(tx - 2.5, -13.5, 13, 5.4, 2.4, '#c98a2e')
     }
   }
-  if (lod === 0) gambarWajahPixel(g, x, yy, tinggi, arah, ekspresi, detik, benih, { ...opsi, bicara: opsi.bicara || (rutinitas === 'ngobrol' && !dekat && Math.sin(detik * 0.9 + benih) > 0.2) })
-  // Melambai: dekat, semangat, atau membalas lambaian pemain.
-  if (!reduced && lod < 2 && (dekat || ekspresi === 'semangat' || opsi.balasLambai)) {
-    const ayun = Math.round(Math.sin(detik * 8 + benih) * 4)
-    garis2([[11, -41], [15.5, -51 + ayun]], warnaBaju, 3.6)
-    g.fillStyle = identitas?.kulit ?? '#f2c79b'
-    g.fillRect(Math.round(x + 14.3 * s), Math.round(yy + (-58.2 + ayun) * s), Math.max(2, Math.round(6.4 * s)), Math.max(2, Math.round(6.4 * s)))
-  }
-  if (!reduced && lod < 2) {
-    const tanda = ekspresi === 'kaget' || ekspresi === 'takut' ? '!' : ekspresi === 'berpikir' || ekspresi === 'bingung' ? '?' : ekspresi === 'lelah' || ekspresi === 'ngantuk' ? 'Z' : ekspresi === 'kesal' || ekspresi === 'marah' ? 'x' : ekspresi === 'sedih' ? '…' : ekspresi === 'biasa' ? '' : '♪'
-    tandaEkspresi(g, x, yy, s, tanda)
-  }
+  if (lod === 0) gambarWajahPixel(g, x, yy, tinggi, arah, ekspresi, detik, benih,
+    { ...opsi, kepalaDx: poseNpc.kepalaDx, kepalaDy: poseNpc.kepalaDy + poseNpc.badanDy,
+      bicara: opsi.bicara || (rutinitas === 'ngobrol' && !dekat && Math.sin(detik * 0.9 + benih) > 0.2) })
   return true
 }
 
@@ -656,48 +887,36 @@ export function gambarPemainPixelEkspresif(
   const idle = idleBerlapis(opsi.detikIdle ?? 0, 42)
   const ekspresi: EkspresiHidup = reaksi ?? emoteAktif?.ekspresi
     ?? (bergerak || reduced ? 'biasa' : idle.lapisan > 0 ? idle.ekspresi : 'senang')
-  const gerakEmote = emoteAktif?.gerak
-  const lompat = !reduced && (ekspresi === 'berhasil' || ekspresi === 'semangat' || ekspresi === 'tertawa' || gerakEmote === 'lompat')
-    ? -Math.abs(Math.round(Math.sin(detik * 7) * 5)) : 0
-  const geleng = !reduced && (ekspresi === 'gagal' || ekspresi === 'kesal' || ekspresi === 'berpikir' || gerakEmote === 'geleng')
-    ? Math.round(Math.sin(detik * 5) * 3) : 0
-  const goyang = !reduced && (gerakEmote === 'goyang' || idle.id === 'tari-kecil')
-    ? Math.round(Math.sin(detik * 8) * 4) : 0
-  const tunduk = !reduced && gerakEmote === 'tunduk' ? 4 : 0
-  const duduk = !reduced && !bergerak && (idle.id === 'duduk' || emoteAktif?.id === 'tidur') ? 7 : 0
-  const angguk = !reduced && (ekspresi === 'senang' || gerakEmote === 'angguk') ? Math.round(Math.sin(detik * 3.4)) : 0
-  const xx = x + geleng + goyang
-  const yy = y + lompat + angguk + tunduk + duduk
-  const berhasil = gambarSpritePixel(g, nama, xx, yy, tinggi, arah, bergerak && !reduced, bergerak ? fase : detik)
-  if (!berhasil) return false
+  // Pose tubuh: emote > reaksi > idle > napas. Input gerak membatalkan
+  // emote pada frame yang sama (emoteAktif gugur saat bergerak).
+  const tEmote = detik - (opsi.emoteMulai ?? detik)
+  const pose: PoseRig = reduced ? POSE_NETRAL
+    : emoteAktif ? poseEmote(emoteAktif.id, tEmote, detik, emoteAktif.durasi)
+    : reaksi === 'berhasil' || reaksi === 'semangat' ? poseEmote('bersorak', 1, detik, 999)
+    : reaksi === 'gagal' || reaksi === 'kesal' ? poseGabung({ kepalaDx: Math.sin(detik * 5) * 2.4,
+        kepalaDy: 2.4, lenganKiri: { sudut: 16, siku: 30 }, lenganKanan: { sudut: 16, siku: 30 } }, 1)
+    : opsi.lingkungan === 'panas' && !bergerak ? poseGabung({
+        lenganKanan: { sudut: 122, siku: Math.sin(detik * 10) * 24 },
+        kepalaDy: 1.4, badanDy: 1 }, 1)
+    : dekatNpc && !bergerak ? poseEmote('lambai', 1, detik, 999)
+    : !bergerak ? poseIdle(idle.id, detik)
+    : POSE_NETRAL
+  const rig = !bergerak && !reduced ? gambarRigPixel(g, nama, x, y, tinggi, arah, pose) : null
+  if (!rig) {
+    const berhasil = gambarSpritePixel(g, nama, x, y, tinggi, arah, bergerak && !reduced, bergerak ? fase : detik)
+    if (!berhasil) return false
+  }
   const lod = opsi.kurangiEfek ? 1 : 0
-  gambarLapisanItemPixel(g, xx, yy, tinggi, penampilan, arah, {
+  gambarLapisanItemPixel(g, x, y + pose.badanDy * (tinggi / 80) * 0.6, tinggi, penampilan, arah, {
     detik, bergerak, ekspresi, angin: opsi.lingkungan === 'angin', lod,
   })
-  const s = tinggi / 80
-  if (!opsi.kurangiEfek) gambarWajahPixel(g, xx, yy, tinggi, arah, ekspresi, detik, 42, opsi)
-  // Lengan emote/idle: lambai, tepuk, menunjuk, jempol, garuk, regang, kipas panas.
-  const lengan = (dx: number, dy: number, w = 6, h = 18) => {
-    g.fillStyle = '#2e7d4f'
-    g.fillRect(Math.round(xx + dx * s), Math.round(yy + dy * s), Math.max(2, Math.round(w * s)), Math.max(2, Math.round(h * s)))
-    g.fillStyle = '#f2c79b'
-    g.fillRect(Math.round(xx + (dx - 1) * s), Math.round(yy + (dy - 6) * s), Math.max(2, Math.round(8 * s)), Math.max(2, Math.round(8 * s)))
-  }
-  if (!reduced) {
-    const ayun = Math.round(Math.sin(detik * 9) * 4)
-    if (emoteAktif?.id === 'lambai' || dekatNpc || ekspresi === 'semangat' || ekspresi === 'berhasil') lengan(15, -58 + ayun)
-    else if (emoteAktif?.id === 'tepuk') { lengan(13, -50 + ayun, 6, 12); lengan(-19, -50 - ayun, 6, 12) }
-    else if (emoteAktif?.id === 'menunjuk' || emoteAktif?.id === 'jempol') lengan(17, -50, 14, 6)
-    else if (emoteAktif?.id === 'facepalm') lengan(5, -62, 8, 10)
-    else if (idle.id === 'garuk' && !bergerak) lengan(11, -70 + ayun, 6, 12)
-    else if (idle.id === 'regang' && !bergerak) { lengan(15, -76 + ayun, 6, 16); lengan(-21, -76 - ayun, 6, 16) }
-    else if (idle.id === 'lihat-jam' && !bergerak) lengan(13, -44, 10, 6)
-    else if (opsi.lingkungan === 'panas' && !bergerak) lengan(15, -58 + ayun, 6, 12)
-  }
-  if (!reduced && ekspresi !== 'biasa') {
-    const tanda = emoteAktif?.tanda ?? idle.tanda
-      ?? (ekspresi === 'berhasil' || ekspresi === 'bangga' ? '★' : ekspresi === 'gagal' || ekspresi === 'kesal' || ekspresi === 'marah' ? 'x' : ekspresi === 'kaget' || ekspresi === 'takut' ? '!' : ekspresi === 'berpikir' || ekspresi === 'bingung' ? '?' : ekspresi === 'lelah' || ekspresi === 'ngantuk' ? 'Z' : ekspresi === 'sedih' ? '…' : '♪')
-    tandaEkspresi(g, xx, yy, s, tanda || '♪', ekspresi === 'gagal')
+  if (!opsi.kurangiEfek) gambarWajahPixel(g, x, y, tinggi, arah, ekspresi, detik, 42,
+    { ...opsi, kepalaDx: pose.kepalaDx, kepalaDy: pose.kepalaDy + pose.badanDy })
+  // Lengan dekat di atas item: tangan yang melambai adalah tangan karakter.
+  if (rig) rig.lenganDepan()
+  // Hanya tidur yang menyisakan tanda kecil; emote lain cukup tubuhnya.
+  if (!reduced && emoteAktif?.id === 'tidur') {
+    tandaEkspresi(g, x, y + pose.badanDy * (tinggi / 80), tinggi / 80, 'Z')
   }
   return true
 }
