@@ -1011,8 +1011,8 @@
   margin-top: auto;
 }
 .mb123-sampul .mb-avatar-besar {
-  width: min(148px, 42vw);
-  height: min(188px, 53vw);
+  width: 128px;
+  height: 160px;
 }
 .mb123-sampul .mb-sampul-magi {
   width: 76px;
@@ -1025,8 +1025,8 @@
 }
 @media (max-height: 700px) {
   .mb123-sampul .mb-avatar-besar {
-    width: min(132px, 38vw);
-    height: min(168px, 48vw);
+    width: 128px;
+    height: 160px;
   }
 }
 
@@ -1415,3 +1415,6 @@
     font-size: 12px;
   }
 }
+
+/* Avatar sampul 160px: wadah sama persis supaya kaki menapak, tidak melayang. */
+.mb-avatar-besar { width: 128px !important; height: 160px !important; }

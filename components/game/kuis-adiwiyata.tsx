@@ -17,13 +17,21 @@ function acakSoal(): Prepared[] {
     const j = Math.floor(Math.random() * (i + 1))
     ;[salin[i], salin[j]] = [salin[j], salin[i]]
   }
-  return salin.map((soal, i) => ({
-    id: `soal-${i}`,
-    q: soal.pertanyaan,
-    options: soal.pilihan.map((text, j) => ({ key: String.fromCharCode(65 + j), text })),
-    correctIndex: soal.jawabanIndex,
-    explanation: soal.penjelasan,
-  }))
+  return salin.map((soal, i) => {
+    // Urutan pilihan ikut diacak supaya posisi jawaban tidak hafalan.
+    const urutan = soal.pilihan.map((_, j) => j)
+    for (let k = urutan.length - 1; k > 0; k -= 1) {
+      const j = Math.floor(Math.random() * (k + 1))
+      ;[urutan[k], urutan[j]] = [urutan[j], urutan[k]]
+    }
+    return {
+      id: `soal-${i}`,
+      q: soal.pertanyaan,
+      options: urutan.map((asal, j) => ({ key: String.fromCharCode(65 + j), text: soal.pilihan[asal] })),
+      correctIndex: urutan.indexOf(soal.jawabanIndex),
+      explanation: soal.penjelasan,
+    }
+  })
 }
 
 /**

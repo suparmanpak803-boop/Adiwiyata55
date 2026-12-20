@@ -76,6 +76,46 @@ import { KUCING_SEKOLAH, sebabNpc, TUTUP_BOTOL } from '@/lib/apa-itu-adiwiyata/r
 
 const KECEPATAN = 205 // unit dunia per detik (audit rasa main 4: naik dari 160)
 const JARAK_BICARA = 56
+
+/** Interaksi dunia bebas (duduk, baca papan, minum, siram, lihat):
+ * murni kosmetik, tidak mengubah misi/ekonomi/simpanan. Posisi
+ * mengikuti prop yang digambar gambarDetailIndonesia per peta. */
+interface InteraksiDunia {
+  id: string
+  peta: string
+  x: number
+  y: number
+  label: string
+  aksi: 'duduk' | 'baca' | 'minum' | 'siram' | 'lihat' | 'makan'
+  toast: string
+}
+const INTERAKSI_DUNIA: InteraksiDunia[] = [
+  { id: 'bangku-gerbang', peta: 'gerbang', x: 590, y: 300, label: 'Duduk di bangku', aksi: 'duduk', toast: 'Duduk sebentar, lihat gerbang sekolah.' },
+  { id: 'papan-piket', peta: 'gerbang', x: 642, y: 406, label: 'Baca papan piket', aksi: 'baca', toast: 'Jadwal piket: sapu dan siram tanaman.' },
+  { id: 'papan-sman55', peta: 'gerbang', x: 104, y: 452, label: 'Baca papan sekolah', aksi: 'baca', toast: 'SMAN 55 Jakarta, sekolah Adiwiyata.' },
+  { id: 'pot-gerbang', peta: 'gerbang', x: 250, y: 162, label: 'Siram pot bunga', aksi: 'siram', toast: 'Pot bunga disiram, segar lagi.' },
+  { id: 'sepeda-gerbang', peta: 'gerbang', x: 96, y: 162, label: 'Lihat sepeda', aksi: 'lihat', toast: 'Sepeda parkir rapi di dekat gerbang.' },
+  { id: 'bangku-kantin-1', peta: 'kantin', x: 180, y: 370, label: 'Duduk makan', aksi: 'makan', toast: 'Duduk makan di bangku kantin.' },
+  { id: 'bangku-kantin-2', peta: 'kantin', x: 360, y: 370, label: 'Duduk makan', aksi: 'makan', toast: 'Duduk makan di bangku kantin.' },
+  { id: 'bangku-kantin-3', peta: 'kantin', x: 540, y: 370, label: 'Duduk makan', aksi: 'makan', toast: 'Duduk makan di bangku kantin.' },
+  { id: 'kursi-kantin', peta: 'kantin', x: 109, y: 366, label: 'Duduk di kursi', aksi: 'duduk', toast: 'Duduk di kursi plastik warung.' },
+  { id: 'menu-kantin', peta: 'kantin', x: 104, y: 330, label: 'Baca menu', aksi: 'baca', toast: 'Menu hari ini: nasi, es teh, buah.' },
+  { id: 'dispenser-kantin', peta: 'kantin', x: 569, y: 240, label: 'Minum air', aksi: 'minum', toast: 'Minum air putih, isi ulang tumbler.' },
+  { id: 'pot-kantin', peta: 'kantin', x: 96, y: 312, label: 'Siram pot', aksi: 'siram', toast: 'Tanaman kantin disiram.' },
+  { id: 'bangku-kebun', peta: 'kebun', x: 360, y: 418, label: 'Duduk di bangku', aksi: 'duduk', toast: 'Duduk lihat kebun sekolah.' },
+  { id: 'papan-kebun', peta: 'kebun', x: 110, y: 314, label: 'Baca papan kebun', aksi: 'baca', toast: 'Jadwal kebun: siram dan pupuk.' },
+  { id: 'pot-kebun', peta: 'kebun', x: 90, y: 404, label: 'Siram pot', aksi: 'siram', toast: 'Pot kebun disiram.' },
+  { id: 'ember-kebun', peta: 'kebun', x: 250, y: 342, label: 'Ambil air siram', aksi: 'siram', toast: 'Ember diisi, siap menyiram bedeng.' },
+  { id: 'bangku-taman', peta: 'taman', x: 150, y: 314, label: 'Duduk di bangku kolam', aksi: 'duduk', toast: 'Duduk di bangku, lihat kolam teratai.' },
+  { id: 'papan-taman', peta: 'taman', x: 620, y: 314, label: 'Baca papan taman', aksi: 'baca', toast: 'Jaga air, jaga taman tetap hijau.' },
+  { id: 'keran-taman', peta: 'taman', x: 340, y: 412, label: 'Cuci tangan', aksi: 'minum', toast: 'Cuci tangan di keran taman.' },
+  { id: 'pot-taman', peta: 'taman', x: 96, y: 162, label: 'Siram pot', aksi: 'siram', toast: 'Pot taman disiram.' },
+  { id: 'sepeda-taman', peta: 'taman', x: 646, y: 162, label: 'Lihat sepeda', aksi: 'lihat', toast: 'Sepeda bersandar di tepi taman.' },
+  { id: 'bangku-maggot', peta: 'maggot', x: 360, y: 418, label: 'Duduk di bangku', aksi: 'duduk', toast: 'Duduk sebentar di dekat kompos.' },
+  { id: 'papan-kompos', peta: 'maggot', x: 120, y: 394, label: 'Baca papan kompos', aksi: 'baca', toast: 'Sisa daun dan makanan jadi kompos.' },
+  { id: 'papan-jadwal', peta: 'maggot', x: 560, y: 134, label: 'Baca jadwal', aksi: 'baca', toast: 'Jadwal pakan dan panen maggot.' },
+  { id: 'pot-maggot', peta: 'maggot', x: 640, y: 404, label: 'Siram pot', aksi: 'siram', toast: 'Pot dekat kompos disiram.' },
+]
 const RADIUS_PEMAIN = 14
 const JARI_JOYSTICK = 52
 /** Deadzone joystick: geseran jempol di bawah 12% jari-jari diabaikan
@@ -2770,10 +2810,16 @@ export function Jelajah({
    * Isi tidak lagi bertumpuk dalam satu kartu. */
   const [faseDialog, setFaseDialog] = useState<'baca' | 'pilih' | 'pilih-cerita' | 'aksi'>('baca')
   const [nearby, setNearby] = useState<NpcDunia | null>(null)
+  const [dekatInteraksi, setDekatInteraksi] = useState<InteraksiDunia | null>(null)
+  const [dekatKucing, setDekatKucing] = useState<{ id: string; nama: string; x: number; y: number } | null>(null)
+  const dudukRef = useRef(false)
+  const dekatInteraksiRef = useRef<string | null>(null)
+  const dekatKucingRef = useRef<string | null>(null)
   const [rodaEmote, setRodaEmote] = useState(false)
   const [emoteAktif, setEmoteAktif] = useState<EmoteId | null>(null)
   const [kurangiEfek, setKurangiEfek] = useState(false)
   const emoteRef = useRef<{ id: EmoteId; mulai: number } | null>(null)
+  const interaksiRef = useRef<{ id: EmoteId; mulai: number } | null>(null)
   const diamSejakRef = useRef(0)
   const kurangiEfekRef = useRef(false)
   kurangiEfekRef.current = kurangiEfek
@@ -3037,6 +3083,46 @@ export function Jelajah({
   const saveRef = useRef(save)
   saveRef.current = save
 
+  const jalankanInteraksi = (it: InteraksiDunia) => {
+    klik()
+    const p = playerRef.current
+    if (it.aksi === 'duduk' || it.aksi === 'makan') {
+      p.x = it.x
+      p.y = it.y + 4
+      p.arah = 'bawah'
+      p.bergerak = false
+      dudukRef.current = true
+      interaksiRef.current = null
+    } else {
+      dudukRef.current = false
+      p.arah = arahKe(it.x - p.x, it.y - p.y)
+      interaksiRef.current = {
+        id: it.aksi === 'siram' || it.aksi === 'minum' ? 'membungkuk' : it.aksi === 'baca' ? 'angguk' : 'jempol',
+        mulai: performance.now() / 1000,
+      }
+    }
+    popsRef.current.push({ x: it.x, y: it.y - 18, t: 0, teks: it.label })
+    showToast(it.toast)
+  }
+
+  const interaksiKucing = (jenis: 'elus' | 'makan' | 'panggil') => {
+    if (!dekatKucing) return
+    klik()
+    const p = playerRef.current
+    dudukRef.current = false
+    p.arah = arahKe(dekatKucing.x - p.x, dekatKucing.y - p.y)
+    interaksiRef.current = { id: jenis === 'panggil' ? 'lambai' : 'membungkuk', mulai: performance.now() / 1000 }
+    popsRef.current.push({
+      x: dekatKucing.x, y: dekatKucing.y - 16, t: 0,
+      teks: jenis === 'elus' ? `${dekatKucing.nama} mendengkur` : jenis === 'makan' ? `${dekatKucing.nama} makan` : 'Meong',
+    })
+    showToast(
+      jenis === 'elus' ? `${dekatKucing.nama} dielus, mendengkur pelan.`
+        : jenis === 'makan' ? `${dekatKucing.nama} dikasih remah roti kantin.`
+        : `${dekatKucing.nama} menoleh, meong sekali.`,
+    )
+  }
+
   const showToast = (teks: string) => {
     setToast(teks)
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
@@ -3072,8 +3158,21 @@ export function Jelajah({
     penandaRef.current = { x: akhirJalur.x, y: akhirJalur.y, gagal: false, t: 0 }
   }
 
+  const arahKe = (dx: number, dy: number) =>
+    Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'kiri' as const : 'kanan' as const) : dy < 0 ? 'atas' as const : 'bawah' as const
+
   const bukaDialog = (npc: NpcDunia) => {
     klik()
+    // Interaksi saling menghadap: pemain ke NPC, NPC ke pemain,
+    // emote roda dibatalkan supaya tidak melambai selama dialog.
+    const pDialog = playerRef.current
+    pDialog.arah = arahKe(npc.x - pDialog.x, npc.y - pDialog.y)
+    pDialog.bergerak = false
+    const npcJalan = npcsRef.current.find((n) => n.id === npc.id)
+    if (npcJalan) npcJalan.sudut = Math.atan2(pDialog.y - npcJalan.y, pDialog.x - npcJalan.x)
+    emoteRef.current = null
+    interaksiRef.current = null
+    setEmoteAktif(null)
     dialogRef.current = npc
     dialogIdxRef.current = 0
     ubahFaseDialog('baca')
@@ -3693,6 +3792,8 @@ export function Jelajah({
       // Karakter hidup: input membatalkan emote/idle seketika, tanpa menunda gerak.
       if (bergerak) {
         if (emoteRef.current) { emoteRef.current = null; setEmoteAktif(null) }
+        interaksiRef.current = null
+        dudukRef.current = false
         diamSejakRef.current = performance.now() / 1000
       } else if (!diamSejakRef.current) {
         diamSejakRef.current = performance.now() / 1000
@@ -3822,6 +3923,8 @@ export function Jelajah({
           // idx global lintas peta: hanya sampah ke-i (i < sampahLiar) yang tampil.
           if (s.idx >= dunia.sampahLiar || trashRef.current[i]) continue
           if (Math.hypot(s.x - p.x, s.y - p.y) < 26) {
+            p.arah = arahKe(s.x - p.x, s.y - p.y)
+            interaksiRef.current = { id: 'membungkuk', mulai: performance.now() / 1000 }
             trashRef.current[i] = true
             // Item hari ini di titik ini (dek harian: 12 item berbeda).
             const item = itemSampahHarian(s.idx, tanggalHariIni())
@@ -3842,6 +3945,8 @@ export function Jelajah({
         for (const tb of TUTUP_BOTOL) {
           if (tb.peta !== peta.id || kecil?.tutupBotol.includes(tb.id)) continue
           if (Math.hypot(tb.x - p.x, tb.y - p.y) < 26) {
+            p.arah = arahKe(tb.x - p.x, tb.y - p.y)
+            interaksiRef.current = { id: 'membungkuk', mulai: performance.now() / 1000 }
             popsRef.current.push({ x: tb.x, y: tb.y, t: 0, teks: 'Tutup botol' })
             feedback(partikelRef.current, 'kecil', tb.x, tb.y, [], { reduced: reducedRef.current })
             dispatch({ type: 'DAFTAR_KECIL', jenis: 'tutupBotol', id: tb.id })
@@ -3851,6 +3956,8 @@ export function Jelajah({
         for (const kucing of KUCING_SEKOLAH) {
           if (kucing.peta !== peta.id || kecil?.kucing.includes(kucing.id)) continue
           if (Math.hypot(kucing.x - p.x, kucing.y - p.y) < 38) {
+            p.arah = arahKe(kucing.x - p.x, kucing.y - p.y)
+            interaksiRef.current = { id: 'membungkuk', mulai: performance.now() / 1000 }
             popsRef.current.push({ x: kucing.x, y: kucing.y - 14, t: 0, teks: kucing.nama })
             feedback(partikelRef.current, 'kecil', kucing.x, kucing.y, [], { reduced: reducedRef.current })
             dispatch({ type: 'DAFTAR_KECIL', jenis: 'kucing', id: kucing.id })
@@ -3875,6 +3982,29 @@ export function Jelajah({
       if (idTerdekat !== nearbyRef.current) {
         nearbyRef.current = idTerdekat
         setNearby(terdekat)
+      }
+      // Interaksi dunia terdekat (duduk/baca/minum/siram/kucing).
+      let interaksiTerdekat: InteraksiDunia | null = null
+      let jarakInteraksi = 62
+      for (const it of INTERAKSI_DUNIA) {
+        if (it.peta !== peta.id) continue
+        const d = Math.hypot(it.x - p.x, it.y - p.y)
+        if (d < jarakInteraksi) { jarakInteraksi = d; interaksiTerdekat = it }
+      }
+      if (interaksiTerdekat?.id !== dekatInteraksiRef.current) {
+        dekatInteraksiRef.current = interaksiTerdekat?.id ?? null
+        setDekatInteraksi(interaksiTerdekat)
+      }
+      let kucingTerdekat: { id: string; nama: string; x: number; y: number } | null = null
+      let jarakKucing = 78
+      for (const kucing of KUCING_SEKOLAH) {
+        if (kucing.peta !== peta.id) continue
+        const d = Math.hypot(kucing.x - p.x, kucing.y - p.y)
+        if (d < jarakKucing) { jarakKucing = d; kucingTerdekat = kucing }
+      }
+      if (kucingTerdekat?.id !== dekatKucingRef.current) {
+        dekatKucingRef.current = kucingTerdekat?.id ?? null
+        setDekatKucing(kucingTerdekat)
       }
 
       // Portal: pemain di dalam rect portal (dilonggarkan 10 unit) ->
@@ -4288,7 +4418,7 @@ export function Jelajah({
                   jarak: Math.hypot(p.x - n.x, p.y - n.y),
                   pandangX: Math.max(-1, Math.min(1, (p.x - n.x) / 60)),
                   pandangY: Math.max(-1, Math.min(1, (p.y - n.y) / 60)),
-                  balasLambai: emoteRef.current?.id === 'lambai',
+                  balasLambai: n.id === dekatId && emoteRef.current?.id === 'lambai',
                   bicara: dialogRef.current?.id === n.id,
                   kurangiEfek: kurangiEfekRef.current,
                 })
@@ -4345,8 +4475,8 @@ export function Jelajah({
             if (
               gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 75, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
                 detikIdle: p.bergerak ? 0 : Math.max(0, detik - diamSejakRef.current),
-                emote: emoteRef.current?.id ?? null,
-                emoteMulai: emoteRef.current?.mulai,
+                emote: (emoteRef.current ?? interaksiRef.current)?.id ?? null,
+                emoteMulai: (emoteRef.current ?? interaksiRef.current)?.mulai,
                 pandangX: nearbyRef.current ? 0.6 : undefined,
                 lingkungan: (() => {
                   const jam = new Date().getHours()
@@ -4356,6 +4486,7 @@ export function Jelajah({
                   return null
                 })(),
                 kurangiEfek: kurangiEfekRef.current,
+                duduk: dudukRef.current,
               })
             ) {
               return
@@ -4963,7 +5094,7 @@ export function Jelajah({
         // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel
         // CSS -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah
         // kamera. Offset memakai pandang efektif (CSS / skala).
-        const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi)
+        const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi) * (viewRef.current.w < 480 && viewRef.current.h > viewRef.current.w ? 1.08 : 1)
         const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, peta.lebar) + camX
         const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, peta.tinggi) + camY
         const dunia = saveRef.current.dunia
@@ -5024,7 +5155,7 @@ export function Jelajah({
     const camY = camRef.current.y
     // Ketukan layar -> koordinat dunia: bagi skala cover dulu (piksel CSS
     // -> unit dunia), kurangi offset pemusatan (K-1) lalu tambah kamera.
-    const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi)
+    const skala = skalaTutup(viewRef.current.w, viewRef.current.h, peta.lebar, peta.tinggi) * (viewRef.current.w < 480 && viewRef.current.h > viewRef.current.w ? 1.08 : 1)
     const wx = pos.x / skala - offsetPusat(viewRef.current.w / skala, peta.lebar) + camX
     const wy = pos.y / skala - offsetPusat(viewRef.current.h / skala, peta.tinggi) + camY
     // Titik cerita baru: ketuk titik untuk masuk bila sudah dekat;
@@ -5491,7 +5622,7 @@ export function Jelajah({
           </div>
         )}
 
-        {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru) && !dialogNpc && !dialogPilah && !dialogBank && (
+        {(nearby || dekatPilah || dekatBank || dekatEco || dekatTitikBaru || dekatInteraksi || dekatKucing) && !dialogNpc && !dialogPilah && !dialogBank && (
           <div
             style={{
               position: 'absolute',
@@ -5521,6 +5652,32 @@ export function Jelajah({
                 aria-label={dekatTitikBaru.tombol}
               >
                 {dekatTitikBaru.tombol}
+              </button>
+            )}
+            {dekatKucing && !nearby && (
+              <>
+                <button type="button" className="aia-btn aia-btn-aksi jz-btn"
+                  style={{ minHeight: 46, fontSize: 14, paddingInline: 16, borderRadius: 999 }}
+                  onClick={() => interaksiKucing('elus')} aria-label={`Elus kucing ${dekatKucing.nama}`}>
+                  Elus {dekatKucing.nama}
+                </button>
+                <button type="button" className="aia-btn jz-btn"
+                  style={{ minHeight: 46, fontSize: 14, paddingInline: 16, borderRadius: 999 }}
+                  onClick={() => interaksiKucing('makan')} aria-label={`Beri makan kucing ${dekatKucing.nama}`}>
+                  Beri makan
+                </button>
+                <button type="button" className="aia-btn jz-btn"
+                  style={{ minHeight: 46, fontSize: 14, paddingInline: 16, borderRadius: 999 }}
+                  onClick={() => interaksiKucing('panggil')} aria-label={`Panggil kucing ${dekatKucing.nama}`}>
+                  Panggil
+                </button>
+              </>
+            )}
+            {dekatInteraksi && !nearby && !dekatKucing && (
+              <button type="button" className="aia-btn aia-btn-aksi jz-btn"
+                style={{ minHeight: 48, fontSize: 15, paddingInline: 18, borderRadius: 999 }}
+                onClick={() => jalankanInteraksi(dekatInteraksi)} aria-label={dekatInteraksi.label}>
+                {dekatInteraksi.label}
               </button>
             )}
             {nearby && (

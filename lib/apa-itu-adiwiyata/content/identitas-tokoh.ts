@@ -51,14 +51,16 @@ export function identitasTokoh(nama: string): IdentitasTokoh | undefined {
 
 /** Warna Magi bersama untuk peta dan adegan (audit visual S4). */
 export const WARNA_MAGI = {
-  badan: '#7fb069',
-  terang: '#a8d08d',
-  lemas: '#9db98a',
-  sakit: '#b8c4a8',
-  daun: '#4d8a4f',
-  daunLemas: '#7a9a6a',
-  daunSakit: '#8a9a7a',
-  segmen: 'rgba(47,92,51,0.35)',
+  // Sama dengan Magi web (components/adiwiyata/magi-face.tsx):
+  // badan krem, daun mint, mata ungu gelap, pipi pink.
+  badan: '#fff1d9',
+  terang: '#fffdf7',
+  lemas: '#f6ddb6',
+  sakit: '#efcb9f',
+  daun: '#5fc98c',
+  daunLemas: '#7dd9a3',
+  daunSakit: '#a8c8a0',
+  segmen: 'rgba(239,203,159,0.55)',
 } as const
 
 /** Token navy bersama UI game: pil nama, HUD, topbar adegan, banner.

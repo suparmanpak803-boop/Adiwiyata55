@@ -1133,7 +1133,10 @@
    menutup papan KEBUN SEKOLAH / HEMAT AIR di atasnya. */
 .mb-root .mb-kebun-pagi .mb-sampul .mb-avatar-besar,
 .mb-root .mb-air-bening .mb-sampul .mb-avatar-besar {
-  width: min(40vw, 150px);
-  height: auto;
+  width: 128px;
+  height: 160px;
   aspect-ratio: 186 / 236;
 }
+
+/* Avatar sampul 160px: wadah sama persis supaya kaki menapak, tidak melayang. */
+.mb-avatar-besar { width: 128px !important; height: 160px !important; }

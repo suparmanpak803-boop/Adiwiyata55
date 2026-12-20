@@ -123,7 +123,7 @@ export function rutinitasNpc(nama: string, bergerak: boolean): RutinitasNpc {
   if (/Kebun|Jaka/.test(nama)) return 'menyiram'
   if (/Satpam|Jaga|Sehat/.test(nama)) return 'patroli'
   if (/Kantin|Sari|Dewi|Bu |Ibu/.test(nama)) return 'ngobrol'
-  if (/Kak|Dimas|Bimo|Yoga|Raka|Fajar|Sinta|Rani|Dara|Lala|Naya/.test(nama)) return 'ngobrol'
+  if (/Kak|Dimas|Bimo|Yoga|Raka|Fajar|Sinta|Rani|Dara|Lala|Naya|Penilai/.test(nama)) return 'ngobrol'
   return 'menyapu'
 }
 

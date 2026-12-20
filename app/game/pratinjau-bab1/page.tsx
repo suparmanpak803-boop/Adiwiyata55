@@ -16,6 +16,8 @@ export const metadata = {
  * game utama tidak berubah.
  */
 export default function Page() {
-  if (process.env.MISI_BARU_PRATINJAU !== '1') notFound()
+  // Pratinjau memakai provider biasa + benih simulator: jangan pernah
+  // hidup di produksi, supaya benih tidak menimpa simpanan akun asli.
+  if (process.env.NODE_ENV === 'production' || process.env.MISI_BARU_PRATINJAU !== '1') notFound()
   return <PratinjauBab1 />
 }

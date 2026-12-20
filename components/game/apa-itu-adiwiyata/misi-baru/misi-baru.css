@@ -258,8 +258,8 @@
   display: block;
 }
 .mb-avatar-besar {
-  width: 150px;
-  height: 190px;
+  width: 128px;
+  height: 160px;
 }
 .mb-npc-wadah {
   width: 84px;
@@ -1740,13 +1740,13 @@
   padding-right: 18px;
   gap: 4px;
 }
-.mb-panggung .mb-avatar-besar { width: 154px; height: 196px; }
+.mb-panggung .mb-avatar-besar { width: 128px; height: 160px; }
 .mb-panggung .mb-npc-wadah { width: 92px; height: 122px; }
 .mb-dialog-lanjut, .mb-petunjuk-sentuh, .mb-petunjuk-tombol { color: #46617a; }
 .mb-dialog-grup .mb-dialog-nama { background: #2f6b3a; }
 .mb-dialog-nama { background: #16324f; }
 @media (max-width: 380px) {
-  .mb-panggung .mb-avatar-besar { width: 138px; height: 176px; }
+  .mb-panggung .mb-avatar-besar { width: 128px; height: 160px; }
   .mb-panggung .mb-npc-wadah { width: 82px; height: 110px; }
   .mb-tokoh-nama { font-size: 12px; padding: 3px 9px; }
 }
@@ -1800,7 +1800,7 @@
 
 /* Sampul: tokoh pemain besar dan jelas (avatar Ruang Ganti asli),
    halo lembut di belakangnya, nama terbaca, Magi seimbang. */
-.mb-sampul .mb-avatar-besar { width: 186px; height: 236px; }
+.mb-sampul .mb-avatar-besar { width: 128px; height: 160px; }
 .mb-sampul .mb-tokoh-baris { gap: 18px; align-items: flex-end; }
 .mb-sampul .mb-sampul-magi { width: 104px; height: 138px; }
 .mb-sampul .mb-avatar-wadah::before {
@@ -1813,7 +1813,7 @@
 }
 .mb-sampul .mb-tokoh-nama { font-size: 13.5px; padding: 3px 14px; }
 @media (max-height: 700px) {
-  .mb-sampul .mb-avatar-besar { width: 156px; height: 198px; }
+  .mb-sampul .mb-avatar-besar { width: 128px; height: 160px; }
   .mb-sampul .mb-sampul-magi { width: 88px; height: 118px; }
 }
 
@@ -2274,3 +2274,6 @@
 .mb-npc-pixel--senang,.mb-magi-pixel--mekar{animation:mb-pixel-idle 1s steps(2) infinite}
 .mb-npc-pixel--sedih,.mb-magi-pixel--lemas{filter:saturate(.65)}
 @media (prefers-reduced-motion:reduce){.mb-npc-ekspresi,.mb-npc-pixel--senang,.mb-magi-pixel--mekar{animation:none!important}}
+
+/* Avatar sampul 160px: wadah sama persis supaya kaki menapak, tidak melayang. */
+.mb-avatar-besar { width: 128px !important; height: 160px !important; }

@@ -4184,7 +4184,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
 
 .aia-shell .rg-napas.rg-zoom-kepala {
   animation: none;
-  transform: scale(2.1) translateY(19%);
+  transform: translateY(12%);
 }
 
 .aia-shell .rg-partikel-set {
@@ -5252,6 +5252,7 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   grid-column: 2;
   min-width: 0;
   padding-top: 4px;
+  padding-left: 0;
 }
 .aia-dialog-npc .aia-dialog-teks {
   overflow-wrap: anywhere;
@@ -5277,5 +5278,6 @@ button.ix-beda-sel { cursor: pointer; touch-action: manipulation; }
   }
   .aia-dialog-npc .aia-dialog-isi {
     padding-top: 4px;
+    padding-left: 0;
   }
 }

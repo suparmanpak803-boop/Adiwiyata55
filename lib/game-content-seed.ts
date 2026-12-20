@@ -110,7 +110,7 @@ const ITEM_ICON: Record<string, string> = {
 const SEED_MISSIONS: { judul: string; deskripsi: string; poin: number }[] = [
   { judul: 'Bawa Tumbler 5 Hari', deskripsi: 'Bawa tumbler sendiri selama 5 hari sekolah berturut-turut.', poin: 50 },
   { judul: 'Pilahlah 10 Sampah', deskripsi: 'Pilahkan 10 sampah ke tempat yang benar dalam satu minggu.', poin: 30 },
-  { judul: 'Bersihkan Drainase', deskripsi: 'Bersama kader, bersihkan satu saluran drainase di lingkungan sekolah.', poin: 40 },
+  { judul: 'Bersihkan Drainase', deskripsi: 'Bersama teman, bersihkan satu saluran drainase di lingkungan sekolah.', poin: 40 },
 ]
 
 export async function ensureStarterGameContent(gameKey: string): Promise<void> {

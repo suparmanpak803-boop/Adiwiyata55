@@ -69,10 +69,13 @@ export function PixelAvatar({
     jadwal()
     return () => { hidup = false; clearTimeout(t1); clearTimeout(t2) }
   }, [])
-  const lebar = Math.round((tinggi * 64) / 80)
-  const s = tinggi / 80
+  // Pratinjau besar (Ruang Ganti/sampul) diskala kelipatan bulat
+  // sprite 80px supaya wajah pixel tegas, tidak buram pecahan.
+  const tinggiTampil = tinggi >= 160 ? Math.max(160, Math.round(tinggi / 80) * 80) : tinggi
+  const lebar = Math.round((tinggiTampil * 64) / 80)
+  const s = tinggiTampil / 80
   const blok = (dx: number, dy: number, w: number, h: number, warna: string, kelasBlok = '', radius = 3) => (
-    <span key={`${dx}-${dy}-${w}-${warna}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggi + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: 0 }} />
+    <span key={`${dx}-${dy}-${w}-${h}-${warna}-${kelasBlok}`} className={`aia-pixel-blok ${kelasBlok}`} style={{ left: lebar / 2 + dx * s, top: tinggiTampil + dy * s, width: Math.max(2, w * s), height: Math.max(2, h * s), background: warna, borderRadius: 0 }} />
   )
   const paramKarakter = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('karakter') : null
   const folder = paramKarakter === 'chibi-pixel' ? '/chibi-pixel-game' : paramKarakter === 'chibi' ? '/chibi-game' : '/pixel-game'
@@ -80,7 +83,7 @@ export function PixelAvatar({
   return (
     <span
       className={`aia-pixel-avatar aia-pixel-avatar--${ekspresi}${jalan ? ' aia-pixel-avatar--jalan' : ''}${pamer ? ' aia-pixel-avatar--pamer' : ''} ${kelas}`}
-      style={{ width: lebar, height: tinggi }}
+      style={{ width: lebar, height: tinggiTampil }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -89,10 +92,10 @@ export function PixelAvatar({
         className="aia-pixel-avatar-sheet"
         style={{
           width: lebar * 4,
-          height: tinggi * 4,
+          height: tinggiTampil * 4,
           backgroundImage: `url(${folder}/${nama}.png)`,
-          backgroundSize: `${lebar * 4}px ${tinggi * 4}px`,
-          transform: jalan ? undefined : `translate(${-lebar}px, ${belakang ? -tinggi * 3 : 0}px)`,
+          backgroundSize: `${lebar * 4}px ${tinggiTampil * 4}px`,
+          transform: jalan ? undefined : `translate(${-lebar}px, ${belakang ? -tinggiTampil * 3 : 0}px)`,
         }}
       />
       {/* Tas sesuai arah: depan hanya tepi tas + tali bahu ramping;
@@ -101,10 +104,11 @@ export function PixelAvatar({
       {nama !== 'magi' && belakang && blok(-7.6, -50, 15.2, 16, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 4)}
       {nama !== 'magi' && belakang && blok(-7.6, -50, 15.2, 5.2, L.belakang ? warnaDari(L.belakang) : '#2e7fa8', 'aia-pixel-tas', 3)}
       {nama !== 'magi' && belakang && blok(-4, -40.5, 8, 5.4, 'rgba(0,0,0,.22)', 'aia-pixel-tas', 2.2)}
-      {nama !== 'magi' && !belakang && blok(-11.2, -48, 3.2, 12.5, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 2.4)}
-      {nama !== 'magi' && !belakang && blok(8, -48, 3.2, 12.5, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 2.4)}
-      {nama !== 'magi' && !belakang && blok(-9.4, -51.5, 2.1, 14.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1.4)}
-      {nama !== 'magi' && !belakang && blok(7.3, -51.5, 2.1, 14.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1.4)}
+      {nama !== 'magi' && belakang && blok(-1.2, -47.6, 2.4, 2.4, '#f2b705', 'aia-pixel-tas', 1)}
+      {nama !== 'magi' && !belakang && blok(-10.8, -46, 1.7, 8, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 1)}
+      {nama !== 'magi' && !belakang && blok(9.1, -46, 1.7, 8, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 1)}
+      {nama !== 'magi' && !belakang && blok(-9.3, -51.5, 1.7, 13.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1)}
+      {nama !== 'magi' && !belakang && blok(7.6, -51.5, 1.7, 13.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1)}
       {/* Lapisan aksesori 7 slot mengikuti anatomi sprite. */}
       {L.pinggang && blok(-10.5, -35.2, 21, 3.8, warnaDari(L.pinggang), '', 1.9)}
       {L.pinggang && blok(8.2, -33.4, 6.2, 5.6, warnaDari(L.pinggang), 'aia-pixel-ayun', 2.2)}
@@ -114,6 +118,23 @@ export function PixelAvatar({
       {L.bahu && blok(9.2, -43.5, 6.8, 7.2, warnaDari(L.bahu), 'aia-pixel-ayun', 2.8)}
       {/* Wajah anime sprite: mata y11, mulut y14 dari atas.
           Overlay lama jatuh di pipi/dada; ini posisi anatominya. */}
+      {!belakang && nama !== 'magi' && tinggiTampil >= 120 && !kedip && (
+        <>
+          {blok(-4.55, -70.7, 2.9, 3.4, nama === 'npc' ? '#e29266' : '#fbd0a8', '', 1)}
+          {blok(1.65, -70.7, 2.9, 3.4, nama === 'npc' ? '#e29266' : '#fbd0a8', '', 1)}
+          {blok(-4.25, -70.3, 2.3, 0.8, '#2d1b12', '', 0.4)}
+          {blok(1.95, -70.3, 2.3, 0.8, '#2d1b12', '', 0.4)}
+          {blok(-4.05, -69.6, 1.9, 2.5, '#4a2c1c', '', 0.4)}
+          {blok(2.15, -69.6, 1.9, 2.5, '#4a2c1c', '', 0.4)}
+          {blok(-3.65, -69.1, 0.75, 0.95, '#ffffff', '', 0.4)}
+          {blok(2.55, -69.1, 0.75, 0.95, '#ffffff', '', 0.4)}
+          {blok(-4.8, -71.9, 3.4, 0.8, '#4a3220', '', 0.4)}
+          {blok(1.4, -71.9, 3.4, 0.8, '#4a3220', '', 0.4)}
+          {!bicara && blok(-1.7, -66.7, 0.85, 0.8, '#964a3a', '', 0.4)}
+          {!bicara && blok(-0.85, -66, 1.7, 0.8, '#964a3a', '', 0.4)}
+          {!bicara && blok(0.85, -66.7, 0.85, 0.8, '#964a3a', '', 0.4)}
+        </>
+      )}
       {!belakang && nama !== 'magi' && kedip && (
         <>
           {blok(-4.55, -70.7, 2.9, 3.4, nama === 'npc' ? '#e29266' : '#fbd0a8', '', 1.2)}
@@ -170,10 +191,10 @@ export function PotretDialog({
       const detik = kurangi ? 1.2 : (sekarang - mulai) / 1000
       g.clearRect(0, 0, canvas.width, canvas.height)
       g.imageSmoothingEnabled = false
-      // Sprite 250px dipotong di pinggang: potret terbaca besar,
-      // lengan dan tali tas tetap masuk bingkai.
+      // Sprite 232px dipotong di pinggang: potret terbaca besar,
+      // lengan dan tali tas tetap masuk bingkai 112px, tidak terpotong.
       gambarPotretDialogPixel(
-        g, nama, namaTokoh, canvas.width / 2, 262, 250,
+        g, nama, namaTokoh, canvas.width / 2, 244, 232,
         ekspresiFinal, detik, lapisan ? {
           kepala: lapisan.kepala ?? null, wajah: lapisan.wajah ?? null,
           leher: lapisan.leher ?? null, bahu: lapisan.bahu ?? null,

@@ -447,7 +447,7 @@ async function tanganiServerLebihBaru(
   penerimaGabungan?.(gabungan)
   terkirim = null
   basisServer = ambil.disimpanPada
-  return kirimSimpanan(gabungan, { lewatiPenjagaBentrok: true })
+  return kirimSimpananSatu(gabungan, { lewatiPenjagaBentrok: true })
 }
 
 /** Reset semua state memori sinkronisasi (hanya untuk uji lokal). */
@@ -651,7 +651,20 @@ export async function ambilSimpananServer(opsi?: { timeoutMs?: number }): Promis
  * 409 bentrok -> hentikan pengiriman state basi itu. 409 K-3 (koin) ->
  * bukan bentrok: status 'belum-tersimpan', interval mencoba lagi nanti.
  */
-export async function kirimSimpanan(
+// Satu POST aktif pada satu waktu: kiriman bersamaan (timer, interval,
+// visibilitychange, pagehide) diantrekan supaya POST lama tidak mendarat
+// sesudah POST baru dan menimpa progres terbaru (audit semua game).
+let antreanKirim: Promise<unknown> = Promise.resolve()
+export function kirimSimpanan(
+  save: CampaignSave,
+  opsi?: Parameters<typeof kirimSimpananSatu>[1],
+): Promise<HasilKirim> {
+  const jalan = antreanKirim.then(() => kirimSimpananSatu(save, opsi))
+  antreanKirim = jalan.catch(() => undefined)
+  return jalan
+}
+
+async function kirimSimpananSatu(
   save: CampaignSave,
   opsi?: {
     paksa?: boolean

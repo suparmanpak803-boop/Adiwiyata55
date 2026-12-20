@@ -58,7 +58,7 @@ const DINDING = [
   { x: 270, y: 210, w: 110, h: 72 }, // meja makan
 ]
 
-type ObjekId = 'kasur' | 'kulkas' | 'meja' | 'ibu' | 'pintu' | 'lemari'
+type ObjekId = 'kasur' | 'kulkas' | 'meja' | 'ibu' | 'pintu' | 'lemari' | 'kursi' | 'jendela'
 
 interface ObjekRumah {
   id: ObjekId
@@ -77,6 +77,8 @@ const OBJEK: ObjekRumah[] = [
   { id: 'kulkas', nama: 'Kulkas', x: 552, y: 148, aksi: 'Minum' },
   { id: 'meja', nama: 'Meja Makan', x: 325, y: 306, aksi: 'Lihat' },
   { id: 'ibu', nama: 'Ibu', x: 440, y: 250, aksi: 'Bicara' },
+  { id: 'kursi', nama: 'Kursi Makan', x: 260, y: 282, aksi: 'Duduk' },
+  { id: 'jendela', nama: 'Jendela', x: 452, y: 120, aksi: 'Lihat keluar' },
   { id: 'pintu', nama: 'Pintu', x: 320, y: 424, aksi: 'Berangkat ke Sekolah' },
 ]
 
@@ -653,6 +655,7 @@ export function Rumah({
   }
   const dialogIdxRef = useRef(0)
   const dekatRef = useRef<ObjekId | null>(null)
+  const dudukRef = useRef(false)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducedRef = useRef(false)
   /** Jarak tempuh sejak langkah kaki terakhir (R10): sama seperti Jelajah,
@@ -787,6 +790,22 @@ export function Rumah({
         break
       case 'ibu':
         bukaDialog('ibu', sudahDiberi ? DIALOG_IBU_SUDAH : DIALOG_IBU_BELUM)
+        break
+      case 'kursi': {
+        klik()
+        const pKursi = playerRef.current
+        pKursi.x = 260
+        pKursi.y = 266
+        pKursi.arah = 'bawah'
+        pKursi.bergerak = false
+        dudukRef.current = true
+        showToast('Duduk di kursi makan sebentar.')
+        break
+      }
+      case 'jendela':
+        klik()
+        playerRef.current.arah = 'atas'
+        showToast('Di luar jendela, pagi cerah. Siap berangkat.')
         break
       case 'pintu':
         pindah()
@@ -963,6 +982,7 @@ export function Rumah({
           Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'kanan' : 'kiri') : vy > 0 ? 'bawah' : 'atas'
       }
       p.bergerak = bergerak
+      if (bergerak) dudukRef.current = false
 
       // Kamera halus: kejar pemain dengan smoothing eksponensial,
       // deadzone ±24px, dan look-ahead searah gerak (lihat kamera.ts).
@@ -1054,7 +1074,7 @@ export function Rumah({
         const penampilanPixel = normalisasiPenampilan(saveRef.current.penampilan, saveRef.current.kostumDipakai, saveRef.current.jenisKelamin)
         const namaSprite = saveRef.current.jenisKelamin === 'siswa' ? 'cowok' : penampilanPixel.hijab ? 'hijab' : 'cewek'
         gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
-        if (gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 72, p.arah, p.bergerak, p.fase, t / 1000, reducedRef.current, penampilanPixel, null, !!dekatRef.current)) {
+        if (gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 72, p.arah, p.bergerak, p.fase, t / 1000, reducedRef.current, penampilanPixel, null, !!dekatRef.current, { duduk: dudukRef.current })) {
           ctx.restore()
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
           if (coarseRef.current) {

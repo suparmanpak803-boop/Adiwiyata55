@@ -68,7 +68,7 @@ const CTE_LAYAK = `
            CASE WHEN ("save"->>'hideName') = 'true' THEN 'Anonim'
                 ELSE COALESCE(NULLIF(LEFT(TRIM("save"->>'nickname'), 20), ''), 'Pemain')
            END AS nama_tampil,
-           CASE WHEN ("save"->>'coins') ~ '^-?[0-9]+$'
+           CASE WHEN ("save"->>'coins') ~ '^-?[0-9]{1,9}$'
                 THEN ("save"->>'coins')::int ELSE NULL END AS koin
       FROM public.game_saves gs
       LEFT JOIN public.adiwiyata_user_roles r ON r.user_id = gs.user_id

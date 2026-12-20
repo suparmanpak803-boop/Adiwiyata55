@@ -84,12 +84,12 @@ const FILTER: { id: FilterId; label: string }[] = [
 ]
 
 /** Avatar pixel satu pilihan: sprite sama dengan peta/sampul. */
-function AvatarMini({ jenisKelamin, penampilan }: { jenisKelamin: JenisKelamin | null; penampilan: Penampilan; belakang?: boolean }) {
+function AvatarMini({ jenisKelamin, penampilan, belakang }: { jenisKelamin: JenisKelamin | null; penampilan: Penampilan; belakang?: boolean }) {
   return (
     <span className="rg-mini rg-mini-pixel" aria-hidden="true">
-      <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilan.hijab)} tinggi={76} ekspresi="senang" />
-      {(penampilan.kepala || penampilan.wajah || penampilan.bahu || penampilan.belakang) && (
-        <span className="rg-mini-item">{[penampilan.kepala, penampilan.wajah, penampilan.bahu, penampilan.belakang].filter(Boolean).length} item</span>
+      <PixelAvatar nama={namaSpritePemain(jenisKelamin, penampilan.hijab)} tinggi={76} ekspresi="senang" lapisan={penampilan} belakang={belakang} />
+      {(penampilan.kepala || penampilan.wajah || penampilan.bahu || penampilan.belakang || penampilan.leher || penampilan.depan || penampilan.pinggang) && (
+        <span className="rg-mini-item">{[penampilan.kepala, penampilan.wajah, penampilan.bahu, penampilan.belakang, penampilan.leher, penampilan.depan, penampilan.pinggang].filter(Boolean).length} item</span>
       )}
     </span>
   )

@@ -74,7 +74,7 @@ export function Profil({
     <div className="aia-stack">
       <header className="prf-kepala">
         <span className="prf-avatar" role="img" aria-label="Avatar pixel karaktermu dari Ruang Ganti">
-          <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={96} jalan ekspresi="senang" />
+          <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={80} lapisan={normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin)} ekspresi="senang" />
         </span>
         <div className="prf-kepala-teks">
           <span className="aia-kicker">Profil pemain</span>
