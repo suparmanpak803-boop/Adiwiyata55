@@ -155,7 +155,7 @@ export function gambarWajahPixel(
   const mataY = -69.2
   const buka = ekspresi === 'ngantuk' || ekspresi === 'lelah' || ekspresi === 'lega'
     ? 0.18 : keterbukaanMata(detik, benih)
-  const mataCx = samping === 0 ? [-3.1, 3.1] : [samping * 3.6]
+  const mataCx = samping === 0 ? [-3.1, 3.1] : [samping * 3.1]
   // Mata anime pixel aset sendiri: iris tegak cokelat gelap,
   // garis mata atas, dan kilau kecil. Digambar ulang di posisi
   // mata sprite supaya jelas di peta maupun potret setengah badan.
@@ -180,19 +180,19 @@ export function gambarWajahPixel(
     blok(cx, -71.7 + naik - miring, 1.7, 0.8, '#4a3220')
   }
   if (ekspresi === 'marah' || ekspresi === 'kesal' || ekspresi === 'tegas' || ekspresi === 'fokus') {
-    if (samping === 0) { alis(-3.1, -0.75); alis(3.1, 0.75) } else alis(samping * 3.6, samping * 0.75)
+    if (samping === 0) { alis(-3.1, -0.75); alis(3.1, 0.75) } else alis(samping * 3.1, samping * 0.75)
   } else if (ekspresi === 'sedih' || ekspresi === 'bingung') {
     if (samping === 0) { alis(-3.1, 0.75); alis(3.1, ekspresi === 'bingung' ? -0.9 : -0.75, ekspresi === 'bingung' ? -0.7 : 0) }
-    else alis(samping * 3.6, -samping * 0.75)
+    else alis(samping * 3.1, -samping * 0.75)
   } else if (ekspresi === 'kaget' || ekspresi === 'takut') {
     mataCx.forEach((cx) => alis(cx, 0, -0.9))
   } else if (ekspresi === 'senang' || ekspresi === 'lega' || ekspresi === 'malu') {
     mataCx.forEach((cx) => alis(cx, 0, -0.25))
   }
   // Mulut di y14 dari atas; tambalan kulit hanya selebar mulut.
-  const mx = samping === 0 ? 0 : samping * 3.8
+  const mx = samping === 0 ? 0 : samping * 3.2
   const my = -66.2
-  blok(mx - 1.9, my - 0.9, 3.8, 2.5, kulit)
+  blok(mx - (samping === 0 ? 1.9 : 1.3), my - 0.9, samping === 0 ? 3.8 : 2.6, 2.5, kulit)
   if (opsi.bicara) {
     const bukaMulut = Math.abs(Math.sin(detik * 11 + benih)) > 0.45
     blok(mx - 0.95, my - 0.75, 1.9, bukaMulut ? 2.3 : 0.8, '#8a4636')
@@ -671,12 +671,12 @@ export function poseIdle(id: string, detik: number): PoseRig {
     case 'garuk': return poseGabung({ lenganKanan: T(8.5 + os(13, 1.6), 11.5), kepalaMiring: 0.08 }, 1)
     case 'regang': return poseGabung({ lenganKiri: T(-12.5, 6.5, 'telapak'), lenganKanan: T(12.5, 6.5, 'telapak'),
       bahuDy: -2.2, kepalaDy: -1.6, kakiKiri: 5, kakiKanan: -5 }, 1)
-    case 'lihat-jam': return poseGabung({ lenganKiri: T(-6.5, 36.5), kepalaDy: 2, kepalaMiring: 0.06 }, 1)
-    case 'cek-aksesori': return poseGabung({ lenganKanan: T(7.5, 37 + os(3, 1.2)), kepalaDy: 1.4 }, 1)
-    case 'rapikan-baju': return poseGabung({ lenganKiri: T(-5.5, 42 + os(6, 1.6)),
-      lenganKanan: T(5.5, 42 - os(6, 1.6)), kepalaDy: 1.8 }, 1)
+    case 'lihat-jam': return poseGabung({ lenganKiri: T(-7.5, 41.5), kepalaDy: 2, kepalaMiring: 0.06 }, 1)
+    case 'cek-aksesori': return poseGabung({ lenganKanan: T(8, 42 + os(3, 1.2)), kepalaDy: 1.4 }, 1)
+    case 'rapikan-baju': return poseGabung({ lenganKiri: T(-6.5, 44 + os(6, 1.2)),
+      lenganKanan: T(6.5, 44 - os(6, 1.2)), kepalaDy: 1.8 }, 1)
     case 'nguap': return poseGabung({ lenganKanan: T(3.5, 18.5, 'telapak'), kepalaDy: -1.2, bahuDy: os(2, 0.7) }, 1)
-    case 'main-aksesori': return poseGabung({ lenganKanan: T(8.5, 38 + os(7, 2)), kepalaMiring: os(3.5, 0.05) }, 1)
+    case 'main-aksesori': return poseGabung({ lenganKanan: T(8.5, 43 + os(7, 1.6)), kepalaMiring: os(3.5, 0.05) }, 1)
     case 'tari-kecil': return poseGabung({ lenganKiri: T(-14, 31 + os(5, 8), 'telapak'),
       lenganKanan: T(14, 31 - os(5, 8), 'telapak'), badanMiring: os(5, 0.045),
       kakiKiri: os(5, 8), kakiKanan: -os(5, 8) }, 1)
@@ -795,8 +795,9 @@ export function gambarRigPixel(
       if (samping) {
         // Target depan diterjemahkan ke bidang samping: x menjadi
         // jarak ke arah hadap, lengan jauh tertinggal di belakang.
-        const maju = Math.max(-4, Math.abs(tx) - 4.5)
-        tx = hadap * maju + (jauh ? -hadap * 2.1 : 0)
+        let maju = Math.max(-4, Math.abs(tx) - 4.5)
+        if (ty < 20) maju = Math.min(maju, 2.2) // tangan tinggi di samping kepala, bukan menjulur ke depan wajah
+        tx = hadap * maju + (jauh ? -hadap * 4.2 : 0)
         if (jauh) ty += 1.1
       }
       const dx = tx - bahuX, dy = ty - bahuY
@@ -804,11 +805,11 @@ export function gambarRigPixel(
       const jarak = Math.min(jarakMentah, L1 + L2 - 0.35)
       const ux = dx / jarakMentah, uy = dy / jarakMentah
       const a = (L1 * L1 - L2 * L2 + jarak * jarak) / (2 * jarak)
-      const h = Math.sqrt(Math.max(0, L1 * L1 - a * a))
+      const h = Math.min(5.4, Math.sqrt(Math.max(0, L1 * L1 - a * a))) // siku tidak menyembul jadi sayap
       // Dua calon siku; pilih yang paling dekat kutub siku alami:
       // bawah-luar untuk depan/belakang, belakang-bawah untuk samping.
-      const kutubX = samping ? bahuX - hadap * 7 : bahuX + sisi * 7.5
-      const kutubY = bahuY + 9
+      const kutubX = samping ? bahuX - hadap * 5.5 : bahuX + sisi * 2.4
+      const kutubY = bahuY + 11
       const calon = [1, -1].map((tanda) => ({
         x: bahuX + ux * a + -uy * h * tanda,
         y: bahuY + uy * a + ux * h * tanda,
@@ -827,7 +828,7 @@ export function gambarRigPixel(
       tanganY = sikuY + Math.cos(a2) * L2
     }
     g.save()
-    if (jauh) g.globalAlpha = arah === 'atas' ? 0.96 : 0.88
+    if (jauh) g.globalAlpha = arah === 'atas' ? 0.96 : samping ? 0.72 : 0.88
     const bx = 31.5 + bahuX, sxu = 31.5 + sikuX, txu = 31.5 + tanganX
     // Cap bahu mengikuti potongan lengan baju sprite: melebar di
     // pangkal, menyempit ke lengan atas, tidak bola terpisah.
@@ -935,14 +936,14 @@ export function gambarNpcPixelEkspresif(
   const melambai = !reduced && lod < 2 && !bergerakJalan && (opsi.balasLambai || dekat)
   const poseNpc: PoseRig = reduced || bergerakJalan ? POSE_NETRAL
     : melambai ? poseEmote('lambai', 1, detik + benih * 0.13, 999)
-    : rutinitas === 'menyiram' ? poseGabung({ lenganKanan: T(16.5, 39 + Math.sin(detik * 3.4 + benih) * 2.4),
-        lenganKiri: T(-11, 44), badanMiring: 0.03, kepalaDy: 1.2, bahuDy: 0.8 }, 1)
+    : rutinitas === 'menyiram' ? poseGabung({ lenganKanan: T(12.8, 41 + Math.sin(detik * 3.4 + benih) * 1.8),
+        lenganKiri: T(-10.8, 47), badanMiring: 0.03, kepalaDy: 1.2, bahuDy: 0.8 }, 1)
     : rutinitas === 'menyapu' ? poseGabung({ lenganKanan: T(11 + Math.sin(detik * 3.4 + benih) * 3.4, 43),
         lenganKiri: T(1 + Math.sin(detik * 3.4 + benih) * 3.4, 40.5),
         badanSkalaY: 0.96, bahuDy: 2.2, kepalaDy: 2.4 }, 1)
     : rutinitas === 'ngobrol' ? poseGabung({
-        lenganKanan: T(10.5, 34.5 - Math.max(0, Math.sin(detik * 2.2 + benih)) * 6, 'telapak'),
-        lenganKiri: T(-10.5, 34.5 - Math.max(0, -Math.sin(detik * 2.2 + benih)) * 6, 'telapak'),
+        lenganKanan: Math.sin(detik * 2.2 + benih) > 0 ? T(6, 41.5 - Math.sin(detik * 2.2 + benih) * 2.5, 'telapak') : T(10.8, 47),
+        lenganKiri: Math.sin(detik * 2.2 + benih) <= 0 ? T(-6, 41.5 + Math.sin(detik * 2.2 + benih) * 2.5, 'telapak') : T(-10.8, 47),
         kepalaMiring: Math.sin(detik * 1.8 + benih) * 0.05, kepalaDy: Math.sin(detik * 3.6 + benih) * 0.8 }, 1)
     : ekspresi === 'semangat' || ekspresi === 'tertawa' ? poseEmote('bersorak', 1, detik + benih * 0.13, 999)
     : poseIdle(idle.id, detik + benih * 0.13)
@@ -951,7 +952,7 @@ export function gambarNpcPixelEkspresif(
     ? (Math.abs(opsi.pandangX) > 0.55 ? (opsi.pandangX < 0 ? 'kiri' : 'kanan') : (opsi.pandangY ?? 0) < -0.55 ? 'atas' : 'bawah')
     : arahJalan
   const identitasAwal = identitasTokoh(nama)
-  const PALET_AWAL = ['#2e7d4f', '#16324f', '#8a5a3b', '#a13b3b', '#c98a2e', '#105666', '#839958', '#335141']
+  const PALET_AWAL = ['#2e7d4f', '#16324f', '#8a5a3b', '#7a5a3b', '#c98a2e', '#105666', '#839958', '#335141']
   const rig = !bergerakJalan && !reduced
     ? gambarRigPixel(g, jenisNpcPixel(nama), x, yy, tinggi, arah, poseNpc,
         identitasAwal?.baju ?? PALET_AWAL[benih % PALET_AWAL.length])
@@ -990,7 +991,7 @@ export function gambarNpcPixelEkspresif(
   const identitas = identitasTokoh(nama)
   // Palet terkurasi sekolah Indonesia sore hari: hijau, navy, cokelat,
   // bata, kunyit, teal. Tanpa hue acak yang menghasilkan ungu mencolok.
-  const PALET_NPC = ['#2e7d4f', '#16324f', '#8a5a3b', '#a13b3b', '#c98a2e', '#105666', '#839958', '#335141']
+  const PALET_NPC = ['#2e7d4f', '#16324f', '#8a5a3b', '#7a5a3b', '#c98a2e', '#105666', '#839958', '#335141']
   const warnaBaju = identitas?.baju ?? PALET_NPC[benih % PALET_NPC.length]
   // Aksesori NPC pixel art bertangga: grid 0,8 unit, outline gelap,
   // bentuk sesuai peran dan terbaca di ukuran peta HP.
@@ -1006,13 +1007,14 @@ export function gambarNpcPixelEkspresif(
   }
   const kacamataPx = () => {
     if (arah === 'atas') return
-    for (const cx of [-3.2, 3.2]) {
+    const pusatLensa = arah === 'kiri' ? [-3.1] : arah === 'kanan' ? [3.1] : [-3.2, 3.2]
+    for (const cx of pusatLensa) {
       blokPx(cx - 3, -71.4, 6, 0.9, '#263238')
       blokPx(cx - 3, -66.2, 6, 0.9, '#263238')
       blokPx(cx - 3, -71.4, 0.9, 6.1, '#263238')
       blokPx(cx + 2.1, -71.4, 0.9, 6.1, '#263238')
     }
-    blokPx(-0.7, -69.4, 1.4, 0.9, '#263238')
+    if (pusatLensa.length === 2) blokPx(-0.7, -69.4, 1.4, 0.9, '#263238')
   }
   const topiPx = (warna: string, badge = '#f2b705') => {
     bentukPx(-6.4, -78.6, 12.8, 4.8, warna)
@@ -1020,10 +1022,10 @@ export function gambarNpcPixelEkspresif(
     blokPx(-1.2, -77.4, 2.4, 2.4, badge)
   }
   const capingPx = () => {
-    bentukPx(-4, -79.4, 8, 2.4, '#e0aa4e')
-    bentukPx(-7.2, -77.2, 14.4, 2.4, '#d69a3d')
-    bentukPx(-10.4, -75, 20.8, 2.6, '#c98a2e')
-    blokPx(-8.8, -73.6, 17.6, 0.8, '#8a5a1d')
+    bentukPx(-3.6, -80.2, 7.2, 3.2, '#e0aa4e')
+    bentukPx(-6.4, -77.4, 12.8, 2.4, '#d69a3d')
+    bentukPx(-8.8, -75.2, 17.6, 2.4, '#c98a2e')
+    blokPx(-7.2, -73.8, 14.4, 0.8, '#8a5a1d')
     for (const dx of [-6.4, -2.4, 1.6, 5.6]) blokPx(dx, -76.8, 0.8, 3.2, 'rgba(138,90,29,.55)')
   }
   const celemekPx = (aksen: string) => {
@@ -1043,9 +1045,10 @@ export function gambarNpcPixelEkspresif(
   }
   const bukuPx = (warna: string) => {
     if (arah === 'atas') return
-    bentukPx(7.2, -44.8, 6.4, 8.8, warna)
-    blokPx(8, -43.2, 4.8, 0.8, '#ffffff')
-    blokPx(8, -41.6, 4.8, 0.8, 'rgba(255,255,255,.72)')
+    const bxBuku = arah === 'kiri' ? -12.8 : 7.2
+    bentukPx(bxBuku, -43.2, 5.6, 7.6, warna)
+    blokPx(bxBuku + 0.8, -41.6, 4, 0.8, '#ffffff')
+    blokPx(bxBuku + 0.8, -40, 4, 0.8, 'rgba(255,255,255,.72)')
   }
   if (arah !== 'atas') {
     blokPx(-7.2, -52.4, 14.4, 3.2, warnaBaju)
@@ -1082,16 +1085,18 @@ export function gambarNpcPixelEkspresif(
   } else if (/Penilai/.test(nama)) {
     kacamataPx()
     if (arah !== 'atas') {
-      bentukPx(6.4, -46.4, 8, 11.2, '#8a5a3b')
-      blokPx(7.2, -44.8, 6.4, 8, '#ffffff')
-      blokPx(8.8, -47.2, 3.2, 1.6, '#cfd8dc')
-      for (const dy of [-42.4, -40, -37.6]) blokPx(8, dy, 4.8, 0.8, '#90a4ae')
+      const bxPapan = arah === 'kiri' ? -13.6 : 6.4
+      bentukPx(bxPapan, -45.6, 7.2, 10.4, '#8a5a3b')
+      blokPx(bxPapan + 0.8, -44, 5.6, 7.6, '#ffffff')
+      blokPx(bxPapan + 2.4, -46.4, 2.4, 1.6, '#cfd8dc')
+      for (const dy of [-41.6, -39.2, -36.8]) blokPx(bxPapan + 1.6, dy, 4, 0.8, '#90a4ae')
     }
   } else if (/Plastik/.test(nama)) {
-    bentukPx(9.6, -48.8, 6.4, 15.2, '#bfe3f2')
-    blokPx(11.2, -52, 3.2, 3.2, '#2e7fa8')
-    blokPx(9.6, -42.4, 6.4, 4, '#2e7fa8')
-    blokPx(10.4, -47.2, 1.6, 11.2, 'rgba(255,255,255,.72)')
+    const bxBotol = arah === 'kiri' ? 6.4 : arah === 'kanan' ? -12.8 : 9.6
+    bentukPx(bxBotol, -48.8, 6.4, 15.2, '#bfe3f2')
+    blokPx(bxBotol + 1.6, -52, 3.2, 3.2, '#2e7fa8')
+    blokPx(bxBotol, -42.4, 6.4, 4, '#2e7fa8')
+    blokPx(bxBotol + 0.8, -47.2, 1.6, 11.2, 'rgba(255,255,255,.72)')
   } else if (/Sinta/.test(nama)) {
     blokPx(-7.2, -79.2, 14.4, 3.2, '#7ec8e8')
     blokPx(-8, -76.8, 2.4, 17.6, '#7ec8e8')
@@ -1149,9 +1154,11 @@ export function gambarNpcPixelEkspresif(
     const s2 = tinggi / 80
     const tx = (tangan[0] - x) / s2, ty = (tangan[1] - yy) / s2
     if (rutinitas === 'menyiram') {
-      rr2(tx - 2, ty - 3, 10, 7.4, 2.6, '#3b7ea1', '#256b8c')
-      garis2([[tx + 7, ty], [tx + 13, ty + 3.4]], '#3b7ea1', 2.2)
-      for (let i = 0; i < 3; i++) px(tx + 11.5 + i * 2.6, ty + 5 + ((detik * 22 + i * 5 + benih) % 10), 1.8, 3.6, '#7ec8e8')
+      const hdSiram = arah === 'kiri' ? -1 : 1
+      rr2(tx - 6.4, ty - 1.6, 9.4, 7.2, 2.6, '#3b7ea1', '#256b8c')
+      garis2([[tx + hdSiram * 2.2, ty + 1.2], [tx + hdSiram * 7.6, ty + 3.8]], '#3b7ea1', 2.4)
+      px(tx + hdSiram * 7.6 - 1.4, ty + 2.8, 2.8, 2.4, '#256b8c')
+      for (let i = 0; i < 3; i++) px(tx + hdSiram * (7 + i * 2.2) - 0.8, ty + 6 + ((detik * 22 + i * 5 + benih) % 9), 1.6, 3.2, '#7ec8e8')
     } else if (rutinitas === 'menyapu') {
       garis2([[tx, ty], [tx + 4, -13]], '#8a6a2f', 2.4)
       rr2(tx - 2.5, -13.5, 13, 5.4, 2.4, '#c98a2e')

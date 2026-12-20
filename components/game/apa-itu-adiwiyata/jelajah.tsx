@@ -1091,7 +1091,19 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia, bab
     g.strokeStyle = '#8a6a2f'; g.lineWidth = 3
     g.beginPath(); g.moveTo(560, 392); g.lineTo(572, 356); g.stroke()
     px(552, 390, 18, 6, '#c98a2e'); px(578, 386, 16, 10, '#105666')
-    for (let i = 0; i < 4; i++) { px(196 + i * 22, 132, 14, 6, '#263238'); px(196 + i * 22, 128, 14, 4, '#ffffff') }
+    px(184, 140, 124, 4, '#8a5a3b'); px(184, 144, 124, 2, 'rgba(38,50,56,.25)') // rak sepatu
+    for (let i = 0; i < 4; i++) {
+      const sxSepatu = 186 + i * 30
+      const warnaSepatu = ['#263238', '#37474f', '#4e342e', '#263238'][i]
+      for (const dxSepatu of [0, 13]) {
+        px(sxSepatu + dxSepatu, 136, 12, 3.4, '#eceff1') // sol putih
+        px(sxSepatu + dxSepatu + 1, 128, 9, 8, warnaSepatu) // badan sepatu
+        px(sxSepatu + dxSepatu + 8, 131, 4, 5, warnaSepatu) // ujung depan
+        px(sxSepatu + dxSepatu + 2, 124, 6, 4, '#ffffff') // kaus kaki mengintip
+        px(sxSepatu + dxSepatu + 3, 130, 5, 1.8, '#cfd8dc') // tali
+        px(sxSepatu + dxSepatu + 3, 133, 5, 1.8, '#cfd8dc')
+      }
+    }
     // Gang sebelah: pagar rumah, jemuran, pot di mulut gang kiri bawah.
     for (let i = 0; i < 5; i++) px(28 + i * 18, 348, 5, 34, '#8a5a3b')
     px(24, 360, 92, 4, '#a9713f')
@@ -4016,16 +4028,21 @@ export function Jelajah({
         }
         for (const titik of titikBaruDiPeta(peta.id, cerita)) {
           const denyut = reducedRef.current ? 0 : Math.sin((t / 1000) * 3 + titik.x * 0.01) * 3
+          // Zona kontrol HP (joystick kiri bawah, tombol kanan bawah):
+          // elips titik diredupkan supaya tidak menelan joystick.
+          const diZonaKontrol = view.w < 480 && titik.y > jendelaY + vh - 150 &&
+            (titik.x < jendelaX + 140 || titik.x > jendelaX + vw - 140)
+          const alphaTitik = diZonaKontrol ? 0.22 : 1
           // Cincin luar berdenyut + piringan warna titik + cincin putih.
           ctx.strokeStyle = titik.warna
-          ctx.globalAlpha = 0.55
+          ctx.globalAlpha = 0.55 * alphaTitik
           ctx.lineWidth = 3
           ctx.beginPath()
           ctx.ellipse(titik.x, titik.y, 44 + denyut * 1.5, 16 + denyut * 0.7, 0, 0, Math.PI * 2)
           ctx.stroke()
           ctx.globalAlpha = 1
           ctx.fillStyle = titik.warna
-          ctx.globalAlpha = 0.82
+          ctx.globalAlpha = 0.82 * alphaTitik
           ctx.beginPath()
           ctx.ellipse(titik.x, titik.y, 36 + denyut, 13, 0, 0, Math.PI * 2)
           ctx.fill()
@@ -4435,7 +4452,7 @@ export function Jelajah({
         for (const titik of titikBaruDiPeta(peta.id, saveRef.current.ceritaBaru)) {
           const jarakTokoh = Math.hypot(p.x - titik.x, p.y - titik.y)
           if (sempit && jarakTokoh > (titik.jenis === 'tambahan' ? 180 : 250)) continue
-          ctx.font = sempit ? fontLabelCanvas(12.5) : fontLabelCanvas(13)
+          ctx.font = sempit ? fontLabelCanvas(11) : fontLabelCanvas(13)
           const lebarTitik = ctx.measureText(titik.labelPeta).width
           const labelXTitik = Math.max(
             Math.max(lebarTitik / 2 + 12, jendelaX + lebarTitik / 2 + 14),
@@ -4463,9 +4480,9 @@ export function Jelajah({
         const cxNpc = Math.max(jendelaX + setengahPilNpc + 8, Math.min(jendelaX + vw - setengahPilNpc - 8, n.x))
         // Label DI BAWAH KAKI (konsensus Hermes/Claude/Hoonify/NVIDIA):
         // tubuh chibi utuh tidak tertutup label di atas kepala.
-        let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y + 29))
+        let cyNpc = Math.max(jendelaY + 13, Math.min(jendelaY + vh - 13, n.y + 22))
         // Anti-tabrak: geser label ke bawah sampai tidak menimpa label lain.
-        for (const dy of [0, 21, -21, 42, -42]) {
+        for (const dy of [0, 20, -20]) {
           const calon = cyNpc + dy
           if (calon < jendelaY + 13 || calon > jendelaY + vh - 13) continue
           const tabrak = kotakLabel.some((k) => Math.abs(k.x - cxNpc) < (k.w + lebarNamaNpc + 14) / 2 && Math.abs(k.y - calon) < (k.h + 18) / 2 + 2)
@@ -4530,7 +4547,7 @@ export function Jelajah({
           const jarakTokoh = Math.hypot(playerRef.current.x - titik.x, playerRef.current.y - titik.y)
           const tampilLabel = !(sempit && jarakTokoh > (titik.jenis === 'tambahan' ? 180 : 250))
           ctx.font = sempit
-            ? fontLabelCanvas(12.5)
+            ? fontLabelCanvas(11)
             : fontLabelCanvas(13)
           const lebarLabel = ctx.measureText(titik.labelPeta).width
           // Pil dijepit ke jendela kamera juga, bukan hanya lebar dunia,
@@ -4568,7 +4585,10 @@ export function Jelajah({
           }
           // Lencana melayang di atas titik: nomor bab, + untuk misi
           // tambahan, bintang untuk Hari Penilaian.
-          const ay = titik.y - 38 + pantul
+          let ay = titik.y - 38 + pantul
+          if (sempit && ay > jendelaY + vh - 150 && (titik.x < jendelaX + 140 || titik.x > jendelaX + vw - 140)) {
+            ay = jendelaY + vh - 150
+          }
           ctx.fillStyle = '#f2b705'
           ctx.strokeStyle = '#8d6e00'
           ctx.lineWidth = 2.5
@@ -4713,7 +4733,7 @@ export function Jelajah({
         const kuat = joy.aktif ? 1 : 0.62
         // Cincin luar tegas (garis 3px) + cincin dalam tipis supaya area
         // joystick terbaca sebagai kontrol, bukan noda di peta.
-        ctx.globalAlpha = 0.22 * kuat
+        ctx.globalAlpha = 0.38 * kuat
         ctx.fillStyle = '#ffffff'
         ctx.beginPath()
         ctx.arc(cx, cy, jariJoy, 0, Math.PI * 2)
@@ -5464,7 +5484,7 @@ export function Jelajah({
                 </button>
               </div>
             )}
-            <button type="button" className="aia-btn jz-btn" style={{ minHeight: 46, fontSize: 14, paddingInline: 16, borderRadius: 999 }}
+            <button type="button" className="aia-btn jz-btn" style={{ minHeight: 44, fontSize: 13, paddingInline: 12, borderRadius: 999, opacity: 0.94 }}
               onClick={() => setRodaEmote((v) => !v)} aria-expanded={rodaEmote} aria-label="Buka roda emote">
               Emote{emoteAktif ? `: ${EMOTE.find((e) => e.id === emoteAktif)?.label ?? ''}` : ''}
             </button>
