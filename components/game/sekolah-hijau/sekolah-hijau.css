@@ -751,3 +751,42 @@
   .sh-panel{width:min(400px,48vw)}
   .sh-panel-isi h3{font-size:16px;padding-right:70px}
 }
+
+/* --- Perbaikan screenshot kebun landscape: kontrol tidak terpotong --- */
+/* svh bisa lebih tinggi dari area terlihat saat fullscreen/browser bar
+   berubah, membuat joystick+prompt jatuh di bawah layar. dvh mengikuti
+   area terlihat sungguhan. */
+.sh-shell[data-testid='sh-main']{height:100dvh;max-height:100dvh}
+@media (orientation:landscape) and (max-height:560px){
+  /* HUD satu baris benar-benar ringkas, chips tidak memanjang */
+  .sh-hud{padding:4px calc(8px + env(safe-area-inset-right)) 12px calc(8px + env(safe-area-inset-left));gap:8px}
+  .sh-hud-atas{font-size:10.5px;gap:4px;flex-wrap:nowrap;white-space:nowrap}
+  .sh-chip{padding:2px 7px}
+  .sh-bar-baris{font-size:10px;gap:8px;max-width:340px}
+  .sh-bar{min-width:36px;height:7px}
+  .sh-hud .sh-ikon{width:13px;height:13px}
+  .sh-tujuan-chip{top:34px;max-width:min(42%,260px);font-size:11px;padding:3px 9px 3px 4px}
+  /* Prompt kecil di atas nav tengah, tidak raksasa di tepi bawah */
+  .sh-prompt{
+    bottom:calc(56px + env(safe-area-inset-bottom));
+    font-size:11.5px;padding:4px 11px 4px 5px;gap:6px;
+    max-width:min(52%,280px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .sh-prompt-tombol{width:21px;height:21px;font-size:11px;flex:none}
+  /* Joystick + tombol aksi utuh di dalam layar dengan margin aman */
+  .sh-joystick{
+    width:80px;height:80px;
+    left:calc(16px + env(safe-area-inset-left));
+    bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+  .sh-knob{width:36px;height:36px}
+  .sh-tombol-aksi{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));gap:8px}
+  .sh-btn-a{width:54px;height:54px;font-size:19px}
+  .sh-btn-b{width:46px;height:46px;font-size:15px}
+  .sh-kidal .sh-joystick{left:auto;right:calc(16px + env(safe-area-inset-right))}
+  .sh-kidal .sh-tombol-aksi{right:auto;left:calc(16px + env(safe-area-inset-left))}
+  /* Nav pil tengah ringkas, tidak menimpa prompt */
+  .sh-nav{bottom:calc(6px + env(safe-area-inset-bottom));padding:2px 6px}
+  .sh-nav button{min-height:40px;min-width:42px}
+  .sh-nav .sh-ikon{width:19px;height:19px}
+}

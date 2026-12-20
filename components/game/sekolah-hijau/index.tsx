@@ -200,6 +200,11 @@ function buatStatePratinjau(q: URLSearchParams): SekolahHijauSave {
     }
     const peta = q.get('peta') as PetaId | null
     if (peta && peta in PETA) { f.peta = peta; f.x = 10; f.y = 9 }
+    const qx = Number(q.get('x')), qy = Number(q.get('y'))
+    if (q.has('x') && qx >= 0 && qx < 40) f.x = qx
+    if (q.has('y') && qy >= 0 && qy < 30) f.y = qy
+    const qdir = q.get('dir')
+    if (qdir === 'up' || qdir === 'down' || qdir === 'left' || qdir === 'right') f.dir = qdir
     spawnLitter(f)
     return f
   }
@@ -3363,12 +3368,6 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     if (s.peta === 'kebun') {
       bedengBunga(3.4, 6.1, 3.4); bedengBunga(21.5, 11.6, 4.2); bedengBunga(4.4, 15.8, 4.6)
       lampuTaman(11.4, 7.4); lampuTaman(15.2, 10.6); lampuTaman(23.4, 7.2)
-      // orang-orangan sawah
-      R(10.9, 5.2, 0.12, 1.5, '#8a5a36'); R(10.35, 5.55, 1.25, 0.12, '#8a5a36')
-      R(10.62, 5.35, 0.7, 0.85, '#4aa3d6'); R(10.62, 5.35, 0.7, 0.2, '#2a62a3')
-      ctx.fillStyle = '#f2d492'; ctx.beginPath(); ctx.arc(px(10.97), py(5.12), tile * 0.3, 0, Math.PI * 2); ctx.fill()
-      R(10.55, 4.78, 0.85, 0.14, '#e8c88a'); R(10.72, 4.58, 0.5, 0.24, '#dcb87e')
-      R(10.86, 5.06, 0.08, 0.1, '#14121f'); R(11.04, 5.06, 0.08, 0.1, '#14121f'); R(10.9, 5.24, 0.16, 0.05, '#a14a3a')
     }
   } else {
     potTanaman(1.1, m.h - 2.1); potTanaman(m.w - 2.1, m.h - 2.1); potTanaman(1.1, 1.9); potTanaman(m.w - 2.1, 1.9)
@@ -3435,8 +3434,36 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       const pp = posisiPetak(p.id)
       R(pp.x + 0.04, pp.y + 0.1, 0.92, 0.84, 'rgba(20,50,30,.3)')
       if (p.tipe === 'tanah') {
-        R(pp.x, pp.y, 1, 0.92, '#8a5a36'); R(pp.x + 0.07, pp.y + 0.07, 0.86, 0.78, '#5e3b24')
-        for (let i = 0; i < 3; i++) R(pp.x + 0.12, pp.y + 0.2 + i * 0.24, 0.76, 0.09, '#3b2418')
+        // bedeng kayu berbingkai: sisi depan berplank, tanah beralur gundukan
+        R(pp.x - 0.02, pp.y + 0.78, 1.04, 0.2, '#5e3b24')
+        for (let i = 0; i < 4; i++) R(pp.x + 0.03 + i * 0.25, pp.y + 0.8, 0.2, 0.16, i % 2 ? '#7a4a2a' : '#8a5a36')
+        R(pp.x - 0.02, pp.y + 0.78, 1.04, 0.05, '#a9743f')
+        R(pp.x, pp.y, 1, 0.82, '#8a5a36')
+        R(pp.x + 0.06, pp.y + 0.06, 0.88, 0.7, '#33200f')
+        // gundukan tanah 3x3 siap tanam, bukan garis bilah peti
+        for (let baris = 0; baris < 3; baris++) for (let kolom = 0; kolom < 3; kolom++) {
+          const gx = pp.x + 0.24 + kolom * 0.26, gy = pp.y + 0.2 + baris * 0.22
+          ctx.fillStyle = '#1f1208'; ctx.beginPath(); ctx.ellipse(px(gx), py(gy + 0.045), tile * 0.115, tile * 0.055, 0, 0, Math.PI * 2); ctx.fill()
+          ctx.fillStyle = '#6b4423'; ctx.beginPath(); ctx.ellipse(px(gx), py(gy), tile * 0.11, tile * 0.075, 0, 0, Math.PI * 2); ctx.fill()
+          ctx.fillStyle = '#8a5f36'; ctx.beginPath(); ctx.ellipse(px(gx - 0.03), py(gy - 0.03), tile * 0.06, tile * 0.035, -0.4, 0, Math.PI * 2); ctx.fill()
+          if (!p.crop) R(gx - 0.02, gy - 0.015, 0.04, 0.04, '#2e1a0e')
+        }
+        // kerikil + butir tanah deterministik per petak
+        const biji = Math.round(pp.x * 10 + pp.y)
+        for (let i = 0; i < 9; i++) {
+          const a = acak(biji, i, 7)
+          R(pp.x + 0.12 + (a % 72) / 100, pp.y + 0.1 + ((a >> 5) % 58) / 100, 0.045, 0.04, i % 3 ? '#a98a68' : '#c9b18c')
+        }
+        // bingkai kayu atas + tiang sudut berpaku
+        R(pp.x, pp.y, 1, 0.09, '#c08a52'); R(pp.x, pp.y + 0.73, 1, 0.09, '#c08a52')
+        R(pp.x, pp.y, 0.09, 0.82, '#a9743f'); R(pp.x + 0.91, pp.y, 0.09, 0.82, '#a9743f')
+        for (const [nx, ny] of [[0.02, 0.02], [0.93, 0.02], [0.02, 0.75], [0.93, 0.75]] as [number, number][]) R(pp.x + nx, pp.y + ny, 0.05, 0.05, '#d8d2c4')
+        // papan nama kecil di sudut petak kosong
+        if (!p.crop) {
+          R(pp.x + 0.84, pp.y + 0.58, 0.045, 0.26, '#6b4423')
+          R(pp.x + 0.74, pp.y + 0.44, 0.24, 0.16, '#f4f1ea'); R(pp.x + 0.74, pp.y + 0.44, 0.24, 0.04, '#2f8f46')
+          ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.ellipse(px(pp.x + 0.86), py(pp.y + 0.54), tile * 0.05, tile * 0.03, -0.6, 0, Math.PI * 2); ctx.fill()
+        }
       } else if (p.tipe === 'hidro') {
         R(pp.x, pp.y + 0.25, 1, 0.45, '#f4f1ea'); R(pp.x + 0.05, pp.y + 0.32, 0.9, 0.3, '#9ad9f2')
         R(pp.x + 0.15, pp.y + 0.7, 0.1, 0.25, '#7a7a9a'); R(pp.x + 0.75, pp.y + 0.7, 0.1, 0.25, '#7a7a9a')
@@ -3456,6 +3483,43 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
         if (siap) R(pp.x + 0.42, pp.y + 0.3, 0.18, 0.18, '#f0803c')
       }
     }
+  }
+  if (s.peta === 'kebun') {
+      // orang-orangan sawah detail: tiang, jerami, tambalan, syal, gagak
+      const oy2 = kurangiGerakan ? 0 : Math.sin(now / 900) * 0.02
+      ctx.fillStyle = 'rgba(20,50,30,.32)'; ctx.beginPath(); ctx.ellipse(px(11), py(6.78), tile * 0.55, tile * 0.14, 0, 0, Math.PI * 2); ctx.fill()
+      R(10.93, 5.15, 0.14, 1.62, '#6b4423'); R(10.97, 5.15, 0.05, 1.62, '#8a5a36')
+      R(10.3, 5.52 + oy2, 1.4, 0.13, '#6b4423')
+      // jerami tangan menjuntai di ujung palang
+      for (const sx of [10.3, 11.56]) for (let i = 0; i < 4; i++) R(sx + i * 0.045, 5.6 + oy2, 0.035, 0.2 + (i % 2) * 0.09, i % 2 ? '#e8c88a' : '#d9a94e')
+      // baju kotak-kotak + tambalan + kancing
+      R(10.6, 5.32 + oy2, 0.8, 0.95, '#4aa3d6'); R(10.6, 5.32 + oy2, 0.8, 0.18, '#2a62a3')
+      for (let i = 0; i < 3; i++) R(10.6, 5.62 + i * 0.22 + oy2, 0.8, 0.045, 'rgba(255,255,255,.35)')
+      for (let i = 0; i < 2; i++) R(10.84 + i * 0.24, 5.32 + oy2, 0.045, 0.95, 'rgba(255,255,255,.3)')
+      R(11.08, 5.86 + oy2, 0.24, 0.24, '#f0803c'); R(11.08, 5.86 + oy2, 0.24, 0.05, '#c95f24')
+      R(10.96, 5.58 + oy2, 0.08, 0.08, '#f6c945'); R(10.96, 5.82 + oy2, 0.08, 0.08, '#f6c945')
+      // jerami leher + syal merah
+      for (let i = 0; i < 5; i++) R(10.74 + i * 0.11, 5.24 + oy2, 0.05, 0.16, '#e8c88a')
+      R(10.68, 5.3 + oy2, 0.64, 0.13, '#c63b3b'); R(11.18, 5.4 + oy2, 0.14, 0.34, '#a52f2f')
+      // kepala karung goni berjahit
+      ctx.fillStyle = '#f2d492'; ctx.beginPath(); ctx.arc(px(11), py(5.02 + oy2), tile * 0.31, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = '#b98a4a'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3])
+      ctx.beginPath(); ctx.arc(px(11), py(5.02 + oy2), tile * 0.26, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([])
+      R(10.83, 4.94 + oy2, 0.09, 0.11, '#14121f'); R(11.09, 4.94 + oy2, 0.09, 0.11, '#14121f')
+      R(10.9, 5.13 + oy2, 0.2, 0.045, '#a14a3a'); R(10.96, 5.1 + oy2, 0.035, 0.1, '#a14a3a'); R(11.06, 5.1 + oy2, 0.035, 0.1, '#a14a3a')
+      ctx.fillStyle = 'rgba(242,167,195,.85)'
+      ctx.beginPath(); ctx.arc(px(10.78), py(5.1 + oy2), tile * 0.07, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(px(11.22), py(5.1 + oy2), tile * 0.07, 0, Math.PI * 2); ctx.fill()
+      // topi jerami beranyam + pita
+      R(10.48, 4.72 + oy2, 1.04, 0.15, '#e8c88a'); R(10.48, 4.82 + oy2, 1.04, 0.05, '#c9a05e')
+      R(10.72, 4.42 + oy2, 0.56, 0.32, '#dcb87e'); R(10.72, 4.62 + oy2, 0.56, 0.1, '#2f8f46')
+      for (let i = 0; i < 4; i++) R(10.8 + i * 0.13, 4.44 + oy2, 0.04, 0.18, 'rgba(138,90,54,.55)')
+      // gagak kecil bertengger di palang
+      const gx = 10.42, gy = 5.34 + oy2
+      ctx.fillStyle = '#2d2b45'; ctx.beginPath(); ctx.ellipse(px(gx), py(gy), tile * 0.16, tile * 0.12, -0.3, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(px(gx + 0.14), py(gy - 0.12), tile * 0.09, 0, Math.PI * 2); ctx.fill()
+      R(gx + 0.22, gy - 0.14, 0.12, 0.05, '#f6c945'); R(gx + 0.13, gy - 0.15, 0.04, 0.04, '#fff')
+      R(gx - 0.3, gy + 0.02, 0.18, 0.07, '#14121f')
   }
   // Objek: siluet per benda, bukan kotak polos
   const gambarObjek = (o: Objek) => {
@@ -3650,9 +3714,9 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     R(cx + 0.06, cy + 0.28 + Math.max(0, -langkah), 0.15, 0.24, '#2d2b45')
     R(cx - 0.23, cy + 0.5 + Math.max(0, langkah), 0.2, 0.09, '#14121f')
     R(cx + 0.04, cy + 0.5 + Math.max(0, -langkah), 0.2, 0.09, '#14121f')
-    // tas punggung (belakang penuh, samping sebagian, depan tali)
-    if (dir === 'up') { R(cx - 0.3, cy - 0.08 - bob, 0.6, 0.52, '#2f8f46'); R(cx - 0.3, cy - 0.08 - bob, 0.6, 0.14, '#5cbf4f'); R(cx - 0.16, cy + 0.14 - bob, 0.32, 0.24, '#235c3a') }
-    else if (dir === 'left' || dir === 'right') { const sisi = dir === 'left' ? 0.18 : -0.42; R(cx + sisi, cy - 0.04 - bob, 0.26, 0.48, '#2f8f46'); R(cx + sisi, cy - 0.04 - bob, 0.26, 0.12, '#5cbf4f') }
+    // tas samping sebagian (tas belakang digambar SESUDAH badan,
+    // kalau sebelum badan tasnya tertutup baju dan tampak kotak krem)
+    if (dir === 'left' || dir === 'right') { const sisi = dir === 'left' ? 0.18 : -0.42; R(cx + sisi, cy - 0.04 - bob, 0.26, 0.48, '#2f8f46'); R(cx + sisi, cy - 0.04 - bob, 0.26, 0.12, '#5cbf4f'); R(cx + sisi + 0.04, cy + 0.16 - bob, 0.18, 0.2, '#235c3a') }
     // outline gelap supaya tokoh lepas dari latar
     R(cx - 0.35, cy - 0.14 - bob, 0.7, 0.54, 'rgba(20,18,31,.85)')
     // badan seragam + kerah + kancing/dasi
@@ -3682,6 +3746,33 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     } else {
       R(cx + 0.3, cy - 0.06 - bob - ayun, 0.14, 0.36, warna); R(cx + 0.3, cy + 0.28 - bob - ayun, 0.14, 0.12, kulit)
     }
+    // Punggung: tas pemain penuh berdetail di atas baju; NPC jahitan baju
+    if (dir === 'up' && idTokoh === 'pemain') {
+      // tali bahu dari leher ke tas
+      R(cx - 0.3, cy - 0.16 - bob, 0.13, 0.2, '#235c3a'); R(cx + 0.17, cy - 0.16 - bob, 0.13, 0.2, '#235c3a')
+      ctx.fillStyle = 'rgba(20,18,31,.85)'; ctx.beginPath(); ctx.roundRect(px(cx - 0.34), py(cy - 0.14 - bob), tile * 0.68, tile * 0.58, tile * 0.14); ctx.fill()
+      ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.roundRect(px(cx - 0.3), py(cy - 0.1 - bob), tile * 0.6, tile * 0.5, tile * 0.12); ctx.fill()
+      // tutup tas + resleting + gesper
+      ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.roundRect(px(cx - 0.3), py(cy - 0.1 - bob), tile * 0.6, tile * 0.17, tile * 0.1); ctx.fill()
+      R(cx - 0.3, cy + 0.05 - bob, 0.6, 0.045, '#16372a')
+      R(cx - 0.05, cy + 0.02 - bob, 0.1, 0.11, '#f6c945')
+      // kantong depan + lambang daun
+      ctx.fillStyle = '#235c3a'; ctx.beginPath(); ctx.roundRect(px(cx - 0.19), py(cy + 0.14 - bob), tile * 0.38, tile * 0.22, tile * 0.07); ctx.fill()
+      ctx.fillStyle = '#a4e06a'; ctx.beginPath(); ctx.ellipse(px(cx), py(cy + 0.24 - bob), tile * 0.09, tile * 0.055, -0.6, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = '#16372a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px(cx - 0.07), py(cy + 0.29 - bob)); ctx.lineTo(px(cx + 0.07), py(cy + 0.19 - bob)); ctx.stroke()
+      // kantong botol samping + tumbler menyembul
+      R(cx + 0.3, cy + 0.14 - bob, 0.13, 0.24, '#235c3a'); R(cx + 0.325, cy + 0.02 - bob, 0.08, 0.16, '#9ad9f2'); R(cx + 0.325, cy - 0.01 - bob, 0.08, 0.05, '#2a62a3')
+      R(cx - 0.43, cy + 0.16 - bob, 0.13, 0.22, '#235c3a')
+      // gantungan kunci daun bergoyang
+      const goyangKunci = bergerak && !kurangiGerakan ? Math.sin(now / 160) * 0.04 : 0
+      ctx.fillStyle = '#f2a7c3'; ctx.beginPath(); ctx.arc(px(cx - 0.36 + goyangKunci), py(cy + 0.08 - bob), tile * 0.055, 0, Math.PI * 2); ctx.fill()
+    } else if (dir === 'up') {
+      // punggung baju NPC: kerah, jahitan tengah, sabuk
+      R(cx - 0.16, cy - 0.14 - bob, 0.32, 0.09, 'rgba(0,0,0,.25)')
+      R(cx - 0.025, cy - 0.05 - bob, 0.05, 0.32, 'rgba(0,0,0,.18)')
+      R(cx - 0.31, cy + 0.24 - bob, 0.62, 0.07, 'rgba(0,0,0,.28)')
+      R(cx - 0.24, cy + 0.02 - bob, 0.16, 0.14, 'rgba(255,255,255,.22)')
+    }
     // benda khas NPC di tangan
     if (idTokoh === 'pak_joko' || idTokoh === 'bu_tini') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.22 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'pak_joko' ? 'bandul_timbangan' : 'gorengan'); ctx.restore() }
     if (idTokoh === 'sari' || idTokoh === 'bu_ratna') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.2 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'sari' ? 'gembor' : 'jurnal'); ctx.restore() }
@@ -3694,6 +3785,11 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       R(cx - 0.3, hy + 0.24, 0.6, 0.22, hijab)
       R(cx - 0.34, hy + 0.05, 0.09, 0.4, 'rgba(0,0,0,.14)'); R(cx + 0.25, hy + 0.05, 0.09, 0.4, 'rgba(0,0,0,.14)')
       R(cx - 0.12, hy - 0.32, 0.24, 0.07, 'rgba(255,255,255,.5)')
+      if (dir === 'up') {
+        // lipatan hijab belakang + bros kecil
+        for (let i = 0; i < 3; i++) R(cx - 0.2 + i * 0.16, hy - 0.12, 0.05, 0.5, i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.16)')
+        ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(px(cx), py(hy + 0.34), tile * 0.06, 0, Math.PI * 2); ctx.fill()
+      }
       if (dir !== 'up') {
         const geser = dir === 'left' ? -0.1 : dir === 'right' ? 0.1 : 0
         R(cx - 0.21 + geser, hy - 0.2, 0.42, 0.44, kulit)
@@ -3704,9 +3800,32 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       const rambut = idTokoh === 'pemain' ? warnaRambut : (CIRI_NPC[idTokoh]?.rambut ?? warnaRambut)
       const gaya = idTokoh === 'pemain' ? gayaRambut : (CIRI_NPC[idTokoh]?.gaya ?? gayaRambut)
       if (dir === 'up') {
-        R(cx - 0.29, hy - 0.3, 0.58, gaya === 'panjang' ? 0.95 : 0.56, rambut)
-        R(cx - 0.2, hy - 0.34, 0.34, 0.1, 'rgba(255,255,255,.22)')
-        if (gaya === 'kuncir') R(cx - 0.09, hy - 0.05, 0.18, 0.62, rambut)
+        // rambut belakang membulat berhelai, telinga + leher terlihat
+        R(cx - 0.34, hy - 0.02, 0.09, 0.16, kulit); R(cx + 0.25, hy - 0.02, 0.09, 0.16, kulit)
+        R(cx - 0.09, hy + 0.2, 0.18, 0.14, kulit)
+        // rambut belakang sampai bahu saja supaya tas punggung tetap terlihat
+        const panjangRambut = gaya === 'panjang' ? 0.64 : gaya === 'kuncir' ? 0.5 : 0.54
+        ctx.fillStyle = rambut; ctx.beginPath()
+        ctx.roundRect(px(cx - 0.29), py(hy - 0.34), tile * 0.58, tile * panjangRambut, [tile * 0.24, tile * 0.24, tile * 0.1, tile * 0.1]); ctx.fill()
+        // helai rambut: garis terang/gelap mengikuti bentuk kepala
+        for (let i = 0; i < 5; i++) {
+          const hx = cx - 0.2 + i * 0.1
+          ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.6
+          ctx.beginPath(); ctx.moveTo(px(hx), py(hy - 0.28))
+          ctx.quadraticCurveTo(px(hx + (i - 2) * 0.03), py(hy + 0.02), px(hx), py(hy - 0.34 + panjangRambut - 0.06)); ctx.stroke()
+        }
+        // kilau atas + ujung rambut bergerigi
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(px(cx - 0.1), py(hy - 0.24), tile * 0.16, tile * 0.06, -0.35, 0, Math.PI * 2); ctx.fill()
+        for (let i = 0; i < 4; i++) R(cx - 0.26 + i * 0.14, hy - 0.36 + panjangRambut, 0.1, i % 2 ? 0.07 : 0.12, rambut)
+        if (gaya === 'kuncir') {
+          R(cx - 0.1, hy - 0.02, 0.2, 0.6, rambut); R(cx - 0.12, hy - 0.08, 0.24, 0.12, '#e56b9a')
+          R(cx - 0.04, hy + 0.02, 0.05, 0.5, 'rgba(255,255,255,.3)')
+        }
+        if (gaya === 'keriting') {
+          for (const [dx, dy] of [[-0.3, -0.3], [-0.12, -0.4], [0.08, -0.4], [0.24, -0.28], [-0.32, -0.05], [0.26, -0.05], [-0.2, 0.14], [0.14, 0.14]] as [number, number][]) {
+            ctx.fillStyle = rambut; ctx.beginPath(); ctx.arc(px(cx + dx + 0.06), py(hy + dy + 0.06), tile * 0.13, 0, Math.PI * 2); ctx.fill()
+          }
+        }
       } else {
         R(cx - 0.29, hy - 0.34, 0.58, 0.26, rambut)
         R(cx - 0.2, hy - 0.38, 0.32, 0.09, rambut)
@@ -3827,28 +3946,49 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     const ay = py(target.y - 0.55) + (kurangiGerakan ? 0 : Math.sin(now / 240) * 4)
     ctx.beginPath(); ctx.moveTo(px(target.x + 0.5) - 8, ay); ctx.lineTo(px(target.x + 0.5) + 8, ay); ctx.lineTo(px(target.x + 0.5), ay + 11); ctx.closePath(); ctx.fill()
   }
-  // Magi krem daun mint mata ungu pipi pink, sayap daun + jejak kilau
-  const mx = px(pos.x + 0.88), my = py(pos.y - 0.82) + (kurangiGerakan ? 0 : Math.sin(now / 300) * 3)
-  if (!kurangiGerakan) for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = `rgba(246,201,69,${0.55 - i * 0.12})`
-    ctx.fillRect(mx - tile * 0.42 - i * 7, my + tile * 0.18 + Math.sin(now / 240 + i) * 3, 4, 4)
+  // Magi pendamping berbadan utuh kecil di belakang-samping pemain,
+  // bukan wajah besar melayang di samping kepala. Bayangan di tanah
+  // menegaskan ia melayang rendah mengikuti pemain.
+  const belakangX = pos.dir === 'left' ? 0.95 : pos.dir === 'right' ? -0.95 : -0.92
+  const belakangY = pos.dir === 'up' ? 0.28 : pos.dir === 'down' ? -0.95 : -0.62
+  const mx = px(pos.x + belakangX), my = py(pos.y + belakangY) + (kurangiGerakan ? 0 : Math.sin(now / 320) * 2.5)
+  const mr = tile * 0.21
+  ctx.fillStyle = 'rgba(20,18,31,.28)'; ctx.beginPath(); ctx.ellipse(mx, py(pos.y + belakangY + 0.52), mr * 0.95, mr * 0.32, 0, 0, Math.PI * 2); ctx.fill()
+  if (!kurangiGerakan) for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = `rgba(246,201,69,${0.5 - i * 0.14})`
+    ctx.fillRect(mx - mr - 4 - i * 6, my + mr * 0.9 + Math.sin(now / 240 + i) * 2.5, 3.5, 3.5)
   }
-  ctx.fillStyle = '#a4e8c8'
-  ctx.beginPath(); ctx.ellipse(mx - tile * 0.34, my, tile * 0.2, tile * 0.11, -0.7, 0, Math.PI * 2); ctx.fill()
-  ctx.beginPath(); ctx.ellipse(mx + tile * 0.34, my, tile * 0.2, tile * 0.11, 0.7, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(mx, my, tile * 0.31, 0, Math.PI * 2); ctx.fill()
+  // sayap daun mengepak di punggung
+  const kepakMagi = kurangiGerakan ? 0.4 : Math.abs(Math.sin(now / 110)) * 0.55 + 0.25
+  ctx.fillStyle = 'rgba(164,232,200,.92)'
+  ctx.beginPath(); ctx.ellipse(mx - mr * 1.05, my + mr * 0.55, mr * 0.72 * kepakMagi + mr * 0.3, mr * 0.42, -0.65, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(mx + mr * 1.05, my + mr * 0.55, mr * 0.72 * kepakMagi + mr * 0.3, mr * 0.42, 0.65, 0, Math.PI * 2); ctx.fill()
+  // badan jubah daun + kaki mungil
+  ctx.fillStyle = '#2f8f46'; ctx.beginPath()
+  ctx.moveTo(mx - mr * 0.72, my + mr * 0.55); ctx.quadraticCurveTo(mx, my + mr * 0.25, mx + mr * 0.72, my + mr * 0.55)
+  ctx.lineTo(mx + mr * 0.5, my + mr * 1.55); ctx.quadraticCurveTo(mx, my + mr * 1.78, mx - mr * 0.5, my + mr * 1.55); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(mx, my + mr * 1.05, mr * 0.34, mr * 0.5, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(mx, my + mr * 0.72, mr * 0.17, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#fff6e0'
+  ctx.beginPath(); ctx.ellipse(mx - mr * 0.85, my + mr * 0.95, mr * 0.3, mr * 0.2, 0.6, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(mx + mr * 0.85, my + mr * 0.95, mr * 0.3, mr * 0.2, -0.6, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#235c3a'
+  ctx.beginPath(); ctx.ellipse(mx - mr * 0.34, my + mr * 1.78, mr * 0.3, mr * 0.16, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(mx + mr * 0.34, my + mr * 1.78, mr * 0.3, mr * 0.16, 0, 0, Math.PI * 2); ctx.fill()
+  // kepala krem + daun mint
+  ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill()
   ctx.strokeStyle = '#14121f'; ctx.lineWidth = 1.5; ctx.stroke()
-  ctx.fillStyle = '#7fe3b0'; ctx.beginPath(); ctx.ellipse(mx + 2, my - tile * 0.38, tile * 0.17, tile * 0.09, -0.5, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#235c3a'; ctx.beginPath(); ctx.moveTo(mx - 2, my - tile * 0.3); ctx.lineTo(mx + tile * 0.16, my - tile * 0.44); ctx.stroke()
+  ctx.fillStyle = '#7fe3b0'; ctx.beginPath(); ctx.ellipse(mx + mr * 0.22, my - mr * 1.12, mr * 0.58, mr * 0.3, -0.5, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = '#235c3a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(mx - mr * 0.18, my - mr * 0.88); ctx.lineTo(mx + mr * 0.62, my - mr * 1.3); ctx.stroke()
   const kedipMagi = Math.floor(now / 2800) % 13 === 0
   ctx.fillStyle = '#4b2a6b'
-  ctx.beginPath(); ctx.ellipse(mx - tile * 0.11, my - 2, 3.6, kedipMagi ? 1 : 5, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.beginPath(); ctx.ellipse(mx + tile * 0.11, my - 2, 3.6, kedipMagi ? 1 : 5, 0, 0, Math.PI * 2); ctx.fill()
-  if (!kedipMagi) { ctx.fillStyle = '#fff'; ctx.fillRect(mx - tile * 0.11 - 1, my - 5, 2.4, 2.4); ctx.fillRect(mx + tile * 0.11 - 1, my - 5, 2.4, 2.4) }
+  ctx.beginPath(); ctx.ellipse(mx - mr * 0.36, my - mr * 0.08, mr * 0.17, kedipMagi ? 1 : mr * 0.26, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(mx + mr * 0.36, my - mr * 0.08, mr * 0.17, kedipMagi ? 1 : mr * 0.26, 0, 0, Math.PI * 2); ctx.fill()
+  if (!kedipMagi) { ctx.fillStyle = '#fff'; ctx.fillRect(mx - mr * 0.44, my - mr * 0.28, 2.2, 2.2); ctx.fillRect(mx + mr * 0.28, my - mr * 0.28, 2.2, 2.2) }
   ctx.fillStyle = '#f2a7c3'
-  ctx.beginPath(); ctx.arc(mx - tile * 0.2, my + tile * 0.1, 4.4, 0, Math.PI * 2); ctx.fill()
-  ctx.beginPath(); ctx.arc(mx + tile * 0.2, my + tile * 0.1, 4.4, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#14121f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(mx, my + tile * 0.08, tile * 0.09, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+  ctx.beginPath(); ctx.arc(mx - mr * 0.66, my + mr * 0.34, mr * 0.24, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(mx + mr * 0.66, my + mr * 0.34, mr * 0.24, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = '#14121f'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my + mr * 0.26, mr * 0.3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
   // Kupu-kupu beterbangan di atas bunga (luar ruangan, siang)
   if (!m.indoor && !kurangiGerakan && s.menit > 360 && s.menit < 1050 && s.cuaca !== 'hujan') {
     for (let i = 0; i < 5; i++) {
