@@ -1,22 +1,25 @@
 # Ruang main bareng (multiplayer co-op)
 
 Ruang teman 2-8 pemain untuk Adiwiyata Simulator. Satu ruang = satu
-Cloudflare Durable Object (pola PartyServer), tanpa dependensi.
+Cloudflare Durable Object, tanpa dependensi.
 
-## Cara mengaktifkan
+## Cara mengaktifkan (sudah live)
 
-1. Deploy Worker dari folder ini: `npx wrangler deploy`
-   (atau lewat API Cloudflare sesudah akun tersambung).
-2. Pasang rahasia yang sama di dua tempat, nilai tidak lewat chat:
-   - Worker: `npx wrangler secret put MULTIPLAYER_SECRET`
-   - Vercel env: `MULTIPLAYER_SECRET` (acak, minimal 32 karakter)
-3. Vercel env: `MULTIPLAYER_WS_URL=wss://adiwiyata-ruang-bareng.<subdomain>.workers.dev`
-4. Deploy ulang situs. Halaman `/game/bareng` langsung bisa dipakai;
-   sebelum env terpasang halaman menjawab jujur "belum diaktifkan".
+1. Worker `adiwiyata-ruang-bareng` di-deploy lewat API Cloudflare
+   (akun tersambung di Muse), binding Durable Object `RUANG`
+   class `RuangBareng`, migrasi sqlite v1.
+2. Tidak ada rahasia yang dipasang manual: token ditandatangani situs
+   dengan kunci turunan rahasia sesi yang sudah ada di Vercel
+   (`lib/game/multiplayer-token.ts`), dan Worker memverifikasi token
+   lewat callback ke `/api/game/multiplayer/verify`. Alamat ruang
+   bawaan `wss://adiwiyata-ruang-bareng.suparmanpak803.workers.dev`
+   bisa ditimpa env `MULTIPLAYER_WS_URL` bila perlu.
+3. Tombol Main Bareng ada di sampul dan menu jeda game, menuju
+   `/game/bareng`.
 
 ## Keamanan
 
-- Token HMAC 10 menit dari `/api/game/multiplayer/token`, hanya akun
+- Token 10 menit dari `/api/game/multiplayer/token`, hanya akun
   login terverifikasi. Isi token: id samaran + nama depan saja.
 - Tanpa chat bebas, voice, gambar, atau tautan. Emote/frasa preset saja.
 - Kode ruang 6 karakter, maks 8 pemain, ruang kedaluwarsa 2 jam,
@@ -26,9 +29,7 @@ Cloudflare Durable Object (pola PartyServer), tanpa dependensi.
   berbeda mengeluarkan terlapor; tiap pemain bisa menyembunyikan
   pemain lain di layarnya.
 - Misi pertama "Patroli Pilah Bersama" memberi skor tim saja, belum
-  hadiah ekonomi, supaya tidak menggandakan Koin Hijau. Hadiah akun
-  menyusul lewat route server berbatas harian bila diputuskan.
-- Kebijakan Privasi perlu menyebut ruang main bareng sebelum dibuka
-  luas: nama depan + avatar terlihat sesama penghuni ruang, log
-  seminimal mungkin di Durable Object (memori ruang, hilang saat
-  ruang kedaluwarsa).
+  hadiah ekonomi, supaya tidak menggandakan Koin Hijau.
+- Kebijakan Privasi `/privasi` menyebut ruang main bareng: nama
+  depan + avatar terlihat sesama penghuni ruang, keadaan ruang hanya
+  di memori Durable Object dan hilang saat kedaluwarsa.

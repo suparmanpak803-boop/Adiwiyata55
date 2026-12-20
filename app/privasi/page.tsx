@@ -268,6 +268,21 @@ export default function HalamanPrivasi() {
               dan dicatat bersama saldo lama, saldo baru, dan batas
               hitungannya.
             </p>
+            <p style={gaya.teks}>
+              Ruang Main Bareng adalah ruang privat 2-8 pemain berkode
+              untuk akun yang emailnya terverifikasi. Selama berada di
+              ruang, pemain lain hanya melihat nama depan, warna dan
+              hijab avatar pilihan, posisi avatar, emote preset, dan
+              kontribusi misi bersama. Email, kelas, nomor absen, foto,
+              dan lokasi tidak dikirim ke pemain lain. Tidak ada chat
+              bebas, pesan suara, gambar, atau tautan. Keadaan ruang
+              hanya hidup di memori server ruang selama ruang dipakai
+              dan hilang saat ruang kedaluwarsa paling lama 2 jam;
+              hasil misi bersama saat ini hanya skor tim di ruang itu
+              dan tidak menambah Koin Hijau. Pembuat ruang dapat
+              mengeluarkan pemain, pemain dapat menyembunyikan atau
+              melaporkan pemain lain di ruang yang sama.
+            </p>
           </section>
 
           <section style={gaya.bagian}>

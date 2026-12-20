@@ -1155,6 +1155,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             <button type="button" className="sh-btn" onClick={() => setPanel('bantuan')}>Cara Bermain</button>
             <button type="button" className="sh-btn" onClick={() => setPanel('tentang')}>Tentang</button>
             <button type="button" className="sh-btn" onClick={() => setPanel('arkade')}>Arkade Lama</button>
+            <Link className="sh-btn" href="/game/bareng">Main Bareng</Link>
             <Link className="sh-btn" href="/game?sekolah-hijau=0">Game Lama</Link>
             <Link className="sh-btn" href="/">Portal</Link>
           </div>
@@ -1388,6 +1389,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
               <button type="button" className="sh-btn" title="Pengaturan dan Suara" onClick={() => setPanel('pengaturan')}><IkonItem id="menu" ukuran={20} label="" />Atur</button>
               <button type="button" className="sh-btn" title="Cara Bermain" onClick={() => setPanel('bantuan')}><IkonItem id="magi" ukuran={20} label="" />Bantuan</button>
               <button type="button" className="sh-btn" title="Ke Judul" onClick={() => { setPanel(null); setLayar('judul') }}><IkonItem id="daun" ukuran={20} label="" />Judul</button>
+              <Link className="sh-btn" title="Main bareng teman 2-8 pemain" href="/game/bareng"><IkonItem id="daun" ukuran={20} label="" />Bareng</Link>
               <Link className="sh-btn" title="Game lama (rollback)" href="/game?sekolah-hijau=0"><IkonItem id="kardus" ukuran={20} label="" />Lama</Link>
             </div>
             <Link className="sh-btn sh-keluar-portal" href="/">Keluar ke Portal</Link>

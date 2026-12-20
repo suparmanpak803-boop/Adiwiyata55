@@ -29,33 +29,24 @@ const BENDA = {
 };
 const DURASI_MISI_MS = 180000;
 
-function b64urlKeBytes(s) {
-  const b64 = s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=");
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
+// Verifikasi lewat callback ke situs: situs yang memegang kunci tanda
+// tangan token, Worker ini tidak menyimpan rahasia apa pun. Alamat
+// situs dikunci di kode supaya tidak bisa diarahkan ke peniru.
+const URL_VERIFIKASI = "https://www.adiwiyata55jkt.my.id/api/game/multiplayer/verify";
 
-export async function verifikasiToken(token, secret) {
-  if (!token || !secret) return null;
-  const [isi, tanda] = token.split(".");
-  if (!isi || !tanda) return null;
-  const kunci = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
-  );
-  const sah = await crypto.subtle.verify(
-    "HMAC", kunci, b64urlKeBytes(tanda), new TextEncoder().encode(isi),
-  ).catch(() => false);
-  if (!sah) return null;
-  let payload;
+export async function verifikasiToken(token) {
+  if (!token || token.length > 512) return null;
   try {
-    payload = JSON.parse(new TextDecoder().decode(b64urlKeBytes(isi)));
+    const res = await fetch(URL_VERIFIKASI, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) return null;
+    const payload = await res.json();
+    if (!payload.sub || !payload.nama) return null;
+    return { sub: String(payload.sub).slice(0, 24), nama: String(payload.nama).slice(0, 12) };
   } catch { return null; }
-  if (!payload.sub || !payload.nama) return null;
-  if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
-  return payload;
 }
 
 export class Ruang {
@@ -247,7 +238,7 @@ export class RuangBareng {
 
   async fetch(request) {
     const url = new URL(request.url);
-    const payload = await verifikasiToken(url.searchParams.get("token"), this.env.MULTIPLAYER_SECRET);
+    const payload = await verifikasiToken(url.searchParams.get("token"));
     if (!payload) return new Response("token tidak sah", { status: 401 });
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("butuh websocket", { status: 426 });

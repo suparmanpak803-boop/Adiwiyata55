@@ -1,10 +1,8 @@
 {
   // Server ruang main bareng Adiwiyata Simulator (Durable Object).
   // Deploy: npx wrangler deploy  (dari folder multiplayer/)
-  // Rahasia MULTIPLAYER_SECRET dipasang terpisah, tidak ditulis di sini:
-  //   npx wrangler secret put MULTIPLAYER_SECRET
-  // Nilai yang sama dipasang sebagai env MULTIPLAYER_SECRET di Vercel,
-  // dan alamat wss://<worker>.workers.dev sebagai MULTIPLAYER_WS_URL.
+  // Tanpa rahasia: token diverifikasi lewat callback ke situs
+  // (/api/game/multiplayer/verify), lihat README.md.
   "name": "adiwiyata-ruang-bareng",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
