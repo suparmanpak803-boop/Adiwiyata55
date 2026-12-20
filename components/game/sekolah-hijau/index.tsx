@@ -151,7 +151,7 @@ export function PratinjauSekolahHijau() {
     setQ(params)
     setG(buatStatePratinjau(params))
   }, [])
-  if (!q || !g) return <div className="sh-shell sh-tengah"><p>Memuat pratinjau...</p></div>
+  if (!q || !g) return <LayarMuat langkah={0} total={0} label="Menyiapkan pratinjau" />
   const panelAwal = (q.get('panel') as Panel) || null
   return (
     <Dunia
@@ -205,6 +205,55 @@ function buatStatePratinjau(q: URLSearchParams): SekolahHijauSave {
   }
 }
 
+
+/* Mode horizontal 16:9 (prinsip skill gamedev/Godot teks saja:
+   viewport tetap, HUD di zona aman jempol, loading jujur). */
+async function masukHorizontal(): Promise<boolean> {
+  let ok = false
+  try {
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions).catch(() => el.requestFullscreen())
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen()
+    }
+    ok = !!document.fullscreenElement
+  } catch { /* browser menolak: fallback putar HP */ }
+  try {
+    const o = screen.orientation as ScreenOrientation & { lock?: (t: string) => Promise<void> }
+    if (o?.lock) { await o.lock('landscape'); ok = true }
+  } catch { /* iOS/iframe: orientasi tidak bisa dikunci */ }
+  return ok
+}
+const TIPS_MUAT = [
+  'Plastik masuk bak Anorganik kuning di sekolah ini.',
+  'Isi tumbler sebelum berangkat, streak tumbler menambah poin.',
+  'Dekati kucing di halaman, tekan A untuk mengelus.',
+  'Kompos yang matang mempercepat pertumbuhan kebun.',
+  'Tekan A di bangku untuk duduk dan memulihkan mood.',
+  'Baterai bekas masuk bak B3 merah, bukan bak biasa.',
+]
+function LayarMuat({ langkah, total, label }: { langkah: number; total: number; label: string }) {
+  const [tips, setTips] = useState(0)
+  useEffect(() => { const t = setInterval(() => setTips((v) => (v + 1) % TIPS_MUAT.length), 2600); return () => clearInterval(t) }, [])
+  const persen = total > 0 ? Math.round((langkah / total) * 100) : null
+  return (
+    <div className="sh-shell sh-muat" role="status" aria-live="polite" aria-label={`Memuat Sekolahku Hijau. ${label}`}>
+      <div className="sh-muat-panggung">
+        <div className="sh-muat-langit"><span className="sh-muat-matahari" /><span className="sh-muat-awan a1" /><span className="sh-muat-awan a2" /><span className="sh-muat-bukit b1" /><span className="sh-muat-bukit b2" /></div>
+        <div className="sh-muat-isi">
+          <p className="sh-muat-kecil">ADIWIYATA SIMULATOR</p>
+          <h1>Sekolahku Hijau</h1>
+          <MagiBesar />
+          <div className="sh-muat-bar" aria-hidden="true"><i style={persen === null ? undefined : { width: `${persen}%` }} className={persen === null ? 'sh-muat-jalan' : ''} /></div>
+          <p className="sh-muat-label">{label}{persen !== null ? ` · ${persen}%` : ''}</p>
+          <p className="sh-muat-tips">Tips: {TIPS_MUAT[tips]}</p>
+          <p className="sh-muat-putar">Putar HP mendatar untuk layar 16:9 penuh.</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
   const { save, dispatch, hydrated, gate, muatUlang, statusSinkron, simpanSekarang } = useCampaign()
   if (!hydrated) {
@@ -222,7 +271,7 @@ function Shell() {
         </div>
       )
     }
-    return <div className="sh-shell sh-tengah"><p>Memuat simpanan akunmu...</p></div>
+    return <LayarMuat langkah={0} total={0} label="Memuat simpanan akunmu" />
   }
   return (
     <Dunia
@@ -286,6 +335,18 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const promptRef = useRef('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [prompt, setPrompt] = useState('')
+  const [muat, setMuat] = useState<{ langkah: number; label: string } | null>(null)
+  const mulaiMain = useCallback(async (aksi?: () => void) => {
+    setMuat({ langkah: 0, label: 'Menyiapkan layar horizontal 16:9' })
+    const terkunci = await masukHorizontal()
+    setMuat({ langkah: 1, label: terkunci ? 'Layar horizontal aktif, menyiapkan peta' : 'Browser tidak mengizinkan kunci orientasi, putar HP mendatar' })
+    aksi?.()
+    setLayar('main')
+    await new Promise((r) => setTimeout(r, 650))
+    setMuat({ langkah: 2, label: 'Menyiapkan karakter dan HUD' })
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    setMuat(null)
+  }, [])
   const targetRef = useRef<{ jenis: 'npc' | 'objek' | 'litter' | 'petak' | 'kucing'; id: string; label: string; x: number; y: number } | null>(null)
   const simpanTimer = useRef<number | null>(null)
   const [pengaturan, setPengaturan] = useState<Pengaturan>(PENGATURAN_BAWAAN)
@@ -972,13 +1033,14 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     return (
       <div className="sh-shell sh-judul" data-testid="sh-judul">
         <div className="sh-judul-kartu">
-          <p className="sh-kecil">{NAMA_SEKOLAH} · 33 hari · 5 bab</p>
+          <div className="sh-judul-alam" aria-hidden="true"><span className="sh-muat-matahari" /><span className="sh-judul-pohon p1" /><span className="sh-judul-pohon p2" /><span className="sh-judul-pohon p3" /></div>
+          <p className="sh-kecil">{NAMA_SEKOLAH} · 33 hari · 5 bab · mode horizontal 16:9</p>
           <h1>Adiwiyata Simulator</h1>
           <h2>Sekolahku Hijau</h2>
           <MagiBesar />
           <p>Kamu siswa baru kelas X. Dalam 33 hari, bantu Tim Adiwiyata meraih rekomendasi predikat Sekolah Adiwiyata, rawat kebun, pilah sampah lima bak, dan ungkap misteri Rumah Kaca Terkunci.</p>
           {g.mulai && (
-            <button type="button" className="sh-btn sh-utama sh-besar" onClick={() => { setLayar('main'); setPosSync({ x: g.x, y: g.y, dir: g.dir }) }}>
+            <button type="button" className="sh-btn sh-utama sh-besar" onClick={() => void mulaiMain(() => setPosSync({ x: g.x, y: g.y, dir: g.dir }))}>
               Lanjutkan Hari {g.hari} ({NAMA_HARI[dow]}) · Skor {skor.total}
             </button>
           )}
@@ -1011,6 +1073,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           )}
         </div>
         <Toast toast={toast} />
+        {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} />}
       </div>
     )
   }
@@ -1032,8 +1095,8 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           setG(baru)
           kirimSimpanan(baru)
           setPosSync({ x: 4, y: 6, dir: 'down' })
-          setLayar('main')
           setPanel('event')
+          void mulaiMain()
         }}
       />
     )
@@ -1083,7 +1146,9 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           </div>
         </div>
       )}
+      <div className="sh-putar-hint">Putar HP mendatar untuk layar 16:9 penuh. Joystick kiri, tombol A kanan.</div>
       <Toast toast={toast} />
+      {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} />}
     </div>
   )
 
@@ -2732,7 +2797,7 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
   const m = PETA[s.peta]
   // Tile besar: di HP portrait terlihat ~7,6 tile selebar layar,
   // karakter terbaca jelas; landscape mengikuti tinggi.
-  const tile = Math.round(Math.max(42, Math.min(60, w < h ? w / 7.6 : h / 9.5)))
+  const tile = Math.round(Math.max(44, Math.min(64, w < h ? w / 7.2 : h / 8.4)))
   const lihatX = pos.dir === 'left' ? -tile * 0.32 : pos.dir === 'right' ? tile * 0.32 : 0
   const lihatY = pos.dir === 'up' ? -tile * 0.22 : pos.dir === 'down' ? tile * 0.22 : 0
   const camTujuanX = Math.max(0, Math.min(Math.max(0, m.w * tile - w), pos.x * tile - w / 2 + lihatX))
