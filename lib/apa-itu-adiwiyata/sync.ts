@@ -320,15 +320,14 @@ export function gabungSimpanan(
   const dasar = opsi?.dasar === 'lokal' ? lokal : server
   const lain = dasar === server ? lokal : server
   const ceritaBaru = gabungCeritaBaru(dasar.ceritaBaru, lain.ceritaBaru)
-  // Sekolahku Hijau: ambil garis waktu yang lebih baru (diubahPada),
-  // milestone dan pencapaian digabung supaya tidak mundur.
+  // Sekolahku Hijau: ambil garis waktu yang lebih baru (diubahPada)
+  // UTUH, tanpa menggabung milestone/pencapaian antar garis waktu.
+  // Union lama membangkitkan milestone game lama ke game baru
+  // (reset di satu perangkat, progres lama di perangkat lain).
   const shDasar = dasar.sekolahHijau
   const shLain = lain.sekolahHijau
-  const shBaru = !shDasar ? shLain : !shLain ? shDasar
+  const sekolahHijau = !shDasar ? shLain : !shLain ? shDasar
     : (shLain.diubahPada ?? 0) > (shDasar.diubahPada ?? 0) ? shLain : shDasar
-  const sekolahHijau = shBaru
-    ? { ...shBaru, ms: gabungDaftar(shDasar?.ms, shLain?.ms), ach: gabungDaftar(shDasar?.ach, shLain?.ach) }
-    : undefined
   const bersama = {
     ...(sekolahHijau ? { sekolahHijau } : {}),
     penampilan: gabungPenampilan(dasar.penampilan, lain.penampilan),

@@ -36,11 +36,6 @@ export const OBJEK: Record<PetaId, Objek[]> = {
     o('papan_pengumuman', 'Papan pengumuman (tantangan dan sidak)', 10, 6, '#e8c88a', { w: 2 }),
     o('tiang_bendera', 'Tiang bendera', 15, 8, '#b8b8cc'),
     o('audit_tong', 'Audit: tong sampah', 8, 11, '#4a4a6a'),
-    o('tong_organik', 'Tong Organik', 9, 12, '#2f8f46', { huruf: 'O' }),
-    o('tong_anorganik', 'Tong Anorganik (plastik)', 10, 12, '#f6c945', { huruf: 'A' }),
-    o('tong_kertas', 'Tong Kertas', 11, 12, '#2a62a3', { huruf: 'K' }),
-    o('tong_residu', 'Tong Residu', 12, 12, '#7a7a9a', { huruf: 'R' }),
-    o('tong_b3', 'Tong B3', 13, 12, '#c63b3b', { huruf: 'B3' }),
     o('booth_bazar', 'Booth Bazar Hijau', 15, 14, '#e56b9a', { w: 2 }),
     o('rak_sepeda', 'Rak sepeda', 4, 15, '#4aa3d6', { w: 2 }),
     o('bangku_halaman', 'Bangku taman (duduk)', 20, 12, '#8a5a36', { w: 2 }),
@@ -71,7 +66,6 @@ export const OBJEK: Record<PetaId, Objek[]> = {
     o('wastafel_kantin', 'Wastafel kantin', 3, 8, '#9ad9f2'),
     o('meja_kantin1', 'Meja kantin (duduk dan makan)', 8, 9, '#e8c88a', { w: 2 }),
     o('meja_kantin2', 'Meja kantin (duduk dan makan)', 14, 9, '#e8c88a', { w: 2 }),
-    o('tong_kantin', 'Tong pilah kantin', 21, 8, '#2f8f46', { huruf: 'O' }),
     o('pintu_luar_kantin', 'Keluar ke Halaman', 12, 13, '#8a5a36', { warp: { peta: 'halaman', x: 12, y: 4 } }),
   ],
   kebun: [
@@ -119,4 +113,29 @@ export const KUCING: Record<string, { peta: PetaId; x: number; y: number; nama: 
   oren: { peta: 'halaman', x: 21, y: 13, nama: 'Oren' },
   belang: { peta: 'kantin', x: 9, y: 11, nama: 'Belang' },
   abu: { peta: 'kebun', x: 14, y: 8, nama: 'Abu' },
+}
+
+const TONG_LIMA: [string, string, string, string][] = [
+  ['tong_organik', 'Tong Organik', '#2f8f46', 'O'],
+  ['tong_anorganik', 'Tong Anorganik (plastik)', '#f6c945', 'A'],
+  ['tong_kertas', 'Tong Kertas', '#2a62a3', 'K'],
+  ['tong_residu', 'Tong Residu', '#7a7a9a', 'R'],
+  ['tong_b3', 'Tong B3', '#c63b3b', 'B3'],
+]
+const setTong = (x0: number, y: number): Objek[] =>
+  TONG_LIMA.map(([id, label, warna, huruf], i) => o(id, label, x0 + i, y, warna, { huruf }))
+
+/** Objek peta menurut fasilitas: sebelum sr_tong_terpilah selesai hanya
+ * ada tong campur di halaman; sesudahnya tong lima bak muncul di
+ * halaman, kantin, dan koridor gedung kelas (PDF Bagian 12). */
+export function objekPeta(peta: PetaId, tongTerpilah: boolean): Objek[] {
+  const dasar = OBJEK[peta]
+  if (peta === 'halaman') {
+    return tongTerpilah
+      ? [...dasar, ...setTong(9, 12)]
+      : [...dasar, o('tong_campur', 'Tong campur (belum terpilah)', 11, 12, '#4a4a6a', { huruf: 'C' })]
+  }
+  if (peta === 'kantin' && tongTerpilah) return [...dasar, ...setTong(17, 11)]
+  if (peta === 'kelas' && tongTerpilah) return [...dasar, ...setTong(20, 10)]
+  return dasar
 }

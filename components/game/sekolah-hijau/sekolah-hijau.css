@@ -179,3 +179,40 @@
   .sh-bar i { transition: none; }
   .sh-btn:active { transform: none; }
 }
+
+/* Potret dialog canvas, perjalanan, aksesibilitas */
+.sh-potret-canvas {
+  width: 72px; height: 72px; border-radius: 16px; flex: none;
+  image-rendering: pixelated; background: #d8f2a0;
+}
+.sh-potret-besar { width: 96px; height: 96px; }
+.sh-perjalanan {
+  background: linear-gradient(#9ad9f2 55%, #5cbf4f 55%);
+  border: 3px solid #16372a; border-radius: 18px; padding: 18px 12px 10px;
+  overflow: hidden; text-align: center; font-weight: 800; color: #16372a;
+}
+.sh-perjalanan-tokoh {
+  width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 50%;
+  background: #fff6e0; border: 3px solid #14121f; position: relative;
+  animation: sh-jalan 1.9s ease-in-out;
+}
+.sh-perjalanan-tokoh::after {
+  content: ''; position: absolute; left: 50%; top: -14px; width: 22px; height: 12px;
+  margin-left: -4px; background: #7fe3b0; border: 2px solid #235c3a;
+  border-radius: 100% 4px 100% 4px; transform: rotate(-18deg);
+}
+.sh-perjalanan-tokoh.sepeda { background: #f6c945; }
+.sh-perjalanan-tokoh.angkot { background: #f0803c; border-radius: 12px; }
+@keyframes sh-jalan {
+  0% { transform: translateX(-38vw) translateY(0); }
+  50% { transform: translateX(0) translateY(-8px); }
+  100% { transform: translateX(38vw) translateY(0); }
+}
+.sh-kidal .sh-joystick { left: auto; right: 16px; }
+.sh-kidal .sh-tombol-aksi { right: auto; left: 16px; flex-direction: row-reverse; }
+.sh-teks-besar { font-size: 112.5%; }
+.sh-teks-besar .sh-kecil { font-size: 15px; }
+.sh-teks-besar .sh-dialog-teks { font-size: 19px; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-perjalanan-tokoh { animation: none; }
+}

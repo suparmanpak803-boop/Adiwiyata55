@@ -1,7 +1,8 @@
 'use client'
 // Empat mini-game Sekolahku Hijau: Pilah, Patroli, Kuis, Kompos.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BAK, SORT_ITEMS, SOAL, type BakId, type Soal } from '@/lib/sekolah-hijau/data'
+import { BAK, SORT_ITEMS, soalAcak, type BakId, type Soal } from '@/lib/sekolah-hijau/data'
+import { sfx } from './audio'
 
 const acak = <T,>(arr: T[], n: number): T[] => {
   const a = [...arr]
@@ -12,29 +13,39 @@ const acak = <T,>(arr: T[], n: number): T[] => {
   return a.slice(0, n)
 }
 
-export function Kuis({ judul, soal, onSelesai }: { judul: string; soal: Soal[]; onSelesai: (benar: number, total: number) => void }) {
+export function Kuis({ judul, soal, onSelesai, detikPerSoal = 0 }: {
+  judul: string; soal: Soal[]; onSelesai: (benar: number, total: number) => void; detikPerSoal?: number
+}) {
   const [i, setI] = useState(0)
   const [pilih, setPilih] = useState<number | null>(null)
   const [benar, setBenar] = useState(0)
+  const [sisa, setSisa] = useState(detikPerSoal)
   const q = soal[i]
+  useEffect(() => { setSisa(detikPerSoal) }, [i, detikPerSoal])
+  useEffect(() => {
+    if (!detikPerSoal || pilih !== null || !q) return
+    if (sisa <= 0) { setPilih(-1); sfx('gagal'); return }
+    const t = window.setTimeout(() => setSisa((v) => v - 1), 1000)
+    return () => window.clearTimeout(t)
+  }, [sisa, pilih, detikPerSoal, q])
   if (!q) return null
   return (
     <div className="sh-panel-isi">
       <h3>{judul}</h3>
-      <p className="sh-kecil">Soal {i + 1} dari {soal.length} · Benar {benar}</p>
+      <p className="sh-kecil">Soal {i + 1} dari {soal.length} · Benar {benar}{detikPerSoal && pilih === null ? ` · Sisa ${sisa} detik` : ''}</p>
       <p className="sh-soal">{q.q}</p>
       <div className="sh-opsi">
         {q.opsi.map((o, idx) => (
           <button key={idx} type="button" disabled={pilih !== null}
             className={`sh-btn ${pilih !== null && idx === q.jawab ? 'sh-benar' : ''} ${pilih === idx && idx !== q.jawab ? 'sh-salah' : ''}`}
-            onClick={() => { setPilih(idx); if (idx === q.jawab) setBenar((b) => b + 1) }}>
+            onClick={() => { setPilih(idx); if (idx === q.jawab) { setBenar((b) => b + 1); sfx('ok') } else sfx('error') }}>
             {String.fromCharCode(65 + idx)}. {o}
           </button>
         ))}
       </div>
       {pilih !== null && (
         <>
-          <p className="sh-jelas">{pilih === q.jawab ? 'Benar. ' : 'Belum tepat. '}{q.jelas}</p>
+          <p className="sh-jelas">{pilih === q.jawab ? 'Benar. ' : pilih === -1 ? 'Waktu habis. ' : 'Belum tepat. '}{q.jelas}</p>
           <button type="button" className="sh-btn sh-utama" onClick={() => {
             if (i + 1 >= soal.length) onSelesai(benar, soal.length)
             else { setI(i + 1); setPilih(null) }
@@ -44,10 +55,7 @@ export function Kuis({ judul, soal, onSelesai }: { judul: string; soal: Soal[]; 
     </div>
   )
 }
-export const soalAcak = (kat: string | null, n: number): Soal[] => {
-  const pool = kat ? SOAL.filter((q) => q.kat === kat) : SOAL
-  return acak(pool.length >= n ? pool : SOAL, n)
-}
+export { soalAcak }
 
 export function Pilah({ onSelesai }: { onSelesai: (skor: number) => void }) {
   const items = useMemo(() => acak(SORT_ITEMS, 20), [])
@@ -62,7 +70,7 @@ export function Pilah({ onSelesai }: { onSelesai: (skor: number) => void }) {
     const k = benar ? kombo + 1 : 0
     const tambah = benar ? 10 + (k > 0 && k % 3 === 0 ? 5 : 0) : -5
     const p = poin + tambah
-    setKombo(k); setPoin(p)
+    setKombo(k); setPoin(p); sfx(benar ? (k > 0 && k % 3 === 0 ? 'naik' : 'ok') : 'error')
     setPesan(benar ? `Benar, +${tambah} poin${k >= 3 ? ` (kombo ${k})` : ''}.` : `Salah, ${items[i].nama} masuk ${BAK.find((b) => b.id === items[i].bak)?.nama}.`)
     if (i + 1 >= items.length) {
       selesai.current = true
@@ -71,6 +79,7 @@ export function Pilah({ onSelesai }: { onSelesai: (skor: number) => void }) {
   }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return
       const n = Number(e.key)
       if (n >= 1 && n <= 5) pilih(BAK[n - 1].id)
     }
@@ -108,7 +117,7 @@ const TITIK_PATROLI = [
   { label: 'Proyektor sedang dipakai guru', boros: false },
   { label: 'Kipas menyala, siswa di kelas', boros: false },
 ]
-export function Patroli({ onSelesai }: { onSelesai: (skor: number) => void }) {
+export function Patroli({ onSelesai, timerMati = false }: { onSelesai: (skor: number) => void; timerMati?: boolean }) {
   const titik = useMemo(() => acak(TITIK_PATROLI, 10), [])
   const [dipilih, setDipilih] = useState<Set<number>>(new Set())
   const [sisa, setSisa] = useState(45)
@@ -121,22 +130,23 @@ export function Patroli({ onSelesai }: { onSelesai: (skor: number) => void }) {
     onSelesai(Math.max(0, Math.min(100, Math.round(((benar - salah) / 6) * 100))))
   }
   useEffect(() => {
+    if (timerMati) return
     const t = window.setInterval(() => setSisa((v) => {
       if (v <= 1) { window.clearInterval(t); akhir(dipilih); return 0 }
       return v - 1
     }), 1000)
     return () => window.clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dipilih])
+  }, [dipilih, timerMati])
   return (
     <div className="sh-panel-isi">
       <h3>Mini-game Patroli Hemat</h3>
-      <p className="sh-kecil">Ketuk 6 titik yang benar-benar boros. Sisa {sisa} detik. Salah ketuk mengurangi skor.</p>
+      <p className="sh-kecil">Ketuk 6 titik yang benar-benar boros. {timerMati ? 'Tanpa timer.' : `Sisa ${sisa} detik.`} Salah ketuk mengurangi skor.</p>
       <div className="sh-patroli-grid">
         {titik.map((t, i) => (
           <button key={i} type="button" aria-pressed={dipilih.has(i)}
             className={`sh-btn ${dipilih.has(i) ? 'sh-dipilih' : ''}`}
-            onClick={() => setDipilih((prev) => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n })}>
+            onClick={() => { sfx('klik'); setDipilih((prev) => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n }) }}>
             {t.label}
           </button>
         ))}
@@ -161,15 +171,15 @@ export function Kompos({ onSelesai }: { onSelesai: (skor: number) => void }) {
         ))}
       </div>
       <div className="sh-baris-btn">
-        <button type="button" className="sh-btn" disabled={lapisan.length >= 6} onClick={() => setLapisan([...lapisan, 'hijau'])}>Tambah Hijau</button>
-        <button type="button" className="sh-btn" disabled={lapisan.length >= 6} onClick={() => setLapisan([...lapisan, 'cokelat'])}>Tambah Cokelat</button>
+        <button type="button" className="sh-btn" disabled={lapisan.length >= 6} onClick={() => { sfx('tanam'); setLapisan([...lapisan, 'hijau']) }}>Tambah Hijau</button>
+        <button type="button" className="sh-btn" disabled={lapisan.length >= 6} onClick={() => { sfx('tanam'); setLapisan([...lapisan, 'cokelat']) }}>Tambah Cokelat</button>
         <button type="button" className="sh-btn" disabled={!lapisan.length} onClick={() => setLapisan(lapisan.slice(0, -1))}>Hapus lapisan</button>
       </div>
       <label className="sh-label">Kelembapan: {lembap}
         <input type="range" min={0} max={100} value={lembap} onChange={(e) => setLembap(Number(e.target.value))} />
       </label>
       <div className="sh-baris-btn">
-        <button type="button" className="sh-btn" onClick={() => setAduk(aduk + 1)}>Aduk ({aduk} kali)</button>
+        <button type="button" className="sh-btn" onClick={() => { sfx('siram'); setAduk(aduk + 1) }}>Aduk ({aduk} kali)</button>
         <button type="button" className="sh-btn sh-utama" disabled={lapisan.length < 6} onClick={() => {
           let skor = 100
           if (hijau < 2 || hijau > 4) skor -= 20

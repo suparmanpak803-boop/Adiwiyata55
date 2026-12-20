@@ -188,15 +188,15 @@ export interface NpcDef {
 const npc = (o: NpcDef) => o
 export const NPC: NpcDef[] = [
   npc({ id: 'ibu', nama: 'Ibu', peran: 'Ibu di rumah', peta: 'rumah', x: 14, y: 5, warna: '#e56b9a', hijab: '#f4f1ea', suka: ['buah_potong', 'kompos', 'selada'], tidakSuka: ['sachet_plastik', 'gelas_plastik'], sapa: ['Sarapan dulu ya, biar kuat belajarnya.', 'Tumbler sudah diisi belum? Cek tasmu.', 'Sampah dapur kita pilah bareng nanti sore.', 'Ibu bangga kamu ikut Tim Adiwiyata.', 'Bekal hari ini Ibu buat yang segar.', 'Jangan lupa pamit sebelum berangkat.', 'Tanaman di teras disiram ya, Nak.', 'Uang saku dipakai yang bijak ya.'], cuaca: 'Kalau hujan, bawa payung dari teras ya.' }),
-  npc({ id: 'naya', nama: 'Naya', peran: 'Adik kelas 5 SD', peta: 'rumah', x: 5, y: 9, warna: '#f6c945', suka: ['gorengan', 'buah_potong', 'kerajinan_kertas'], tidakSuka: ['baterai_bekas', 'tisu_bekas'], sapa: ['Kak, hari ini tanam apa di kebun sekolah?', 'Aku juga mau bawa tumbler kayak Kakak.', 'Kucing di sekolah masih suka tidur di bangku?', 'Ajari aku memilah sampah dong.', 'Magi itu lucu banget, daunnya hijau.', 'Kalau sekolah Kakak menang, kita rayakan ya.', 'Aku gambar pohon di buku tulisku.', 'Besok aku bantu siram tanaman teras.'], cuaca: 'Hujan bikin genangan, seru buat lompat tapi jangan kotor ya.' }),
+  npc({ id: 'naya', nama: 'Naya', peran: 'Adik kelas 5 SD', peta: 'rumah', x: 6, y: 10, warna: '#f6c945', suka: ['gorengan', 'buah_potong', 'kerajinan_kertas'], tidakSuka: ['baterai_bekas', 'tisu_bekas'], sapa: ['Kak, hari ini tanam apa di kebun sekolah?', 'Aku juga mau bawa tumbler kayak Kakak.', 'Kucing di sekolah masih suka tidur di bangku?', 'Ajari aku memilah sampah dong.', 'Magi itu lucu banget, daunnya hijau.', 'Kalau sekolah Kakak menang, kita rayakan ya.', 'Aku gambar pohon di buku tulisku.', 'Besok aku bantu siram tanaman teras.'], cuaca: 'Hujan bikin genangan, seru buat lompat tapi jangan kotor ya.' }),
   npc({ id: 'raka', nama: 'Raka', peran: 'Teman sekelas, sporty dan jahil', peta: 'halaman', x: 8, y: 8, warna: '#f0803c', sahabat: true, suka: ['gorengan', 'buah_potong', 'kaleng_minuman'], tidakSuka: ['kertas_bekas', 'tisu_bekas'], sapa: ['Eh, anak baru. Aku bukan jahil, cuma kadang lupa buang sampah.', 'Lari pagi keliling lapangan itu enak banget.', 'Gorengan kantin masih yang terbaik.', 'Kalau ada sampah di lapangan, pungut bareng yuk.', 'Sepedamu keren, kapan gowes bareng?', 'Aku lagi latihan buat lomba lari antar kelas.', 'Tong kuning itu buat plastik kan? Aku mulai hafal.', 'Tim kita pasti bisa, santai aja tapi serius.'], cuaca: 'Cuaca begini enaknya tetap gerak, jangan mager.' }),
   npc({ id: 'nadia', nama: 'Nadia', peran: 'Ketua kelas dan OSIS', peta: 'kelas', x: 7, y: 6, warna: '#2a62a3', hijab: '#f4f1ea', sahabat: true, suka: ['kerajinan_kertas', 'poster_kampanye', 'buah_potong'], tidakSuka: ['sachet_plastik', 'sedotan_plastik'], sapa: ['Daftar tugas hari ini sudah kususun rapi.', 'Kebijakan tumbler itu langkah kecil yang besar.', 'Jadwal piket hijau jangan sampai bentrok ya.', 'Kamu sudah cek papan pengumuman?', 'Rapat tim jangan telat, catatannya penting.', 'Kelas kita harus jadi contoh kelas bersih.', 'Aku suka data yang jelas, bukan kira-kira.', 'Terima kasih sudah bantu bagi tugas kemarin.'], cuaca: 'Cuaca apa pun, jadwal tetap jalan. Kita atur saja.' }),
   npc({ id: 'sari', nama: 'Sari', peran: 'Teman sekelas, pencinta tanaman', peta: 'kebun', x: 8, y: 7, warna: '#2f8f46', hijab: '#a4e06a', sahabat: true, suka: ['bibit_selada', 'kompos', 'buah_potong'], tidakSuka: ['gelas_plastik', 'sachet_plastik'], sapa: ['Kangkung di petak itu tumbuh cepat ya.', 'Tanaman juga senang kalau disapa pagi hari.', 'Kompos yang matang baunya seperti tanah hutan.', 'Aku simpan bibit selada buat petak hidro.', 'Duduk di bangku kebun itu menenangkan.', 'Daun kering jangan dibakar, jadi kompos saja.', 'Tumblerku sekarang selalu kubawa.', 'Kebun rahasia kecilku di pojok itu, jangan bilang siapa-siapa.'], cuaca: 'Hujan itu hadiah buat kebun, asal salurannya lancar.' }),
   npc({ id: 'kevin', nama: 'Kevin', peran: 'Teman sekelas, suka teknologi dan data', peta: 'sekretariat', x: 12, y: 4, warna: '#6a3b8f', sahabat: true, suka: ['kerajinan_kertas', 'kaleng_minuman', 'buah_potong'], tidakSuka: ['baterai_bekas', 'lampu_neon_bekas'], sapa: ['Data tagihan listrik sekolah menarik banget.', 'Lampu menyala di kelas kosong itu pemborosan.', 'Patroli hemat itu seperti berburu titik boros.', 'Sensor lampu bisa kita buat prototipenya.', 'Aku catat semua hasil patroli di tabel.', 'Komputer standby tetap memakai listrik, lho.', 'Denah lama sekolah ini penuh tanda silang.', 'Angka tidak bohong, asal dicatat jujur.'], cuaca: 'Cuaca panas bikin AC kerja keras. Pintu harus ditutup.' }),
   npc({ id: 'ayu', nama: 'Ayu', peran: 'Pengurus mading', peta: 'kelas', x: 20, y: 6, warna: '#e56b9a', sahabat: true, suka: ['poster_kampanye', 'kerajinan_kertas', 'buah_potong'], tidakSuka: ['tisu_bekas', 'sachet_plastik'], sapa: ['Mading hijau minggu ini temanya kebun sekolah.', 'Poster yang bagus itu singkat dan jelas.', 'Konten pertama kita harus jujur, bukan pamer.', 'Wawancara Bu Tini kemarin seru banget.', 'Foto sebelum dan sesudah itu bukti paling kuat.', 'Bazar nanti booth kita harus paling rapi.', 'Kostum daur ulangmu mau tema apa?', 'Cerita kecil bisa menggerakkan banyak orang.'], cuaca: 'Cahaya hari ini bagus buat foto mading.' }),
   npc({ id: 'bimo', nama: 'Bimo', peran: 'Teman sekelas yang skeptis', peta: 'halaman', x: 22, y: 10, warna: '#4a4a6a', sahabat: true, suka: ['gorengan', 'buah_potong', 'kaleng_minuman'], tidakSuka: ['poster_kampanye', 'kertas_bekas'], sapa: ['Ngapain repot-repot? Besok juga kotor lagi.', 'Hmm, lapangan hari ini lebih bersih dari biasanya.', 'Aku cuma lewat, bukan ikut-ikutan ya.', 'Tong lima warna itu... sebenarnya masuk akal.', 'Di rumahku kalau hujan air suka masuk gang.', 'Kalian serius banget soal saluran air.', 'Oke, satu sampah kupungut. Satu saja.', 'Jangan bilang siapa-siapa aku bantu kemarin.'], cuaca: 'Kalau hujan deras, gang rumahku yang paling repot.' }),
-  npc({ id: 'bu_ratna', nama: 'Bu Ratna', peran: 'Guru Biologi, pembina Tim Adiwiyata', peta: 'kelas', x: 25, y: 12, warna: '#235c3a', hijab: '#d8f2a0', suka: ['kompos', 'selada', 'buah_potong'], tidakSuka: ['sachet_plastik', 'baterai_bekas'], sapa: ['Ibu perhatikan kamu rajin bawa tumbler.', 'Kerja tim hijau itu seru, kadang capek, hasilnya kelihatan.', 'Pelajaran biologi paling enak sambil lihat kebun.', 'Rapor hijau itu cermin, bukan hukuman.', 'Fakta dulu, baru kesimpulan. Itu sikap ilmiah.', 'Kalian sudah jauh berkembang sejak hari pertama.', 'Jangan takut bertanya, itu awal belajar.', 'Adiwiyata itu kebiasaan, bukan lomba semata.'], cuaca: 'Cuaca berubah, tanaman menyesuaikan. Kita juga.' }),
-  npc({ id: 'pak_kepsek', nama: 'Pak Kepsek', peran: 'Kepala sekolah', peta: 'kelas', x: 4, y: 13, warna: '#16324f', suka: ['kerajinan_kertas', 'buah_potong', 'poster_kampanye'], tidakSuka: ['gelas_plastik', 'sachet_plastik'], sapa: ['Anggaran terbatas, jadi prioritas harus jelas.', 'Kebijakan yang baik itu yang bisa dijalankan.', 'Saya dukung tim ini, buktikan dengan data.', 'Sekolah bersih itu wajah kita bersama.', 'Proposal kalian saya baca dengan teliti.', 'Dukungan guru dan siswa itu kunci.', 'Jangan boros, tapi jangan takut berinovasi.', 'Hari penilaian bukan akhir, ini awal kebiasaan.'], cuaca: 'Hujan atau cerah, sekolah tetap harus siap.' }),
+  npc({ id: 'bu_ratna', nama: 'Bu Ratna', peran: 'Guru Biologi, pembina Tim Adiwiyata', peta: 'kelas', x: 26, y: 11, warna: '#235c3a', hijab: '#d8f2a0', suka: ['kompos', 'selada', 'buah_potong'], tidakSuka: ['sachet_plastik', 'baterai_bekas'], sapa: ['Ibu perhatikan kamu rajin bawa tumbler.', 'Kerja tim hijau itu seru, kadang capek, hasilnya kelihatan.', 'Pelajaran biologi paling enak sambil lihat kebun.', 'Rapor hijau itu cermin, bukan hukuman.', 'Fakta dulu, baru kesimpulan. Itu sikap ilmiah.', 'Kalian sudah jauh berkembang sejak hari pertama.', 'Jangan takut bertanya, itu awal belajar.', 'Adiwiyata itu kebiasaan, bukan lomba semata.'], cuaca: 'Cuaca berubah, tanaman menyesuaikan. Kita juga.' }),
+  npc({ id: 'pak_kepsek', nama: 'Pak Kepsek', peran: 'Kepala sekolah', peta: 'kelas', x: 4, y: 12, warna: '#16324f', suka: ['kerajinan_kertas', 'buah_potong', 'poster_kampanye'], tidakSuka: ['gelas_plastik', 'sachet_plastik'], sapa: ['Anggaran terbatas, jadi prioritas harus jelas.', 'Kebijakan yang baik itu yang bisa dijalankan.', 'Saya dukung tim ini, buktikan dengan data.', 'Sekolah bersih itu wajah kita bersama.', 'Proposal kalian saya baca dengan teliti.', 'Dukungan guru dan siswa itu kunci.', 'Jangan boros, tapi jangan takut berinovasi.', 'Hari penilaian bukan akhir, ini awal kebiasaan.'], cuaca: 'Hujan atau cerah, sekolah tetap harus siap.' }),
   npc({ id: 'pak_sarpras', nama: 'Pak Sarpras', peran: 'Staf sarana dan prasarana', peta: 'halaman', x: 15, y: 14, warna: '#8a5a36', suka: ['gorengan', 'buah_potong', 'kompos'], tidakSuka: ['baterai_bekas', 'lampu_neon_bekas'], sapa: ['Rumah kaca itu dulu ramai, Nak.', 'Kuncinya dibagi dua biar tidak hilang. Eh, dua-duanya hilang.', 'Kran bocor kecil saja, airnya banyak kalau dibiarkan.', 'Bapak bangga lihat halaman makin rapi.', 'Saluran air itu urat nadi sekolah.', 'Bangku taman itu saksi banyak cerita.', 'Kalau ada yang rusak, lapor Bapak ya.', 'Pohon besar di halaman itu ditanam alumni dulu.'], cuaca: 'Kalau hujan, Bapak cek saluran paling dulu.' }),
   npc({ id: 'bu_tini', nama: 'Bu Tini', peran: 'Pengelola kantin', peta: 'kantin', x: 6, y: 4, warna: '#c63b3b', hijab: '#ffe9a8', suka: ['selada', 'tomat', 'cabai'], tidakSuka: ['gelas_plastik', 'sachet_plastik'], sapa: ['Gelas plastik itu murah. Kalau ganti pakai ulang, siapa yang nyuci?', 'Sayur segar dari kebun sekolah Ibu mau beli.', 'Nasi uduk hari ini sambalnya pas.', 'Tumbler kamu Ibu isi ulang, murah saja.', 'Kantin bersih itu rezeki juga, Nak.', 'Gorengan baru matang, masih hangat.', 'Ibu sendirian di kantin, jadi atur antre ya.', 'Kalau kantin tanpa plastik, Ibu butuh bantuan awal.'], cuaca: 'Cuaca panas, es teh paling laris. Pakai tumbler ya.' }),
   npc({ id: 'bu_yuni', nama: 'Bu Yuni', peran: 'Pengurus koperasi', peta: 'kantin', x: 18, y: 4, warna: '#2a62a3', hijab: '#9ad9f2', suka: ['kerajinan_kertas', 'kompos', 'buah_potong'], tidakSuka: ['tisu_bekas', 'sedotan_plastik'], sapa: ['Harga di koperasi Ibu catat rapi semua.', 'Bibit selada stoknya tinggal sedikit.', 'Poin Hijau bisa ditukar voucher kantin.', 'Bandul timbangan baru ada di rak itu.', 'Kerajinan kertasmu Ibu beli harga wajar.', 'Aksesori baru sudah Ibu pajang.', 'Belanja bijak itu juga peduli lingkungan.', 'Kompos dan media tanam siap di rak bawah.'], cuaca: 'Hujan bikin rak depan lembap, Ibu pindah stok dulu.' }),
@@ -206,37 +206,278 @@ export const NPC: NpcDef[] = [
 ]
 export const npcById = (id: string) => NPC.find((n) => n.id === id)
 
-// Cerita Sahabat hati 3/6/9 (ringkas, pilihan di UI dialog)
-export const CERITA_SAHABAT: Record<string, { hati: number; judul: string; baris: string[] }[]> = {
+// Cerita Sahabat hati 3/6/9 (PDF Bagian 4): tiap event minimal 8 baris
+// dialog dan 1 pilihan bercabang. Awalan "N:" tokoh, "K:" kamu.
+export interface CeritaSahabat {
+  hati: number; judul: string; baris: string[]
+  pilihan: { teks: string; balas: string; mood: number; rel: number }[]
+}
+const cs = (hati: number, judul: string, baris: string[], pilihan: CeritaSahabat['pilihan']): CeritaSahabat =>
+  ({ hati, judul, baris, pilihan })
+export const CERITA_SAHABAT: Record<string, CeritaSahabat[]> = {
   raka: [
-    { hati: 3, judul: 'Kebiasaan Raka', baris: ['Raka mengaku sering lupa membuang bungkus gorengan.', 'Ia berjanji mulai dari tong terdekat, bukan alasan terjauh.'] },
-    { hati: 6, judul: 'Plogging Bareng', baris: ['Kalian lari santai sambil memungut sampah di lapangan.', 'Raka tertawa: olahraga plus bersih-bersih, dua-duanya dapat.'] },
-    { hati: 9, judul: 'Duta Hijau Raka', baris: ['Raka berani mengingatkan teman membuang sampah pada tempatnya.', 'Yang dulu ceroboh kini jadi contoh.'] },
+    cs(3, 'Kebiasaan Raka', [
+      'N: Eh, jangan lihat-lihat. Aku cuma lagi cari tong.',
+      'K: Bungkus gorenganmu nyangkut di semak, Ka.',
+      'N: Iya... kebiasaanku jelek. Makan sambil jalan, bungkusnya lupa.',
+      'K: Lupa atau malas jalan ke tong kuning?',
+      'N: Dua-duanya. Tongnya jauh dari lapangan, tahu.',
+      'K: Tong terdekat sepuluh langkah. Kita hitung bareng?',
+      'N: Oke oke, aku kalah. Mulai hari ini bungkus masuk tas dulu.',
+      'K: Itu langkah pertama. Tim hijau butuh pelari sepertimu.',
+      'N: Kalau aku lupa lagi, tegur saja. Jangan sungkan.',
+    ], [
+      { teks: 'Siap, aku tegur dengan santai.', balas: 'Raka tertawa dan memungut bungkusnya sendiri. Relasi naik.', mood: 3, rel: 3 },
+      { teks: 'Kita lomba pungut sampah tiap istirahat.', balas: 'Mata Raka berbinar. Lomba adalah bahasa favoritnya.', mood: 4, rel: 2 },
+    ]),
+    cs(6, 'Plogging Bareng', [
+      'N: Pagi ini kita plogging. Lari santai sambil pungut sampah.',
+      'K: Kantongnya sudah kubawa dua. Satu organik, satu anorganik.',
+      'N: Dulu aku yang buang, sekarang aku yang pungut. Lucu ya.',
+      'K: Berubah itu memang mulai dari malu sedikit.',
+      'N: Lapangan bersih, napas enak. Kenapa baru sekarang kulakukan?',
+      'K: Karena sekarang ada temannya. Sendiri memang berat.',
+      'N: Besok ajak Bimo. Dia pasti bilang ngapain repot.',
+      'K: Biar dia lihat dulu. Contoh lebih keras dari ceramah.',
+      'N: Setuju. Lari lagi, sampah terakhir di pojok itu milikku.',
+    ], [
+      { teks: 'Ajak Bimo besok pagi.', balas: 'Raka mengangguk semangat. Rencana plogging bertiga dibuat.', mood: 4, rel: 3 },
+      { teks: 'Fokus berdua dulu sampai rutin.', balas: 'Raka setuju. Rutinitas kecil lebih penting dari ramai sesaat.', mood: 3, rel: 3 },
+    ]),
+    cs(9, 'Duta Hijau Raka', [
+      'N: Tadi aku menegur adik kelas buang botol sembarangan.',
+      'K: Serius? Raka yang dulu ceroboh sekarang menegur orang?',
+      'N: Kujelaskan tong kuning buat plastik. Dia menurut, lho.',
+      'K: Kamu sudah jadi Duta Hijau beneran, Ka.',
+      'N: Jangan lebay. Aku cuma tidak mau lapangan kotor lagi.',
+      'K: Itu namanya peduli. Bu Ratna pasti bangga.',
+      'N: Kalau tim penilai tanya, aku berani cerita prosesku.',
+      'K: Cerita jujur itu bukti paling kuat.',
+      'N: Makasih sudah tidak menyerah menegurku dulu.',
+    ], [
+      { teks: 'Kamu yang berubah sendiri, Ka.', balas: 'Raka tersenyum bangga. Duta Hijau Raka resmi.', mood: 5, rel: 3 },
+      { teks: 'Latihan cerita buat hari penilaian yuk.', balas: 'Raka berlatih bercerita dengan percaya diri.', mood: 4, rel: 3 },
+    ]),
   ],
   nadia: [
-    { hati: 3, judul: 'Daftar yang Menumpuk', baris: ['Daftar tugas Nadia panjang sekali, ia kelelahan diam-diam.', 'Kamu menawarkan membagi tugas, bukan menambah beban.'] },
-    { hati: 6, judul: 'Berbagi Tugas', baris: ['Tugas dibagi ke seluruh tim, Nadia bisa bernapas.', 'Ia belajar percaya pada orang lain.'] },
-    { hati: 9, judul: 'Pidato Apel', baris: ['Nadia berpidato singkat di apel, semua mendengarkan.', 'Ia menyebut nama seluruh tim, bukan dirinya saja.'] },
+    cs(3, 'Daftar yang Menumpuk', [
+      'N: Daftar tugasku hari ini ada dua belas. Dua belas.',
+      'K: Itu daftar tugas tim atau daftar belanja, Nad?',
+      'N: Semua penting. Jadwal piket, rapat, mading, lomba kelas.',
+      'K: Kamu kerjakan semua sendiri?',
+      'N: Kalau dibagi, hasilnya tidak serapi mauku.',
+      'K: Tapi kamu yang kelelahan. Tim ini bukan cuma kamu.',
+      'N: Aku takut kalau lepas kendali, semuanya berantakan.',
+      'K: Kita coba bagi dua tugas dulu. Aku yang pegang.',
+      'N: ...Baik. Dua tugas. Tapi laporkan hasilnya ya.',
+    ], [
+      { teks: 'Siap, kulaporkan sore ini.', balas: 'Nadia menyerahkan dua tugas dengan lega.', mood: 3, rel: 3 },
+      { teks: 'Istirahat dulu, baru bagi tugas.', balas: 'Nadia duduk dan minum. Bahunya turun, lebih santai.', mood: 4, rel: 2 },
+    ]),
+    cs(6, 'Berbagi Tugas', [
+      'N: Tugas minggu ini sudah kubagi ke enam orang.',
+      'K: Dan hasilnya?',
+      'N: Rapi. Bahkan Ayu selesai lebih cepat dariku.',
+      'K: Ternyata percaya itu tidak menakutkan ya.',
+      'N: Aku juga bisa tidur lebih awal. Kepala lebih ringan.',
+      'K: Ketua kelas yang sehat membuat tim sehat.',
+      'N: OSIS bahkan memberi hibah untuk Dana Hijau kita.',
+      'K: Karena proposalmu jelas dan timnya kompak.',
+      'N: Terima kasih sudah memaksaku berbagi beban.',
+    ], [
+      { teks: 'Rayakan kecil-kecilan di kantin.', balas: 'Tim merayakan dengan buah potong. Nadia tertawa lepas.', mood: 5, rel: 3 },
+      { teks: 'Susun jadwal piket berikutnya bareng.', balas: 'Jadwal baru tersusun tanpa bentrok.', mood: 3, rel: 3 },
+    ]),
+    cs(9, 'Pidato Apel', [
+      'N: Besok aku pidato di apel. Tiga menit saja.',
+      'K: Tiga menit Nadia biasanya jadi sepuluh.',
+      'N: Kali ini singkat. Isinya terima kasih ke seluruh tim.',
+      'K: Bukan cuma laporan angka?',
+      'N: Angka penting, tapi orang-orangnya lebih penting.',
+      'K: Itu pidato terbaik yang akan kudengar.',
+      'N: Kalau aku gugup, lihat ke arahmu ya.',
+      'K: Aku di barisan depan. Angkat jempol untukmu.',
+      'N: Siap. Tim hijau, kita tunjukkan hasil kerja bersama.',
+    ], [
+      { teks: 'Latihan pidato sekali lagi.', balas: 'Pidato Nadia lancar dan hangat.', mood: 4, rel: 3 },
+      { teks: 'Kamu pasti bisa, Nad.', balas: 'Nadia tersenyum percaya diri.', mood: 4, rel: 2 },
+    ]),
   ],
   sari: [
-    { hati: 3, judul: 'Tumbler untuk Sari', baris: ['Sari kini membawa tumbler setiap hari.', 'Ia menghiasnya dengan stiker daun kecil.'] },
-    { hati: 6, judul: 'Kebun Rahasia', baris: ['Sari menunjukkan pojok kebun yang ia rawat diam-diam.', 'Tanaman obat keluarga tumbuh rapi di sana.'] },
-    { hati: 9, judul: 'Bibit Pertama', baris: ['Bibit pertama Sari tumbuh jadi tanaman sehat.', 'Ia menyimpan benihnya untuk musim berikutnya.'] },
+    cs(3, 'Tumbler untuk Sari', [
+      'N: Tumbler ini sekarang selalu ada di tasku.',
+      'K: Stiker daunnya lucu. Buatanmu?',
+      'N: Iya. Biar aku ingat isi ulang, bukan beli botol.',
+      'K: Bu Tini sampai hafal pesanan isi ulangmu.',
+      'N: Dulu aku malu bawa tumbler, takut dibilang ribet.',
+      'K: Sekarang justru teman-teman ikut bawa.',
+      'N: Contoh kecil memang menular ya.',
+      'K: Kamu contohnya, Sari.',
+      'N: Terima kasih sudah memberiku tumbler pertama itu.',
+    ], [
+      { teks: 'Ajak kelas isi ulang bareng.', balas: 'Antrean isi ulang di kantin makin panjang, Bu Tini senang.', mood: 4, rel: 3 },
+      { teks: 'Foto tumbler untuk mading Ayu.', balas: 'Foto tumbler Sari jadi bintang mading hijau.', mood: 3, rel: 3 },
+    ]),
+    cs(6, 'Kebun Rahasia', [
+      'N: Ikut aku ke pojok kebun. Jangan bilang siapa-siapa.',
+      'K: Wah, jahe, kunyit, mint. Ini kebun rahasia itu?',
+      'N: Kutanam diam-diam sejak awal semester.',
+      'K: Kenapa dirahasiakan? Ini bagus sekali.',
+      'N: Takut dianggap sok rajin. Aku pendiam, ingat?',
+      'K: Taman toga ini justru bukti kepedulianmu.',
+      'N: Kalau tim setuju, pojok ini jadi taman toga resmi.',
+      'K: Bu Ratna pasti setuju. Kamu yang merawatnya.',
+      'N: Baik. Rahasia ini sekarang jadi milik tim.',
+    ], [
+      { teks: 'Usulkan ke Bu Ratna hari ini.', balas: 'Bu Ratna menyetujui taman toga Sari.', mood: 5, rel: 3 },
+      { teks: 'Rawat bareng tiap pagi dulu.', balas: 'Pojok kebun makin rapi dan harum mint.', mood: 4, rel: 3 },
+    ]),
+    cs(9, 'Bibit Pertama', [
+      'N: Lihat, bibit selada pertamaku tumbuh sehat.',
+      'K: Daunnya lebar. Kamu rawat dengan sabar.',
+      'N: Dulu aku kira tanganku tidak cocok menanam.',
+      'K: Ternyata cocok sekali.',
+      'N: Benihnya kusimpan untuk musim berikutnya.',
+      'K: Bank benih kecil versi Sari.',
+      'N: Kalau rumah kaca terbuka, benih ini kutitip di sana.',
+      'K: Kak Laras pasti senang mendengarnya.',
+      'N: Tanaman mengajarkanku sabar. Terima kasih, ya.',
+    ], [
+      { teks: 'Panen bareng untuk kantin.', balas: 'Selada Sari dibeli Bu Tini dengan harga penuh.', mood: 5, rel: 3 },
+      { teks: 'Simpan benih di amplop labeled.', balas: 'Amplop benih Sari tersimpan rapi di sekretariat.', mood: 3, rel: 3 },
+    ]),
   ],
   kevin: [
-    { hati: 3, judul: 'Data Tagihan', baris: ['Kevin menunjukkan data tagihan listrik sekolah.', 'Lampu kelas kosong adalah pemborosan terbesar.'] },
-    { hati: 6, judul: 'Gadget Hemat', baris: ['Kevin mengatur mode hemat di semua komputer sekretariat.', 'Kecil-kecil, lama-lama terasa.'] },
-    { hati: 9, judul: 'Sensor Lampu', baris: ['Prototipe sensor lampu Kevin berhasil menyala dan mati sendiri.', 'Bu Ratna memintanya mempresentasikan di kelas.'] },
+    cs(3, 'Data Tagihan', [
+      'N: Lihat grafik ini. Tagihan listrik naik tiap bulan.',
+      'K: Penyebab terbesarnya apa, Kev?',
+      'N: Lampu dan AC menyala di ruangan kosong.',
+      'K: Itu yang kita temukan saat patroli.',
+      'N: Data tidak bohong. Sekarang kita punya bukti.',
+      'K: Bukti ini buat Pak Kepsek?',
+      'N: Iya. Kebijakan hemat energi butuh angka.',
+      'K: Kamu memang penjaga data tim ini.',
+      'N: Dan kamu yang berani menyampaikannya.',
+    ], [
+      { teks: 'Susun presentasi satu halaman.', balas: 'Presentasi Kevin jelas dan meyakinkan.', mood: 3, rel: 3 },
+      { teks: 'Patroli lagi untuk data baru.', balas: 'Data patroli terbaru makin lengkap.', mood: 3, rel: 2 },
+    ]),
+    cs(6, 'Gadget Hemat', [
+      'N: Semua komputer sekretariat sudah mode hemat energi.',
+      'K: Standby semalaman itu boros ya?',
+      'N: Kecil per alat, besar kalau dikalikan banyak.',
+      'K: Seperti sampah plastik, kecil-kecil menumpuk.',
+      'N: Tepat. Sistem yang baik menghemat tanpa terasa.',
+      'K: Harga lampu LED juga bisa lebih murah katamu?',
+      'N: Aku kenal toko yang memberi diskon untuk sekolah.',
+      'K: Kabar bagus buat Papan Rencana.',
+      'N: Teknologi harus melayani lingkungan, bukan sebaliknya.',
+    ], [
+      { teks: 'Catat penghematannya di jurnal.', balas: 'Catatan Kevin masuk laporan tim.', mood: 3, rel: 3 },
+      { teks: 'Ajari teman mengatur mode hemat.', balas: 'Kelas informatika jadi sesi hemat energi.', mood: 4, rel: 2 },
+    ]),
+    cs(9, 'Sensor Lampu', [
+      'N: Prototipe sensor lampuku berhasil. Lihat ini.',
+      'K: Lampu mati sendiri saat ruangan kosong.',
+      'N: Dan menyala saat ada gerakan. Sederhana tapi bekerja.',
+      'K: Bu Ratna harus lihat ini.',
+      'N: Beliau minta aku presentasi di kelas.',
+      'K: Dari data tagihan jadi alat nyata. Keren, Kev.',
+      'N: Tim penilai pasti tertarik pos sarana kita.',
+      'K: Kamu buktikan siswa bisa berinovasi.',
+      'N: Terima kasih sudah percaya pada data dan ideku.',
+    ], [
+      { teks: 'Uji sensor di koridor kelas.', balas: 'Sensor bekerja baik di koridor.', mood: 4, rel: 3 },
+      { teks: 'Foto prototipe untuk mading.', balas: 'Ayu memotret prototipe Kevin untuk mading.', mood: 3, rel: 3 },
+    ]),
   ],
   ayu: [
-    { hati: 3, judul: 'Mading Hijau', baris: ['Mading hijau Ayu dipenuhi foto kebun dan tong terpilah.', 'Siswa lain mulai membaca dan bertanya.'] },
-    { hati: 6, judul: 'Konten Pertama', baris: ['Konten pertama Ayu tentang memilah sampah ditonton banyak siswa.', 'Komentarnya positif dan sopan.'] },
-    { hati: 9, judul: 'Video Kampanye', baris: ['Video kampanye tim selesai, sederhana tapi menyentuh.', 'Ayu menyebut semua nama di kredit akhir.'] },
+    cs(3, 'Mading Hijau', [
+      'N: Mading hijau minggu ini temanya kebun sekolah.',
+      'K: Foto sebelum dan sesudahnya kuat sekali.',
+      'N: Orang percaya bukti visual, bukan slogan.',
+      'K: Siswa lain mulai membaca dan bertanya.',
+      'N: Itu tujuanku. Mading bukan pajangan.',
+      'K: Plester pipi ini hadiah untukku?',
+      'N: Iya, tanda kamu bagian dari tim konten.',
+      'K: Kupakai dengan bangga.',
+      'N: Minggu depan temanya tong lima bak. Siap?',
+    ], [
+      { teks: 'Siap, aku bantu foto tongnya.', balas: 'Foto tong lima bak jadi materi mading berikutnya.', mood: 4, rel: 3 },
+      { teks: 'Wawancara Pak Sarpras untuk mading.', balas: 'Cerita Pak Sarpras membuat mading makin hidup.', mood: 4, rel: 2 },
+    ]),
+    cs(6, 'Konten Pertama', [
+      'N: Konten pertama kita ditonton banyak siswa.',
+      'K: Komentarnya positif dan sopan.',
+      'N: Karena isinya jujur, bukan pamer.',
+      'K: Kita tunjukkan proses memilah yang sebenarnya.',
+      'N: Termasuk bagian salah tong lalu diperbaiki.',
+      'K: Kejujuran itu yang membuat orang percaya.',
+      'N: Poster berikutnya cukup satu kertas bekas, hemat.',
+      'K: Kreativitasmu makin efisien, Yu.',
+      'N: Konten bagus dan ramah lingkungan, dua-duanya bisa.',
+    ], [
+      { teks: 'Buat konten kebun berikutnya.', balas: 'Konten kebun Sari dan Ayu jadi favorit.', mood: 4, rel: 3 },
+      { teks: 'Balas komentar dengan sopan.', balas: 'Kolom komentar jadi ruang diskusi sehat.', mood: 3, rel: 2 },
+    ]),
+    cs(9, 'Video Kampanye', [
+      'N: Video kampanye tim selesai. Tiga menit saja.',
+      'K: Sederhana tapi menyentuh.',
+      'N: Semua nama ada di kredit akhir.',
+      'K: Termasuk Pak Joko dan Bu Tini?',
+      'N: Tentu. Mereka bagian dari cerita ini.',
+      'K: Tim penilai harus menonton ini.',
+      'N: Bazar nanti booth kita juga akan ramai.',
+      'K: Penjualan bazar bisa naik karena promosimu.',
+      'N: Cerita kecil bisa menggerakkan banyak orang.',
+    ], [
+      { teks: 'Putar video di apel Senin.', balas: 'Seluruh sekolah menonton dengan antusias.', mood: 5, rel: 3 },
+      { teks: 'Simpan salinan untuk arsip tim.', balas: 'Video tersimpan rapi di arsip sekretariat.', mood: 3, rel: 3 },
+    ]),
   ],
   bimo: [
-    { hati: 3, judul: 'Ngapain Repot?', baris: ['Bimo masih bertanya ngapain repot-repot.', 'Kamu menjawab dengan contoh, bukan ceramah.'] },
-    { hati: 6, judul: 'Alasan Bimo', baris: ['Rumah Bimo sering tergenang saat hujan karena saluran tersumbat sampah.', 'Ia mulai paham hubungan sampah dan banjir.'] },
-    { hati: 9, judul: 'Bimo Bergabung', baris: ['Bimo resmi bergabung dengan tim, tanpa disuruh.', 'Ia yang paling rajin mengingatkan soal saluran air.'] },
+    cs(3, 'Ngapain Repot?', [
+      'N: Ngapain repot-repot? Besok juga kotor lagi.',
+      'K: Kemarin lapangan bersih sampai sore, Bim.',
+      'N: Kebetulan saja itu.',
+      'K: Atau karena semua mulai membuang pada tempatnya?',
+      'N: Hmm. Tong lima warna itu sebenarnya masuk akal.',
+      'K: Plastik kuning, kertas biru. Gampang diingat.',
+      'N: Aku cuma lewat. Bukan ikut-ikutan ya.',
+      'K: Lewat sambil pungut satu sampah juga boleh.',
+      'N: Satu saja. Jangan bilang siapa-siapa.',
+    ], [
+      { teks: 'Rahasiamu aman, Bim.', balas: 'Bimo memungut satu botol dan memasukkannya ke tong kuning.', mood: 3, rel: 3 },
+      { teks: 'Satu hari satu sampah, sepakat?', balas: 'Bimo mengangguk pelan. Kesepakatan kecil dibuat.', mood: 3, rel: 2 },
+    ]),
+    cs(6, 'Alasan Bimo', [
+      'N: Rumahku di gang rendah. Kalau hujan deras, air masuk.',
+      'K: Karena saluran tersumbat sampah?',
+      'N: Iya. Botol dan sachet menumpuk di mulut saluran.',
+      'K: Jadi kamu tahu persis akibat sampah sembarangan.',
+      'N: Makanya aku skeptis. Capek membersihkan, kotor lagi.',
+      'K: Tapi kalau semua memilah, saluran gangmu aman.',
+      'N: Itu sebabnya aku mulai ikut. Bukan karena disuruh.',
+      'K: Alasanmu kuat, Bim. Ceritakan ke tim?',
+      'N: Nanti. Pelan-pelan saja aku berubah.',
+    ], [
+      { teks: 'Bersihkan saluran sekolah bareng.', balas: 'Saluran sekolah lancar, Bimo terlihat lega.', mood: 4, rel: 3 },
+      { teks: 'Ceritamu penting untuk kampanye.', balas: 'Bimo setuju ceritanya ditulis Ayu tanpa nama gang.', mood: 4, rel: 3 },
+    ]),
+    cs(9, 'Bimo Bergabung', [
+      'N: Aku resmi bergabung dengan tim. Tanpa disuruh.',
+      'K: Selamat datang, Bimo. Kami menunggu momen ini.',
+      'N: Aku yang paling rajin cek saluran sekarang.',
+      'K: Dari skeptis jadi penjaga saluran.',
+      'N: Gang rumahku tidak tergenang hujan kemarin.',
+      'K: Bukti nyata kerja memilah dan membersihkan.',
+      'N: Tim penilai boleh tanya aku. Aku berani jawab.',
+      'K: Kamu Duta Hijau juga sekarang.',
+      'N: Jangan lebay. Tapi... terima kasih sudah sabar.',
+    ], [
+      { teks: 'Rayakan dengan gorengan kantin.', balas: 'Bimo tertawa dan membuang bungkusnya ke tong kertas.', mood: 5, rel: 3 },
+      { teks: 'Jaga pos saluran di hari penilaian.', balas: 'Bimo siap menjaga pos saluran.', mood: 4, rel: 3 },
+    ]),
   ],
 }
 
@@ -244,7 +485,7 @@ export const CERITA_SAHABAT: Record<string, { hati: number; judul: string; baris
 export interface MilestoneDef { id: string; komponen: number; judul: string; pemberi: string; bukaHari: number; langkah: string; hadiahPh: number }
 export const MILESTONE: MilestoneDef[] = [
   { id: 'kb_visi_misi', komponen: 1, judul: 'Visi Misi Hijau', pemberi: 'Pak Kepsek', bukaHari: 2, langkah: 'Selesaikan Audit Awal (8 titik di sekolah), lalu dukungan minimal 2 dan temui Pak Kepsek', hadiahPh: 10 },
-  { id: 'kb_tumbler', komponen: 1, judul: 'Aturan Tumbler dan Kotak Makan', pemberi: 'Nadia', bukaHari: 3, langkah: 'Bantu Sari punya tumbler, miliki tumbler dan kotak makan, dukungan minimal 3', hadiahPh: 10 },
+  { id: 'kb_tumbler', komponen: 1, judul: 'Aturan Tumbler dan Kotak Makan', pemberi: 'Nadia', bukaHari: 3, langkah: 'Bantu Sari punya tumbler, miliki tumbler dan kotak makan, tunjukkan 10 plastik ke Bu Tini, dukungan minimal 3', hadiahPh: 10 },
   { id: 'kb_piket_hijau', komponen: 1, judul: 'Piket Hijau', pemberi: 'Nadia', bukaHari: 4, langkah: 'Sidak kebersihan 2 kali dari papan pengumuman, dukungan minimal 3', hadiahPh: 10 },
   { id: 'kb_hemat_energi', komponen: 1, judul: 'Kebijakan Hemat Energi', pemberi: 'Kevin', bukaHari: 4, langkah: 'Patroli Hemat skor minimal 60, dukungan minimal 3', hadiahPh: 10 },
   { id: 'kb_kantin_sehat', komponen: 1, judul: 'Kantin Sehat Tanpa Plastik Sekali Pakai', pemberi: 'Bu Tini', bukaHari: 5, langkah: 'Tunjukkan 10 sampah plastik ke Bu Tini, milestone tumbler selesai, dukungan minimal 4', hadiahPh: 10 },
@@ -254,13 +495,13 @@ export const MILESTONE: MilestoneDef[] = [
   { id: 'kr_proyek_hidroponik', komponen: 2, judul: 'Proyek Hidroponik', pemberi: 'Sari', bukaHari: 9, langkah: 'Buat modul hidroponik, pasang, tanam, lalu panen', hadiahPh: 10 },
   { id: 'kr_audit_energi', komponen: 2, judul: 'Audit Energi', pemberi: 'Kevin', bukaHari: 9, langkah: 'Patroli skor minimal 70 dan kuis benar minimal 2', hadiahPh: 10 },
   { id: 'kr_kampanye_media', komponen: 2, judul: 'Kampanye Media', pemberi: 'Ayu', bukaHari: 9, langkah: 'Buat poster kampanye dan tempel di mading kelas', hadiahPh: 10 },
-  { id: 'kr_ekonomi_sirkular', komponen: 2, judul: 'Ekonomi Sirkular', pemberi: 'Bu Ratna', bukaHari: 16, langkah: 'Jual 10 sampah daur ulang di bank dan tabungan minimal Rp 3.000', hadiahPh: 10 },
+  { id: 'kr_ekonomi_sirkular', komponen: 2, judul: 'Ekonomi Sirkular', pemberi: 'Bu Ratna', bukaHari: 16, langkah: 'Jual 10 sampah daur ulang di bank, tabungan minimal Rp 3.000, dan jawab benar kuis minimal 2', hadiahPh: 10 },
   { id: 'kg_jumat_bersih', komponen: 3, judul: 'Jumat Bersih Rutin', pemberi: 'Nadia', bukaHari: 5, langkah: 'Hadir 3 kali Jumat Bersih (tiba pagi hari Jumat)', hadiahPh: 10 },
   { id: 'kg_bank_sampah', komponen: 3, judul: 'Bank Sampah Aktif', pemberi: 'Pak Joko', bukaHari: 16, langkah: 'Setor di bank sampah pada 5 hari berbeda', hadiahPh: 15 },
   { id: 'kg_tanam_bersama', komponen: 3, judul: 'Aksi Tanam Bersama', pemberi: 'Sari', bukaHari: 17, langkah: 'Tanam 6 bibit dan siram pada 2 hari berbeda', hadiahPh: 10 },
   { id: 'kg_bazar_hijau', komponen: 3, judul: 'Bazar Hijau', pemberi: 'Ayu', bukaHari: 15, langkah: 'Jualan di bazar halaman hari Sabtu, total penjualan minimal Rp 50.000', hadiahPh: 15 },
   { id: 'kg_kerja_sama_warga', komponen: 3, judul: 'Kerja Sama Warga', pemberi: 'Pak Joko', bukaHari: 13, langkah: 'Ikut kerja bakti Sabtu dan Pilah Sampah skor minimal 70', hadiahPh: 10 },
-  { id: 'kg_lomba_kelas', komponen: 3, judul: 'Lomba Kelas Terbersih', pemberi: 'Pak Kepsek', bukaHari: 15, langkah: 'Indikator kebersihan minimal 60 dan hijau minimal 40', hadiahPh: 20 },
+  { id: 'kg_lomba_kelas', komponen: 3, judul: 'Lomba Kelas Terbersih', pemberi: 'Pak Kepsek', bukaHari: 15, langkah: 'Dinilai mulai hari 21: indikator kebersihan minimal 60 dan hijau minimal 40', hadiahPh: 20 },
   { id: 'sr_tong_terpilah', komponen: 4, judul: 'Tong Terpilah di Semua Titik', pemberi: 'Papan Rencana', bukaHari: 22, langkah: 'Bangun dari Papan Rencana sekretariat (Rp 300.000, 2 hari)', hadiahPh: 10 },
   { id: 'sr_biopori', komponen: 4, judul: 'Lubang Biopori', pemberi: 'Papan Rencana', bukaHari: 22, langkah: 'Bangun dari Papan Rencana (Rp 250.000, 2 hari)', hadiahPh: 10 },
   { id: 'sr_taman_toga', komponen: 4, judul: 'Taman dan Toga', pemberi: 'Papan Rencana', bukaHari: 22, langkah: 'Bangun dari Papan Rencana (Rp 200.000, 3 hari)', hadiahPh: 10 },
@@ -352,42 +593,42 @@ export const FAKTA_HIJAU = [
   'Sekolah hijau dimulai dari kelas yang bersih dan rapi.',
 ]
 
-export interface Soal { kat: string; q: string; opsi: string[]; jawab: number; jelas: string }
-const s = (kat: string, q: string, opsi: string[], jawab: number, jelas: string): Soal => ({ kat, q, opsi, jawab, jelas })
+export interface Soal { kat: string; q: string; opsi: string[]; jawab: number; jelas: string; tingkat: number }
+const s = (kat: string, q: string, opsi: string[], jawab: number, jelas: string, tingkat = 0): Soal => ({ kat, q, opsi, jawab, jelas, tingkat: tingkat || (kat === 'hitung_energi' || kat === 'adiwiyata' ? 2 : 1) })
 export const SOAL: Soal[] = [
   s('plh', 'Sisa sayur dan kulit buah termasuk sampah apa?', ['Organik', 'Anorganik', 'B3', 'Residu'], 0, 'Sisa makhluk hidup mudah terurai dan bisa dikomposkan.'),
-  s('plh', 'Botol plastik bekas masuk tong apa di sekolah ini?', ['Organik hijau', 'Anorganik kuning', 'Kertas biru', 'B3 merah'], 1, 'Plastik adalah anorganik, tong kuning huruf A.'),
+  s('plh', 'Botol plastik bekas masuk tong apa di sekolah ini?', ['Organik hijau', 'B3 merah', 'Kertas biru', 'Anorganik kuning'], 3, 'Plastik adalah anorganik, tong kuning huruf A.'),
   s('plh', 'Baterai bekas harus dibuang ke mana?', ['Tong organik', 'Tong kertas', 'Kotak B3', 'Saluran air'], 2, 'Baterai mengandung bahan berbahaya, masuk B3.'),
   s('plh', 'Sachet plastik termasuk sampah apa?', ['Organik', 'Kertas', 'Anorganik', 'Residu'], 3, 'Sachet sulit didaur ulang, termasuk residu.'),
   s('plh', 'Kardus kering masuk tong apa?', ['Kertas biru', 'Organik hijau', 'Residu abu', 'B3 merah'], 0, 'Kardus adalah kertas, tong biru huruf K.'),
-  s('plh', 'Apa manfaat lubang biopori?', ['Membuat sampah', 'Meresapkan air hujan', 'Memanaskan tanah', 'Mengusir burung'], 1, 'Biopori membantu air meresap dan mengurangi genangan.'),
+  s('plh', 'Apa manfaat lubang biopori?', ['Membuat sampah', 'Mengusir burung', 'Memanaskan tanah', 'Meresapkan air hujan'], 3, 'Biopori membantu air meresap dan mengurangi genangan.'),
   s('plh', 'Bahan cokelat untuk kompos contohnya?', ['Sisa sayur', 'Kulit pisang', 'Daun kering', 'Ampas teh basah'], 2, 'Daun kering kaya karbon, disebut bahan cokelat.'),
   s('plh', 'Membawa tumbler terutama mengurangi apa?', ['Sampah kertas', 'Sampah organik', 'Sampah B3', 'Sampah plastik sekali pakai'], 3, 'Tumbler menggantikan botol dan gelas sekali pakai.'),
   s('plh', 'Hidroponik menanam dengan media utama apa?', ['Air bernutrisi', 'Pasir pantai', 'Batu besar', 'Tanah liat kering'], 0, 'Akar tanaman hidroponik mendapat nutrisi dari air.'),
-  s('plh', 'Apa yang dilakukan saat melihat kran menetes?', ['Biarkan saja', 'Laporkan dan tutup rapat', 'Buka lebih besar', 'Tutup dengan sampah'], 1, 'Melapor cepat mencegah air terbuang.'),
-  s('adiwiyata', 'Adiwiyata menekankan apa di sekolah?', ['Lomba semata', 'Kebiasaan peduli lingkungan', 'Hukuman berat', 'Pajangan saja'], 1, 'Adiwiyata adalah budaya dan kebiasaan warga sekolah.'),
+  s('plh', 'Apa yang dilakukan saat melihat kran menetes?', ['Biarkan saja', 'Tutup dengan sampah', 'Buka lebih besar', 'Laporkan dan tutup rapat'], 3, 'Melapor cepat mencegah air terbuang.'),
+  s('adiwiyata', 'Adiwiyata menekankan apa di sekolah?', ['Lomba semata', 'Pajangan saja', 'Hukuman berat', 'Kebiasaan peduli lingkungan'], 3, 'Adiwiyata adalah budaya dan kebiasaan warga sekolah.'),
   s('adiwiyata', 'Siapa yang terlibat menjaga sekolah hijau?', ['Hanya kepala sekolah', 'Hanya petugas kebersihan', 'Seluruh warga sekolah', 'Hanya tamu'], 2, 'Semua warga sekolah berperan.'),
-  s('adiwiyata', 'Bank sampah berfungsi untuk apa?', ['Membakar sampah', 'Menabung sampah daur ulang', 'Menyimpan residu', 'Membuang B3'], 1, 'Sampah daur ulang ditimbang dan jadi tabungan.'),
+  s('adiwiyata', 'Bank sampah berfungsi untuk apa?', ['Membakar sampah', 'Membuang B3', 'Menyimpan residu', 'Menabung sampah daur ulang'], 3, 'Sampah daur ulang ditimbang dan jadi tabungan.'),
   s('adiwiyata', 'Dana hijau sekolah sebaiknya dipakai untuk apa?', ['Sarana ramah lingkungan', 'Pesta pribadi', 'Membeli sampah', 'Tidak dipakai'], 0, 'Dana hijau untuk fasilitas dan kegiatan lingkungan.'),
-  s('adiwiyata', 'Rapor hijau membantu tim untuk apa?', ['Menghukum siswa', 'Melihat kemajuan dan kekurangan', 'Mengganti pelajaran', 'Menutup kebun'], 1, 'Rapor adalah cermin untuk perbaikan.'),
+  s('adiwiyata', 'Rapor hijau membantu tim untuk apa?', ['Menghukum siswa', 'Menutup kebun', 'Mengganti pelajaran', 'Melihat kemajuan dan kekurangan'], 3, 'Rapor adalah cermin untuk perbaikan.'),
   s('adiwiyata', 'Kebijakan tumbler termasuk komponen apa?', ['Kebijakan berwawasan lingkungan', 'Sarana saja', 'Tidak termasuk', 'Olahraga'], 0, 'Aturan sekolah adalah komponen kebijakan.'),
   s('matematika', 'Harga 4 botol plastik di bank Rp 300 per botol. Totalnya?', ['Rp 900', 'Rp 1.000', 'Rp 1.200', 'Rp 1.500'], 2, '4 x 300 = 1.200.'),
-  s('matematika', 'Kebun punya 8 petak, 6 sudah ditanami. Sisa petak kosong?', ['1', '2', '3', '4'], 1, '8 - 6 = 2.'),
+  s('matematika', 'Kebun punya 8 petak, 6 sudah ditanami. Sisa petak kosong?', ['1', '4', '3', '2'], 3, '8 - 6 = 2.'),
   s('matematika', 'Uang saku Rp 15.000, beli gorengan Rp 2.000 dan es teh tumbler Rp 2.500. Sisa?', ['Rp 9.500', 'Rp 10.000', 'Rp 10.500', 'Rp 11.000'], 2, '15.000 - 4.500 = 10.500.'),
   s('matematika', 'Skor pilah benar 16 dari 20. Persentasenya?', ['60%', '70%', '80%', '90%'], 2, '16/20 = 80%.'),
   s('bahasa', 'Kalimat ajakan yang sopan untuk poster adalah?', ['Buang sampah sembarangan!', 'Yuk, pilah sampah dari sekarang.', 'Jangan peduli lingkungan.', 'Sampah itu urusan orang lain.'], 1, 'Ajakan positif dan sopan lebih efektif.'),
   s('bahasa', 'Kata yang tepat: Kita harus menjaga ___ sekolah.', ['kebersihan', 'kotoran', 'kerusakan', 'kemalasan'], 0, 'Kebersihan adalah kata yang tepat.'),
-  s('bahasa', 'Teks laporan hasil pengamatan harus berisi apa?', ['Karangan bebas', 'Fakta hasil pengamatan', 'Dongeng', 'Iklan'], 1, 'Laporan berisi fakta yang diamati.'),
+  s('bahasa', 'Teks laporan hasil pengamatan harus berisi apa?', ['Karangan bebas', 'Iklan', 'Dongeng', 'Fakta hasil pengamatan'], 3, 'Laporan berisi fakta yang diamati.'),
   s('biologi', 'Fotosintesis membutuhkan apa?', ['Cahaya, air, karbon dioksida', 'Plastik dan kaca', 'Baterai', 'Sampah residu'], 0, 'Tumbuhan membuat makanan dari cahaya, air, dan CO2.'),
   s('biologi', 'Bagian tumbuhan yang menyerap air adalah?', ['Daun', 'Bunga', 'Akar', 'Buah'], 2, 'Akar menyerap air dan mineral.'),
   s('biologi', 'Pengurai dalam kompos contohnya?', ['Mikroorganisme', 'Plastik', 'Kaca', 'Logam'], 0, 'Mikroorganisme menguraikan bahan organik.'),
-  s('fisika_kimia', 'Lampu LED umumnya bagaimana dibanding lampu pijar?', ['Lebih boros', 'Lebih hemat energi', 'Tidak menyala', 'Memakai air'], 1, 'LED mengubah lebih banyak listrik jadi cahaya.'),
+  s('fisika_kimia', 'Lampu LED umumnya bagaimana dibanding lampu pijar?', ['Lebih boros', 'Memakai air', 'Tidak menyala', 'Lebih hemat energi'], 3, 'LED mengubah lebih banyak listrik jadi cahaya.'),
   s('fisika_kimia', 'Air menguap lebih cepat saat?', ['Dingin dan lembap', 'Panas dan berangin', 'Di dalam botol tertutup', 'Malam gelap'], 1, 'Panas dan angin mempercepat penguapan.'),
   s('fisika_kimia', 'Satuan energi listrik yang ditagih adalah?', ['Liter', 'Kilogram', 'kWh', 'Meter'], 2, 'Tagihan listrik memakai kilowatt-jam.'),
   s('ekonomi_geografi', 'Harga bank sampah bisa berubah karena apa?', ['Permintaan dan pasokan', 'Warna tong', 'Nama siswa', 'Hari libur saja'], 0, 'Harga mengikuti pasar daur ulang.'),
   s('ekonomi_geografi', 'Menabung di bank sampah mengajarkan apa?', ['Boros', 'Mengelola uang dan sampah', 'Menghindari sekolah', 'Membuang residu'], 1, 'Tabungan dari sampah melatih pengelolaan.'),
   s('ekonomi_geografi', 'Sungai yang tersumbat sampah dapat menyebabkan?', ['Genangan dan banjir', 'Air makin jernih', 'Ikan bertambah', 'Tanah subur'], 0, 'Sumbatan menghambat aliran air.'),
-  s('sosial', 'Gotong royong artinya?', ['Bekerja sendiri', 'Bekerja bersama untuk tujuan bersama', 'Menunggu perintah', 'Bersaing keras'], 1, 'Gotong royong adalah kerja bersama.'),
+  s('sosial', 'Gotong royong artinya?', ['Bekerja sendiri', 'Bersaing keras', 'Menunggu perintah', 'Bekerja bersama untuk tujuan bersama'], 3, 'Gotong royong adalah kerja bersama.'),
   s('sosial', 'Musyawarah menghasilkan keputusan dengan cara?', ['Memaksa', 'Diskusi dan mufakat', 'Undian saja', 'Diam saja'], 1, 'Musyawarah mengutamakan mufakat.'),
   s('seni_olahraga', 'Kostum daur ulang dibuat dari apa?', ['Bahan bekas yang bersih', 'Sampah B3', 'Makanan basi', 'Kaca pecah'], 0, 'Bahan bekas bersih dan aman dipakai berkarya.'),
   s('seni_olahraga', 'Plogging adalah gabungan apa?', ['Lari dan memungut sampah', 'Tidur dan makan', 'Berenang dan membaca', 'Melukis dan bernyanyi'], 0, 'Plogging: jogging sambil memungut sampah.'),
@@ -405,6 +646,58 @@ export const SOAL: Soal[] = [
   s('sosial', 'Menghargai pendapat teman saat rapat termasuk sikap?', ['Toleransi', 'Egois', 'Acuh', 'Marah'], 0, 'Menghargai pendapat adalah toleransi.'),
   s('informatika', 'Sensor lampu otomatis membantu apa?', ['Boros listrik', 'Lampu mati saat ruangan kosong', 'Membuat sampah', 'Memanaskan ruangan'], 1, 'Sensor menghemat listrik.'),
   s('plh', 'Air hujan yang ditampung bisa dipakai untuk?', ['Menyiram kebun', 'Minum langsung tanpa olah', 'Membuang sampah', 'Mencuci baterai'], 0, 'Air tampungan cocok untuk menyiram.'),
+  // --- Tambahan Fase QA: total 100 soal, sebaran PDF Bagian 12,
+  // kunci jawaban diverifikasi satu per satu ---
+  s('plh', 'Daun kering yang jatuh di halaman sebaiknya masuk tong apa?', ['Kertas biru', 'Residu abu', 'Organik hijau', 'B3 merah'], 2, 'Daun kering adalah sampah organik dan bahan cokelat kompos.'),
+  s('plh', 'Botol kaca bekas termasuk kelompok apa?', ['Organik', 'Kertas', 'Residu', 'Anorganik'], 3, 'Kaca adalah anorganik dan dapat didaur ulang.'),
+  s('plh', 'Sedotan plastik sekali pakai termasuk apa?', ['Organik', 'Kertas', 'Residu', 'Anorganik bernilai jual'], 2, 'Sedotan plastik sulit didaur ulang sehingga termasuk residu.'),
+  s('plh', 'Lampu neon bekas yang rusak harus masuk ke mana?', ['Tong organik', 'Tong kertas', 'Tong residu', 'Kotak B3'], 3, 'Lampu neon mengandung bahan berbahaya, masuk B3.'),
+  s('plh', 'Kulit pisang paling tepat diolah menjadi apa?', ['Kompos', 'Plastik baru', 'Kaca', 'Baterai'], 0, 'Kulit pisang adalah bahan hijau untuk kompos.'),
+  s('plh', 'Mengapa sampah kertas harus dijaga tetap kering?', ['Agar lebih berat', 'Agar mudah didaur ulang', 'Agar berubah jadi plastik', 'Agar tidak berwarna'], 1, 'Kertas kering dan bersih lebih mudah didaur ulang.'),
+  s('adiwiyata', 'Komponen Adiwiyata yang mengatur aturan sekolah disebut apa?', ['Sarana', 'Kurikulum', 'Kebijakan berwawasan lingkungan', 'Kegiatan partisipatif'], 2, 'Aturan sekolah adalah komponen kebijakan.'),
+  s('adiwiyata', 'Proyek kompos di pelajaran termasuk komponen apa?', ['Kebijakan', 'Sarana', 'Kegiatan warga saja', 'Kurikulum berbasis lingkungan'], 3, 'Proyek belajar lingkungan termasuk kurikulum.'),
+  s('adiwiyata', 'Kerja bakti bersama warga termasuk komponen apa?', ['Kegiatan lingkungan berbasis partisipatif', 'Kebijakan', 'Kurikulum', 'Sarana'], 0, 'Kegiatan bersama warga adalah partisipatif.'),
+  s('adiwiyata', 'Tong terpilah dan biopori termasuk komponen apa?', ['Kurikulum', 'Pengelolaan sarana pendukung ramah lingkungan', 'Kebijakan', 'Partisipatif'], 1, 'Fasilitas fisik termasuk komponen sarana.'),
+  s('adiwiyata', 'Sikap terbaik saat tim penilai bertanya adalah apa?', ['Mengarang angka', 'Diam saja', 'Menjawab jujur sesuai bukti', 'Menyalahkan teman'], 2, 'Kejujuran dan bukti membuat penilaian meyakinkan.'),
+  s('hitung_energi', 'Empat lampu 10 watt menyala 5 jam. Energi yang dipakai berapa?', ['50 Wh', '100 Wh', '150 Wh', '200 Wh'], 3, '4 x 10 watt x 5 jam = 200 Wh.'),
+  s('hitung_energi', 'Kran menetes 1 liter per jam selama 24 jam membuang berapa air?', ['24 liter', '12 liter', '6 liter', '2 liter'], 0, '1 x 24 = 24 liter.'),
+  s('hitung_energi', 'Mematikan lampu 20 watt selama 3 jam menghemat berapa?', ['20 Wh', '60 Wh', '23 Wh', '6 Wh'], 1, '20 watt x 3 jam = 60 Wh.'),
+  s('hitung_energi', 'Pemakaian 100 kWh dengan tarif Rp 1.500 per kWh biayanya berapa?', ['Rp 15.000', 'Rp 100.000', 'Rp 150.000', 'Rp 1.500.000'], 2, '100 x 1.500 = 150.000.'),
+  s('hitung_energi', 'Menyiram 8 petak, tiap petak 2 liter, butuh air berapa?', ['8 liter', '10 liter', '12 liter', '16 liter'], 3, '8 x 2 = 16 liter.'),
+  s('hitung_energi', 'Komputer 100 watt dipakai 2 jam memakai energi berapa?', ['0,2 kWh', '2 kWh', '20 kWh', '200 kWh'], 0, '100 watt x 2 jam = 200 Wh = 0,2 kWh.'),
+  s('ekonomi_geografi', 'Koperasi sekolah menjual bibit dan membeli apa dari siswa?', ['Residu', 'Kerajinan kertas', 'Sampah B3', 'Tisu bekas'], 1, 'Koperasi membeli kerajinan kertas dan hasil panen.'),
+  s('ekonomi_geografi', 'Tabungan bank sampah bertambah saat siswa melakukan apa?', ['Membuang residu', 'Membeli plastik', 'Menjual sampah daur ulang', 'Membakar kardus'], 2, 'Setoran daur ulang menjadi tabungan.'),
+  s('ekonomi_geografi', 'Daerah aliran sungai yang gundul berisiko mengalami apa?', ['Air makin jernih', 'Tanah makin subur', 'Tidak ada pengaruh', 'Erosi dan banjir'], 3, 'Tanpa pohon, tanah mudah tererosi dan air meluap.'),
+  s('ekonomi_geografi', 'Harga kardus di bank sampah naik 10 persen dari Rp 500 menjadi berapa?', ['Rp 550', 'Rp 510', 'Rp 600', 'Rp 450'], 0, '500 x 1,1 = 550.'),
+  s('ekonomi_geografi', 'Peta denah sekolah berguna untuk apa?', ['Menghias dinding saja', 'Mengetahui letak fasilitas', 'Mengganti jadwal', 'Menutup kebun'], 1, 'Denah menunjukkan letak ruangan dan fasilitas.'),
+  s('ekonomi_geografi', 'Membeli sayur dari kebun sekolah mengurangi apa?', ['Kualitas sayur', 'Jarak tempuh makanan', 'Jumlah siswa', 'Harga buku'], 1, 'Sayur lokal menempuh jarak lebih pendek.'),
+  s('matematika', 'Skor pilah 90 dari 100, PH yang didapat floor(skor/10) adalah berapa?', ['5', '10', '90', '9'], 3, '90 dibagi 10 sama dengan 9.'),
+  s('matematika', 'Dana hijau Rp 750.000 dipakai membangun tong Rp 300.000. Sisa dana berapa?', ['Rp 450.000', 'Rp 400.000', 'Rp 500.000', 'Rp 1.050.000'], 0, '750.000 dikurangi 300.000 sama dengan 450.000.'),
+  s('matematika', 'Panen selada 4 ikat per petak dari 6 petak hidro menghasilkan berapa ikat?', ['10', '24', '18', '30'], 1, '4 x 6 = 24 ikat.'),
+  s('bahasa', 'Kalimat poster yang paling jelas adalah apa?', ['Sampah itu pokoknya begitu', 'Ayo ayo ayo', 'Pilah sampah: organik, anorganik, kertas, residu, B3', 'Jangan tanya kenapa'], 2, 'Poster yang jelas menyebut tindakan dan kategorinya.'),
+  s('bahasa', 'Kata baku dari kata aktivitas memilah sampah adalah apa?', ['Menyampah', 'Memilah-milah saja', 'Pilah-pilahan', 'Pemilahan'], 3, 'Bentuk kata benda bakunya adalah pemilahan.'),
+  s('bahasa', 'Dalam wawancara, pertanyaan terbuka yang baik contohnya apa?', ['Bagaimana cara Bu Tini mengurangi plastik?', 'Bu Tini suka plastik, ya?', 'Kantin ini jelek, kan?', 'Tidak usah dijawab'], 0, 'Pertanyaan terbuka mengundang penjelasan.'),
+  s('bahasa', 'Sinonim kata lestari adalah apa?', ['Rusak', 'Berkelanjutan', 'Sementara', 'Mahal'], 1, 'Lestari berarti terjaga dan berkelanjutan.'),
+  s('biologi', 'Tanaman cabai dan tomat dipanen bagian apa?', ['Akar', 'Buah', 'Kulit batang', 'Bunga saja'], 1, 'Cabai dan tomat dipanen buahnya.'),
+  s('biologi', 'Hewan yang membantu penyerbukan bunga di taman adalah apa?', ['Nyamuk', 'Lalat rumah', 'Lebah dan kupu-kupu', 'Kecoa'], 2, 'Lebah dan kupu-kupu membantu penyerbukan.'),
+  s('biologi', 'Jamur dan bakteri dalam kompos berperan sebagai apa?', ['Produsen plastik', 'Pengurai bahan organik', 'Penyerap kaca', 'Pembuat baterai'], 1, 'Mikroorganisme menguraikan bahan organik.'),
+  s('biologi', 'Daun yang layu karena kekurangan air menunjukkan tanaman perlu apa?', ['Disiram', 'Diberi plastik', 'Dipotong semua', 'Ditutup rapat'], 0, 'Tanaman layu umumnya membutuhkan air.'),
+  s('fisika_kimia', 'Panas matahari yang mengeringkan jemuran adalah perpindahan kalor secara apa?', ['Konduksi', 'Radiasi', 'Konveksi air', 'Isolasi'], 1, 'Panas matahari sampai ke bumi melalui radiasi.'),
+  s('fisika_kimia', 'Es teh di tumbler logam terasa dingin di tangan karena logam bersifat apa?', ['Isolator sempurna', 'Tidak menghantar panas', 'Penghantar panas', 'Pembuat dingin'], 2, 'Logam menghantarkan panas dengan baik.'),
+  s('fisika_kimia', 'Air hujan yang meresap ke tanah disebut proses apa?', ['Penguapan', 'Pengembunan', 'Pembekuan', 'Infiltrasi'], 3, 'Masuknya air ke dalam tanah disebut infiltrasi.'),
+  s('fisika_kimia', 'Baterai bekas berbahaya karena mengandung apa?', ['Bahan kimia berbahaya', 'Air bersih', 'Gula', 'Pasir'], 0, 'Baterai mengandung bahan kimia yang berbahaya bagi lingkungan.'),
+  s('sosial', 'Aturan piket kelas dibuat agar apa?', ['Satu orang bekerja terus', 'Tanggung jawab terbagi adil', 'Kelas makin kotor', 'Tidak ada yang peduli'], 1, 'Piket membagi tanggung jawab secara adil.'),
+  s('sosial', 'Sejarah sekolah dapat dipelajari dari apa?', ['Rumor saja', 'Denah dan arsip lama', 'Mimpi', 'Iklan'], 1, 'Arsip dan denah lama adalah sumber sejarah sekolah.'),
+  s('sosial', 'Sikap warga yang baik terhadap bank sampah adalah apa?', ['Mencampur residu', 'Membuang B3 sembarangan', 'Memilah dari rumah', 'Membakar sampah'], 2, 'Memilah dari sumbernya membantu bank sampah.'),
+  s('sosial', 'Keputusan rapat tim sebaiknya dicatat agar apa?', ['Cepat dilupakan', 'Hanya ketua yang tahu', 'Tidak perlu dijalankan', 'Semua anggota tahu tugasnya'], 3, 'Catatan rapat membuat tugas jelas bagi semua.'),
+  s('sosial', 'Menghormati petugas kebersihan dapat dilakukan dengan cara apa?', ['Membuang sampah pada tempatnya', 'Menambah sampah', 'Mengabaikannya', 'Menyuruh-nyuruh'], 0, 'Membuang sampah pada tempatnya menghargai kerja petugas.'),
+  s('seni_olahraga', 'Pemanasan sebelum Jumat Bersih berguna untuk apa?', ['Membuat lelah', 'Menghindari cedera otot', 'Menghabiskan waktu', 'Membuat lapar'], 1, 'Pemanasan menyiapkan otot dan mengurangi cedera.'),
+  s('seni_olahraga', 'Warna tong organik di sekolah ini adalah apa?', ['Kuning', 'Biru', 'Hijau', 'Merah'], 2, 'Tong organik berwarna hijau dengan huruf O.'),
+  s('seni_olahraga', 'Gerakan plogging yang aman dilakukan dengan cara apa?', ['Berlari sambil menunduk terus', 'Mengambil kaca dengan tangan kosong', 'Berhenti lalu memungut sampah', 'Mendorong teman'], 2, 'Berhenti dulu lalu memungut agar aman.'),
+  s('seni_olahraga', 'Karya poster kampanye yang baik memiliki ciri apa?', ['Tulisan sangat kecil', 'Pesan jelas dan gambar mendukung', 'Warna acak tanpa pesan', 'Penuh teks panjang'], 1, 'Poster baik pesannya jelas dan mudah dibaca.'),
+  s('informatika', 'Tabel data patroli membantu tim untuk apa?', ['Menghapus bukti', 'Melihat titik boros yang sering muncul', 'Membuat sampah', 'Mengganti guru'], 1, 'Data tabel menunjukkan pola titik pemborosan.'),
+  s('informatika', 'Berkas hasil presentasi sebaiknya disimpan dengan nama apa?', ['acak saja', 'tanpa nama', 'jelas dan mudah dicari', 'sama semua'], 2, 'Nama berkas yang jelas memudahkan pencarian.'),
+  s('informatika', 'Saat membuat konten kampanye, foto yang boleh dibagikan adalah apa?', ['Foto teman tanpa izin', 'Foto kegiatan dengan izin', 'Foto alamat rumah teman', 'Foto kata sandi'], 1, 'Bagikan foto kegiatan yang sudah mendapat izin.'),
 ]
 export const MAPEL: Record<number, string[]> = {
   0: ['Matematika', 'Bahasa Indonesia', 'Biologi'],
@@ -434,3 +727,312 @@ export const PENCAPAIAN: { id: string; nama: string }[] = [
   { id: 'perajin', nama: 'Perajin Daur Ulang' }, { id: 'penanam', nama: 'Penanam Rajin' },
   { id: 'kuis_cerdas', nama: 'Kuis Cerdas' }, { id: 'duta_hijau', nama: 'Duta Hijau' },
 ]
+
+// --- Adegan dialog peristiwa tetap E01-E30 (hari mulai) ---
+export interface EfekPilihan {
+  rp?: number; energi?: number; pk?: number; kp?: number; kl?: number; kr?: number
+  relNpc?: string; rel?: number; item?: string; keyItem?: string; flag?: string
+  counter?: string; counterN?: number
+}
+export interface AdeganPeristiwa {
+  baris: string[]
+  pilihan: { teks: string; balas: string; mood: number; ph: number; efek: EfekPilihan }[]
+}
+const ev = (baris: string[], a: string, balasA: string, b: string, balasB: string,
+  efekA: EfekPilihan = {}, efekB: EfekPilihan = {}): AdeganPeristiwa => ({
+  baris,
+  pilihan: [
+    { teks: a, balas: balasA, mood: 3, ph: 2, efek: efekA },
+    { teks: b, balas: balasB, mood: 2, ph: 2, efek: efekB },
+  ],
+})
+export const ADEGAN_PERISTIWA: Record<number, AdeganPeristiwa> = {
+  1: ev(['Ibu: Sarapan dulu, tumbler sudah Ibu isi.', 'Naya: Kak, hari pertama jangan telat ya.', 'Pak Kepsek: Tim Penilai datang 33 hari lagi. Kita bersiap bersama.', 'Bu Ratna: Kamu rajin bawa tumbler. Mau ikut Tim Adiwiyata?'],
+    'Mau, Bu. Saya siap belajar.', 'Bu Ratna tersenyum. Kamu resmi anggota Tim Adiwiyata.', 'Boleh saya pikir sambil jalan, Bu?', 'Bu Ratna mengangguk. Sore ini kamu tetap datang ke sekretariat.',
+    { relNpc: 'bu_ratna', rel: 5, flag: 'tim' }, { relNpc: 'bu_ratna', rel: 2 }),
+  2: ev(['Nadia: Audit Awal: periksa 8 titik masalah di sekolah.', 'Kevin: Catat dengan jujur, jangan kira-kira.', 'Raka: Tong, kran, lampu, AC... banyak juga.', 'Bu Ratna: Selesaikan sebelum hari keempat ya.'],
+    'Siap, mulai dari halaman.', 'Audit dimulai dari tong sampah halaman.', 'Mulai dari kebun saja.', 'Kebun kering jadi catatan pertama auditmu.',
+    { pk: 1 }, { relNpc: 'sari', rel: 3 }),
+  3: ev(['Sari: Aku beli air botol lagi. Tumblerku hilang.', 'Bu Tini: Gelas pakai ulang itu siapa yang nyuci, Nak?', 'Kamu: Sari butuh tumbler baru, Bu.', 'Bu Tini: Kalau ada tumbler, Ibu isi ulang murah.'],
+    'Belikan Sari tumbler dari koperasi.', 'Sari berterima kasih. Misi Tumbler untuk Sari terbuka.', 'Ajak Sari menabung dulu.', 'Sari setuju, tapi tumbler tetap kebutuhan mendesak.',
+    { rp: -25000, relNpc: 'sari', rel: 8, flag: 'sq_tumbler_sari' }, { relNpc: 'sari', rel: 3 }),
+  4: ev(['Pak Kepsek: Rapat Kebijakan hari ini.', 'Nadia: Kebijakan yang syaratnya terpenuhi siap disahkan.', 'Pak Kepsek: Anggaran terbatas, prioritas harus jelas.', 'Bu Ratna: Data audit kita sudah siap.'],
+    'Presentasikan hasil audit.', 'Pak Kepsek mendengarkan dengan teliti.', 'Serahkan catatan audit dulu.', 'Catatan audit diterima Pak Kepsek.',
+    { pk: 2, relNpc: 'pak_kepsek', rel: 3 }, { kl: 1, relNpc: 'pak_kepsek', rel: 2 }),
+  5: ev(['Nadia: Jumat Bersih pertama, mulai pukul 06.30.', 'Raka: Plogging sekalian, lari sambil pungut sampah.', 'Pak Sarpras: Saluran jangan lupa dicek.', 'Bimo: Ngapain repot... tapi aku datang juga.'],
+    'Pungut sampah di lapangan.', 'Lapangan bersih sebelum apel selesai.', 'Bersihkan saluran bersama Pak Sarpras.', 'Saluran lancar, Pak Sarpras bangga.',
+    { kp: 2, energi: -5, counter: 'pungutTotal', counterN: 3 }, { kp: 1, energi: -5, relNpc: 'pak_sarpras', rel: 4 }),
+  6: ev(['Raka: Lihat rumah kaca tua di belakang kebun itu.', 'Nadia: Plakatnya: Buka bila sekolah sudah siap.', 'Pak Sarpras: Kuncinya dibagi dua biar tidak hilang. Eh, dua-duanya hilang.', 'Sari: Di dalamnya dulu ada bank benih Kak Laras.'],
+    'Cari petunjuk kuncinya.', 'Misteri Rumah Kaca Terkunci dimulai.', 'Tanya Pak Sarpras soal Kak Laras.', 'Pak Sarpras bercerita panjang soal alumni itu.',
+    { pk: 2 }, { pk: 1, relNpc: 'pak_sarpras', rel: 3 }),
+  7: ev(['Bu Ratna: Rapor Hijau Bab 1 dibacakan malam ini.', 'Nadia: Skor kita cermin, bukan hukuman.', 'Kevin: Tagihan dan Dana Hijau sudah kuhitung.', 'Magi: Bab 1 selesai. Lanjut Bab 2 besok.'],
+    'Baca rapor dengan teliti.', 'Kamu tahu indikator mana yang perlu dikejar.', 'Rayakan kemajuan kecil tim.', 'Tim merayakan dengan sederhana di rumah masing-masing.',
+    { pk: 2 }, { relNpc: 'nadia', rel: 2 }),
+  8: ev(['Pak Kepsek: Pekan Proyek resmi diumumkan.', 'Bu Ratna: Bab 2, Belajar dari Alam.', 'Ayu: Mading hijau siap meliput proyek kita.', 'Kevin: Data proyek harus rapi sejak awal.'],
+    'Pilih proyek kompos dulu.', 'Proyek kompos jadi prioritas pertamamu.', 'Lihat semua proyek dulu.', 'Lima proyek terbagi, urutan bebas.',
+    { kp: 1, relNpc: 'bu_ratna', rel: 2 }, { kl: 1 }),
+  9: ev(['Bu Ratna: Lima proyek dibagikan hari ini.', 'Sari: Hidroponik untukku dan kamu ya.', 'Ayu: Kampanye media bagianku.', 'Kevin: Audit energi jangan sampai lupa.'],
+    'Ambil proyek hidroponik bersama Sari.', 'Sari senang. Siapkan botol plastik bekas.', 'Bantu semua proyek bergantian.', 'Tim kompak, semua proyek bergerak.',
+    { relNpc: 'sari', rel: 3 }, { kl: 2 }),
+  11: ev(['Kevin: Di rak arsip ada Denah Sekolah lama.', 'Kamu: Ada tanda silang di bak air tua kebun.', 'Kevin: Itu petunjuk kunci A rumah kaca.', 'Bu Ratna: Periksa dengan hati-hati ya.'],
+    'Ambil denah dan catat tandanya.', 'Denah Sekolah lama masuk item kuncimu.', 'Foto denah untuk arsip tim.', 'Arsip tim bertambah rapi.',
+    { flag: 'denahDitemukan', keyItem: 'denah_sekolah_lama' }, { pk: 1, relNpc: 'kevin', rel: 2 }),
+  12: ev(['Nadia: Jumat Bersih kedua dan Pameran Proyek.', 'Ayu: Booth pameran kita harus paling rapi.', 'Bu Ratna: Proyek selesai mendapat apresiasi.', 'Raka: Lapangan bersih, pameran lancar.'],
+    'Jaga booth pameran.', 'Pengunjung pameran terkesan.', 'Bersihkan halaman dulu.', 'Halaman bersih menyambut pameran.',
+    { kr: 1, relNpc: 'ayu', rel: 3 }, { kp: 2, energi: -4 }),
+  13: ev(['Pak Joko: Kerja bakti warga, saya ikut hadir.', 'Pak Sarpras: Warga sekitar mulai ikut memilah.', 'Nadia: Hari ini kita belajar dari warga.', 'Bimo: Saluran gang sekolah kita bersihkan.'],
+    'Ikut kerja bakti sampai selesai.', 'Kerja sama warga tercatat di jurnal.', 'Pilah sampah hasil kerja bakti.', 'Sampah terpilah rapi lima bak.',
+    { kp: 2, energi: -10, counter: 'kerjaBakti', counterN: 1, relNpc: 'pak_joko', rel: 3 }, { kp: 1, counter: 'pilahBenarTotal', counterN: 5 }),
+  14: ev(['Bu Ratna: Rapor Hijau Bab 2 malam ini.', 'Kevin: Literasi kita naik dari kuis pelajaran.', 'Nadia: Minggu depan Bab 3, Gerak Bersama.', 'Magi: Konsistensi adalah kunci.'],
+    'Evaluasi proyek Bab 2.', 'Proyek yang belum selesai dijadwalkan ulang.', 'Istirahat cukup malam ini.', 'Energi pulih untuk Bab 3.',
+    { pk: 1, kl: 1 }, { energi: 10 }),
+  15: ev(['Pak Kepsek: Lomba Kelas Terbersih dan Terhijau dimulai.', 'Nadia: Kelas kita harus jadi contoh.', 'Ayu: Dokumentasi sebelum dan sesudah, siap.', 'Bimo: Kelas bersih itu ternyata enak dilihat.'],
+    'Susun jadwal piket kelas.', 'Piket hijau kelas berjalan rapi.', 'Rawat tanaman kelas.', 'Pojok hijau kelas makin segar.',
+    { kl: 2 }, { kp: 1, relNpc: 'sari', rel: 2 }),
+  16: ev(['Pak Joko: Bank Sampah resmi dibuka hari ini.', 'Nadia: Setor rutin ya, lima hari berbeda.', 'Kamu: Bandul timbangan Bapak bentuknya unik.', 'Pak Joko: Ah, bandul ini cerita panjang, Nak.'],
+    'Setor sampah pertama ke bank.', 'Tabungan Hijau pertamamu tercatat.', 'Tanya soal bandul timbangan.', 'Pak Joko tertawa. Itu potongan kunci B.',
+    { relNpc: 'pak_joko', rel: 3 }, { pk: 2, relNpc: 'pak_joko', rel: 2 }),
+  17: ev(['Sari: Aksi Tanam Bersama, cuaca cerah.', 'Bu Ratna: Enam bibit ditanam hari ini.', 'Raka: Aku gali lubangnya, kamu tanam.', 'Nadia: Siram dua hari berbeda, jangan lupa.'],
+    'Tanam enam bibit di kebun.', 'Petak kebun penuh tanaman baru.', 'Bantu menyiram petak teman.', 'Semua petak basah merata.',
+    { kp: 2, energi: -6, relNpc: 'sari', rel: 2 }, { kp: 1, relNpc: 'sari', rel: 3 }),
+  19: ev(['Nadia: Jumat Bersih ketiga.', 'Raka: Plogging lagi, siapa takut.', 'Pak Sarpras: Halaman makin rapi tiap minggu.', 'Bimo: Aku cek saluran, seperti biasa.'],
+    'Plogging bersama Raka.', 'Lapangan bersih, badan sehat.', 'Cek saluran bersama Bimo.', 'Saluran aman dari sumbatan.',
+    { energi: -4, counter: 'pungutTotal', counterN: 2, relNpc: 'raka', rel: 3 }, { kp: 1, relNpc: 'bimo', rel: 3 }),
+  20: ev(['Ayu: Bazar Hijau dan lomba kostum daur ulang.', 'Bu Yuni: Booth tim kita di halaman.', 'Sari: Hasil panen dan kerajinan siap dijual.', 'Nadia: Empat sesi penjualan, atur stokmu.'],
+    'Buka booth bazar sekarang.', 'Booth bazar siap melayani pembeli.', 'Ikut lomba kostum daur ulang.', 'Kostum daur ulangmu menarik perhatian.',
+    { kr: 1, relNpc: 'ayu', rel: 2 }, { kr: 1, relNpc: 'ayu', rel: 4 }),
+  21: ev(['Bu Ratna: Rapor Bab 3 dan penilaian Lomba Kelas.', 'Nadia: Kebersihan dan hijau kelas kita dinilai.', 'Kevin: Angka indikator sudah kuhitung.', 'Magi: Bab 4 besok, sarana hijau menanti.'],
+    'Baca hasil lomba kelas.', 'Hasil lomba jadi bahan evaluasi tim.', 'Siapkan rencana sarana.', 'Papan Rencana aktif besok di sekretariat.',
+    { pk: 1 }, { kl: 2 }),
+  22: ev(['Pak Kepsek: Dana Hijau diumumkan hari ini.', 'Nadia: Papan Rencana di sekretariat aktif.', 'Kevin: Enam fasilitas bisa dibangun.', 'Bu Ratna: Selesai sebelum hari 32 ya.'],
+    'Lihat Papan Rencana sekarang.', 'Enam fasilitas menunggu dibangun.', 'Hitung Dana Hijau dulu.', 'Dana dan patungan dihitung teliti.',
+    { kl: 1 }, { pk: 2 }),
+  25: ev(['Pak Sarpras: Hujan deras seharian hari ini.', 'Bimo: Gang rumahku semoga tidak tergenang.', 'Sari: Kebun senang, saluran harus lancar.', 'Nadia: Biopori dan pemanen hujan terasa manfaatnya.'],
+    'Cek saluran dan biopori.', 'Air meresap baik, tidak ada genangan besar.', 'Tampung air hujan untuk kebun.', 'Tandon pemanen hujan terisi.',
+    { kp: 2, energi: -4, relNpc: 'bimo', rel: 2 }, { kp: 1 }),
+  26: ev(['Nadia: Jumat Bersih keempat, terakhir sebelum penilaian.', 'Raka: Konsistensi kita terbukti.', 'Bu Ratna: Tim ini sudah jauh berkembang.', 'Bimo: Saluran aman, lapangan bersih.'],
+    'Bersihkan halaman sampai tuntas.', 'Halaman siap menyambut penilaian.', 'Rawat kebun dan taman toga.', 'Kebun hijau dan rapi.',
+    { kp: 2, energi: -6 }, { kp: 1, relNpc: 'sari', rel: 2 }),
+  27: ev(['Ayu: Bazar Hijau edisi penutup.', 'Bu Tini: Hasil panen kebun laris manis.', 'Pak Joko: Setoran bank juga ramai.', 'Nadia: Penjualan terakhir sebelum penilaian.'],
+    'Jualan di booth bazar penutup.', 'Booth ramai pembeli sampai siang.', 'Promosikan booth bersama Ayu.', 'Promosi Ayu menarik banyak pembeli.',
+    { relNpc: 'ayu', rel: 2 }, { relNpc: 'ayu', rel: 4 }),
+  28: ev(['Bu Ratna: Rapor Bab 4 dan kabar pra-penilaian.', 'Nadia: Bu Sulastri dan Kak Laras akan datang.', 'Kevin: Semua data sudah rapi.', 'Magi: Bab 5, Hari Penilaian, dimulai besok.'],
+    'Siapkan presentasi tim.', 'Presentasi tim siap dibawakan.', 'Cek semua pos penilaian.', 'Empat pos siap diperiksa.',
+    { kl: 2 }, { pk: 1 }),
+  29: ev(['Pak Kepsek: Jadwal penilaian diumumkan.', 'Bu Ratna: Bu Sulastri dan Kak Laras datang hari 32.', 'Sari: Rumah kaca dan kebun sudah siap.', 'Nadia: Gladi bersih hari 31, jangan lupa.'],
+    'Susun jadwal gladi bersih.', 'Jadwal gladi tersusun rapi.', 'Latihan presentasi jurnal hijau.', 'Presentasi makin percaya diri.',
+    { kl: 1, relNpc: 'nadia', rel: 2 }, { pk: 2 }),
+  31: ev(['Nadia: Gladi bersih sore ini.', 'Bu Ratna: Semua pos kita coba sekali lagi.', 'Raka: Aku jaga lapangan, Bimo jaga saluran.', 'Ayu: Dokumentasi siap, video kampanye siap.'],
+    'Gladi pos kebersihan dan sarana.', 'Pos sarana siap dinilai.', 'Gladi presentasi kebijakan.', 'Presentasi kebijakan lancar.',
+    { kp: 1, relNpc: 'raka', rel: 2 }, { kl: 2, relNpc: 'nadia', rel: 2 }),
+  32: ev(['Bu Sulastri: Kami menilai kebiasaan, bukan pajangan.', 'Kak Laras: Rumah kaca ini menyimpan kenangan.', 'Bu Ratna: Tunjukkan hasil kerja 32 hari kalian.', 'Nadia: Empat pos, kita hadapi bersama.'],
+    'Mulai pos Kebijakan.', 'Wawancara Bu Sulastri dimulai.', 'Sambut tim penilai di gerbang.', 'Sambutan hangat membuka penilaian.',
+    { kl: 1 }, { relNpc: 'bu_sulastri', rel: 2 }),
+  33: ev(['Pak Kepsek: Pengumuman hasil hari ini.', 'Bu Sulastri: Rekomendasi tim penilai akan dibacakan.', 'Kak Laras: Adiwiyata itu bukan lomba, tapi kebiasaan.', 'Seluruh tim: Kita sudah berjuang bersama.'],
+    'Dengarkan pengumuman hasil.', 'Hasil penilaian dibacakan di halaman.', 'Berdiri bersama seluruh tim.', 'Tim berdiri bangga bersama.',
+    {}, { relNpc: 'nadia', rel: 2 }),
+}
+
+// --- Kejadian acak harian (16, PDF Bagian 13) ---
+export interface KejadianAcak {
+  id: string; judul: string; teks: string
+  pilihan: { teks: string; balas: string; mood?: number; ph?: number; rp?: number; energi?: number; kp?: number; relNpc?: string; rel?: number; item?: string }[]
+}
+export const KEJADIAN_ACAK: KejadianAcak[] = [
+  { id: 'kucing_kantin', judul: 'Kucing Kantin', teks: 'Kucing kantin tidur di bangku dan menghalangi jalan. Siswa lain ragu membangunkannya.', pilihan: [
+    { teks: 'Elus pelan dan pindahkan ke pojok teduh', balas: 'Kucing pindah dengan tenang. Mood naik.', mood: 4 },
+    { teks: 'Beri sisa buah potong', balas: 'Kucing makan dengan lahap lalu tidur lagi.', mood: 3 }] },
+  { id: 'kran_bocor', judul: 'Kran Bocor', teks: 'Kran toilet menetes lagi. Air terbuang sedikit demi sedikit.', pilihan: [
+    { teks: 'Tutup rapat dan lapor Pak Sarpras', balas: 'Pak Sarpras memperbaiki kran hari itu juga.', ph: 3, kp: 1 },
+    { teks: 'Tampung airnya untuk menyiram', balas: 'Air tampungan dipakai menyiram pot.', ph: 2 }] },
+  { id: 'listrik_padam', judul: 'Listrik Padam Sebentar', teks: 'Listrik sekolah padam sepuluh menit. Kelas jadi gelap dan gerah.', pilihan: [
+    { teks: 'Buka jendela dan lanjut belajar', balas: 'Cahaya matahari cukup untuk membaca.', mood: 2 },
+    { teks: 'Diskusi hemat energi bersama Kevin', balas: 'Kevin senang, data padam dicatat.', relNpc: 'kevin', rel: 3 }] },
+  { id: 'teman_pinjam', judul: 'Teman Meminjam Uang', teks: 'Teman sekelas lupa membawa uang saku dan ingin meminjam Rp 5.000 untuk makan.', pilihan: [
+    { teks: 'Pinjamkan Rp 5.000', balas: 'Ia berterima kasih dan berjanji mengembalikan besok.', rp: -5000, mood: 3 },
+    { teks: 'Traktir gorengan saja', balas: 'Gorengan dibagi berdua di kantin.', rp: -2000, mood: 3 }] },
+  { id: 'dompet_tertinggal', judul: 'Dompet Tertinggal', teks: 'Dompet Nadia tertinggal di bangku koridor. Isinya uang OSIS.', pilihan: [
+    { teks: 'Kembalikan langsung ke Nadia', balas: 'Nadia sangat berterima kasih.', relNpc: 'nadia', rel: 5, mood: 3 },
+    { teks: 'Titipkan ke ruang guru', balas: 'Dompet aman, Nadia mengambilnya sore ini.', relNpc: 'nadia', rel: 3 }] },
+  { id: 'bagi_gorengan', judul: 'Bagi-bagi Gorengan', teks: 'Raka membawa gorengan lebih dan membaginya ke tim.', pilihan: [
+    { teks: 'Terima dan makan bareng', balas: 'Gorengan hangat, tim makin kompak.', energi: 8, mood: 3 },
+    { teks: 'Simpan untuk hadiah teman', balas: 'Gorengan masuk tas untuk diberikan nanti.', item: 'gorengan' }] },
+  { id: 'tamu_dinas', judul: 'Tamu Melihat Sekolah', teks: 'Tamu dari dinas pendidikan berkeliling melihat sekolah hijau kita.', pilihan: [
+    { teks: 'Pandu tamu ke kebun dan tong terpilah', balas: 'Tamu terkesan dengan kebun sekolah.', ph: 4, mood: 3 },
+    { teks: 'Tunjukkan mading hijau Ayu', balas: 'Ayu menjelaskan mading dengan bangga.', relNpc: 'ayu', rel: 3 }] },
+  { id: 'cerdas_cermat', judul: 'Cerdas Cermat Dadakan', teks: 'Bu Ratna mengadakan kuis kilat lingkungan di koridor.', pilihan: [
+    { teks: 'Ikut menjawab dengan berani', balas: 'Jawabanmu tepat, kelas bertepuk tangan.', ph: 4, mood: 3 },
+    { teks: 'Dukung Sari menjawab', balas: 'Sari menjawab benar dan tersenyum.', relNpc: 'sari', rel: 3 }] },
+  { id: 'hujan_tiba', judul: 'Hujan Tiba-tiba', teks: 'Hujan turun saat istirahat. Halaman basah dan licin.', pilihan: [
+    { teks: 'Bantu cek saluran air', balas: 'Saluran lancar, tidak ada genangan.', ph: 3, kp: 1 },
+    { teks: 'Berteduh sambil baca fakta hijau', balas: 'Fakta hijau hari ini terbaca tuntas.', mood: 2 }] },
+  { id: 'bibit_hadiah', judul: 'Bibit dari Warga', teks: 'Warga sekitar memberi bibit bayam untuk kebun sekolah.', pilihan: [
+    { teks: 'Terima dan tanam di petak tanah', balas: 'Bibit bayam masuk tas untuk ditanam.', item: 'bibit_bayam', mood: 3 },
+    { teks: 'Berikan ke Sari untuk dirawat', balas: 'Sari merawat bibit itu dengan senang.', relNpc: 'sari', rel: 4 }] },
+  { id: 'poster_robek', judul: 'Poster Robek', teks: 'Poster kampanye di mading robek tertiup angin.', pilihan: [
+    { teks: 'Perbaiki bersama Ayu', balas: 'Poster terpasang lagi lebih kuat.', relNpc: 'ayu', rel: 3 },
+    { teks: 'Buat poster pengganti dari kertas bekas', balas: 'Poster baru dari kertas bekas selesai.', item: 'poster_kampanye' }] },
+  { id: 'sampah_berserak', judul: 'Sampah Berserak', teks: 'Angin menerbangkan sampah dari tong yang penuh ke halaman.', pilihan: [
+    { teks: 'Pungut dan pilah semuanya', balas: 'Halaman bersih lagi, sampah terpilah.', ph: 4, kp: 1, energi: -4 },
+    { teks: 'Ajak Raka plogging dadakan', balas: 'Raka datang berlari membantu.', relNpc: 'raka', rel: 3, ph: 2 }] },
+  { id: 'air_mati', judul: 'Air Mati Sebentar', teks: 'Air sekolah mati satu jam karena perbaikan pipa.', pilihan: [
+    { teks: 'Pakai air tampungan hujan untuk kebun', balas: 'Kebun tetap tersiram dari tampungan.', ph: 3 },
+    { teks: 'Hemat air, tunda cuci tangan besar', balas: 'Semua belajar menghargai air.', kp: 1, mood: 2 }] },
+  { id: 'tamu_alumni', judul: 'Alumni Berkunjung', teks: 'Alumni lama berkunjung dan bercerita soal kebun sekolah dulu.', pilihan: [
+    { teks: 'Dengarkan ceritanya dengan Pak Sarpras', balas: 'Cerita lama membuat tim makin semangat.', mood: 4 },
+    { teks: 'Tanya soal rumah kaca', balas: 'Alumni menyebut bank benih Kak Laras.', ph: 2, mood: 3 }] },
+  { id: 'lomba_kebersihan_kecil', judul: 'Tantangan Kelas Bersih', teks: 'Kelas sebelah menantang lomba kebersihan mingguan.', pilihan: [
+    { teks: 'Terima tantangan dengan sportif', balas: 'Kelasmu bersih dan menang tipis.', ph: 5, mood: 3 },
+    { teks: 'Ajak lomba bareng, bukan musuhan', balas: 'Dua kelas bersih bersama-sama.', ph: 3, mood: 4 }] },
+  { id: 'kompos_bau', judul: 'Kompos Berbau', teks: 'Komposter berbau menyengat, mungkin terlalu basah.', pilihan: [
+    { teks: 'Tambah daun kering dan aduk', balas: 'Kompos kembali seimbang seperti spons diperas.', ph: 3, kp: 1 },
+    { teks: 'Minta Sari memeriksa', balas: 'Sari mengajarkan perbandingan hijau dan cokelat.', relNpc: 'sari', rel: 3 }] },
+]
+
+// --- Jadwal NPC per segmen (PDF Bagian 11) ---
+export type SegmenNpc = 'pagi' | 'kbm' | 'ist1' | 'ishoma' | 'sore' | 'malam' | 'sabtu'
+export type PosisiNpc = { peta: PetaId; x: number; y: number } | null
+const pos = (peta: PetaId, x: number, y: number): PosisiNpc => ({ peta, x, y })
+export const JADWAL_NPC: Record<string, Partial<Record<SegmenNpc, PosisiNpc>>> = {
+  ibu: { pagi: pos('rumah', 14, 5), malam: pos('rumah', 14, 5), sabtu: pos('rumah', 14, 5) },
+  naya: { pagi: pos('rumah', 6, 10), malam: pos('rumah', 6, 10), sabtu: pos('rumah', 6, 10) },
+  raka: { pagi: pos('halaman', 8, 8), kbm: pos('kelas', 9, 6), ist1: pos('kantin', 10, 7), ishoma: pos('halaman', 8, 8), sore: pos('halaman', 8, 8), sabtu: pos('halaman', 8, 8) },
+  nadia: { pagi: pos('kelas', 7, 6), kbm: pos('kelas', 7, 6), ist1: pos('kelas', 7, 6), ishoma: pos('sekretariat', 8, 7), sore: pos('sekretariat', 8, 7), sabtu: pos('sekretariat', 8, 7) },
+  sari: { pagi: pos('kebun', 8, 7), kbm: pos('kelas', 11, 6), ist1: pos('kebun', 8, 7), ishoma: pos('kebun', 8, 7), sore: pos('kebun', 8, 7), sabtu: pos('kebun', 8, 7) },
+  kevin: { pagi: pos('sekretariat', 12, 4), kbm: pos('kelas', 13, 6), ist1: pos('kelas', 24, 6), ishoma: pos('sekretariat', 12, 4), sore: pos('sekretariat', 12, 4), sabtu: pos('sekretariat', 12, 4) },
+  ayu: { pagi: pos('kelas', 20, 6), kbm: pos('kelas', 20, 6), ist1: pos('kantin', 14, 7), ishoma: pos('kelas', 20, 6), sore: pos('kelas', 20, 6), sabtu: pos('kelas', 20, 6) },
+  bimo: { pagi: pos('halaman', 22, 10), kbm: pos('kelas', 17, 6), ist1: pos('kantin', 16, 7), ishoma: pos('halaman', 22, 10), sore: pos('halaman', 22, 10), sabtu: pos('halaman', 22, 10) },
+  bu_ratna: { pagi: pos('kelas', 26, 11), kbm: pos('kelas', 26, 11), ist1: pos('kelas', 22, 12), ishoma: pos('kelas', 26, 11), sore: pos('kelas', 26, 11), sabtu: pos('sekretariat', 10, 7) },
+  pak_kepsek: { pagi: pos('kelas', 4, 12), kbm: pos('kelas', 4, 12), ist1: pos('halaman', 14, 6), ishoma: pos('kelas', 4, 12), sore: pos('kelas', 4, 12), sabtu: pos('kelas', 4, 12) },
+  pak_sarpras: { pagi: pos('halaman', 17, 14), kbm: pos('halaman', 17, 14), ist1: pos('kebun', 13, 9), ishoma: pos('halaman', 17, 14), sore: pos('kebun', 13, 9), sabtu: pos('halaman', 17, 14) },
+  bu_tini: { pagi: pos('kantin', 6, 4), kbm: pos('kantin', 6, 4), ist1: pos('kantin', 6, 4), ishoma: pos('kantin', 6, 4), sore: pos('kantin', 6, 4), sabtu: pos('kantin', 6, 4) },
+  bu_yuni: { pagi: pos('kantin', 18, 4), kbm: pos('kantin', 18, 4), ist1: pos('kantin', 18, 4), ishoma: pos('kantin', 18, 4), sore: pos('kantin', 18, 4), sabtu: pos('kantin', 18, 4) },
+  pak_joko: { pagi: pos('bank', 10, 4), kbm: pos('bank', 10, 4), ist1: pos('bank', 10, 4), ishoma: pos('bank', 10, 4), sore: pos('bank', 10, 4), sabtu: pos('bank', 10, 4) },
+  bu_sulastri: { pagi: pos('halaman', 14, 6), kbm: pos('halaman', 14, 6), ist1: pos('halaman', 14, 6), ishoma: pos('halaman', 14, 6), sore: pos('halaman', 14, 6), sabtu: pos('halaman', 14, 6) },
+  kak_laras: { pagi: pos('kebun', 20, 8), kbm: pos('kebun', 20, 8), ist1: pos('kebun', 20, 8), ishoma: pos('kebun', 20, 8), sore: pos('kebun', 20, 8), sabtu: pos('kebun', 20, 8) },
+}
+
+/** Posisi NPC menurut hari dan menit (berubah saat segmen berganti). */
+export function posisiNpc(npcId: string, hari: number, menit: number, modeBebas: boolean): PosisiNpc {
+  const dow = hariDalamMinggu(hari)
+  if ((npcId === 'bu_sulastri' || npcId === 'kak_laras') && hari < 32 && !modeBebas) return null
+  if (npcId === 'pak_joko' && hari < 16) {
+    return hari === 13 ? pos('halaman', 18, 14) : null
+  }
+  if (dow === 6) {
+    return npcId === 'ibu' || npcId === 'naya' ? JADWAL_NPC[npcId]?.sabtu ?? null : null
+  }
+  if (dow === 5) {
+    if (menit < 420 || menit >= 900) return npcId === 'ibu' || npcId === 'naya' ? JADWAL_NPC[npcId]?.sabtu ?? null : null
+    // Rapat Tim Sabtu 09.00-12.00 di sekretariat
+    if (menit >= 540 && menit < 720 && ['raka', 'nadia', 'sari', 'kevin', 'ayu', 'bimo', 'bu_ratna'].includes(npcId)) {
+      const titik: Record<string, [number, number]> = { raka: [6, 7], nadia: [8, 7], sari: [10, 7], kevin: [12, 4], ayu: [7, 9], bimo: [11, 9], bu_ratna: [9, 4] }
+      const [x, y] = titik[npcId]
+      return pos('sekretariat', x, y)
+    }
+    return JADWAL_NPC[npcId]?.sabtu ?? null
+  }
+  if (menit < 390 || menit >= 1050) return JADWAL_NPC[npcId]?.malam ?? (npcId === 'ibu' || npcId === 'naya' ? JADWAL_NPC[npcId]?.pagi ?? null : null)
+  if (npcId === 'ibu' || npcId === 'naya') return menit < 420 ? JADWAL_NPC[npcId]?.pagi ?? null : null
+  if (npcId === 'bu_tini' && menit >= 900) return null
+  if (npcId === 'bu_yuni' && menit >= 960) return null
+  // Rapat Tim Selasa dan Kamis 14.30-16.00
+  if ((dow === 1 || dow === 3) && menit >= 870 && menit < 960 &&
+    ['raka', 'nadia', 'kevin', 'ayu', 'bu_ratna'].includes(npcId)) {
+    const titik: Record<string, [number, number]> = { raka: [6, 7], nadia: [8, 7], kevin: [12, 4], ayu: [10, 7], bu_ratna: [9, 4] }
+    const [x, y] = titik[npcId]
+    return pos('sekretariat', x, y)
+  }
+  const segmen: SegmenNpc = menit < 420 ? 'pagi'
+    : menit < 570 ? 'kbm'
+    : menit < 600 ? 'ist1'
+    : menit < 720 ? 'kbm'
+    : menit < 765 ? 'ishoma'
+    : menit < 855 ? 'kbm'
+    : 'sore'
+  return JADWAL_NPC[npcId]?.[segmen] ?? null
+}
+
+// Komentar NPC tentang aksesori tertentu (sekali per aksesori)
+export const KOMENTAR_AKSESORI: Record<string, { npc: string; teks: string }> = {
+  mahkota_daun: { npc: 'sari', teks: 'Mahkota daunmu bagus sekali. Daun kering jadi mahkota, bukan sampah.' },
+  sayap_kertas: { npc: 'ayu', teks: 'Sayap kertas itu bintang lomba kostum. Kardus bekas jadi karya.' },
+  helm_sepeda: { npc: 'ibu', teks: 'Helm sepeda itu tanda kamu berangkat dengan aman dan hijau.' },
+  lencana_duta_hijau: { npc: 'bu_ratna', teks: 'Lencana Duta Hijau itu pantas kamu pakai. Terus jadi contoh.' },
+  selempang_tim: { npc: 'pak_joko', teks: 'Selempang tim bank sampah. Nasabah kami memang rajin.' },
+  telinga_kucing: { npc: 'naya', teks: 'Bando telinga kucingnya lucu. Kucing sekolah pasti iri.' },
+  syal_hijau: { npc: 'nadia', teks: 'Syal hijau dari Poin Hijau. Bukti konsistensimu.' },
+  jubah_perca: { npc: 'raka', teks: 'Jubah perca juara kostum. Kamu memang kreatif.' },
+}
+
+// Kalimat guru pembuka pelajaran per mapel
+export const KALIMAT_GURU: Record<string, string> = {
+  Matematika: 'Hitung-hitungan hari ini memakai data sampah dan Dana Hijau sekolah.',
+  'Bahasa Indonesia': 'Kita berlatih menulis poster kampanye yang jelas dan sopan.',
+  Biologi: 'Kita amati tanaman kebun dan proses fotosintesisnya.',
+  Fisika: 'Energi listrik di sekolah kita hitung dan hemat bersama.',
+  'Bahasa Inggris': 'Today we learn words about saving water and energy.',
+  Ekonomi: 'Harga bank sampah mengikuti permintaan dan pasokan.',
+  Kimia: 'Bahan berbahaya seperti baterai harus ditangani hati-hati.',
+  Geografi: 'Sungai dan saluran air menentukan genangan di kota kita.',
+  Informatika: 'Data patroli kita olah jadi tabel yang rapi.',
+  Sejarah: 'Denah lama sekolah bercerita tentang masa lalu kita.',
+  PKn: 'Gotong royong dan musyawarah adalah kekuatan warga sekolah.',
+  PJOK: 'Plogging: berlari sambil memungut sampah, sehat dan bersih.',
+  'Seni Budaya': 'Karya dari bahan bekas bisa jadi kostum dan poster indah.',
+  PLH: 'Pendidikan Lingkungan Hidup: memilah, mengompos, dan merawat bumi.',
+}
+
+// --- Kalimat cuaca kontekstual per tokoh (cerah, berawan, hujan) ---
+export type Cuaca = 'cerah' | 'berawan' | 'hujan'
+export const KALIMAT_CUACA: Record<string, Record<Cuaca, string>> = {
+  ibu: { cerah: 'Pagi cerah, enak buat berangkat naik sepeda.', berawan: 'Langit berawan, bawa payung kecil di tas ya.', hujan: 'Kalau hujan, bawa payung dari teras ya.' },
+  naya: { cerah: 'Cerah begini enak main di teras sambil siram tanaman.', berawan: 'Berawan, tapi belum hujan. Aku tetap bawa jas hujan.', hujan: 'Hujan bikin genangan, seru buat lompat tapi jangan kotor ya.' },
+  raka: { cerah: 'Cerah, lapangan kering. Enak buat plogging.', berawan: 'Berawan, lari tidak terlalu panas.', hujan: 'Hujan, lapangan licin. Plogging-nya pelan saja.' },
+  nadia: { cerah: 'Cuaca cerah, jadwal kegiatan luar ruangan aman.', berawan: 'Berawan, kita siapkan rencana cadangan kegiatan.', hujan: 'Hujan, kegiatan halaman kita pindah ke koridor.' },
+  sari: { cerah: 'Cerah, tanaman kebun senang kena matahari pagi.', berawan: 'Berawan, petak tidak cepat kering hari ini.', hujan: 'Hujan itu hadiah buat kebun, asal salurannya lancar.' },
+  kevin: { cerah: 'Cerah panas, AC kerja keras. Pintu harus ditutup.', berawan: 'Berawan, beban AC lebih ringan hari ini.', hujan: 'Hujan, lampu koridor menyala lebih lama. Catat di data.' },
+  ayu: { cerah: 'Cahaya cerah hari ini bagus buat foto mading.', berawan: 'Berawan, foto mading pakai cahaya jendela saja.', hujan: 'Hujan, mading kita lindungi dari cipratan air.' },
+  bimo: { cerah: 'Cerah. Gang rumahku aman hari ini.', berawan: 'Berawan, semoga tidak jadi hujan deras.', hujan: 'Kalau hujan deras, gang rumahku yang paling repot.' },
+  bu_ratna: { cerah: 'Cerah, pelajaran biologi enak sambil lihat kebun.', berawan: 'Berawan, tanaman tetap berfotosintesis kok.', hujan: 'Cuaca berubah, tanaman menyesuaikan. Kita juga.' },
+  pak_kepsek: { cerah: 'Cerah, halaman siap untuk kegiatan sekolah.', berawan: 'Berawan, tetap siaga untuk kegiatan luar ruangan.', hujan: 'Hujan atau cerah, sekolah tetap harus siap.' },
+  pak_sarpras: { cerah: 'Cerah, Bapak bisa periksa atap dan saluran.', berawan: 'Berawan, Bapak cek saluran sebelum hujan turun.', hujan: 'Kalau hujan, Bapak cek saluran paling dulu.' },
+  bu_tini: { cerah: 'Cuaca panas cerah, es teh paling laris. Pakai tumbler ya.', berawan: 'Berawan, gorengan hangat tetap laris.', hujan: 'Hujan, siswa berteduh di kantin. Antre yang rapi ya.' },
+  bu_yuni: { cerah: 'Cerah, rak koperasi bisa dibuka lebar.', berawan: 'Berawan, stok kertas Ibu jauhkan dari jendela.', hujan: 'Hujan bikin rak depan lembap, Ibu pindah stok dulu.' },
+  pak_joko: { cerah: 'Cerah, kardus kering harganya bagus hari ini.', berawan: 'Berawan, setoran tetap Bapak timbang seperti biasa.', hujan: 'Hujan, kardus harus tetap kering ya.' },
+  bu_sulastri: { cerah: 'Cuaca cerah, pos penilaian luar ruangan lancar.', berawan: 'Berawan, penilaian tetap berjalan sesuai jadwal.', hujan: 'Hujan pun kami nilai kebiasaan, bukan cuaca.' },
+  kak_laras: { cerah: 'Cerah, rumah kaca hangat dan terang.', berawan: 'Berawan, bibit di rumah kaca tetap aman.', hujan: 'Di rumah kaca, hujan terdengar seperti musik.' },
+}
+export const kalimatCuacaNpc = (npcId: string, cuaca: Cuaca): string =>
+  KALIMAT_CUACA[npcId]?.[cuaca] ?? (cuaca === 'hujan' ? 'Hujan turun, hati-hati licin.' : cuaca === 'berawan' ? 'Langit berawan hari ini.' : 'Hari ini cerah.')
+
+/** Soal acak dengan opsi ikut diacak, kunci jawaban dipetakan ulang. */
+export function soalAcak(kat: string | null, n: number): Soal[] {
+  const pool = kat ? SOAL.filter((q) => q.kat === kat) : SOAL
+  const sumber = pool.length >= n ? pool : SOAL
+  const a = [...sumber]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a.slice(0, n).map((q) => {
+    const urut = q.opsi.map((teks, idx) => ({ teks, benar: idx === q.jawab }))
+    for (let i = urut.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[urut[i], urut[j]] = [urut[j], urut[i]]
+    }
+    return { ...q, opsi: urut.map((o) => o.teks), jawab: urut.findIndex((o) => o.benar) }
+  })
+}
+
+/** Pengali harga bank sampah mingguan: RNG per item (hash id + hari),
+ * bukan per panjang id, jadi item sejenis tidak bergerak serempak. */
+export function multHargaBank(hari: number, itemId: string): number {
+  let h = (hari * 2654435761) >>> 0
+  for (let i = 0; i < itemId.length; i++) {
+    h ^= itemId.charCodeAt(i) * (i + 1) * 40503
+    h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0
+  }
+  h ^= h >>> 15
+  return [0.9, 1, 1.1][(h >>> 0) % 3]
+}
