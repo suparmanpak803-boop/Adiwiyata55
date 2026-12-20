@@ -206,6 +206,19 @@ function riakKolam(event: ReactPointerEvent<HTMLElement>) {
   window.setTimeout(() => ripple.remove(), 1150)
 }
 
+// Sorotan halus kartu hidup (20 Des 2026): pola kartu sorotan dari
+// referensi design MIT diterjemahkan sendiri, tanpa kode mentah.
+// Cahaya krem mengikuti pointer lewat variabel CSS; sentuhan tidak
+// menggerakkannya (sorotan tetap di tengah saat diketuk) dan gerak
+// hanya opacity, jadi ringan di HP A22.
+function ikutiSorot(event: ReactPointerEvent<HTMLButtonElement>) {
+  if (event.pointerType === 'touch') return
+  const host = event.currentTarget
+  const rect = host.getBoundingClientRect()
+  host.style.setProperty('--sorot-x', `${event.clientX - rect.left}px`)
+  host.style.setProperty('--sorot-y', `${event.clientY - rect.top}px`)
+}
+
 function EducationSections() {
   const [openSections, setOpenSections] = useState<string[]>(['pengenalan'])
 
@@ -484,7 +497,7 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         <PenjelajahBak />
         <EducationSections />
         <section className="portal-bento" aria-labelledby="portal-title"><div className="bento-heading"><div><span className="eyebrow">JAWABAN KAMI</span><h2 id="portal-title" aria-label="Gerakan yang bisa kita mulai"><WordReveal text="Gerakan yang bisa kita mulai" /></h2></div><p>Jawaban kami atas masalah sampah: gerakan yang bisa diikuti, bukti yang bisa dilihat, dan orang-orang di baliknya.</p></div><motion.div className="bento-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}><motion.button className="bento-card bento-class" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('kelas')}><span className="bento-icon"><Users aria-hidden="true" /></span><span className="eyebrow">ORANG-ORANGNYA</span><strong>Kenali kelas<br />dan kadernya.</strong><span className="bento-link">Buka daftar kelas <ArrowRight aria-hidden="true" /></span><span className="bento-decoration"><CountUp value={depositData.classes.length} /></span></motion.button><motion.button className="bento-card bento-monitor" variants={fadeUpChild} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} onClick={() => selectView('monitoring')}><span className="bento-icon"><BarChart3 aria-hidden="true" /></span><span className="eyebrow">BUKTI NYATA</span><strong>{totalKg > 0 ? <>{pilahPct}% sampah<br />sudah terpilah.</> : <>Pantau aksi<br />bersama.</>}</strong><span className="bento-link">Lihat dashboard <ArrowRight aria-hidden="true" /></span></motion.button><motion.article className="bento-card bento-note" variants={fadeUpChild} whileHover={{ y: -4 }}><span className="eyebrow">KOMITMEN KITA</span><strong>Lebih bijak<br />memilah.</strong><p>Kenali jenis sampah, kurangi yang sekali pakai, dan bawa wadah makan dari rumah.</p><Leaf className="bento-leaf" aria-hidden="true" /></motion.article></motion.div></section>
-        <div className="bak-ribbon" aria-hidden="true"><div className="bak-ribbon-track">{[...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK].map((bak, index) => <span key={`${bak.nama}-${index}`} className="bak-ribbon-item" style={{ background: bak.warna }}>{bak.nama}</span>)}</div></div>
+        <div className="bak-ribbon" aria-hidden="true"><div className="bak-ribbon-track">{[...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK, ...LIMA_BAK].map((bak, index) => <span key={`${bak.nama}-${index}`} className="bak-ribbon-item" style={{ background: bak.warna }}><span>{bak.nama}</span></span>)}</div></div>
         <motion.section className="bumi-quote" aria-label="Bumi ini kita pinjam dari generasi mendatang" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealViewport} transition={{ duration: 0.55 }}>
           <DekorKolam />
           <span className="eyebrow bumi-quote-eyebrow">KOMITMEN KITA</span>
@@ -492,14 +505,14 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
           <p>Setiap bak yang terpilah hari ini adalah titipan yang kita kembalikan lebih bersih.</p>
         </motion.section>
         <motion.section className="live-cards" aria-label="Main game dan Tanya Magi" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>
-          <motion.button type="button" className="live-card live-card-game" variants={fadeUpChild} whileHover={{ y: -6, rotate: -0.7 }} whileTap={{ scale: 0.97 }} onClick={() => selectView('main')}>
+          <motion.button type="button" className="live-card live-card-game" variants={fadeUpChild} whileHover={{ y: -6, rotate: -0.7 }} whileTap={{ scale: 0.97 }} onPointerMove={ikutiSorot} onClick={() => selectView('main')}>
             <span className="live-card-icon"><Gamepad2 aria-hidden="true" /></span>
             <span className="eyebrow">APA ITU ADIWIYATA</span>
             <strong>Main gamenya,<br />jelajahi sekolahnya.</strong>
             <span className="live-card-text">Petualangan Pekan Penilaian, misi memilah, dan Koin Hijau menunggumu.</span>
             <span className="bento-link">Mulai main <ArrowRight aria-hidden="true" /></span>
           </motion.button>
-          <motion.button type="button" className="live-card live-card-magi" variants={fadeUpChild} whileHover={{ y: -6, rotate: 0.7 }} whileTap={{ scale: 0.97 }} onClick={() => window.dispatchEvent(new CustomEvent('buka-tanya-magi'))}>
+          <motion.button type="button" className="live-card live-card-magi" variants={fadeUpChild} whileHover={{ y: -6, rotate: 0.7 }} whileTap={{ scale: 0.97 }} onPointerMove={ikutiSorot} onClick={() => window.dispatchEvent(new CustomEvent('buka-tanya-magi'))}>
             <span className="live-card-icon"><MessageCircleQuestion aria-hidden="true" /></span>
             <span className="eyebrow">TANYA MAGI</span>
             <strong>Bingung memilah?<br />Tanya Magi saja.</strong>

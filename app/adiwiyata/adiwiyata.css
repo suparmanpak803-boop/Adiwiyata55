@@ -284,3 +284,36 @@
 
 .adi-header{position:relative}
 @media(min-width:701px){.adi-nav{right:0;top:calc(100% + 8px)}}
+
+/* Referensi design 33 (20 Des 2026), sisi publik: pola yang sama
+   dengan portal, diterjemahkan sendiri. Marquee memudar di tepi
+   dan berhenti saat diarahkan/ditahan; kartu kegiatan mendapat
+   sorotan lumut lembut dari atas saat diarahkan atau fokus di
+   dalamnya; panah tautan bergeser kecil. Tanpa emoji, target
+   ketuk tetap minimal 44px, gerak hanya opacity/transform. */
+.adi-marquee{
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);
+}
+@media (hover:hover){.adi-marquee:hover .adi-marquee-track{animation-play-state:paused}}
+.adi-marquee:active .adi-marquee-track{animation-play-state:paused}
+.adi-activity-card{isolation:isolate}
+.adi-activity-card::before{
+  content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(320px circle at 50% 0%,rgba(131,153,88,.30),transparent 65%);
+  opacity:0;transition:opacity .25s ease;
+}
+.adi-activity-card>*:not(.adi-card-index){position:relative;z-index:1}
+@media (hover:hover){.adi-activity-card:hover::before{opacity:1}}
+.adi-activity-card:focus-within::before{opacity:1}
+.adi-section-heading>a svg,.adi-activity-card>a svg,.adi-article-card>a svg,.adi-round-link svg{transition:transform .18s ease}
+@media (hover:hover){
+  .adi-section-heading>a:hover svg,.adi-activity-card>a:hover svg,.adi-article-card>a:hover svg,.adi-round-link:hover svg{transform:translateX(4px)}
+}
+.adi-section-heading>a:focus-visible svg,.adi-activity-card>a:focus-visible svg,.adi-article-card>a:focus-visible svg,.adi-round-link:focus-visible svg{transform:translateX(4px)}
+@media (prefers-reduced-motion:reduce){
+  .adi-activity-card::before{transition:none}
+  .adi-section-heading>a svg,.adi-activity-card>a svg,.adi-article-card>a svg,.adi-round-link svg{transition:none}
+  .adi-section-heading>a:hover svg,.adi-activity-card>a:hover svg,.adi-article-card>a:hover svg,.adi-round-link:hover svg,
+  .adi-section-heading>a:focus-visible svg,.adi-activity-card>a:focus-visible svg,.adi-article-card>a:focus-visible svg,.adi-round-link:focus-visible svg{transform:none}
+}

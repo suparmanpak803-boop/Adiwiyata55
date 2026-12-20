@@ -4043,3 +4043,57 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
 .home-slider-pause svg { width: 18px; height: 18px; }
 .home-slider-pause:focus-visible { outline: 3px solid #AADF49; outline-offset: 2px; }
 @media (max-width: 760px) { .home-slider-card.is-peek { display: none; } }
+
+/* Referensi design 33 (20 Des 2026): dua pola MIT ringan dari
+   Magic UI/Cult UI/Fancy Components diterjemahkan sendiri ke
+   identitas kolam teratai, tanpa tempel kode mentah, tanpa
+   skrip/MCP/hook tambahan. Audit teks MengTo/Taste/Hallmark:
+   gerak hanya transform/opacity, fokus terlihat, tanpa angka
+   karangan, DESIGN.md tetap menang atas tema generik. */
+
+/* Pola 1: marquee dan pita lima bak lebih hidup. Tepi memudar
+   lembut, jalan berhenti saat diarahkan pointer atau ditahan
+   sentuhan supaya label bak sempat dibaca. Label bak kini pil
+   krem teks hijau hutan 12,48:1; sebelumnya teks putih di atas
+   warna bak hanya 2,93:1 (Kertas) sampai 6,55:1 (B3). */
+.home-marquee, .bak-ribbon {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+@media (hover: hover) {
+  .home-marquee:hover span, .bak-ribbon:hover .bak-ribbon-track { animation-play-state: paused; }
+}
+.home-marquee:active span, .bak-ribbon:active .bak-ribbon-track { animation-play-state: paused; }
+.bak-ribbon-item { display: flex; align-items: center; }
+.bak-ribbon-item span { box-shadow: inset 0 0 0 2px rgba(10, 51, 35, .25); }
+
+/* Pola 2: sorotan halus kartu hidup. Cahaya krem mengikuti
+   pointer (variabel --sorot-x/y dari portal.tsx), muncul juga
+   saat fokus keyboard dan saat diketuk di HP. Isi kartu tetap
+   di atas cahaya supaya teks tidak ikut memudar. */
+.live-card { --sorot-x: 50%; --sorot-y: 50%; isolation: isolate; }
+.live-card::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+  background: radial-gradient(340px circle at var(--sorot-x) var(--sorot-y), rgba(247, 244, 213, .55), transparent 65%);
+  opacity: 0; transition: opacity .25s ease; pointer-events: none;
+}
+.live-card > * { position: relative; z-index: 1; }
+@media (hover: hover) { .live-card:hover::before { opacity: 1; } }
+.live-card:focus-visible::before, .live-card:active::before { opacity: 1; }
+.live-card:focus-visible { outline: 3px solid #105666; outline-offset: 3px; }
+
+/* Microinteraction tombol: panah bergeser kecil saat diarahkan
+   atau difokuskan, searah ajakannya. */
+.primary-button svg, .text-button svg, .live-card .bento-link svg { transition: transform .18s ease; }
+@media (hover: hover) {
+  .primary-button:hover svg, .text-button:hover svg, .live-card:hover .bento-link svg { transform: translateX(4px); }
+}
+.primary-button:focus-visible svg, .text-button:focus-visible svg, .live-card:focus-visible .bento-link svg { transform: translateX(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-card::before { transition: none; }
+  .primary-button svg, .text-button svg, .live-card .bento-link svg { transition: none; }
+  .primary-button:hover svg, .text-button:hover svg, .live-card:hover .bento-link svg,
+  .primary-button:focus-visible svg, .text-button:focus-visible svg,
+  .live-card:focus-visible .bento-link svg { transform: none; }
+}
