@@ -873,7 +873,7 @@ export function Bab6Lampu({ onExit, onSelesai }: { onExit: () => void; onSelesai
         <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={190} jalan ekspresi={fase === 'hasil' ? 'berhasil' : 'semangat'} />
         {pinTampil && <span className="mb-pin-tas" aria-label="Pin kenangan">{pratinjau.pinAkhir}</span>}
       </div>
-      <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>{nama}</span>
+      <span className="mb-tokoh-nama" style={{ color: '#fdf6e3' }}>{nama === 'Kamu' ? 'Kamu' : `Kamu • ${nama}`}</span>
       <DeretPin jumlah={pinTampil ? pratinjau.pinAkhir : (ceritaAwalBab?.pin.length ?? 0)} />
     </div>
   )

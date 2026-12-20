@@ -905,7 +905,7 @@ export function Bab3Magi({ onExit, onSelesai }: { onExit: () => void; onSelesai:
         <PixelAvatar nama={namaSpritePemain(save.jenisKelamin, normalisasiPenampilan(save.penampilan, save.kostumDipakai, save.jenisKelamin).hijab)} tinggi={190} jalan ekspresi={fase === 'hasil' ? 'berhasil' : 'semangat'} />
         {pinTampil && <span className="mb-pin-tas" aria-label="Pin kenangan Pos Maggot">{pratinjau.pinAkhir}</span>}
       </div>
-      <span className="mb-tokoh-nama">{nama}</span>
+      <span className="mb-tokoh-nama">{nama === 'Kamu' ? 'Kamu' : `Kamu • ${nama}`}</span>
       <DeretPin jumlah={pinTampil ? pratinjau.pinAkhir : (ceritaAwalBab?.pin.length ?? 0)} />
     </div>
   )

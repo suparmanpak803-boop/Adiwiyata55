@@ -5,7 +5,11 @@
 // pengguna 20 Des 2026; pilihan kunjungan ?karakter=chibi-pixel/chibi.
 // Tas ransel terlihat dipakai, aksesori 7 slot blok pixel berayun.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ekspresiDariTeks, gambarPotretDialogPixel, muatAsetPixel,
+  type EkspresiDialog,
+} from '@/lib/apa-itu-adiwiyata/pixel'
 
 export type NamaSpriteDom = 'cewek' | 'cowok' | 'hijab' | 'magi' | 'npc'
 
@@ -65,7 +69,6 @@ export function PixelAvatar({
     jadwal()
     return () => { hidup = false; clearTimeout(t1); clearTimeout(t2) }
   }, [])
-  const tanda = ekspresi === 'berhasil' ? '★' : ekspresi === 'gagal' || ekspresi === 'kesal' ? 'x' : ekspresi === 'kaget' ? '!' : ekspresi === 'berpikir' ? '?' : ekspresi === 'lelah' ? 'Z' : ekspresi === 'sedih' ? '…' : ekspresi === 'biasa' ? '' : '♪'
   const lebar = Math.round((tinggi * 64) / 80)
   const s = tinggi / 80
   const blok = (dx: number, dy: number, w: number, h: number, warna: string, kelasBlok = '', radius = 3) => (
@@ -92,33 +95,39 @@ export function PixelAvatar({
           transform: jalan ? undefined : `translate(${-lebar}px, ${belakang ? -tinggi * 3 : 0}px)`,
         }}
       />
-      {/* Ransel sekolah bentuk sungguhan: badan, tutup, kantong, tali bahu. */}
-      {nama !== 'magi' && blok(-26.5, -43, 15, 22, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 5)}
-      {nama !== 'magi' && blok(-26.5, -43, 15, 8, L.belakang ? warnaDari(L.belakang) : '#2e7fa8', 'aia-pixel-tas', 4)}
-      {nama !== 'magi' && blok(-23.6, -31.5, 9.2, 8.5, 'rgba(0,0,0,.22)', 'aia-pixel-tas', 2.6)}
-      {nama !== 'magi' && !belakang && blok(-13.5, -44, 4.4, 15, '#16324f', '', 2.2)}
-      {nama !== 'magi' && !belakang && blok(9.1, -44, 4.4, 15, '#16324f', '', 2.2)}
-      {/* Lapisan aksesori 7 slot terlihat di sprite pixel. */}
-      {L.pinggang && blok(-13.5, -34.5, 27, 4.6, warnaDari(L.pinggang), '', 2.2)}
-      {L.pinggang && blok(11, -31, 9.5, 8, warnaDari(L.pinggang), 'aia-pixel-ayun', 3)}
-      {L.depan && blok(4.8, -41.6, 6.4, 6.4, warnaDari(L.depan), 'aia-pixel-ayun', 4.5)}
-      {L.leher && blok(-10, -45.5, 20, 5.6, warnaDari(L.leher), '', 2.8)}
-      {L.leher && blok(-3, -41, 6.4, 11, warnaDari(L.leher), 'aia-pixel-ayun', 2.6)}
-      {L.bahu && blok(11.2, -52.8, 9.6, 8, warnaDari(L.bahu), 'aia-pixel-ayun', 4.4)}
-      {/* Wajah pixel sudah tergambar; overlay hanya kelopak kedip + mulut bicara. */}
+      {/* Tas sesuai arah: depan hanya tepi tas + tali bahu ramping;
+          belakang tas penuh lebih sempit dari badan. Bukan blok besar
+          menempel di sisi badan. */}
+      {nama !== 'magi' && belakang && blok(-7.6, -50, 15.2, 16, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 4)}
+      {nama !== 'magi' && belakang && blok(-7.6, -50, 15.2, 5.2, L.belakang ? warnaDari(L.belakang) : '#2e7fa8', 'aia-pixel-tas', 3)}
+      {nama !== 'magi' && belakang && blok(-4, -40.5, 8, 5.4, 'rgba(0,0,0,.22)', 'aia-pixel-tas', 2.2)}
+      {nama !== 'magi' && !belakang && blok(-11.2, -48, 3.2, 12.5, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 2.4)}
+      {nama !== 'magi' && !belakang && blok(8, -48, 3.2, 12.5, L.belakang ? warnaDari(L.belakang) : '#16324f', 'aia-pixel-tas', 2.4)}
+      {nama !== 'magi' && !belakang && blok(-9.4, -51.5, 2.1, 14.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1.4)}
+      {nama !== 'magi' && !belakang && blok(7.3, -51.5, 2.1, 14.5, L.belakang ? warnaDari(L.belakang) : '#16324f', '', 1.4)}
+      {/* Lapisan aksesori 7 slot mengikuti anatomi sprite. */}
+      {L.pinggang && blok(-10.5, -35.2, 21, 3.8, warnaDari(L.pinggang), '', 1.9)}
+      {L.pinggang && blok(8.2, -33.4, 6.2, 5.6, warnaDari(L.pinggang), 'aia-pixel-ayun', 2.2)}
+      {L.depan && blok(4.6, -46.1, 3.2, 3.2, warnaDari(L.depan), 'aia-pixel-ayun', 1.6)}
+      {L.leher && blok(-8, -54.5, 16, 4.6, warnaDari(L.leher), '', 2.3)}
+      {L.leher && blok(-2.7, -50.5, 5.4, 9.5, warnaDari(L.leher), 'aia-pixel-ayun', 2.2)}
+      {L.bahu && blok(9.2, -43.5, 6.8, 7.2, warnaDari(L.bahu), 'aia-pixel-ayun', 2.8)}
+      {/* Wajah anime sprite: mata y11, mulut y14 dari atas.
+          Overlay lama jatuh di pipi/dada; ini posisi anatominya. */}
       {!belakang && nama !== 'magi' && kedip && (
         <>
-          {blok(-11, -60.6, 7.6, 9.2, '#ffd6b2', '', 3.8)}
-          {blok(3.4, -60.6, 7.6, 9.2, '#ffd6b2', '', 3.8)}
+          {blok(-4.55, -70.7, 2.9, 3.4, nama === 'npc' ? '#e29266' : '#fbd0a8', '', 1.2)}
+          {blok(1.65, -70.7, 2.9, 3.4, nama === 'npc' ? '#e29266' : '#fbd0a8', '', 1.2)}
+          {blok(-4.4, -68.7, 2.6, 0.85, '#3a2418', '', 0.4)}
+          {blok(1.8, -68.7, 2.6, 0.85, '#3a2418', '', 0.4)}
         </>
       )}
-      {!belakang && nama !== 'magi' && bicara && blok(-2.1, -49.6, 4.2, 5, '#8a4636', 'aia-pixel-bicara', 2.1)}
+      {!belakang && nama !== 'magi' && bicara && blok(-0.95, -67, 1.9, 2.3, '#8a4636', 'aia-pixel-bicara', 0.8)}
       {L.wajah && !belakang && (L.wajah.includes('masker')
-        ? blok(-9.5, -52, 19, 8.5, '#bfe3d2', '', 3.6)
-        : <>{blok(-12.4, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}{blok(2, -61.8, 10.4, 11.6, 'transparent', 'aia-pixel-kacamata', 5.2)}</>)}
-      {L.kepala && blok(-14.4, -80, 28.8, 8, warnaDari(L.kepala), '', 4.4)}
-      {L.kepala && blok(-16, -73.6, 32, 3.2, warnaDari(L.kepala), '', 2)}
-      {tanda && <span className="aia-pixel-ekspresi" aria-hidden="true">{tanda}</span>}
+        ? blok(-6.2, -67.4, 12.4, 5.2, '#bfe3d2', '', 2.2)
+        : <>{blok(-6.1, -71.2, 5.8, 5.4, 'transparent', 'aia-pixel-kacamata', 1.6)}{blok(0.3, -71.2, 5.8, 5.4, 'transparent', 'aia-pixel-kacamata', 1.6)}</>)}
+      {L.kepala && blok(-7.8, -78.5, 15.6, 6.2, warnaDari(L.kepala), '', 3.2)}
+      {L.kepala && blok(-9.2, -73.2, 18.4, 2.4, warnaDari(L.kepala), '', 1.4)}
     </span>
   )
 }
@@ -127,3 +136,67 @@ export function namaSpritePemain(jenisKelamin: string | null | undefined, hijab:
   if (jenisKelamin === 'siswa') return 'cowok'
   return hijab ? 'hijab' : 'cewek'
 }
+
+
+/** Potret dialog setengah badan besar: kepala sampai pinggang,
+ * ekspresi dan pose tubuh berubah mengikuti isi dialog. */
+export function PotretDialog({
+  nama,
+  namaTokoh,
+  teks,
+  ekspresi,
+  lapisan,
+  kelas = '',
+}: {
+  nama: NamaSpriteDom
+  namaTokoh: string
+  teks?: string
+  ekspresi?: EkspresiDialog
+  lapisan?: LapisanDom
+  kelas?: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const ekspresiFinal = ekspresi ?? ekspresiDariTeks(teks ?? '', 'senang')
+  useEffect(() => {
+    muatAsetPixel()
+    const canvas = ref.current
+    if (!canvas) return
+    const g = canvas.getContext('2d')
+    if (!g) return
+    const kurangi = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let raf = 0
+    const mulai = performance.now()
+    const gambar = (sekarang: number) => {
+      const detik = kurangi ? 1.2 : (sekarang - mulai) / 1000
+      g.clearRect(0, 0, canvas.width, canvas.height)
+      g.imageSmoothingEnabled = false
+      // Sprite 250px dipotong di pinggang: potret terbaca besar,
+      // lengan dan tali tas tetap masuk bingkai.
+      gambarPotretDialogPixel(
+        g, nama, namaTokoh, canvas.width / 2, 262, 250,
+        ekspresiFinal, detik, lapisan ? {
+          kepala: lapisan.kepala ?? null, wajah: lapisan.wajah ?? null,
+          leher: lapisan.leher ?? null, bahu: lapisan.bahu ?? null,
+          depan: lapisan.depan ?? null, belakang: lapisan.belakang ?? null,
+          pinggang: lapisan.pinggang ?? null, sepatu: 'hitam', baju: 'seragam',
+        } : undefined,
+      )
+      if (!kurangi) raf = requestAnimationFrame(gambar)
+    }
+    raf = requestAnimationFrame(gambar)
+    return () => cancelAnimationFrame(raf)
+  }, [nama, namaTokoh, ekspresiFinal, lapisan])
+  return (
+    <canvas
+      ref={ref}
+      className={`aia-potret-dialog ${kelas}`}
+      width={112}
+      height={150}
+      role="img"
+      aria-label={`Potret ${namaTokoh} berekspresi ${ekspresiFinal}`}
+    />
+  )
+}
+
+export { ekspresiDariTeks }
+export type { EkspresiDialog }

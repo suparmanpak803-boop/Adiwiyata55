@@ -1210,7 +1210,7 @@ export function Bab1Gerbang({ onExit, onSelesai }: { onExit: () => void; onSeles
         {botolTampil && <IkonBotol kelas="mb-botol-tas" />}
         {pinTampil && <span className="mb-pin-tas" aria-label="Pin kenangan">{pratinjau.pinAkhir}</span>}
       </div>
-      <span className="mb-tokoh-nama">{nama}</span>
+      <span className="mb-tokoh-nama">{nama === 'Kamu' ? 'Kamu' : `Kamu • ${nama}`}</span>
       <DeretPin jumlah={pinTampil ? pratinjau.pinAkhir : (ceritaAwalBab?.pin.length ?? 0)} />
     </div>
   )

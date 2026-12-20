@@ -22,7 +22,7 @@ import { dialogDenganIngatan, sapaanProgres } from '@/lib/apa-itu-adiwiyata/cont
 import { buffAktif, warnaKostum } from '@/lib/apa-itu-adiwiyata/content/toko'
 import { gayaGambarPenampilan, normalisasiPenampilan } from '@/lib/apa-itu-adiwiyata/content/penampilan'
 import { gambarBayangan, gambarPemain, rr, type PemainState } from '@/lib/apa-itu-adiwiyata/gambar-pemain'
-import { PixelAvatar } from './pixel-avatar'
+import { PotretDialog } from './pixel-avatar'
 import { EMOTE, type EmoteId } from '@/lib/apa-itu-adiwiyata/karakter-hidup'
 import { asetPixel, gambarKilauLingkunganPixel, gambarLapisanItemPixel, gambarNpcPixelEkspresif, gambarPemainPixelEkspresif, gambarPropPixel, gambarSpritePixel, isiTilePixel, muatAsetPixel, pixelAktif, TILE } from '@/lib/apa-itu-adiwiyata/pixel'
 import { buatKamera, offsetPusat, perbaruiKamera, resetKamera, skalaTutup } from '@/lib/apa-itu-adiwiyata/kamera'
@@ -5578,11 +5578,13 @@ export function Jelajah({
               style={{ fontSize: 16, lineHeight: 1.5 }}
               onClick={faseDialog === 'baca' ? lanjutDialog : undefined}
             >
+              <PotretDialog
+                nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'}
+                namaTokoh={dialogNpc.nama}
+                teks={barisDialog[dialogIdx] ?? kontenDialog?.tips ?? ''}
+                ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'lega' : undefined}
+              />
               <div className="aia-dialog-kepala">
-                <span className="aia-profil-dekat" aria-hidden="true">
-                  <PixelAvatar nama={dialogNpc.nama === 'Magi' ? 'magi' : /Sinta|Rani/.test(dialogNpc.nama) ? 'hijab' : /Dara|Lala|Naya|Dewi|Bu |Ibu|Mbak/.test(dialogNpc.nama) ? 'cewek' : /Kak|Dimas|Bimo|Yoga|Raka|Fajar/.test(dialogNpc.nama) ? 'cowok' : 'npc'} tinggi={92} bicara ekspresi={(babNpc && babSelesai) || (tugasNpc && tugasNpcSelesai) ? 'tertawa' : 'senang'} />
-                  <span className="aia-teratai-mini" />
-                </span>
                 <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialogNpc.peran}</span>
                   <h3 className="aia-section-title">

@@ -8,6 +8,7 @@ export type EkspresiHidup =
   | 'biasa' | 'senang' | 'antusias' | 'kaget' | 'takut' | 'marah' | 'sedih'
   | 'malu' | 'bingung' | 'bangga' | 'fokus' | 'ngantuk' | 'usil'
   | 'berpikir' | 'tertawa' | 'lelah' | 'semangat' | 'berhasil' | 'gagal' | 'kesal'
+  | 'tegas' | 'lega'
 
 export type EmoteId =
   | 'lambai' | 'angguk' | 'tepuk' | 'tertawa' | 'menangis' | 'menari'

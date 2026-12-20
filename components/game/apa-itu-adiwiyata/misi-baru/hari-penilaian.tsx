@@ -810,7 +810,7 @@ export function HariPenilaian({ onExit, onSelesai }: { onExit: () => void; onSel
           <span className="mb-pin-tas" aria-label={`${cerita.pin.length} pin kenangan`}>{cerita.pin.length}</span>
         )}
       </div>
-      <span className="mb-tokoh-nama">{nama}</span>
+      <span className="mb-tokoh-nama">{nama === 'Kamu' ? 'Kamu' : `Kamu • ${nama}`}</span>
       <DeretPin jumlah={cerita.pin.length} />
     </div>
   )

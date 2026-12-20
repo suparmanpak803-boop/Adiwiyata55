@@ -30,6 +30,7 @@ import { buatKamera, offsetPusat, perbaruiKamera, skalaTutup } from '@/lib/apa-i
 import { duckMusik, klik, koin, langkah, pindah, unduckMusik } from './suara'
 import { insetAman } from '@/lib/apa-itu-adiwiyata/safe-area'
 import { RuangGanti } from './ruang-ganti'
+import { PotretDialog } from './pixel-avatar'
 import { npcPunyaPilihan, PilihanDialogNpc } from './pilihan-dialog-npc'
 import { PILIHAN_DIALOG_NPC } from '@/lib/apa-itu-adiwiyata/content/dialog-pilihan-npc'
 import { hentikanSuaraDialog, useSuaraDialog } from './suara-dialog'
@@ -135,7 +136,7 @@ function pandangSempit(viewW: number): boolean {
  * dibangun ulang bila nilai itu berubah (lihat efek di bawah). `sempit` =
  * lebar pandang < 480px: label objek diperkecil; dibangun ulang bila lebar
  * melewati ambang 480px (di atur()). */
-function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
+function bangunStatisMentah(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = RUMAH.lebar
   c.height = RUMAH.tinggi
@@ -531,6 +532,51 @@ function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
     g.fillText('!', POSISI_IBU.x, POSISI_IBU.y - 54)
   }
 
+  return c
+}
+
+/** Interior Rumah pixel art penuh: seluruh lantai, dinding,
+ * furnitur, benda, dan Ibu dirender ke grid setengah resolusi lalu
+ * diperbesar nearest-neighbor, sehingga tepinya bertangga pixel
+ * jelas, bukan vektor halus. Label digambar ulang sesudahnya supaya
+ * tetap terbaca di HP. */
+function bangunStatis(sudahDiberi: boolean, sempit = false): HTMLCanvasElement {
+  const mentah = bangunStatisMentah(sudahDiberi, sempit)
+  const kecil = document.createElement('canvas')
+  kecil.width = RUMAH.lebar / 2
+  kecil.height = RUMAH.tinggi / 2
+  const gk = kecil.getContext('2d')
+  const c = document.createElement('canvas')
+  c.width = RUMAH.lebar
+  c.height = RUMAH.tinggi
+  const g = c.getContext('2d')
+  if (!gk || !g) return mentah
+  gk.imageSmoothingEnabled = false
+  gk.drawImage(mentah, 0, 0, kecil.width, kecil.height)
+  g.imageSmoothingEnabled = false
+  g.drawImage(kecil, 0, 0, RUMAH.lebar, RUMAH.tinggi)
+  // Garis papan dan nat pixel bertangga di atas lantai.
+  g.fillStyle = 'rgba(109,76,65,0.18)'
+  for (let y = 32; y < RUMAH.tinggi; y += 32) g.fillRect(0, y, RUMAH.lebar, 2)
+  for (let x = 16; x < RUMAH.lebar; x += 64) {
+    for (let y = 0; y < RUMAH.tinggi; y += 64) g.fillRect(x + (y % 128 === 0 ? 0 : 32), y, 2, 32)
+  }
+  const label = (teks: string, cx: number, cy: number) => {
+    g.font = fontLabelCanvas(12)
+    const lebar = g.measureText(teks).width
+    g.fillStyle = NAVY_PIL
+    g.fillRect(Math.round(cx - lebar / 2 - 8), cy - 11, Math.round(lebar + 16), 22)
+    g.fillStyle = '#ffffff'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(teks, cx, cy + 1)
+  }
+  label('Kasur', 100, 136)
+  label('Lemari', 242, 108)
+  label('Kulkas', 552, 140)
+  label('Meja Makan', 325, 298)
+  label('Ke Sekolah', 320, 432)
+  label('Ibu', POSISI_IBU.x, POSISI_IBU.y - 32)
   return c
 }
 
@@ -1366,6 +1412,9 @@ export function Rumah({
               className="aia-card jz-kartu-dialog aia-dialog-npc"
               onPointerDown={faseDialog === 'baca' ? lanjutDialog : undefined} onClick={faseDialog === 'baca' ? (e) => { if (e.detail === 0) lanjutDialog() } : undefined}
             >
+              {dialog.id === 'ibu' && (
+                <PotretDialog nama="cewek" namaTokoh="Ibu" teks={dialog.baris[dialogIdx] ?? ''} />
+              )}
               <div className="aia-dialog-kepala">
                 <div className="aia-pelat-nama">
                   <span className="aia-kicker">{dialog.id === 'ibu' ? 'Di rumah' : 'Rumah'}</span>

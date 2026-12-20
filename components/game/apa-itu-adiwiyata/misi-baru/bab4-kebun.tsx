@@ -999,7 +999,7 @@ export function Bab4Kebun({ onExit, onSelesai }: { onExit: () => void; onSelesai
           </span>
         )}
       </div>
-      <span className="mb-tokoh-nama">{nama}</span>
+      <span className="mb-tokoh-nama">{nama === 'Kamu' ? 'Kamu' : `Kamu • ${nama}`}</span>
       <DeretPin jumlah={pinTampil ? pratinjau.pinAkhir : (ceritaAwalBab?.pin.length ?? 0)} />
     </div>
   )
