@@ -237,21 +237,37 @@ const TIPS_MUAT = [
   'Tekan A di bangku untuk duduk dan memulihkan mood.',
   'Baterai bekas masuk bak B3 merah, bukan bak biasa.',
 ]
-function LayarMuat({ langkah, total, label }: { langkah: number; total: number; label: string }) {
+function LayarMuat({ langkah, total, label, g }: { langkah: number; total: number; label: string; g?: SekolahHijauSave }) {
   const [tips, setTips] = useState(0)
-  useEffect(() => { const t = setInterval(() => setTips((v) => (v + 1) % TIPS_MUAT.length), 2600); return () => clearInterval(t) }, [])
+  const [frame, setFrame] = useState(0)
+  useEffect(() => { const t = setInterval(() => setTips((v) => (v + 1) % TIPS_MUAT.length), 2400); return () => clearInterval(t) }, [])
+  useEffect(() => { const t = setInterval(() => setFrame((v) => v + 1), 420); return () => clearInterval(t) }, [])
   const persen = total > 0 ? Math.round((langkah / total) * 100) : null
+  const gMuat = g ?? freshSekolahHijau()
+  const tahap = ['Menyiapkan layar', 'Menyiapkan peta dan tokoh', 'Siap bermain']
   return (
-    <div className="sh-shell sh-muat" role="status" aria-live="polite" aria-label={`Memuat Sekolahku Hijau. ${label}`}>
-      <div className="sh-muat-panggung">
-        <div className="sh-muat-langit"><span className="sh-muat-matahari" /><span className="sh-muat-awan a1" /><span className="sh-muat-awan a2" /><span className="sh-muat-bukit b1" /><span className="sh-muat-bukit b2" /></div>
-        <div className="sh-muat-isi">
-          <p className="sh-muat-kecil">ADIWIYATA SIMULATOR</p>
+    <div className="sh-shell sh-muat" role="status" aria-live="polite" aria-label={`Memuat Episode 1 Sekolahku Hijau. ${label}`}>
+      <div className="sh-muat-panggung sh-muat-baru">
+        <SampulPixel g={gMuat} />
+        <div className="sh-muat-panel">
+          <p className="sh-muat-kecil">EPISODE 1 · ADIWIYATA SIMULATOR</p>
           <h1>Sekolahku Hijau</h1>
-          <MagiBesar />
+          <div className="sh-muat-jejak" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <span key={i} className={(persen !== null ? persen / 100 : (frame % 7) / 6) * 6 >= i ? 'lewat' : ''} />
+            ))}
+            <i className="sh-muat-magi-jalan" style={{ left: `${persen !== null ? persen : 8 + (frame % 7) * 13}%` }} />
+          </div>
           <div className="sh-muat-bar" aria-hidden="true"><i style={persen === null ? undefined : { width: `${persen}%` }} className={persen === null ? 'sh-muat-jalan' : ''} /></div>
           <p className="sh-muat-label">{label}{persen !== null ? ` · ${persen}%` : ''}</p>
-          <p className="sh-muat-tips">Tips: {TIPS_MUAT[tips]}</p>
+          {total > 0 && (
+            <ol className="sh-muat-tahap">
+              {tahap.slice(0, total + 1).map((t, i) => (
+                <li key={t} className={i < langkah ? 'selesai' : i === langkah ? 'kini' : ''}>{i < langkah ? '✓ ' : i === langkah ? '› ' : '· '}{t}</li>
+              ))}
+            </ol>
+          )}
+          <p className="sh-muat-tips">Tips Magi: {TIPS_MUAT[tips]}</p>
           <p className="sh-muat-putar">Putar HP mendatar untuk layar 16:9 penuh.</p>
         </div>
       </div>
@@ -341,6 +357,9 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [prompt, setPrompt] = useState('')
   const [misiTerbuka, setMisiTerbuka] = useState(false)
+  const [filterJurnal, setFilterJurnal] = useState<'siap' | 'semua' | 'terkunci' | 'selesai'>('siap')
+  const [kompJurnal, setKompJurnal] = useState(0)
+  const [detailJurnal, setDetailJurnal] = useState<string | null>(null)
   const [appPonsel, setAppPonsel] = useState<string | null>(null)
   const [threadPesan, setThreadPesan] = useState<string | null>(null)
   const [balasanPesan, setBalasanPesan] = useState<Record<string, string[]>>({})
@@ -1104,28 +1123,46 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   if (layar === 'judul') {
     return (
       <div className="sh-shell sh-judul" data-testid="sh-judul">
-        <div className="sh-judul-kartu">
-          <div className="sh-judul-alam" aria-hidden="true"><span className="sh-muat-matahari" /><span className="sh-judul-pohon p1" /><span className="sh-judul-pohon p2" /><span className="sh-judul-pohon p3" /></div>
-          <p className="sh-kecil">{NAMA_SEKOLAH} · 33 hari · 5 bab · mode horizontal 16:9</p>
+        <div className="sh-judul-kartu sh-sampul">
+          <SampulPixel g={g} kurangiGerakan={pengaturan.kurangiGerakan} />
+          <p className="sh-sampul-kicker">Episode 1 · {NAMA_SEKOLAH} · 33 hari · 5 bab</p>
           <h1>Adiwiyata Simulator</h1>
           <h2>Sekolahku Hijau</h2>
-          <MagiBesar />
-          <p>Kamu siswa baru kelas X. Dalam 33 hari, bantu Tim Adiwiyata meraih rekomendasi predikat Sekolah Adiwiyata, rawat kebun, pilah sampah lima bak, dan ungkap misteri Rumah Kaca Terkunci.</p>
-          {g.mulai && (
-            <button type="button" className="sh-btn sh-utama sh-besar" onClick={() => void mulaiMain(() => setPosSync({ x: g.x, y: g.y, dir: g.dir }))}>
-              Lanjutkan Hari {g.hari} ({NAMA_HARI[dow]}) · Skor {skor.total}
+          <p className="sh-sampul-cerita">Kamu siswa baru kelas X. Rawat kebun, pilah lima bak, bantu kantin dan bank sampah, lalu ungkap misteri Rumah Kaca Terkunci sebelum Hari Penilaian.</p>
+          <div className="sh-sampul-bab" aria-label={`Progres bab ${babDariHari(g.hari)} dari 5`}>
+            {JUDUL_BAB.map((judul, i) => (
+              <span key={judul} className={i + 1 < babDariHari(g.hari) ? 'lewat' : i + 1 === babDariHari(g.hari) ? 'kini' : ''} title={`Bab ${i + 1} ${judul}`}>{i + 1}</span>
+            ))}
+            <small>Bab {babDariHari(g.hari)} · {JUDUL_BAB[babDariHari(g.hari) - 1]}</small>
+          </div>
+          {g.mulai ? (
+            <>
+              <div className="sh-sampul-lanjut">
+                <span>Hari {g.hari} {NAMA_HARI[dow]}</span><span>Skor {skor.total}</span><span>{g.ms.length}/24 milestone</span>
+              </div>
+              <p className="sh-sampul-berikut"><strong>Berikutnya:</strong> {tujuan(g)}</p>
+              <button type="button" className="sh-btn sh-utama sh-besar sh-sampul-main" onClick={() => void mulaiMain(() => setPosSync({ x: g.x, y: g.y, dir: g.dir }))}>
+                Lanjutkan Hari {g.hari}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="sh-btn sh-utama sh-besar sh-sampul-main" onClick={() => setLayar('buat')}>
+              Mulai Hari 1
             </button>
           )}
-          <button type="button" className={`sh-btn sh-besar ${g.mulai ? '' : 'sh-utama'}`} onClick={() => setLayar('buat')}>
-            {g.mulai ? 'Game Baru (progres Sekolahku Hijau diganti, data lama tetap)' : 'Mulai Game Baru'}
-          </button>
-          <div className="sh-baris-btn">
+          <div className="sh-sampul-grid">
+            {g.mulai && <button type="button" className="sh-btn" onClick={() => setLayar('buat')}>Game Baru</button>}
             <button type="button" className="sh-btn" onClick={() => setPanel('bantuan')}>Cara Bermain</button>
             <button type="button" className="sh-btn" onClick={() => setPanel('tentang')}>Tentang</button>
             <button type="button" className="sh-btn" onClick={() => setPanel('arkade')}>Arkade Lama</button>
+            <Link className="sh-btn" href="/game?sekolah-hijau=0">Game Lama</Link>
+            <Link className="sh-btn" href="/">Portal</Link>
           </div>
-          <Link className="sh-btn" href="/game?sekolah-hijau=0">Buka Game Lama (rollback)</Link>
-          <Link className="sh-btn" href="/">Keluar ke Portal</Link>
+          <div className="sh-episode-grid" aria-label="Daftar episode">
+            <div className="sh-episode aktif"><strong>Episode 1 · Sekolahku Hijau</strong><span>33 hari · 5 bab · {g.mulai ? `hari ${g.hari}` : 'belum mulai'}</span></div>
+            <div className="sh-episode terkunci" aria-label="Episode 2 terkunci"><strong>[Kunci] Episode 2 · Benih Misterius</strong><span>{g.flags.episode1_selesai ? 'Episode 1 selesai. Episode 2 sedang disiapkan, progresmu tersimpan untuk lanjut.' : 'Terkunci. Selesaikan Episode 1 sampai Hari Penilaian untuk membuka kelanjutannya.'}</span></div>
+          </div>
+          {g.mulai && <p className="sh-kecil">Game Baru mengganti progres Episode 1 saja; data lama dan arkade tetap.</p>}
           {statusSinkron && <p className="sh-kecil">Status simpanan akun: {statusSinkron}</p>}
           {panel === 'bantuan' && <PanelBantuan tutup={() => setPanel(null)} />}
           {panel === 'tentang' && <PanelTentang tutup={() => setPanel(null)} />}
@@ -1145,7 +1182,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           )}
         </div>
         <Toast toast={toast} />
-        {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} />}
+        {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} g={g} />}
       </div>
     )
   }
@@ -1226,7 +1263,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       )}
       <div className="sh-putar-hint">Putar HP mendatar untuk 16:9 penuh</div>
       <Toast toast={toast} />
-      {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} />}
+      {muat && <LayarMuat langkah={muat.langkah} total={2} label={muat.label} g={g} />}
     </div>
   )
 
@@ -1248,10 +1285,10 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             <h3>{ev?.judul ?? 'Hari Baru'}</h3>
             <p>{ev?.teks ?? 'Hari baru di sekolah hijau.'}</p>
             {terlewat.length > 0 && (
-              <div className="sh-jelas">
-                <strong>Ringkasan peristiwa terlewat</strong>
-                {terlewat.map((d) => <p key={d}>Hari {d} · {PERISTIWA[d].judul}: {PERISTIWA[d].teks}</p>)}
-              </div>
+              <details className="sh-jelas sh-terlewat">
+                <summary>Ringkasan {terlewat.length} peristiwa terlewat (ketuk untuk buka)</summary>
+                {terlewat.map((d) => <p key={d}><strong>Hari {d} · {PERISTIWA[d].judul}:</strong> {PERISTIWA[d].teks}</p>)}
+              </details>
             )}
             {barisTampil.map((b, i) => {
               const pisah = b.indexOf(': ')
@@ -1292,6 +1329,19 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
               </div>
             )}
             {pilihanEvent !== null && adegan && <p className="sh-jelas">{adegan.pilihan[pilihanEvent].balas}</p>}
+            <div className="sh-alur">
+              <div className="sh-sampul-bab" aria-label={`Bab ${babDariHari(g.hari)} dari 5`}>
+                {JUDUL_BAB.map((judul, i) => (
+                  <span key={judul} className={i + 1 < babDariHari(g.hari) ? 'lewat' : i + 1 === babDariHari(g.hari) ? 'kini' : ''}>{i + 1}</span>
+                ))}
+                <small>Hari {g.hari}/33 · Bab {babDariHari(g.hari)} {JUDUL_BAB[babDariHari(g.hari) - 1]}</small>
+              </div>
+              <p><strong>Berikutnya:</strong> {g.hari >= 33 ? 'Pengumuman hasil, lalu Mode Bebas: kebun, bazar, dan cerita sahabat terus berjalan.'
+                : g.hari === 32 ? 'Besok pengumuman hasil di halaman. Semua kebiasaanmu dinilai.'
+                : PERISTIWA[g.hari + 1] ? `Besok: ${PERISTIWA[g.hari + 1].judul}. ${tujuan(g)}`
+                : tujuan(g)}</p>
+              {!g.flags.rumah_kaca_buka && <p className="sh-kecil">Misteri Rumah Kaca: {g.keyItems.includes('kunci_rumah_kaca_a') ? 'kunci A ketemu' : 'kunci A belum ketemu'} · {g.keyItems.includes('kunci_rumah_kaca_b') ? 'kunci B ketemu' : 'kunci B belum ketemu'}.</p>}
+            </div>
             <p className="sh-jelas">Fakta Hijau: {FAKTA_HIJAU[(g.hari - 1) % FAKTA_HIJAU.length]}</p>
             {(adeganSelesai && (pilihanEvent !== null || !adegan)) && (
               <button type="button" className="sh-btn sh-utama" onClick={() => setPanel(null)}>Mulai hari ini</button>
@@ -1644,6 +1694,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     return (
       <div className="sh-panel-isi">
         <h3>Tas dan Inventaris</h3>
+        <AdeganTokoh g={g} aksi="tas" label={`${g.nama || 'Kamu'} membuka tas punggung dan memeriksa isinya`} kurangiGerakan={pengaturan.kurangiGerakan} />
         <p className="sh-kecil">{fmtRp(g.rp)} · {g.ph} PH · Tabungan bank {fmtRp(g.tabungan)} · Dana Hijau {fmtRp(g.dana)}</p>
         {entri.length === 0 && <p>Tas kosong.</p>}
         <ul className="sh-daftar">
@@ -1666,39 +1717,90 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   function panelJurnal() {
     const minggu = Math.min(5, Math.ceil(g.hari / 7))
     const tant = TANTANGAN[minggu - 1]
+    const namaKomp = ['Semua', 'Kebijakan', 'Kurikulum', 'Kegiatan', 'Sarana']
+    type StatusJ = 'selesai' | 'siap' | 'kurang' | 'terkunci'
+    const semua = MILESTONE.map((m) => {
+      const status: StatusJ = g.ms.includes(m.id) ? 'selesai'
+        : g.hari < m.bukaHari ? 'terkunci'
+        : syaratMilestone(g, m.id) ? 'siap' : 'kurang'
+      return { m, status }
+    })
+    const hitung = {
+      siap: semua.filter((e) => e.status === 'siap' || e.status === 'kurang').length,
+      terkunci: semua.filter((e) => e.status === 'terkunci').length,
+      selesai: semua.filter((e) => e.status === 'selesai').length,
+    }
+    const filterEfektif = filterJurnal === 'siap' && hitung.siap === 0 ? 'semua' : filterJurnal
+    const tampil = semua.filter(({ m, status }) =>
+      (kompJurnal === 0 || m.komponen === kompJurnal) &&
+      (filterEfektif === 'semua' || (filterEfektif === 'siap' ? status === 'siap' || status === 'kurang' : status === filterEfektif)))
+      .sort((a, b) => ({ siap: 0, kurang: 1, terkunci: 2, selesai: 3 }[a.status] - { siap: 0, kurang: 1, terkunci: 2, selesai: 3 }[b.status]) || a.m.bukaHari - b.m.bukaHari)
+    const fokus = semua.find((e) => e.status === 'siap') ?? semua.find((e) => e.status === 'kurang')
+    const labelStatus: Record<StatusJ, string> = { selesai: 'Selesai', siap: 'Siap', kurang: '[!] Kurang syarat', terkunci: '[Kunci] Terkunci' }
+    const tab = (id: typeof filterJurnal, teks: string) => (
+      <button key={id} type="button" aria-pressed={filterJurnal === id}
+        className={`sh-jurnal-tab${filterJurnal === id ? ' aktif' : ''}`}
+        onClick={() => setFilterJurnal(id)}>{teks}</button>
+    )
     return (
-      <div className="sh-panel-isi">
+      <div className="sh-panel-isi sh-jurnal">
         <h3>Jurnal Misi — Bab {babDariHari(g.hari)} {JUDUL_BAB[babDariHari(g.hari) - 1]}</h3>
-        <p className="sh-jelas">Tantangan Mingguan {tant.minggu}: {tant.nama} — {tant.syarat} (hadiah {tant.hadiahPh} PH). Streak tumbler {g.streak} hari, rekor {g.streakRekor}.</p>
-        <p className="sh-kecil">Dukungan tokoh: {dukungan(g)}/9 · Milestone {g.ms.length}/24 · Audit {Math.min(8, g.counters.auditTotal ?? 0)}/8</p>
-        {[1, 2, 3, 4].map((komp) => (
-          <div key={komp}>
-            <h4>Komponen {komp} — {['Kebijakan', 'Kurikulum', 'Kegiatan Partisipatif', 'Sarana'][komp - 1]}</h4>
-            <ul className="sh-daftar">
-              {MILESTONE.filter((m) => m.komponen === komp).map((m) => {
-                const done = g.ms.includes(m.id)
-                const terkunciHari = !done && g.hari < m.bukaHari
-                const syaratOk = syaratMilestone(g, m.id)
-                const siap = !done && !terkunciHari && syaratOk
-                const kurang = !done && !terkunciHari && !syaratOk
-                return (
-                  <li key={m.id} className={done ? 'sh-selesai' : terkunciHari ? 'sh-terkunci' : kurang ? 'sh-kurang' : 'sh-siap'}>
-                    <span>
-                      <strong>
-                        {done ? '✓ Selesai' : siap ? '★ Siap dikerjakan' : terkunciHari ? `[Kunci] Terkunci, buka hari ${m.bukaHari}` : '[!] Syarat belum cukup'} · {m.judul}
-                      </strong><br />
-                      <small>{terkunciHari
-                        ? `Belum terbuka. Syarat nanti: ${m.langkah} (pemberi: ${m.pemberi}). Sekarang hari ${g.hari}, tunggu ${m.bukaHari - g.hari} hari lagi.`
-                        : kurang
-                          ? `Kurang syarat: ${m.langkah} (pemberi: ${m.pemberi}). Selesaikan itu dulu, baru misi ini bisa tuntas.`
-                          : `${m.langkah} (pemberi: ${m.pemberi})`}</small>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+        <div className="sh-episode-grid">
+          <div className="sh-episode aktif"><strong>Episode 1</strong><span>Hari {Math.min(g.hari, 33)}/33</span></div>
+          <div className="sh-episode terkunci"><strong>[Kunci] Episode 2</strong><span>{g.flags.episode1_selesai ? 'Siap lanjut saat rilis' : 'Selesaikan Episode 1 dulu'}</span></div>
+        </div>
+        <AdeganTokoh g={g} aksi="jurnal" label={`${g.nama || 'Kamu'} duduk membuka buku jurnal dan membaca misi`} kurangiGerakan={pengaturan.kurangiGerakan} />
+        <div className="sh-jurnal-ringkas">
+          <span><strong>{g.ms.length}/24</strong> milestone</span>
+          <span><strong>{hitung.siap}</strong> bisa dikerjakan</span>
+          <span><strong>{dukungan(g)}/9</strong> dukungan</span>
+          <span>Streak tumbler <strong>{g.streak}</strong> hari</span>
+        </div>
+        {fokus && (
+          <p className="sh-jurnal-fokus"><strong>Fokus berikutnya:</strong> {fokus.m.judul} — {fokus.m.langkah} <small>(dari {fokus.m.pemberi})</small></p>
+        )}
+        <p className="sh-kecil">Tantangan minggu {tant.minggu}: {tant.nama} — {tant.syarat} (hadiah {tant.hadiahPh} PH).</p>
+        <div className="sh-jurnal-tabs" role="tablist" aria-label="Saring misi menurut status">
+          {tab('siap', `Dikerjakan (${hitung.siap})`)}
+          {tab('terkunci', `Terkunci (${hitung.terkunci})`)}
+          {tab('selesai', `Selesai (${hitung.selesai})`)}
+          {tab('semua', 'Semua (24)')}
+        </div>
+        <div className="sh-jurnal-komp" aria-label="Saring menurut komponen">
+          {namaKomp.map((nama, i) => (
+            <button key={nama} type="button" aria-pressed={kompJurnal === i}
+              className={`sh-jurnal-chip${kompJurnal === i ? ' aktif' : ''}`}
+              onClick={() => setKompJurnal(i)}>{i === 0 ? nama : `K${i} ${nama}`}</button>
+          ))}
+        </div>
+        {tampil.length === 0 && <p className="sh-kecil">Tidak ada misi di saringan ini. Coba tab atau komponen lain.</p>}
+        <ul className="sh-jurnal-daftar">
+          {tampil.map(({ m, status }) => {
+            const terbuka = detailJurnal === m.id
+            return (
+              <li key={m.id} className={`sh-jurnal-kartu ${status}`}>
+                <button type="button" className="sh-jurnal-kepala" aria-expanded={terbuka}
+                  onClick={() => setDetailJurnal(terbuka ? null : m.id)}>
+                  <span className={`sh-jurnal-badge ${status}`}>{labelStatus[status]}</span>
+                  <span className="sh-jurnal-judul">{m.judul}</span>
+                  <span className="sh-jurnal-meta">K{m.komponen} · hari {m.bukaHari}</span>
+                  <span aria-hidden="true">{terbuka ? '▴' : '▾'}</span>
+                </button>
+                {terbuka && (
+                  <div className="sh-jurnal-detail">
+                    <p>{status === 'terkunci'
+                      ? `Belum terbuka. Buka hari ${m.bukaHari}, sekarang hari ${g.hari} (tunggu ${m.bukaHari - g.hari} hari lagi). Syarat nanti: ${m.langkah}.`
+                      : status === 'kurang'
+                        ? `Kurang syarat: ${m.langkah}. Selesaikan itu dulu, baru misi ini tuntas.`
+                        : status === 'selesai' ? `Sudah tuntas. ${m.langkah}.`
+                        : `Siap dikerjakan sekarang: ${m.langkah}.`}</p>
+                    <p className="sh-kecil">Pemberi: {m.pemberi} · Komponen {m.komponen} {namaKomp[m.komponen]} · Hadiah {m.hadiahPh} PH</p>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
         <button type="button" className="sh-btn" onClick={() => {
           if (g.flags.sidakHariIni) { beriToast('Sidak sudah dilakukan hari ini.'); return }
           if (!g.flags.tim) { beriToast('Sidak dilakukan Tim Adiwiyata. Masuk tim dulu lewat Bu Ratna.'); return }
@@ -1841,6 +1943,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
       if (appPonsel === 'peta') return (
         <div className="sh-hp-app">
           <div className="sh-hp-app-kepala"><button type="button" className="sh-hp-kembali" aria-label="Kembali" onClick={() => setAppPonsel(null)}>‹</button><strong>Peta Sekolah</strong></div>
+          <AdeganTokoh g={g} aksi="peta" kecil label={`${g.nama || 'Kamu'} membuka peta sekolah`} kurangiGerakan={pengaturan.kurangiGerakan} />
           <ul className="sh-hp-daftar">
             {(Object.keys(PETA) as (keyof typeof PETA)[]).map((id) => {
               const diSini = NPC.filter((n) => posisiNpc(n.id, g.hari, g.menit, g.modeBebas)?.peta === id).length
@@ -1930,6 +2033,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           {appPonsel ? isiApp() : (
             <div className="sh-hp-beranda">
               <div className="sh-hp-widget">
+                <AdeganTokoh g={g} aksi="ponsel" kecil label={`${g.nama || 'Kamu'} memegang ponsel dengan dua tangan`} kurangiGerakan={pengaturan.kurangiGerakan} />
                 <div><div className="sh-hp-widget-jam">{fmtJam(g.menit)}</div><div>{NAMA_HARI[dow]}, Hari {g.hari} · {g.cuaca}</div></div>
                 <div className="sh-hp-widget-misi"><strong>Misi</strong><span>{tujuan(g)}</span></div>
               </div>
@@ -2143,6 +2247,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           <div><h3>{npc.nama}</h3><p className="sh-kecil">{npc.peran} · Hati {h} · Relasi {rel}/100</p>
             <p className="sh-kecil">{posisiKini ? `Sedang di ${PETA[posisiKini.peta].nama}` : 'Sedang tidak di sekolah'} · {fmtJam(g.menit)} · {g.cuaca}</p></div>
         </div>
+        <AdeganTokoh g={g} aksi="dialog" npcWarna={npc.warna} npcHijab={npc.hijab} npcNama={npc.nama} label={`${g.nama || 'Kamu'} berbicara berhadapan dengan ${npc.nama}`} kurangiGerakan={pengaturan.kurangiGerakan} />
         <p className="sh-dialog-teks">{baris}</p>
         <p className="sh-kecil">{kalimatCuacaNpc(npc.id, g.cuaca)}</p>
         {responsDialog && <p className="sh-jelas">{responsDialog}</p>}
@@ -2718,19 +2823,24 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
     const terbaik = atribut.sort((a, b) => b[1] - a[1])[0]
     return (
       <div className="sh-panel-isi sh-tengah-teks">
-        <h3>Pengumuman Hasil</h3>
+        <h3>Pengumuman Hasil · Akhir Episode 1</h3>
         <MagiBesar />
         <p>Skor akhir <strong>{skor.total}</strong> (K1 {skor.k[0]}, K2 {skor.k[1]}, K3 {skor.k[2]}, K4 {skor.k[3]})</p>
         <h4>{NAMA_TIER[tier]}</h4>
         <p>{tier === 0 ? 'Tim diminta melanjutkan perbaikan. Semangat hijau tetap menyala, tidak ada kata menyerah.' : 'Rekomendasi tim penilai diberikan. Bu Sulastri tersenyum hangat, Pak Kepsek bangga, Bu Ratna menyebut nama seluruh tim.'}</p>
         {g.flags.rumah_kaca_buka && <p>Kak Laras membacakan halaman terakhir Jurnal Hijau: Adiwiyata itu bukan lomba, tapi kebiasaan. Rumah kaca kini milik adik kelas berikutnya.</p>}
         {sahabatDekat.length > 0 && <p>Epilog sahabat: {sahabatDekat.map((n) => n.nama).join(', ')} merayakan bersamamu di kebun.</p>}
+        <div className="sh-alur sh-episode-akhir">
+          <strong>Akhir Episode 1 — tapi ceritanya belum selesai.</strong>
+          <p>Di halaman terakhir Jurnal Hijau ada amplop tanpa nama: benih hitam kecil dan catatan, “Tanam saat sekolah siap menjaga yang tidak terlihat.” Magi menatap rumah kaca. Daun mint-nya bergetar, padahal tidak ada angin.</p>
+          <p><strong>[Kunci] Episode 2 · Benih Misterius</strong> sedang disiapkan. Progres yang siap dibawa lanjut: skor {skor.total}, {g.ms.length}/24 milestone, {sahabatDekat.length} sahabat dekat, Dana Hijau {fmtRp(g.dana)}, {g.ph} PH.</p>
+        </div>
         <p>Penghargaan pribadi: <strong>{terbaik[0]}</strong>. Statistik: {g.ms.length}/24 milestone, panen {g.counters.panenTotal ?? 0} kali, setor bank {g.counters.jualBankTotal ?? 0} item, {g.ph} PH.</p>
         <div className="sh-baris-btn">
           <button type="button" className="sh-btn sh-utama" onClick={() => {
-            ubah((s) => { s.endingTier = tier; s.modeBebas = true; s.hari += 1; s.menit = 330; s.peta = 'rumah'; spawnLitter(s) }, 'Mode Bebas: hari terus berjalan, rapor mingguan tetap ada.')
+            ubah((s) => { s.endingTier = tier; s.modeBebas = true; s.flags.episode1_selesai = true; s.flags.episode2_siap = true; s.hari += 1; s.menit = 330; s.peta = 'rumah'; spawnLitter(s) }, 'Mode Bebas: hari terus berjalan, rapor mingguan tetap ada.')
             setPosSync({ x: 4, y: 6, dir: 'down' }); setPanel(null)
-          }}>Lanjut Mode Bebas</button>
+          }}>Mode Bebas sambil menunggu Episode 2</button>
           <button type="button" className="sh-btn" onClick={() => { setPanel(null); setLayar('buat') }}>Main Lagi (game baru)</button>
         </div>
       </div>
@@ -2745,6 +2855,155 @@ function Toast({ toast }: { toast: string[] }) {
       {toast.map((t, i) => <div key={i}>{t}</div>)}
     </div>
   )
+}
+
+/** Sampul pixel hidup: gedung sekolah, rumah kaca misterius, lima bak,
+ * tokoh utama + Magi berbadan utuh, kucing, awan bergerak. */
+function SampulPixel({ g, kurangiGerakan }: { g: SekolahHijauSave; kurangiGerakan?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [frame, setFrame] = useState(0)
+  useEffect(() => {
+    if (kurangiGerakan) return
+    const id = window.setInterval(() => setFrame((f) => f + 1), 700)
+    return () => window.clearInterval(id)
+  }, [kurangiGerakan])
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.imageSmoothingEnabled = false
+    const R = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
+    const geserAwan = (frame * 9) % 700 - 40
+    const langit = ctx.createLinearGradient(0, 0, 0, 210)
+    langit.addColorStop(0, '#7ec8e8'); langit.addColorStop(0.65, '#cdeeb0'); langit.addColorStop(1, '#f7f4d5')
+    ctx.fillStyle = langit; ctx.fillRect(0, 0, 640, 300)
+    ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(568, 46, 27, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#e8a33d'; ctx.lineWidth = 4; ctx.stroke()
+    for (const [ax, ay, s] of [[70, 38, 1], [330, 26, 0.75], [500, 74, 0.6]] as [number, number, number][]) {
+      const x = ((ax + geserAwan) % 700) - 30
+      ctx.fillStyle = 'rgba(255,255,255,.92)'
+      ctx.beginPath(); ctx.ellipse(x, ay, 44 * s, 15 * s, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(x + 28 * s, ay + 5 * s, 34 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill()
+    }
+    // bukit + tanah + jalan
+    ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(80, 258, 240, 78, 0, Math.PI, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.ellipse(560, 262, 260, 84, 0, Math.PI, Math.PI * 2); ctx.fill()
+    R(0, 224, 640, 76, '#7ec850')
+    for (let i = 0; i < 46; i++) R((i * 67) % 640, 238 + (i * 29) % 54, 5, 3, i % 3 ? 'rgba(20,90,40,.35)' : '#f2a7c3')
+    ctx.fillStyle = '#e8d9b0'; ctx.beginPath()
+    ctx.moveTo(292, 300); ctx.lineTo(338, 300); ctx.lineTo(326, 218); ctx.lineTo(304, 218); ctx.closePath(); ctx.fill()
+    for (let i = 0; i < 5; i++) R(300 + i * 2, 226 + i * 15, 30 - i * 2, 4, 'rgba(160,130,80,.5)')
+    // gedung sekolah
+    R(196, 118, 238, 104, '#f7f4d5'); R(196, 118, 238, 104, 'rgba(0,0,0,0)')
+    ctx.strokeStyle = '#16372a'; ctx.lineWidth = 5; ctx.strokeRect(196, 118, 238, 104)
+    ctx.fillStyle = '#0a3323'; ctx.beginPath()
+    ctx.moveTo(182, 120); ctx.lineTo(315, 66); ctx.lineTo(448, 120); ctx.closePath(); ctx.fill()
+    R(238, 88, 154, 26, '#f7f4d5'); ctx.strokeStyle = '#16372a'; ctx.lineWidth = 3; ctx.strokeRect(238, 88, 154, 26)
+    ctx.fillStyle = '#16372a'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'
+    ctx.fillText('SEKOLAH HIJAU', 315, 106)
+    for (let i = 0; i < 4; i++) {
+      const wx = 214 + i * 54
+      R(wx, 134, 36, 40, '#9ad9f2'); ctx.strokeRect(wx, 134, 36, 40)
+      R(wx + 16, 134, 4, 40, '#f7f4d5'); R(wx, 152, 36, 4, '#f7f4d5')
+      R(wx + 4, 138, 10, 14, 'rgba(255,255,255,.65)')
+    }
+    R(296, 178, 38, 44, '#7a4a2a'); R(300, 182, 13, 36, '#9ad9f2'); R(317, 182, 13, 36, '#9ad9f2')
+    R(288, 216, 54, 7, '#b8b8cc')
+    // bendera
+    R(462, 92, 5, 130, '#7a7a9a')
+    const kibar = Math.sin(frame * 1.4) * 4
+    ctx.fillStyle = '#c63b3b'; ctx.beginPath()
+    ctx.moveTo(467, 94); ctx.quadraticCurveTo(492, 90 + kibar, 516, 96 + kibar); ctx.lineTo(516, 110 + kibar); ctx.quadraticCurveTo(492, 104 + kibar, 467, 108); ctx.closePath(); ctx.fill()
+    ctx.fillStyle = '#f4f1ea'; ctx.beginPath()
+    ctx.moveTo(467, 108); ctx.quadraticCurveTo(492, 104 + kibar, 516, 110 + kibar); ctx.lineTo(516, 122 + kibar); ctx.quadraticCurveTo(492, 117 + kibar, 467, 120); ctx.closePath(); ctx.fill()
+    // rumah kaca misterius kiri
+    ctx.fillStyle = 'rgba(154,217,242,.72)'; ctx.beginPath()
+    ctx.moveTo(34, 222); ctx.lineTo(34, 150); ctx.quadraticCurveTo(92, 104, 150, 150); ctx.lineTo(150, 222); ctx.closePath(); ctx.fill()
+    ctx.strokeStyle = '#235c3a'; ctx.lineWidth = 5; ctx.stroke()
+    ctx.lineWidth = 3
+    for (const gx of [62, 92, 122]) { ctx.beginPath(); ctx.moveTo(gx, 222); ctx.lineTo(gx, gx === 92 ? 122 : 138); ctx.stroke() }
+    ctx.beginPath(); ctx.moveTo(34, 182); ctx.lineTo(150, 182); ctx.stroke()
+    R(78, 178, 28, 44, 'rgba(22,55,42,.75)')
+    ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(98, 201, 5, 0, Math.PI * 2); ctx.fill()
+    for (const [dx, dy] of [[52, 204], [128, 198], [64, 164]] as [number, number][]) {
+      ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.ellipse(dx, dy, 15, 8, -0.5, 0, Math.PI * 2); ctx.fill()
+    }
+    if (frame % 3 === 0) { R(140, 126, 5, 5, '#fff6c9'); R(44, 140, 4, 4, '#fff6c9') }
+    // pohon kanan + kebun
+    R(548, 176, 14, 52, '#7a4a2a')
+    for (const [dx, dy, r] of [[528, 150, 34], [568, 136, 40], [600, 158, 30], [556, 168, 34]] as [number, number, number][]) {
+      ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(164,224,106,.55)'; ctx.beginPath(); ctx.arc(dx - 10, dy - 10, r * 0.45, 0, Math.PI * 2); ctx.fill()
+    }
+    for (let i = 0; i < 4; i++) {
+      R(486 + i * 36, 244, 30, 16, '#8a5a36')
+      ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(501 + i * 36, 240, 13, 8, 0, 0, Math.PI * 2); ctx.fill()
+    }
+    // lima bak
+    const bakWarna = ['#4d8a4f', '#3b7ea1', '#c98a2e', '#7a7a7a', '#a13b3b']
+    bakWarna.forEach((c, i) => {
+      const x = 38 + i * 34
+      R(x, 244, 28, 34, c); R(x - 2, 238, 32, 8, '#16372a'); R(x + 5, 252, 5, 20, 'rgba(255,255,255,.45)')
+      ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.ellipse(x + 17, 262, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill()
+    })
+    // tokoh utama berbadan utuh melambai
+    const cx = 252, bob = frame % 2 ? -3 : 0
+    const kulit = KULIT[g.look.kulit], rambut = WARNA_RAMBUT[g.look.warna]
+    ctx.fillStyle = 'rgba(20,18,31,.3)'; ctx.beginPath(); ctx.ellipse(cx, 292, 34, 7, 0, 0, Math.PI * 2); ctx.fill()
+    R(cx - 16, 252 + bob, 12, 30, '#2d2b45'); R(cx + 5, 252 + bob, 12, 30, '#2d2b45')
+    R(cx - 20, 280 + bob, 19, 8, '#14121f'); R(cx + 3, 280 + bob, 19, 8, '#14121f')
+    if (g.gender === 'P') { ctx.fillStyle = '#2d3a6b'; ctx.beginPath(); ctx.moveTo(cx - 24, 236 + bob); ctx.lineTo(cx + 24, 236 + bob); ctx.lineTo(cx + 31, 262 + bob); ctx.lineTo(cx - 31, 262 + bob); ctx.closePath(); ctx.fill() }
+    R(cx - 34, 204 + bob, 16, 42, '#2f8f46'); R(cx - 34, 204 + bob, 16, 12, '#5cbf4f')
+    R(cx - 25, 202 + bob, 50, 42, 'rgba(20,18,31,.85)'); R(cx - 22, 205 + bob, 44, 37, '#f4f1ea')
+    R(cx - 7, 205 + bob, 14, 11, '#c63b3b'); R(cx - 3, 216 + bob, 6, 20, '#c63b3b')
+    ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = 13; ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(cx - 22, 212 + bob); ctx.lineTo(cx - 36, 240 + bob); ctx.stroke()
+    const lambai = Math.sin(frame * 1.8) * 7
+    ctx.beginPath(); ctx.moveTo(cx + 22, 212 + bob); ctx.lineTo(cx + 40, 188 + bob + lambai); ctx.stroke(); ctx.lineCap = 'butt'
+    R(cx - 42, 236 + bob, 12, 11, kulit); R(cx + 34, 180 + bob + lambai, 12, 11, kulit)
+    const hy = 176 + bob
+    if (g.look.hijab) {
+      const hw = WARNA_HIJAB[g.look.warnaHijab]
+      R(cx - 25, hy - 22, 50, 56, 'rgba(20,18,31,.85)'); R(cx - 22, hy - 19, 44, 40, hw); R(cx - 22, hy + 18, 44, 16, hw)
+      R(cx - 15, hy - 11, 30, 32, kulit)
+    } else {
+      R(cx - 20, hy - 20, 40, 42, 'rgba(20,18,31,.85)'); R(cx - 17, hy - 17, 34, 36, kulit)
+      R(cx - 20, hy - 24, 40, 17, rambut); R(cx - 13, hy - 28, 22, 8, rambut)
+      if (g.look.rambut === 2 || g.look.rambut === 1) { R(cx - 24, hy - 20, 10, 50, rambut); R(cx + 14, hy - 20, 10, 50, rambut) }
+      if (g.look.rambut === 3) { R(cx + 16, hy - 22, 11, 40, rambut); R(cx + 13, hy - 26, 15, 9, '#e56b9a') }
+    }
+    R(cx - 11, hy + 1, 6, 9, '#14121f'); R(cx + 6, hy + 1, 6, 9, '#14121f')
+    R(cx - 4, hy + 14, 9, 4, '#a14a3a')
+    R(cx - 17, hy + 10, 8, 5, 'rgba(242,167,195,.9)'); R(cx + 10, hy + 10, 8, 5, 'rgba(242,167,195,.9)')
+    // Magi berbadan utuh melayang
+    const mx = 372, my = 238 + (frame % 2 ? -7 : 0)
+    ctx.fillStyle = 'rgba(20,18,31,.25)'; ctx.beginPath(); ctx.ellipse(mx, 292, 26, 6, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgba(127,227,176,.75)'
+    ctx.beginPath(); ctx.ellipse(mx - 30, my - 16, 22, 10, -0.7 + Math.sin(frame * 2) * 0.18, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.ellipse(mx + 30, my - 16, 22, 10, 0.7 - Math.sin(frame * 2) * 0.18, 0, Math.PI * 2); ctx.fill()
+    R(mx - 18, my + 22, 11, 18, '#235c3a'); R(mx + 8, my + 22, 11, 18, '#235c3a')
+    ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.ellipse(mx, my, 30, 34, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#14121f'; ctx.lineWidth = 4; ctx.stroke()
+    ctx.fillStyle = '#7fe3b0'; ctx.beginPath(); ctx.ellipse(mx + 10, my - 38, 18, 9, -0.5, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#235c3a'; ctx.lineWidth = 3; ctx.stroke()
+    ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 11; ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(mx - 26, my + 4); ctx.lineTo(mx - 42, my + 18); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(mx + 26, my + 4); ctx.lineTo(mx + 42, my - 8 + lambai); ctx.stroke(); ctx.lineCap = 'butt'
+    R(mx - 14, my - 8, 8, 12, '#4b2a6b'); R(mx + 7, my - 8, 8, 12, '#4b2a6b')
+    R(mx - 11, my - 5, 3, 4, '#fff'); R(mx + 10, my - 5, 3, 4, '#fff')
+    ctx.strokeStyle = '#14121f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my + 7, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+    R(mx - 24, my + 6, 11, 7, '#f2a7c3'); R(mx + 14, my + 6, 11, 7, '#f2a7c3')
+    // kucing
+    const kx = 430, ky = 278
+    ctx.strokeStyle = '#f0803c'; ctx.lineWidth = 7; ctx.beginPath()
+    ctx.moveTo(kx - 18, ky); ctx.quadraticCurveTo(kx - 34, ky - 18 + Math.sin(frame * 1.6) * 5, kx - 26, ky - 30); ctx.stroke()
+    ctx.fillStyle = '#f0803c'; ctx.beginPath(); ctx.ellipse(kx, ky, 24, 14, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.arc(kx + 22, ky - 12, 14, 0, Math.PI * 2); ctx.fill()
+    R(kx + 12, ky - 30, 8, 10, '#f0803c'); R(kx + 26, ky - 30, 8, 10, '#f0803c')
+    R(kx + 17, ky - 14, 4, 6, '#14121f'); R(kx + 27, ky - 14, 4, 6, '#14121f')
+  }, [g, frame])
+  return <canvas ref={ref} width={640} height={300} className="sh-sampul-pixel" role="img" aria-label="Sekolah Hijau Nusantara: gedung sekolah, rumah kaca terkunci, lima bak pilah, tokoh utama melambai bersama Magi dan kucing" />
 }
 
 function MagiBesar() {
@@ -2891,6 +3150,253 @@ function gambarPotret(
   ctx.strokeStyle = '#14121f'
   ctx.lineWidth = Math.max(2, u * 1.5)
   ctx.strokeRect(1, 1, ukuran - 2, ukuran - 2)
+}
+
+/** Adegan pixel tokoh utama melakukan aksinya sungguhan: membuka buku
+ * jurnal, membuka tas, memegang ponsel, membuka peta, berdialog.
+ * Tokoh memakai kulit/rambut/hijab pilihan pemain, mata menunduk ke
+ * benda yang dipegang, benda beranimasi membuka/berkilau per frame. */
+function AdeganTokoh({ g, aksi, label, kecil, npcWarna, npcHijab, npcNama, kurangiGerakan }: {
+  g: SekolahHijauSave
+  aksi: 'jurnal' | 'tas' | 'ponsel' | 'peta' | 'dialog'
+  label: string
+  kecil?: boolean
+  npcWarna?: string
+  npcHijab?: string
+  npcNama?: string
+  kurangiGerakan?: boolean
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [frame, setFrame] = useState(2)
+  useEffect(() => {
+    if (kurangiGerakan) { setFrame(2); return }
+    setFrame(0)
+    const urut = [0, 1, 2, 2, 3, 2]
+    let i = 0
+    const id = window.setInterval(() => { i = (i + 1) % urut.length; setFrame(urut[i]) }, 620)
+    return () => window.clearInterval(id)
+  }, [aksi, kurangiGerakan])
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.imageSmoothingEnabled = false
+    gambarAdeganTokoh(ctx, g, aksi, frame, npcWarna, npcHijab)
+  }, [g, aksi, frame, npcWarna, npcHijab])
+  return (
+    <figure className={`sh-adegan${kecil ? ' sh-adegan-kecil' : ''}`}>
+      <canvas ref={ref} width={320} height={150} role="img" aria-label={label} />
+      {!kecil && <figcaption>{label}</figcaption>}
+      {kecil && npcNama && <figcaption>{npcNama}</figcaption>}
+    </figure>
+  )
+}
+
+function gambarAdeganTokoh(ctx: CanvasRenderingContext2D, g: SekolahHijauSave, aksi: string, frame: number, npcWarna?: string, npcHijab?: string) {
+  const R = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
+  const kulit = KULIT[g.look.kulit]
+  const rambut = WARNA_RAMBUT[g.look.warna]
+  const hijab = g.look.hijab ? WARNA_HIJAB[g.look.warnaHijab] : undefined
+  // ruangan: dinding krem, jendela, poster daun, lantai kayu, karpet
+  R(0, 0, 320, 150, '#f2e3c2')
+  R(0, 104, 320, 46, '#c98a5a')
+  for (let i = 0; i < 8; i++) R(i * 42, 104, 2, 46, 'rgba(90,50,20,.35)')
+  R(0, 102, 320, 4, '#8a5a36')
+  R(18, 14, 62, 58, '#9ad9f2'); R(18, 14, 62, 58, 'rgba(255,255,255,.18)')
+  R(14, 10, 70, 6, '#7a4a2a'); R(14, 70, 70, 6, '#7a4a2a'); R(45, 10, 5, 66, '#7a4a2a')
+  ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(66, 28, 9, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.ellipse(30, 64, 18, 9, 0, 0, Math.PI * 2); ctx.fill()
+  R(246, 16, 52, 64, '#fff8e6'); R(246, 16, 52, 64, 'rgba(0,0,0,0)')
+  ctx.strokeStyle = '#235c3a'; ctx.lineWidth = 3; ctx.strokeRect(246, 16, 52, 64)
+  ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(272, 42, 15, 9, -0.6, 0, Math.PI * 2); ctx.fill()
+  R(254, 60, 36, 4, '#b8b8cc'); R(254, 68, 26, 4, '#b8b8cc')
+  // tanaman pot kanan bawah + karpet
+  R(286, 116, 24, 20, '#a14a3a'); R(284, 112, 28, 7, '#7a2f22')
+  for (const [dx, dy] of [[292, 96], [300, 88], [308, 97]] as [number, number][]) {
+    ctx.fillStyle = '#2f8f46'; ctx.beginPath(); ctx.ellipse(dx, dy, 9, 5, dx % 2 ? 0.6 : -0.6, 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.fillStyle = 'rgba(47,143,70,.5)'; ctx.beginPath(); ctx.ellipse(160, 134, 105, 13, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(20,18,31,.28)'; ctx.beginPath(); ctx.ellipse(150, 132, 52, 8, 0, 0, Math.PI * 2); ctx.fill()
+
+  const cx = aksi === 'dialog' ? 108 : 150
+  const bob = frame === 3 ? -2 : 0
+  const duduk = aksi === 'jurnal'
+  // kaki: duduk bersila untuk jurnal, berdiri untuk lainnya
+  if (duduk) {
+    R(cx - 34, 120, 30, 12, '#2d2b45'); R(cx + 6, 120, 30, 12, '#2d2b45')
+    R(cx - 40, 126, 18, 8, '#14121f'); R(cx + 24, 126, 18, 8, '#14121f')
+    ctx.fillStyle = '#2d3a6b'; ctx.beginPath()
+    ctx.moveTo(cx - 26, 96 + bob); ctx.lineTo(cx + 26, 96 + bob); ctx.lineTo(cx + 38, 122); ctx.lineTo(cx - 38, 122); ctx.closePath(); ctx.fill()
+  } else {
+    R(cx - 18, 96 + bob, 13, 30, '#2d2b45'); R(cx + 6, 96 + bob, 13, 30, '#2d2b45')
+    R(cx - 22, 124, 20, 8, '#14121f'); R(cx + 4, 124, 20, 8, '#14121f')
+    if (g.gender === 'P') {
+      ctx.fillStyle = '#2d3a6b'; ctx.beginPath()
+      ctx.moveTo(cx - 24, 88 + bob); ctx.lineTo(cx + 24, 88 + bob); ctx.lineTo(cx + 32, 112 + bob); ctx.lineTo(cx - 32, 112 + bob); ctx.closePath(); ctx.fill()
+    }
+  }
+  // badan seragam condong sedikit ke benda
+  R(cx - 27, 58 + bob, 54, 42, 'rgba(20,18,31,.85)')
+  R(cx - 24, 61 + bob, 48, 37, '#f4f1ea')
+  R(cx - 7, 61 + bob, 14, 12, '#c63b3b'); R(cx - 3, 73 + bob, 6, 22, '#c63b3b')
+  R(cx - 24, 61 + bob, 48, 7, 'rgba(255,255,255,.5)')
+  // kepala menunduk ke benda (dialog: menatap lawan bicara)
+  const hy = 30 + bob + (aksi === 'dialog' ? 0 : 3)
+  if (hijab) {
+    R(cx - 26, hy - 18, 52, 58, 'rgba(20,18,31,.85)')
+    R(cx - 23, hy - 15, 46, 42, hijab)
+    R(cx - 23, hy + 22, 46, 18, hijab)
+    R(cx - 23, hy - 15, 46, 9, 'rgba(255,255,255,.35)')
+    R(cx - 15, hy - 8, 30, 32, kulit)
+  } else {
+    R(cx - 21, hy - 16, 42, 42, 'rgba(20,18,31,.85)')
+    R(cx - 18, hy - 13, 36, 36, kulit)
+    R(cx - 20, hy - 19, 40, 17, rambut)
+    R(cx - 13, hy - 22, 22, 7, rambut)
+    if (g.look.rambut === 2 || g.look.rambut === 1) { R(cx - 24, hy - 16, 10, 52, rambut); R(cx + 14, hy - 16, 10, 52, rambut) }
+    if (g.look.rambut === 3) { R(cx + 16, hy - 18, 11, 42, rambut); R(cx + 13, hy - 22, 15, 9, '#e56b9a') }
+    if (g.look.rambut === 4) {
+      for (const [dx, dy] of [[-20, -20], [-6, -26], [9, -24], [18, -14], [-23, -6]] as [number, number][]) {
+        ctx.fillStyle = rambut; ctx.beginPath(); ctx.arc(cx + dx + 5, hy + dy + 5, 9, 0, Math.PI * 2); ctx.fill()
+      }
+    }
+  }
+  const mataY = hy + 8 + (aksi === 'dialog' ? 0 : 3)
+  const mataX = aksi === 'dialog' ? 4 : 0
+  R(cx - 11 + mataX, mataY, 6, 8, '#14121f'); R(cx + 6 + mataX, mataY, 6, 8, '#14121f')
+  R(cx - 9 + mataX, mataY + 1, 2, 3, '#fff'); R(cx + 8 + mataX, mataY + 1, 2, 3, '#fff')
+  R(cx - 4 + mataX, hy + 19, 9, 3, '#a14a3a')
+  R(cx - 17, hy + 14, 8, 5, 'rgba(242,167,195,.85)'); R(cx + 10, hy + 14, 8, 5, 'rgba(242,167,195,.85)')
+
+  const lengan = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = 13; ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
+    ctx.strokeStyle = 'rgba(20,18,31,.35)'; ctx.lineWidth = 2
+    ctx.beginPath(); ctx.moveTo(x1, y1 + 6); ctx.lineTo(x2, y2 + 6); ctx.stroke(); ctx.lineCap = 'butt'
+    R(x2 - 6, y2 - 5, 12, 11, kulit)
+  }
+
+  if (aksi === 'jurnal') {
+    // buku di pangkuan: tertutup -> membuka -> terbuka dibaca -> halaman dibalik
+    const bx = cx, by = 104 + bob
+    lengan(cx - 24, 68 + bob, bx - 34, by - 2)
+    lengan(cx + 24, 68 + bob, bx + 34, by - 2)
+    if (frame === 0) {
+      R(bx - 38, by - 16, 76, 30, '#16372a'); R(bx - 34, by - 20, 68, 30, '#235c3a')
+      ctx.fillStyle = '#a4e06a'; ctx.beginPath(); ctx.ellipse(bx, by - 6, 13, 7, -0.6, 0, Math.PI * 2); ctx.fill()
+      R(bx - 16, by + 2, 32, 4, '#f6c945')
+    } else {
+      const buka = frame === 1 ? 0.55 : 1
+      const w = 42 * buka
+      ctx.fillStyle = '#16372a'; ctx.beginPath()
+      ctx.moveTo(bx - w - 4, by - 18); ctx.lineTo(bx, by - 10); ctx.lineTo(bx + w + 4, by - 18)
+      ctx.lineTo(bx + w + 4, by + 16); ctx.lineTo(bx, by + 22); ctx.lineTo(bx - w - 4, by + 16); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = '#fff8e6'; ctx.beginPath()
+      ctx.moveTo(bx - w, by - 15); ctx.lineTo(bx - 2, by - 8); ctx.lineTo(bx - 2, by + 18); ctx.lineTo(bx - w, by + 13); ctx.closePath(); ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(bx + w, by - 15); ctx.lineTo(bx + 2, by - 8); ctx.lineTo(bx + 2, by + 18); ctx.lineTo(bx + w, by + 13); ctx.closePath(); ctx.fill()
+      if (frame >= 2) {
+        for (let i = 0; i < 4; i++) {
+          R(bx - w + 6, by - 8 + i * 6, w - 14 - (i % 2) * 7, 3, i === 0 ? '#2f8f46' : '#b8b8cc')
+          R(bx + 8, by - 8 + i * 6, w - 14 - ((i + 1) % 2) * 7, 3, i === 1 ? '#e8a33d' : '#b8b8cc')
+        }
+        ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(bx - w + 12, by + 10, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill()
+        R(bx + w - 12, by - 15, 6, 20, '#c63b3b')
+      }
+      if (frame === 3) {
+        ctx.fillStyle = 'rgba(255,248,230,.92)'; ctx.beginPath()
+        ctx.moveTo(bx + 2, by - 8); ctx.quadraticCurveTo(bx + 24, by - 30, bx + w - 4, by - 14)
+        ctx.lineTo(bx + 2, by + 18); ctx.closePath(); ctx.fill()
+        ctx.strokeStyle = '#b8b8cc'; ctx.lineWidth = 2; ctx.stroke()
+      }
+    }
+    // pensil di tangan kanan
+    ctx.strokeStyle = '#f6c945'; ctx.lineWidth = 5; ctx.beginPath()
+    ctx.moveTo(bx + 36, by - 8); ctx.lineTo(bx + 46, by + 6); ctx.stroke()
+  } else if (aksi === 'tas') {
+    const tx = cx + 62, ty = 78
+    lengan(cx - 24, 68 + bob, cx - 34, 96 + bob)
+    lengan(cx + 24, 68 + bob, tx - 18, ty + 8)
+    R(tx - 34, ty - 6, 68, 58, 'rgba(20,18,31,.85)')
+    R(tx - 30, ty - 2, 60, 50, '#2f8f46')
+    const flap = frame === 0 ? 0 : frame === 1 ? -14 : -26
+    ctx.fillStyle = '#5cbf4f'; ctx.beginPath()
+    ctx.moveTo(tx - 30, ty - 2); ctx.lineTo(tx + 30, ty - 2); ctx.lineTo(tx + 30, ty + 16 + flap); ctx.lineTo(tx - 30, ty + 16 + flap); ctx.closePath(); ctx.fill()
+    if (frame >= 1) {
+      R(tx - 22, ty - 22, 16, 24, '#fff8e6'); R(tx - 22, ty - 22, 16, 7, '#235c3a')
+      R(tx + 2, ty - 28, 11, 30, '#9ad9f2'); R(tx + 2, ty - 32, 11, 7, '#2a62a3')
+      R(tx + 16, ty - 16, 13, 18, '#f6c945')
+    }
+    R(tx - 16, ty + 24, 32, 18, '#235c3a')
+    ctx.fillStyle = '#a4e06a'; ctx.beginPath(); ctx.ellipse(tx, ty + 32, 9, 5, -0.6, 0, Math.PI * 2); ctx.fill()
+    R(tx - 38, ty + 18, 10, 24, '#235c3a')
+  } else if (aksi === 'ponsel') {
+    lengan(cx - 24, 68 + bob, cx - 15, 92 + bob)
+    lengan(cx + 24, 68 + bob, cx + 15, 92 + bob)
+    const glow = frame === 3 ? 'rgba(154,217,242,.55)' : 'rgba(154,217,242,.28)'
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(cx, 84 + bob, 34, 30, 0, 0, Math.PI * 2); ctx.fill()
+    R(cx - 17, 58 + bob, 34, 56, '#101418')
+    R(cx - 13, 63 + bob, 26, 42, frame === 0 ? '#2a3a4a' : '#d8f2a0')
+    if (frame >= 1) {
+      R(cx - 9, 68 + bob, 18, 5, '#2f8f46'); R(cx - 9, 77 + bob, 13, 4, '#7a7a9a'); R(cx - 9, 84 + bob, 16, 4, '#7a7a9a')
+      ctx.fillStyle = '#5cbf4f'; ctx.beginPath(); ctx.ellipse(cx, 97 + bob, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill()
+    }
+    R(cx - 4, 106 + bob, 8, 4, '#7a7a9a')
+  } else if (aksi === 'peta') {
+    const bx = cx + 18, by = 86 + bob
+    lengan(cx - 24, 68 + bob, bx - 52, by)
+    lengan(cx + 24, 68 + bob, bx + 52, by)
+    const w = frame === 0 ? 26 : frame === 1 ? 44 : 56
+    R(bx - w - 3, by - 27, (w + 3) * 2, 58, '#8a5a36')
+    R(bx - w, by - 24, w * 2, 52, '#fff3d6')
+    if (frame >= 1) {
+      ctx.strokeStyle = '#9ad9f2'; ctx.lineWidth = 6; ctx.beginPath()
+      ctx.moveTo(bx - w + 6, by + 18); ctx.quadraticCurveTo(bx, by - 8, bx + w - 8, by + 6); ctx.stroke()
+      ctx.strokeStyle = '#c98a5a'; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.beginPath()
+      ctx.moveTo(bx - w + 10, by - 14); ctx.lineTo(bx + w - 14, by + 16); ctx.stroke(); ctx.setLineDash([])
+      for (const [dx, dy, c] of [[-34, -12, '#2f8f46'], [0, 8, '#e8a33d'], [34, -8, '#c63b3b']] as [number, number, string][]) {
+        if (Math.abs(dx) < w - 8) {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx + dx, by + dy - (frame === 3 && dx === 0 ? 4 : 0), 7, 0, Math.PI * 2); ctx.fill()
+          R(bx + dx - 2, by + dy + 4, 4, 8, c)
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx + dx, by + dy - (frame === 3 && dx === 0 ? 4 : 0), 3, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+    }
+  } else {
+    // dialog: tokoh berhadapan, gelembung bicara bergantian
+    lengan(cx - 24, 68 + bob, cx - 36, 94 + bob)
+    lengan(cx + 24, 68 + bob, cx + 40, 82 + bob - (frame === 3 ? 8 : 0))
+    const nx = 226
+    ctx.fillStyle = 'rgba(20,18,31,.25)'; ctx.beginPath(); ctx.ellipse(nx, 132, 42, 8, 0, 0, Math.PI * 2); ctx.fill()
+    R(nx - 16, 96, 12, 30, '#2d2b45'); R(nx + 5, 96, 12, 30, '#2d2b45')
+    R(nx - 20, 124, 19, 8, '#14121f'); R(nx + 3, 124, 19, 8, '#14121f')
+    R(nx - 25, 58, 50, 42, 'rgba(20,18,31,.85)')
+    R(nx - 22, 61, 44, 37, npcWarna ?? '#4aa3d6')
+    if (npcHijab) {
+      R(nx - 22, 10, 44, 52, 'rgba(20,18,31,.85)')
+      R(nx - 19, 13, 38, 36, npcHijab); R(nx - 19, 44, 38, 15, npcHijab)
+      R(nx - 13, 19, 26, 30, '#e0a878')
+    } else {
+      R(nx - 19, 14, 38, 40, 'rgba(20,18,31,.85)')
+      R(nx - 16, 17, 32, 34, '#e0a878')
+      R(nx - 18, 11, 36, 15, '#14121f')
+    }
+    R(nx - 13, 34, 6, 8, '#14121f'); R(nx + 4, 34, 6, 8, '#14121f')
+    R(nx - 5, 45, 10, 3, '#a14a3a')
+    const dariKamu = frame % 2 === 0
+    const gx = dariKamu ? 128 : 168
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#16372a'; ctx.lineWidth = 3
+    ctx.beginPath(); ctx.roundRect(gx, 12, 72, 34, 12); ctx.fill(); ctx.stroke()
+    ctx.beginPath()
+    if (dariKamu) { ctx.moveTo(gx + 14, 44); ctx.lineTo(gx + 4, 58); ctx.lineTo(gx + 30, 45) }
+    else { ctx.moveTo(gx + 52, 44); ctx.lineTo(gx + 64, 58); ctx.lineTo(gx + 40, 45) }
+    ctx.closePath(); ctx.fill(); ctx.stroke()
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i <= frame % 3 ? '#2f8f46' : '#b8b8cc'
+      ctx.beginPath(); ctx.arc(gx + 20 + i * 16, 29, 5, 0, Math.PI * 2); ctx.fill()
+    }
+  }
 }
 
 function PotretNpc({ npc, ekspresi }: { npc: (typeof NPC)[number]; ekspresi: Ekspresi }) {
@@ -4080,10 +4586,122 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     // Skala tokoh 1,1x dari tile: proporsional, tidak raksasa di layar HP
     ctx.save()
     const squash = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 900 + x * 3) * 0.012)
-    ctx.translate(px(cx), py(cy + 0.58)); ctx.scale(1.18 * (1 + squash), 1.18 * (1 - squash)); ctx.translate(-px(cx), -py(cy + 0.58))
+    const skalaTokoh = ({ naya: 0.82, raka: 1.02, bimo: 1.05, pak_kepsek: 1.08, pak_sarpras: 1.06, pak_joko: 1.04, ibu: 1.0, bu_tini: 1.02 } as Record<string, number>)[idTokoh] ?? 1
+    ctx.translate(px(cx), py(cy + 0.58)); ctx.scale(1.18 * skalaTokoh * (1 + squash), 1.18 * skalaTokoh * (1 - squash)); ctx.translate(-px(cx), -py(cy + 0.58))
     const fase = bergerak && !kurangiGerakan ? Math.sin(now / 115 + x * 2) : 0
     const bob = bergerak && !kurangiGerakan ? Math.abs(Math.sin(now / 130 + x * 2)) * 0.045 : (kurangiGerakan ? 0 : Math.sin(now / 700 + x * 3) * 0.018)
     ctx.fillStyle = 'rgba(20,18,31,.35)'; ctx.beginPath(); ctx.ellipse(px(cx), py(cy + 0.5), tile * 0.32, tile * 0.11, 0, 0, Math.PI * 2); ctx.fill()
+    // Profil samping sungguhan saat jalan kiri/kanan: badan sempit
+    // menghadap arah jalan, kaki melangkah bergantian ke depan-belakang,
+    // lengan mengayun berlawanan, satu mata + hidung, tas di punggung.
+    if (dir === 'left' || dir === 'right') {
+      const f = dir === 'right' ? 1 : -1
+      const rambutS = idTokoh === 'pemain' ? warnaRambut : (CIRI_NPC[idTokoh]?.rambut ?? warnaRambut)
+      const gayaS = idTokoh === 'pemain' ? gayaRambut : (CIRI_NPC[idTokoh]?.gaya ?? gayaRambut)
+      const garis = (x1: number, y1: number, x2: number, y2: number, lebar: number, warnaG: string) => {
+        ctx.strokeStyle = warnaG; ctx.lineWidth = tile * lebar; ctx.lineCap = 'round'
+        ctx.beginPath(); ctx.moveTo(px(x1), py(y1)); ctx.lineTo(px(x2), py(y2)); ctx.stroke(); ctx.lineCap = 'butt'
+      }
+      const langkahX = fase * 0.24
+      const angkat1 = Math.max(0, fase) * 0.09, angkat2 = Math.max(0, -fase) * 0.09
+      // kaki jauh (gelap) lalu kaki dekat: paha + betis menekuk
+      const kaki = (depan: number, angkat: number, warnaKaki: string) => {
+        const lututX = cx + f * depan * 0.55, lututY = cy + 0.42 - bob - angkat * 0.5
+        const kakiX = cx + f * depan, kakiY = cy + 0.56 - angkat
+        garis(cx, cy + 0.3 - bob, lututX, lututY, 0.15, warnaKaki)
+        garis(lututX, lututY, kakiX, kakiY, 0.13, warnaKaki)
+        R(kakiX - (f > 0 ? 0.04 : 0.16), kakiY - 0.02, 0.2, 0.09, '#14121f')
+        R(kakiX - (f > 0 ? 0.04 : 0.16), kakiY - 0.02, 0.2, 0.035, '#f4f1ea')
+      }
+      kaki(-langkahX, angkat2, '#23213a')
+      // tas punggung di sisi belakang badan
+      const tasSiswa: Record<string, string> = { naya: '#e56b9a', raka: '#f0803c', nadia: '#2a62a3', sari: '#5cbf4f', kevin: '#6a3b8f', ayu: '#f2a7c3', bimo: '#4a4a6a' }
+      if (idTokoh === 'pemain' || tasSiswa[idTokoh]) {
+        const tx = cx - f * 0.34 - 0.13
+        ctx.fillStyle = 'rgba(20,18,31,.85)'; ctx.beginPath(); ctx.roundRect(px(tx - 0.03), py(cy - 0.16 - bob), tile * 0.32, tile * 0.56, tile * 0.1); ctx.fill()
+        ctx.fillStyle = tasSiswa[idTokoh] ?? '#2f8f46'; ctx.beginPath(); ctx.roundRect(px(tx), py(cy - 0.12 - bob), tile * 0.26, tile * 0.48, tile * 0.09); ctx.fill()
+        R(tx, cy - 0.12 - bob, 0.26, 0.13, 'rgba(255,255,255,.35)')
+        R(tx + 0.04, cy + 0.1 - bob, 0.18, 0.18, '#235c3a')
+        R(tx + 0.09, cy - 0.24 - bob, 0.08, 0.14, '#9ad9f2')
+      }
+      // lengan jauh mengayun berlawanan kaki dekat
+      const ayunX = fase * 0.2
+      garis(cx - f * 0.04, cy - 0.02 - bob, cx + f * ayunX, cy + 0.3 - bob, 0.13, 'rgba(0,0,0,.28)')
+      R(cx + f * ayunX - 0.06, cy + 0.28 - bob, 0.12, 0.12, kulit)
+      // badan profil sempit, sedikit condong ke arah jalan
+      ctx.fillStyle = 'rgba(20,18,31,.85)'; ctx.beginPath()
+      ctx.moveTo(px(cx - 0.22), py(cy - 0.14 - bob)); ctx.lineTo(px(cx + f * 0.24), py(cy - 0.14 - bob))
+      ctx.lineTo(px(cx + f * 0.18), py(cy + 0.36 - bob)); ctx.lineTo(px(cx - 0.18), py(cy + 0.36 - bob)); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = warna; ctx.beginPath()
+      ctx.moveTo(px(cx - 0.18), py(cy - 0.1 - bob)); ctx.lineTo(px(cx + f * 0.2), py(cy - 0.1 - bob))
+      ctx.lineTo(px(cx + f * 0.15), py(cy + 0.32 - bob)); ctx.lineTo(px(cx - 0.15), py(cy + 0.32 - bob)); ctx.closePath(); ctx.fill()
+      R(cx + f * 0.1 - 0.05, cy - 0.1 - bob, 0.1, 0.34, 'rgba(255,255,255,.3)')
+      if (dir === 'right' || dir === 'left') R(cx + f * 0.13 - 0.035, cy - 0.04 - bob, 0.07, 0.24, '#c63b3b')
+      if (perempuan && idTokoh !== 'ibu' && !idTokoh.startsWith('bu_') && idTokoh !== 'kak_laras') {
+        ctx.fillStyle = '#2d3a6b'; ctx.beginPath()
+        ctx.moveTo(px(cx - 0.19), py(cy + 0.26 - bob)); ctx.lineTo(px(cx + f * 0.2), py(cy + 0.26 - bob))
+        ctx.lineTo(px(cx + f * 0.3), py(cy + 0.5 - bob)); ctx.lineTo(px(cx - 0.28), py(cy + 0.5 - bob)); ctx.closePath(); ctx.fill()
+      }
+      kaki(langkahX, angkat1, '#2d2b45')
+      // lengan dekat di atas badan, ayun berlawanan lengan jauh
+      garis(cx + f * 0.03, cy - 0.02 - bob, cx - f * ayunX, cy + 0.3 - bob, 0.14, warna)
+      R(cx - f * ayunX - 0.06, cy + 0.28 - bob, 0.12, 0.12, kulit)
+      // kepala profil: wajah menghadap arah jalan
+      const hx = cx + f * 0.06, hyS = cy - 0.42 - bob
+      if (hijab) {
+        // drape hijab jatuh ke punggung, bukaan wajah di depan
+        ctx.fillStyle = 'rgba(20,18,31,.85)'; ctx.beginPath()
+        ctx.moveTo(px(hx - f * 0.3), py(hyS - 0.34)); ctx.lineTo(px(hx + f * 0.24), py(hyS - 0.34))
+        ctx.lineTo(px(hx + f * 0.2), py(hyS + 0.3)); ctx.lineTo(px(hx - f * 0.42), py(hyS + 0.52)); ctx.closePath(); ctx.fill()
+        ctx.fillStyle = hijab; ctx.beginPath()
+        ctx.moveTo(px(hx - f * 0.26), py(hyS - 0.3)); ctx.lineTo(px(hx + f * 0.2), py(hyS - 0.3))
+        ctx.lineTo(px(hx + f * 0.17), py(hyS + 0.26)); ctx.lineTo(px(hx - f * 0.37), py(hyS + 0.47)); ctx.closePath(); ctx.fill()
+        R(hx - f * 0.26 - (f > 0 ? 0 : 0), hyS - 0.3, 0.46, 0.1, 'rgba(255,255,255,.3)')
+        R(hx + f * 0.02 - 0.11, hyS - 0.2, 0.3, 0.42, kulit)
+      } else {
+        R(hx - 0.24, hyS - 0.3, 0.5, 0.56, 'rgba(20,18,31,.85)')
+        R(hx - 0.2, hyS - 0.26, 0.42, 0.5, kulit)
+        // massa rambut di belakang kepala + poni depan
+        const bx = hx - f * 0.2 - 0.11
+        R(bx, hyS - 0.34, 0.24, gayaS === 'panjang' ? 0.95 : 0.58, rambutS)
+        R(hx - 0.24, hyS - 0.36, 0.5, 0.22, rambutS)
+        R(hx + f * 0.12 - 0.08, hyS - 0.2, 0.16, 0.14, rambutS)
+        if (gayaS === 'kuncir') {
+          const goyangK = fase * 0.08
+          garis(hx - f * 0.22, hyS - 0.26, hx - f * (0.4 + goyangK), hyS + 0.34, 0.16, rambutS)
+          R(hx - f * 0.3 - 0.07, hyS - 0.36, 0.14, 0.12, '#e56b9a')
+        }
+        if (gayaS === 'keriting') {
+          for (const [dx, dy] of [[-0.26, -0.34], [-0.06, -0.44], [0.14, -0.36], [-0.3, -0.12]] as [number, number][]) {
+            ctx.fillStyle = rambutS; ctx.beginPath(); ctx.arc(px(hx + f * dx + 0.05), py(hyS + dy + 0.06), tile * 0.13, 0, Math.PI * 2); ctx.fill()
+          }
+        }
+        R(hx - f * 0.08 - 0.05, hyS - 0.04, 0.1, 0.14, kulit)
+      }
+      // hidung, satu mata, mulut, pipi di sisi depan wajah
+      R(hx + f * 0.22 - 0.035, hyS + 0.02, 0.09, 0.09, kulit)
+      const kedipS = Math.floor(now / 2600 + x * 7) % 14 === 0
+      R(hx + f * 0.1 - 0.04, hyS - 0.02, 0.08, kedipS ? 0.025 : 0.13, '#14121f')
+      if (!kedipS) R(hx + f * 0.11 - 0.02, hyS, 0.03, 0.04, '#fff')
+      R(hx + f * 0.14 - 0.04, hyS + 0.15, 0.09, 0.04, '#a14a3a')
+      R(hx + f * 0.02 - 0.05, hyS + 0.09, 0.1, 0.07, 'rgba(242,167,195,.8)')
+      if (accKepala) { R(hx - 0.26, hyS - 0.42, 0.54, 0.14, '#f6c945'); R(hx + f * 0.2 - 0.1, hyS - 0.3, 0.24, 0.05, '#e8a33d') }
+      if (CIRI_NPC[idTokoh]?.topi) { R(hx - 0.26, hyS - 0.4, 0.54, 0.13, '#235c3a'); R(hx + f * 0.18 - 0.08, hyS - 0.3, 0.3, 0.05, '#235c3a') }
+      const propSamping: Record<string, string> = { ibu: 'kotak_makan', naya: 'buku', raka: 'botol_plastik', nadia: 'jurnal', sari: 'gembor', kevin: 'ponsel', ayu: 'poster_kampanye', bimo: 'daun_kering', bu_ratna: 'jurnal', pak_kepsek: 'kertas_bekas', pak_sarpras: 'lampu', bu_tini: 'gorengan', bu_yuni: 'koin', pak_joko: 'bandul_timbangan', bu_sulastri: 'jurnal', kak_laras: 'bibit_selada' }
+      if (propSamping[idTokoh]) { ctx.save(); ctx.translate(px(cx + f * 0.3), py(cy + 0.14 - bob + Math.sin(now / 420 + x) * 0.03)); ctx.scale(tile / 56, tile / 56); gambarIkon(ctx, propSamping[idTokoh]); ctx.restore() }
+      if (CIRI_NPC[idTokoh]?.kacamata) { ctx.strokeStyle = '#14121f'; ctx.lineWidth = 2; ctx.strokeRect(px(hx + f * 0.02), py(hyS - 0.07), tile * 0.2, tile * 0.2); ctx.beginPath(); ctx.moveTo(px(hx - f * 0.18), py(hyS)); ctx.lineTo(px(hx + f * 0.02), py(hyS)); ctx.stroke() }
+      if (['pak_kepsek', 'pak_sarpras', 'pak_joko'].includes(idTokoh)) R(hx + f * 0.08 - 0.09, hyS + 0.17, 0.2, 0.1, 'rgba(20,18,31,.55)')
+      const dekatS = Math.hypot(cx - pos.x, cy - pos.y) < 3.2 || idTokoh === 'pemain'
+      if (dekatS) {
+        ctx.font = `bold ${Math.max(9, tile * 0.28)}px sans-serif`; ctx.textAlign = 'center'
+        const tw = ctx.measureText(nama).width + 10
+        ctx.fillStyle = 'rgba(10,51,35,.85)'
+        ctx.beginPath(); ctx.roundRect(px(cx) - tw / 2, py(cy - 1.12 - bob), tw, tile * 0.38, 7); ctx.fill()
+        ctx.fillStyle = '#f4f1ea'; ctx.fillText(nama, px(cx), py(cy - 1.12 - bob) + tile * 0.27)
+      }
+      ctx.restore()
+      return
+    }
     // kaki + sepatu
     const langkah = fase * 0.14
     R(cx - 0.2, cy + 0.28 + Math.max(0, langkah), 0.15, 0.24, '#2d2b45')
@@ -4107,6 +4725,18 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     R(cx - 0.31, cy - 0.1 - bob, 0.62, 0.1, 'rgba(255,255,255,.35)')
     R(cx - 0.31, cy + 0.28 - bob, 0.62, 0.09, 'rgba(0,0,0,.2)')
     if (dir === 'down') { R(cx - 0.13, cy - 0.1 - bob, 0.26, 0.12, '#c63b3b'); R(cx - 0.035, cy + 0.02 - bob, 0.07, 0.26, '#c63b3b'); R(cx - 0.24, cy - 0.08 - bob, 0.09, 0.34, '#235c3a'); R(cx + 0.15, cy - 0.08 - bob, 0.09, 0.34, '#235c3a') }
+    // detail pakaian per peran + tali tas siswa (depan)
+    if (dir === 'down') {
+      const tasDepan: Record<string, string> = { naya: '#e56b9a', raka: '#f0803c', nadia: '#2a62a3', sari: '#5cbf4f', kevin: '#6a3b8f', ayu: '#f2a7c3', bimo: '#4a4a6a' }
+      if (tasDepan[idTokoh]) { R(cx - 0.27, cy - 0.1 - bob, 0.1, 0.42, tasDepan[idTokoh]); R(cx + 0.17, cy - 0.1 - bob, 0.1, 0.42, tasDepan[idTokoh]); R(cx - 0.05, cy + 0.16 - bob, 0.1, 0.08, '#f6c945') }
+      if (idTokoh === 'bu_tini' || idTokoh === 'ibu') { R(cx - 0.2, cy + 0.02 - bob, 0.4, 0.34, '#f4f1ea'); R(cx - 0.2, cy + 0.02 - bob, 0.4, 0.07, '#e56b9a'); R(cx - 0.12, cy + 0.2 - bob, 0.24, 0.12, '#d8e6cf') }
+      if (idTokoh === 'pak_sarpras' || idTokoh === 'pak_joko') { R(cx - 0.31, cy - 0.1 - bob, 0.16, 0.46, '#f0803c'); R(cx + 0.15, cy - 0.1 - bob, 0.16, 0.46, '#f0803c'); R(cx - 0.28, cy + 0.12 - bob, 0.1, 0.05, '#f4f1ea'); R(cx + 0.18, cy + 0.12 - bob, 0.1, 0.05, '#f4f1ea') }
+      if (idTokoh === 'pak_kepsek' || idTokoh === 'bu_sulastri') { R(cx - 0.31, cy - 0.1 - bob, 0.18, 0.46, 'rgba(0,0,0,.3)'); R(cx + 0.13, cy - 0.1 - bob, 0.18, 0.46, 'rgba(0,0,0,.3)'); R(cx - 0.04, cy + 0.02 - bob, 0.08, 0.3, '#c63b3b') }
+      if (idTokoh === 'bu_ratna' || idTokoh === 'kak_laras') { for (let i = 0; i < 4; i++) R(cx - 0.24 + i * 0.14, cy + 0.08 + (i % 2) * 0.14 - bob, 0.06, 0.06, 'rgba(216,242,160,.8)') }
+      if (idTokoh === 'raka') { R(cx - 0.31, cy + 0.14 - bob, 0.62, 0.08, '#f4f1ea') }
+      if (idTokoh === 'kevin') { R(cx + 0.12, cy + 0.02 - bob, 0.13, 0.1, '#f4f1ea') }
+      if (idTokoh !== 'pemain') R(cx - 0.28, cy - 0.04 - bob, 0.12, 0.07, '#f6c945')
+    }
     // lengan ayun + tangan; NPC dekat pemain melambai/berkegiatan
     const ayun = fase * 0.16
     const dekatPemain = idTokoh !== 'pemain' && Math.hypot(cx - pos.x, cy - pos.y) < 2.6 && !kurangiGerakan
@@ -4142,6 +4772,15 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       // gantungan kunci daun bergoyang
       const goyangKunci = bergerak && !kurangiGerakan ? Math.sin(now / 160) * 0.04 : 0
       ctx.fillStyle = '#f2a7c3'; ctx.beginPath(); ctx.arc(px(cx - 0.36 + goyangKunci), py(cy + 0.08 - bob), tile * 0.055, 0, Math.PI * 2); ctx.fill()
+    } else if (dir === 'up' && ['naya', 'raka', 'nadia', 'sari', 'kevin', 'ayu', 'bimo'].includes(idTokoh)) {
+      const warnaTas = ({ naya: '#e56b9a', raka: '#f0803c', nadia: '#2a62a3', sari: '#5cbf4f', kevin: '#6a3b8f', ayu: '#f2a7c3', bimo: '#4a4a6a' } as Record<string, string>)[idTokoh]
+      R(cx - 0.3, cy - 0.16 - bob, 0.12, 0.2, warnaTas); R(cx + 0.18, cy - 0.16 - bob, 0.12, 0.2, warnaTas)
+      ctx.fillStyle = 'rgba(20,18,31,.85)'; ctx.beginPath(); ctx.roundRect(px(cx - 0.33), py(cy - 0.13 - bob), tile * 0.66, tile * 0.56, tile * 0.13); ctx.fill()
+      ctx.fillStyle = warnaTas; ctx.beginPath(); ctx.roundRect(px(cx - 0.29), py(cy - 0.09 - bob), tile * 0.58, tile * 0.48, tile * 0.11); ctx.fill()
+      R(cx - 0.29, cy - 0.09 - bob, 0.58, 0.15, 'rgba(255,255,255,.35)')
+      R(cx - 0.17, cy + 0.14 - bob, 0.34, 0.2, 'rgba(0,0,0,.22)')
+      R(cx - 0.05, cy + 0.04 - bob, 0.1, 0.1, '#f6c945')
+      R(cx + 0.29, cy + 0.12 - bob, 0.11, 0.22, 'rgba(0,0,0,.25)'); R(cx + 0.315, cy + 0.0 - bob, 0.07, 0.15, '#9ad9f2')
     } else if (dir === 'up') {
       // punggung baju NPC: kerah, jahitan tengah, sabuk
       R(cx - 0.16, cy - 0.14 - bob, 0.32, 0.09, 'rgba(0,0,0,.25)')
@@ -4150,8 +4789,11 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       R(cx - 0.24, cy + 0.02 - bob, 0.16, 0.14, 'rgba(255,255,255,.22)')
     }
     // benda khas NPC di tangan
-    if (idTokoh === 'pak_joko' || idTokoh === 'bu_tini') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.22 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'pak_joko' ? 'bandul_timbangan' : 'gorengan'); ctx.restore() }
-    if (idTokoh === 'sari' || idTokoh === 'bu_ratna') { ctx.save(); ctx.translate(px(cx + 0.34), py(cy + 0.2 - bob)); ctx.scale(tile / 52, tile / 52); gambarIkon(ctx, idTokoh === 'sari' ? 'gembor' : 'jurnal'); ctx.restore() }
+    const propNpc: Record<string, string> = { ibu: 'kotak_makan', naya: 'buku', raka: 'botol_plastik', nadia: 'jurnal', sari: 'gembor', kevin: 'ponsel', ayu: 'poster_kampanye', bimo: 'daun_kering', bu_ratna: 'jurnal', pak_kepsek: 'kertas_bekas', pak_sarpras: 'lampu', bu_tini: 'gorengan', bu_yuni: 'koin', pak_joko: 'bandul_timbangan', bu_sulastri: 'jurnal', kak_laras: 'bibit_selada' }
+    if (propNpc[idTokoh] && dir === 'down') {
+      const angkatProp = kurangiGerakan ? 0 : Math.sin(now / 420 + x * 3) * 0.035
+      ctx.save(); ctx.translate(px(cx + 0.33), py(cy + 0.18 - bob + angkatProp)); ctx.scale(tile / 54, tile / 54); gambarIkon(ctx, propNpc[idTokoh]); ctx.restore()
+    }
     // kepala
     const hy = cy - 0.42 - bob
     if (hijab) {
@@ -4238,7 +4880,13 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
       R(cx - 0.05 + geser, hy + 0.16, 0.11, 0.045, '#a14a3a')
       R(cx - 0.26 + geser, hy + 0.1, 0.11, 0.07, 'rgba(242,167,195,.8)')
       R(cx + 0.16 + geser, hy + 0.1, 0.11, 0.07, 'rgba(242,167,195,.8)')
-      if (CIRI_NPC[idTokoh]?.kacamata) { ctx.strokeStyle = '#14121f'; ctx.lineWidth = 2; ctx.strokeRect(px(cx - 0.22 + geser), py(hy - 0.07), tile * 0.2, tile * 0.2); ctx.strokeRect(px(cx + 0.03 + geser), py(hy - 0.07), tile * 0.2, tile * 0.2) }
+      R(cx - 0.17 + geser, hy - 0.09, 0.11, 0.035, 'rgba(20,18,31,.7)'); R(cx + 0.07 + geser, hy - 0.09, 0.11, 0.035, 'rgba(20,18,31,.7)')
+      R(cx - 0.015 + geser, hy + 0.07, 0.035, 0.07, 'rgba(0,0,0,.18)')
+      if (['pak_kepsek', 'pak_sarpras', 'pak_joko'].includes(idTokoh)) { R(cx - 0.14 + geser, hy + 0.2, 0.29, 0.09, 'rgba(20,18,31,.5)') }
+      if (idTokoh === 'naya' || idTokoh === 'ayu') { R(cx + 0.14, hy - 0.36, 0.13, 0.1, '#e56b9a'); R(cx + 0.19, hy - 0.33, 0.04, 0.04, '#f6c945') }
+      if (idTokoh === 'raka') R(cx - 0.29, hy - 0.24, 0.58, 0.09, '#c63b3b')
+      if (idTokoh === 'kevin') { R(cx - 0.34, hy - 0.14, 0.1, 0.24, '#16324f'); R(cx + 0.24, hy - 0.14, 0.1, 0.24, '#16324f'); R(cx - 0.34, hy - 0.2, 0.68, 0.07, '#16324f') }
+      if (CIRI_NPC[idTokoh]?.kacamata) { ctx.strokeStyle = '#14121f'; ctx.lineWidth = 2; ctx.strokeRect(px(cx - 0.22 + geser), py(hy - 0.07), tile * 0.2, tile * 0.2); ctx.strokeRect(px(cx + 0.03 + geser), py(hy - 0.07), tile * 0.2, tile * 0.2); ctx.beginPath(); ctx.moveTo(px(cx - 0.02 + geser), py(hy)); ctx.lineTo(px(cx + 0.03 + geser), py(hy)); ctx.stroke() }
     }
     // label nama hanya dekat pemain (atau pemain sendiri)
     const dekat = Math.hypot(cx - pos.x, cy - pos.y) < 3.2 || idTokoh === 'pemain'
