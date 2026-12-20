@@ -1,7 +1,7 @@
 // State game Sekolahku Hijau: bentuk simpanan aditif di CampaignSave
 // (field `sekolahHijau`), normalisasi defensif, indikator, skor, tier.
 // Murni tanpa DOM. Data lama pemain (koin, item, bab) tidak disentuh.
-import { AKSESORI, FASILITAS, ITEM, MILESTONE, NPC, PENCAPAIAN, PETA, TANAMAN, type PetaId, type SlotAcc } from './data'
+import { AKSESORI, FASILITAS, ITEM, MILESTONE, NPC, PENCAPAIAN, PETA, TANAMAN, pakaianBawaan, pakaianCocok, type PetaId, type SlotAcc } from './data'
 
 export interface Plot { id: string; tipe: 'tanah' | 'hidro' | 'kaca'; crop: string | null; tumbuh: number; butuh: number; siramHari: number; kompos: boolean; unggul: boolean; kering: number }
 export interface Litter { id: string; peta: PetaId; x: number; y: number; item: string }
@@ -10,7 +10,7 @@ export interface SekolahHijauSave {
   mulai: boolean
   nama: string
   gender: 'L' | 'P'
-  look: { kulit: number; rambut: number; warna: number; hijab: boolean; warnaHijab: number }
+  look: { kulit: number; rambut: number; warna: number; hijab: boolean; warnaHijab: number; pakaian: string }
   acc: Record<SlotAcc, string | null>
   ownedAcc: string[]
   hari: number
@@ -67,10 +67,10 @@ export function freshSekolahHijau(nama = ''): SekolahHijauSave {
   for (const id of Object.keys(FASILITAS)) fac[id] = { status: 'belum', selesaiHari: 0 }
   return {
     v: 1, mulai: false, nama, gender: 'P',
-    look: { kulit: 1, rambut: 2, warna: 0, hijab: false, warnaHijab: 0 },
+    look: { kulit: 1, rambut: 2, warna: 0, hijab: false, warnaHijab: 0, pakaian: 'seragam_siswi' },
     acc: { kepala: null, wajah: null, leher: 'dasi_sekolah', bahu: null, depan: null, belakang: 'ransel_hijau', pinggang: 'ikat_pinggang' },
     ownedAcc: ['topi_sekolah', 'dasi_sekolah', 'ransel_hijau', 'ikat_pinggang'],
-    hari: 1, menit: 330, cuaca: 'cerah', peta: 'rumah', x: 4, y: 6, dir: 'down',
+    hari: 1, menit: 330, cuaca: 'cerah', peta: 'rumah2', x: 4, y: 4, dir: 'down',
     energi: 100, mood: 70, pk: 5, kp: 5, kl: 5, kr: 5,
     rp: 50000, ph: 0, tabungan: 0, dana: 500000,
     inv: { tumbler: 1, gembor: 1 }, keyItems: [], rel: {}, talked: [], gifted: [],
@@ -116,6 +116,10 @@ export function normalisasiSekolahHijau(value: unknown): SekolahHijauSave | unde
     const f = freshSekolahHijau()
     const v = value as Partial<SekolahHijauSave>
     const look = isRec(v.look) ? v.look : f.look
+    const genderNorm: 'L' | 'P' = v.gender === 'L' ? 'L' : 'P'
+    const hijabNorm = genderNorm === 'P' && look.hijab === true
+    const pakaianNorm = pakaianCocok(look.pakaian, genderNorm, hijabNorm)
+      ? (look.pakaian as string) : pakaianBawaan(genderNorm, hijabNorm)
     const accIn = isRec(v.acc) ? v.acc : {}
     const acc = { ...f.acc }
     for (const slot of Object.keys(acc) as SlotAcc[]) {
@@ -164,13 +168,13 @@ export function normalisasiSekolahHijau(value: unknown): SekolahHijauSave | unde
       ...f,
       mulai: v.mulai === true,
       nama: typeof v.nama === 'string' ? v.nama.replace(/[^\p{L}\p{N} .-]/gu, '').trim().slice(0, 16) : '',
-      gender: v.gender === 'L' ? 'L' : 'P',
+      gender: genderNorm,
       look: {
         kulit: clamp(Number(look.kulit) || 0, 0, 3), rambut: clamp(Number(look.rambut) || 0, 0, 5),
-        warna: clamp(Number(look.warna) || 0, 0, 5), hijab: look.hijab === true,
-        warnaHijab: clamp(Number(look.warnaHijab) || 0, 0, 4),
+        warna: clamp(Number(look.warna) || 0, 0, 5), hijab: hijabNorm,
+        warnaHijab: clamp(Number(look.warnaHijab) || 0, 0, 4), pakaian: pakaianNorm,
       },
-      acc,
+      acc: hijabNorm ? { ...acc, kepala: null } : acc,
       ownedAcc: (() => { const o = strArr(v.ownedAcc, 40).filter((id) => ACC_BY_ID.has(id)); return o.length ? o : f.ownedAcc })(),
       hari: clamp(Number(v.hari) || 1, 1, 999),
       menit: clamp(num(v.menit, 330), 0, 1439),
@@ -260,6 +264,9 @@ export function isSekolahHijauValid(value: unknown): boolean {
   if (!angka('litterSpawned', 0, 10000) || !angka('diubahPada', 0, Number.MAX_SAFE_INTEGER)) return false
   if (!(v.endingTier === null || (typeof v.endingTier === 'number' && Number.isInteger(v.endingTier) && v.endingTier >= 0 && v.endingTier <= 4))) return false
   if (!isRec(v.look) || !isRec(v.acc) || !isRec(v.fac)) return false
+  const lookValid = v.look as Record<string, unknown>
+  if (v.gender === 'L' && lookValid.hijab === true) return false
+  if (lookValid.pakaian !== undefined && !pakaianCocok(lookValid.pakaian, v.gender as 'L' | 'P', lookValid.hijab === true)) return false
   if (!isRec(v.inv) || Object.keys(v.inv).length > 60) return false
   if (!Object.entries(v.inv).every(([k, n]) => ITEM_IDS.has(k) && typeof n === 'number' && n > 0 && n <= 999)) return false
   if (!isRec(v.rel) || Object.keys(v.rel).length > 30) return false

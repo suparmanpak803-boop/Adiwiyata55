@@ -4,9 +4,10 @@
 export const NAMA_SEKOLAH = 'Sekolah Hijau Nusantara'
 export const TOTAL_HARI = 33
 
-export type PetaId = 'rumah' | 'halaman' | 'kelas' | 'kantin' | 'kebun' | 'bank' | 'sekretariat'
+export type PetaId = 'rumah' | 'rumah2' | 'halaman' | 'kelas' | 'kantin' | 'kebun' | 'bank' | 'sekretariat'
 export const PETA: Record<PetaId, { nama: string; w: number; h: number; indoor: boolean }> = {
-  rumah: { nama: 'Rumah', w: 20, h: 14, indoor: true },
+  rumah: { nama: 'Rumah · Lantai 1', w: 24, h: 16, indoor: true },
+  rumah2: { nama: 'Rumah · Lantai 2', w: 24, h: 16, indoor: true },
   halaman: { nama: 'Halaman Sekolah', w: 30, h: 20, indoor: false },
   kelas: { nama: 'Gedung Kelas', w: 30, h: 18, indoor: true },
   kantin: { nama: 'Kantin dan Koperasi', w: 24, h: 15, indoor: true },
@@ -179,6 +180,39 @@ export const AKSESORI: { id: string; slot: SlotAcc; nama: string; cara: string; 
 ]
 export const namaAcc = (id: string) => AKSESORI.find((a) => a.id === id)?.nama ?? id
 
+// --- Pakaian tokoh utama per gender dan hijab ---
+// Katalog ruang ganti disaring kategori ini: siswa tidak melihat pakaian
+// siswi, siswi berhijab hanya pakaian lengan panjang + rok panjang.
+export type KategoriPakaian = 'siswa' | 'siswi' | 'siswi_hijab'
+export interface PakaianDef {
+  id: string; kategori: KategoriPakaian; nama: string; keterangan: string
+  atas: string; bawah: string; aksen: string
+  bawahan: 'celana' | 'rok' | 'rok_panjang'; lenganPanjang: boolean
+}
+const pk = (o: PakaianDef) => o
+export const PAKAIAN: PakaianDef[] = [
+  pk({ id: 'seragam_siswa', kategori: 'siswa', nama: 'Seragam Siswa', keterangan: 'Kemeja putih, celana abu, dasi', atas: '#f4f1ea', bawah: '#4a4a6a', aksen: '#2a62a3', bawahan: 'celana', lenganPanjang: false }),
+  pk({ id: 'batik_siswa', kategori: 'siswa', nama: 'Batik Siswa', keterangan: 'Kemeja batik hijau, celana hitam', atas: '#235c3a', bawah: '#2d2b45', aksen: '#f6c945', bawahan: 'celana', lenganPanjang: false }),
+  pk({ id: 'olahraga_siswa', kategori: 'siswa', nama: 'Olahraga Siswa', keterangan: 'Kaos olahraga, celana training', atas: '#2a62a3', bawah: '#16324f', aksen: '#f6c945', bawahan: 'celana', lenganPanjang: false }),
+  pk({ id: 'santai_siswa', kategori: 'siswa', nama: 'Santai di Rumah', keterangan: 'Kaos hijau, celana santai', atas: '#2f8f46', bawah: '#5e3b24', aksen: '#f4f1ea', bawahan: 'celana', lenganPanjang: false }),
+  pk({ id: 'seragam_siswi', kategori: 'siswi', nama: 'Seragam Siswi', keterangan: 'Kemeja putih, rok abu, dasi', atas: '#f4f1ea', bawah: '#4a4a6a', aksen: '#2a62a3', bawahan: 'rok', lenganPanjang: false }),
+  pk({ id: 'batik_siswi', kategori: 'siswi', nama: 'Batik Siswi', keterangan: 'Blus batik hijau, rok hitam', atas: '#235c3a', bawah: '#2d2b45', aksen: '#f6c945', bawahan: 'rok', lenganPanjang: false }),
+  pk({ id: 'olahraga_siswi', kategori: 'siswi', nama: 'Olahraga Siswi', keterangan: 'Kaos olahraga, celana training', atas: '#e56b9a', bawah: '#16324f', aksen: '#f4f1ea', bawahan: 'celana', lenganPanjang: false }),
+  pk({ id: 'santai_siswi', kategori: 'siswi', nama: 'Santai di Rumah', keterangan: 'Blus pastel, rok santai', atas: '#f2a7c3', bawah: '#2a62a3', aksen: '#f4f1ea', bawahan: 'rok', lenganPanjang: false }),
+  pk({ id: 'seragam_siswi_hijab', kategori: 'siswi_hijab', nama: 'Seragam Siswi Berhijab', keterangan: 'Kemeja lengan panjang, rok panjang abu, hijab', atas: '#f4f1ea', bawah: '#4a4a6a', aksen: '#2a62a3', bawahan: 'rok_panjang', lenganPanjang: true }),
+  pk({ id: 'batik_siswi_hijab', kategori: 'siswi_hijab', nama: 'Batik Siswi Berhijab', keterangan: 'Blus batik lengan panjang, rok panjang, hijab', atas: '#235c3a', bawah: '#2d2b45', aksen: '#f6c945', bawahan: 'rok_panjang', lenganPanjang: true }),
+  pk({ id: 'olahraga_siswi_hijab', kategori: 'siswi_hijab', nama: 'Olahraga Siswi Berhijab', keterangan: 'Kaos lengan panjang, celana training, hijab sport', atas: '#e56b9a', bawah: '#16324f', aksen: '#f4f1ea', bawahan: 'celana', lenganPanjang: true }),
+  pk({ id: 'santai_siswi_hijab', kategori: 'siswi_hijab', nama: 'Santai di Rumah Berhijab', keterangan: 'Blus pastel lengan panjang, rok panjang, hijab', atas: '#f2a7c3', bawah: '#2a62a3', aksen: '#f4f1ea', bawahan: 'rok_panjang', lenganPanjang: true }),
+]
+export const kategoriPakaian = (gender: 'L' | 'P', hijab: boolean): KategoriPakaian =>
+  gender === 'L' ? 'siswa' : hijab ? 'siswi_hijab' : 'siswi'
+export const pakaianBawaan = (gender: 'L' | 'P', hijab: boolean): string =>
+  PAKAIAN.find((p) => p.kategori === kategoriPakaian(gender, hijab))!.id
+export const pakaianCocok = (id: unknown, gender: 'L' | 'P', hijab: boolean): boolean =>
+  typeof id === 'string' && PAKAIAN.some((p) => p.id === id && p.kategori === kategoriPakaian(gender, hijab))
+export const pakaianById = (id: string): PakaianDef =>
+  PAKAIAN.find((p) => p.id === id) ?? PAKAIAN[4]
+
 // --- NPC 16 ---
 export interface NpcDef {
   id: string; nama: string; peran: string; peta: PetaId; x: number; y: number
@@ -187,8 +221,8 @@ export interface NpcDef {
 }
 const npc = (o: NpcDef) => o
 export const NPC: NpcDef[] = [
-  npc({ id: 'ibu', nama: 'Ibu', peran: 'Ibu di rumah', peta: 'rumah', x: 14, y: 5, warna: '#e56b9a', hijab: '#f4f1ea', suka: ['buah_potong', 'kompos', 'selada'], tidakSuka: ['sachet_plastik', 'gelas_plastik'], sapa: ['Sarapan dulu ya, biar kuat belajarnya.', 'Tumbler sudah diisi belum? Cek tasmu.', 'Sampah dapur kita pilah bareng nanti sore.', 'Ibu bangga kamu ikut Tim Adiwiyata.', 'Bekal hari ini Ibu buat yang segar.', 'Jangan lupa pamit sebelum berangkat.', 'Tanaman di teras disiram ya, Nak.', 'Uang saku dipakai yang bijak ya.'], cuaca: 'Kalau hujan, bawa payung dari teras ya.' }),
-  npc({ id: 'naya', nama: 'Naya', peran: 'Adik kelas 5 SD', peta: 'rumah', x: 6, y: 10, warna: '#f6c945', suka: ['gorengan', 'buah_potong', 'kerajinan_kertas'], tidakSuka: ['baterai_bekas', 'tisu_bekas'], sapa: ['Kak, hari ini tanam apa di kebun sekolah?', 'Aku juga mau bawa tumbler kayak Kakak.', 'Kucing di sekolah masih suka tidur di bangku?', 'Ajari aku memilah sampah dong.', 'Magi itu lucu banget, daunnya hijau.', 'Kalau sekolah Kakak menang, kita rayakan ya.', 'Aku gambar pohon di buku tulisku.', 'Besok aku bantu siram tanaman teras.'], cuaca: 'Hujan bikin genangan, seru buat lompat tapi jangan kotor ya.' }),
+  npc({ id: 'ibu', nama: 'Ibu', peran: 'Ibu di rumah', peta: 'rumah', x: 19, y: 5, warna: '#e56b9a', hijab: '#f4f1ea', suka: ['buah_potong', 'kompos', 'selada'], tidakSuka: ['sachet_plastik', 'gelas_plastik'], sapa: ['Sarapan dulu ya, biar kuat belajarnya.', 'Tumbler sudah diisi belum? Cek tasmu.', 'Sampah dapur kita pilah bareng nanti sore.', 'Ibu bangga kamu ikut Tim Adiwiyata.', 'Bekal hari ini Ibu buat yang segar.', 'Jangan lupa pamit sebelum berangkat.', 'Tanaman di teras disiram ya, Nak.', 'Uang saku dipakai yang bijak ya.'], cuaca: 'Kalau hujan, bawa payung dari teras ya.' }),
+  npc({ id: 'naya', nama: 'Naya', peran: 'Adik kelas 5 SD', peta: 'rumah', x: 5, y: 8, warna: '#f6c945', suka: ['gorengan', 'buah_potong', 'kerajinan_kertas'], tidakSuka: ['baterai_bekas', 'tisu_bekas'], sapa: ['Kak, hari ini tanam apa di kebun sekolah?', 'Aku juga mau bawa tumbler kayak Kakak.', 'Kucing di sekolah masih suka tidur di bangku?', 'Ajari aku memilah sampah dong.', 'Magi itu lucu banget, daunnya hijau.', 'Kalau sekolah Kakak menang, kita rayakan ya.', 'Aku gambar pohon di buku tulisku.', 'Besok aku bantu siram tanaman teras.'], cuaca: 'Hujan bikin genangan, seru buat lompat tapi jangan kotor ya.' }),
   npc({ id: 'raka', nama: 'Raka', peran: 'Teman sekelas, sporty dan jahil', peta: 'halaman', x: 8, y: 8, warna: '#f0803c', sahabat: true, suka: ['gorengan', 'buah_potong', 'kaleng_minuman'], tidakSuka: ['kertas_bekas', 'tisu_bekas'], sapa: ['Eh, anak baru. Aku bukan jahil, cuma kadang lupa buang sampah.', 'Lari pagi keliling lapangan itu enak banget.', 'Gorengan kantin masih yang terbaik.', 'Kalau ada sampah di lapangan, pungut bareng yuk.', 'Sepedamu keren, kapan gowes bareng?', 'Aku lagi latihan buat lomba lari antar kelas.', 'Tong kuning itu buat plastik kan? Aku mulai hafal.', 'Tim kita pasti bisa, santai aja tapi serius.'], cuaca: 'Cuaca begini enaknya tetap gerak, jangan mager.' }),
   npc({ id: 'nadia', nama: 'Nadia', peran: 'Ketua kelas dan OSIS', peta: 'kelas', x: 7, y: 6, warna: '#2a62a3', hijab: '#f4f1ea', sahabat: true, suka: ['kerajinan_kertas', 'poster_kampanye', 'buah_potong'], tidakSuka: ['sachet_plastik', 'sedotan_plastik'], sapa: ['Daftar tugas hari ini sudah kususun rapi.', 'Kebijakan tumbler itu langkah kecil yang besar.', 'Jadwal piket hijau jangan sampai bentrok ya.', 'Kamu sudah cek papan pengumuman?', 'Rapat tim jangan telat, catatannya penting.', 'Kelas kita harus jadi contoh kelas bersih.', 'Aku suka data yang jelas, bukan kira-kira.', 'Terima kasih sudah bantu bagi tugas kemarin.'], cuaca: 'Cuaca apa pun, jadwal tetap jalan. Kita atur saja.' }),
   npc({ id: 'sari', nama: 'Sari', peran: 'Teman sekelas, pencinta tanaman', peta: 'kebun', x: 8, y: 7, warna: '#2f8f46', hijab: '#a4e06a', sahabat: true, suka: ['bibit_selada', 'kompos', 'buah_potong'], tidakSuka: ['gelas_plastik', 'sachet_plastik'], sapa: ['Kangkung di petak itu tumbuh cepat ya.', 'Tanaman juga senang kalau disapa pagi hari.', 'Kompos yang matang baunya seperti tanah hutan.', 'Aku simpan bibit selada buat petak hidro.', 'Duduk di bangku kebun itu menenangkan.', 'Daun kering jangan dibakar, jadi kompos saja.', 'Tumblerku sekarang selalu kubawa.', 'Kebun rahasia kecilku di pojok itu, jangan bilang siapa-siapa.'], cuaca: 'Hujan itu hadiah buat kebun, asal salurannya lancar.' }),
@@ -894,8 +928,8 @@ export type SegmenNpc = 'pagi' | 'kbm' | 'ist1' | 'ishoma' | 'sore' | 'malam' | 
 export type PosisiNpc = { peta: PetaId; x: number; y: number } | null
 const pos = (peta: PetaId, x: number, y: number): PosisiNpc => ({ peta, x, y })
 export const JADWAL_NPC: Record<string, Partial<Record<SegmenNpc, PosisiNpc>>> = {
-  ibu: { pagi: pos('rumah', 14, 5), malam: pos('rumah', 14, 5), sabtu: pos('rumah', 14, 5) },
-  naya: { pagi: pos('rumah', 6, 10), malam: pos('rumah', 6, 10), sabtu: pos('rumah', 6, 10) },
+  ibu: { pagi: pos('rumah', 19, 5), malam: pos('rumah', 11, 6), sabtu: pos('rumah', 19, 5) },
+  naya: { pagi: pos('rumah', 5, 8), malam: pos('rumah2', 5, 12), sabtu: pos('rumah', 11, 7) },
   raka: { pagi: pos('halaman', 8, 8), kbm: pos('kelas', 9, 6), ist1: pos('kantin', 10, 7), ishoma: pos('halaman', 8, 8), sore: pos('halaman', 8, 8), sabtu: pos('halaman', 8, 8) },
   nadia: { pagi: pos('kelas', 7, 6), kbm: pos('kelas', 7, 6), ist1: pos('kelas', 7, 6), ishoma: pos('sekretariat', 8, 7), sore: pos('sekretariat', 8, 7), sabtu: pos('sekretariat', 8, 7) },
   sari: { pagi: pos('kebun', 8, 7), kbm: pos('kelas', 11, 6), ist1: pos('kebun', 8, 7), ishoma: pos('kebun', 8, 7), sore: pos('kebun', 8, 7), sabtu: pos('kebun', 8, 7) },
@@ -919,11 +953,29 @@ export function posisiNpc(npcId: string, hari: number, menit: number, modeBebas:
   if (npcId === 'pak_joko' && hari < 16) {
     return hari === 13 ? pos('halaman', 18, 14) : null
   }
+  // Ibu dan Naya hidup di rumah dua lantai: kegiatan berpindah ruang
+  // mengikuti jam (dapur pagi, ruang keluarga sore, kamar malam).
+  if (npcId === 'ibu') {
+    if (menit < 420) return pos('rumah', 19, 5) // dapur, siapkan sarapan
+    if (dow < 5 && menit < 1050) return null // Ibu bekerja di luar rumah
+    if (dow >= 5 && menit < 660) return pos('rumah', 19, 5) // akhir pekan: dapur
+    if (dow >= 5 && menit < 900) return pos('rumah', 11, 6) // akhir pekan: ruang keluarga
+    if (menit < 1140) return pos('rumah', 12, 12) // ruang makan
+    if (menit < 1260) return pos('rumah', 11, 6) // ruang keluarga
+    return pos('rumah2', 11, 6) // kamar Ibu
+  }
+  if (npcId === 'naya') {
+    if (menit < 420) return pos('rumah', 5, 8) // ruang tamu, siap sekolah
+    if (dow < 5 && menit < 1050) return null
+    if (dow >= 5 && menit < 900) return pos('rumah', 11, 7) // akhir pekan: ruang keluarga
+    if (menit < 1200) return pos('rumah2', 5, 12) // ruang belajar
+    return pos('rumah2', 19, 6) // kamar Naya
+  }
   if (dow === 6) {
-    return npcId === 'ibu' || npcId === 'naya' ? JADWAL_NPC[npcId]?.sabtu ?? null : null
+    return null
   }
   if (dow === 5) {
-    if (menit < 420 || menit >= 900) return npcId === 'ibu' || npcId === 'naya' ? JADWAL_NPC[npcId]?.sabtu ?? null : null
+    if (menit < 420 || menit >= 900) return null
     // Rapat Tim Sabtu 09.00-12.00 di sekretariat
     if (menit >= 540 && menit < 720 && ['raka', 'nadia', 'sari', 'kevin', 'ayu', 'bimo', 'bu_ratna'].includes(npcId)) {
       const titik: Record<string, [number, number]> = { raka: [6, 7], nadia: [8, 7], sari: [10, 7], kevin: [12, 4], ayu: [7, 9], bimo: [11, 9], bu_ratna: [9, 4] }

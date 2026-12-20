@@ -16,16 +16,72 @@ const o = (id: string, label: string, x: number, y: number, warna: string, extra
   ({ id, label, x, y, warna, ...extra })
 
 export const OBJEK: Record<PetaId, Objek[]> = {
+  // Rumah dua lantai 24x16 per lantai. Lantai 1: ruang tamu (kiri),
+  // ruang keluarga + tangga (tengah atas), dapur (kanan atas),
+  // ruang makan (tengah bawah), kamar mandi + ruang cuci (kanan bawah).
   rumah: [
-    o('kasur', 'Kasur (tidur)', 2, 2, '#2a62a3', { w: 2 }),
-    o('meja_belajar', 'Meja belajar', 5, 2, '#8a5a36'),
-    o('lemari', 'Lemari (aksesori dan hijab)', 8, 2, '#5e3b24'),
-    o('rak_buku_rumah', 'Rak buku', 11, 2, '#6a3b8f'),
-    o('wastafel_rumah', 'Wastafel (isi tumbler)', 17, 3, '#9ad9f2'),
-    o('tong_rumah', 'Tong pilah rumah (bantu Ibu)', 17, 6, '#2f8f46', { huruf: 'O' }),
-    o('meja_makan', 'Meja makan', 14, 8, '#c08a52', { w: 2 }),
-    o('sofa', 'Sofa (duduk santai)', 4, 9, '#e56b9a', { w: 2 }),
-    o('pintu_depan', 'Pintu depan (berangkat)', 10, 12, '#5e3b24'),
+    o('sofa_tamu', 'Sofa ruang tamu (duduk)', 2, 3, '#2a62a3', { w: 3 }),
+    o('meja_tamu', 'Meja tamu', 3, 5, '#c08a52', { w: 2 }),
+    o('foto_keluarga', 'Foto keluarga di dinding', 6, 2, '#f6c945'),
+    o('rak_sepatu', 'Rak sepatu dan payung', 2, 11, '#5e3b24', { w: 2 }),
+    o('pot_tamu', 'Tanaman hias ruang tamu', 6, 11, '#2f8f46'),
+    o('pintu_depan', 'Pintu depan (berangkat)', 4, 14, '#5e3b24'),
+    o('tv_keluarga', 'TV ruang keluarga', 10, 2, '#16324f', { w: 3 }),
+    o('sofa', 'Sofa ruang keluarga (duduk santai)', 10, 5, '#e56b9a', { w: 3 }),
+    o('rak_mainan_bawah', 'Keranjang mainan Naya', 9, 6, '#f6c945'),
+    o('tangga_naik', 'Tangga ke Lantai 2', 14, 2, '#8a5a36', { w: 1, h: 4, warp: { peta: 'rumah2', x: 13, y: 8 } }),
+    o('rak_bumbu', 'Rak bumbu dapur', 17, 2, '#c9633a'),
+    o('kompor', 'Kompor dapur (bantu Ibu masak)', 18, 2, '#4a4a6a', { w: 2 }),
+    o('kulkas', 'Kulkas dapur', 21, 2, '#d8eef7'),
+    o('wastafel_rumah', 'Wastafel dapur (isi tumbler)', 17, 4, '#9ad9f2'),
+    o('meja_dapur', 'Meja dapur (siapkan bekal)', 19, 4, '#c08a52', { w: 2 }),
+    o('tong_rumah', 'Tong pilah rumah (bantu Ibu)', 22, 6, '#2f8f46', { huruf: 'O' }),
+    o('dispenser', 'Dispenser air minum', 9, 10, '#9ad9f2'),
+    o('meja_makan', 'Meja makan', 10, 11, '#c08a52', { w: 3 }),
+    o('lemari_piring', 'Lemari piring', 14, 10, '#5e3b24'),
+    o('bak_mandi', 'Bak mandi (mandi hemat air)', 17, 10, '#4aa3d6', { w: 2 }),
+    o('shower', 'Shower kamar mandi', 19, 10, '#9ad9f2'),
+    o('kloset', 'Kloset kamar mandi', 17, 13, '#f4f1ea'),
+    o('wastafel_kamar_mandi', 'Wastafel kamar mandi (cuci tangan)', 19, 13, '#9ad9f2'),
+    o('mesin_cuci', 'Mesin cuci (bantu mencuci)', 21, 10, '#d8eef7'),
+    o('keranjang_cuci', 'Keranjang cucian', 21, 12, '#f6c945'),
+    o('jemuran', 'Jemuran pakaian', 21, 14, '#7a7a9a', { w: 2 }),
+  ],
+  // Lantai 2: kamar pemain (kiri atas), ruang belajar (kiri bawah),
+  // kamar Ibu (tengah atas), ruang santai (tengah bawah),
+  // kamar Naya (kanan atas), kamar mandi atas + balkon (kanan bawah).
+  rumah2: [
+    o('kasur', 'Kasurmu (tidur)', 2, 2, '#2a62a3', { w: 2 }),
+    o('meja_belajar', 'Meja belajarmu', 5, 2, '#8a5a36'),
+    o('lemari', 'Lemarimu (aksesori dan hijab)', 7, 2, '#5e3b24'),
+    o('rak_buku_rumah', 'Rak buku kamarmu', 2, 5, '#6a3b8f'),
+    o('poster_kamar', 'Poster dan foto di kamarmu', 4, 5, '#e56b9a'),
+    o('cermin_kamar', 'Cermin kamarmu', 6, 5, '#9ad9f2'),
+    o('kotak_simpan', 'Kotak simpan barangmu', 2, 7, '#c08a52'),
+    o('rak_buku_belajar', 'Rak buku ruang belajar', 2, 9, '#6a3b8f', { w: 2 }),
+    o('papan_jadwal', 'Papan jadwal keluarga', 6, 9, '#f4f1ea'),
+    o('meja_belajar_bersama', 'Meja belajar bersama', 3, 11, '#c08a52', { w: 2 }),
+    o('bantal_baca', 'Bantal baca (duduk membaca)', 6, 13, '#e56b9a'),
+    o('kasur_ibu', 'Kasur Ibu (rapikan selimut)', 10, 2, '#e56b9a', { w: 2 }),
+    o('lemari_ibu', 'Lemari Ibu', 13, 2, '#5e3b24'),
+    o('meja_rias', 'Meja rias Ibu', 9, 5, '#f2a7c3'),
+    o('foto_ibu', 'Foto lama Ibu', 11, 5, '#f6c945'),
+    o('kotak_jahit', 'Kotak jahit Ibu', 13, 5, '#c9633a'),
+    o('tangga_turun', 'Tangga ke Lantai 1', 14, 2, '#8a5a36', { w: 1, h: 4, warp: { peta: 'rumah', x: 13, y: 8 } }),
+    o('sofa_atas', 'Sofa ruang santai (duduk)', 10, 11, '#2f8f46', { w: 3 }),
+    o('meja_santai', 'Meja ruang santai', 11, 13, '#c08a52'),
+    o('rak_buku_santai', 'Rak majalah ruang santai', 14, 10, '#6a3b8f'),
+    o('kasur_naya', 'Kasur Naya (rapikan selimut)', 18, 2, '#f6c945', { w: 2 }),
+    o('meja_naya', 'Meja gambar Naya', 21, 2, '#c08a52'),
+    o('rak_mainan', 'Rak mainan Naya', 17, 5, '#e56b9a'),
+    o('boneka_naya', 'Boneka kesayangan Naya', 19, 5, '#f2a7c3'),
+    o('lemari_naya', 'Lemari Naya', 21, 5, '#5e3b24'),
+    o('bak_mandi_atas', 'Bak mandi atas (mandi hemat air)', 17, 10, '#4aa3d6', { w: 2 }),
+    o('kloset_atas', 'Kloset kamar mandi atas', 17, 13, '#f4f1ea'),
+    o('wastafel_atas', 'Wastafel atas (cuci tangan)', 19, 13, '#9ad9f2'),
+    o('tanaman_balkon', 'Tanaman balkon (siram)', 20, 10, '#2f8f46'),
+    o('kursi_balkon', 'Kursi balkon (duduk santai)', 21, 12, '#8a5a36'),
+    o('jemuran_balkon', 'Jemuran balkon', 20, 14, '#7a7a9a', { w: 2 }),
   ],
   halaman: [
     o('pintu_kelas', 'Pintu Gedung Kelas', 6, 2, '#8a5a36', { warp: { peta: 'kelas', x: 15, y: 15 } }),
@@ -98,6 +154,43 @@ export const OBJEK: Record<PetaId, Objek[]> = {
     o('rak_kerajinan', 'Rak kerajinan (buat kerajinan)', 5, 8, '#e56b9a', { w: 2 }),
     o('komputer_kevin', 'Komputer Kevin (patroli dan data)', 12, 8, '#4a4a6a'),
     o('pintu_luar_sekretariat', 'Keluar ke Halaman', 9, 10, '#8a5a36', { warp: { peta: 'halaman', x: 18, y: 4 } }),
+  ],
+}
+
+/** Dinding dalam rumah: segmen tipis yang menghalangi jalan, celah di
+ * antaranya adalah pintu antar ruang. Koordinat dalam tile. */
+export interface Dinding { x: number; y: number; w: number; h: number }
+const dindingRumah: Dinding[] = [
+  { x: 8, y: 1.5, w: 0.28, h: 5 }, { x: 8, y: 9.5, w: 0.28, h: 5 },
+  { x: 16, y: 1.5, w: 0.28, h: 5 }, { x: 16, y: 9.5, w: 0.28, h: 5 },
+  { x: 8, y: 8.5, w: 2.5, h: 0.28 }, { x: 12.5, y: 8.5, w: 3.5, h: 0.28 },
+  { x: 16, y: 8.5, w: 1.5, h: 0.28 }, { x: 18.5, y: 8.5, w: 1.5, h: 0.28 },
+  { x: 21.8, y: 8.5, w: 1.2, h: 0.28 },
+  { x: 20, y: 8.5, w: 0.28, h: 6 },
+]
+export const DINDING: Partial<Record<PetaId, Dinding[]>> = {
+  rumah: dindingRumah,
+  rumah2: dindingRumah,
+}
+
+/** Nama ruang rumah untuk label di lantai/dinding canvas. */
+export const RUANG_RUMAH: Record<'rumah' | 'rumah2', { nama: string; x: number; y: number; warna: string }[]> = {
+  rumah: [
+    { nama: 'RUANG TAMU', x: 4.6, y: 9.6, warna: '#2a62a3' },
+    { nama: 'RUANG KELUARGA', x: 11.4, y: 4.1, warna: '#c63b3b' },
+    { nama: 'DAPUR', x: 19.6, y: 7.6, warna: '#c9633a' },
+    { nama: 'RUANG MAKAN', x: 11.6, y: 13.6, warna: '#8a5a36' },
+    { nama: 'KAMAR MANDI', x: 18.4, y: 12.1, warna: '#2a62a3' },
+    { nama: 'RUANG CUCI', x: 21.5, y: 13.4, warna: '#4aa3d6' },
+  ],
+  rumah2: [
+    { nama: 'KAMARMU', x: 4.6, y: 7.6, warna: '#2a62a3' },
+    { nama: 'RUANG BELAJAR', x: 4.6, y: 14.6, warna: '#6a3b8f' },
+    { nama: 'KAMAR IBU', x: 11.4, y: 7.6, warna: '#e56b9a' },
+    { nama: 'RUANG SANTAI', x: 11.6, y: 14.6, warna: '#2f8f46' },
+    { nama: 'KAMAR NAYA', x: 19.6, y: 7.6, warna: '#c98a2e' },
+    { nama: 'KAMAR MANDI', x: 18.4, y: 12.1, warna: '#2a62a3' },
+    { nama: 'BALKON', x: 21.5, y: 11.2, warna: '#2f8f46' },
   ],
 }
 
