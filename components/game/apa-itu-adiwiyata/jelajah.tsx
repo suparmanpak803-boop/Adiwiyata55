@@ -347,6 +347,217 @@ function pandangSempit(viewW: number): boolean {
   return w < 480
 }
 
+/** Bangunan/permukaan beridentitas per area (aset digambar sendiri):
+ * warung kantin berkanopi, meja makan, bedeng kebun, kolam teratai,
+ * rumah maggot, bak kompos, pagar gerbang, pohon sudut, pagar tanaman
+ * tepi. Mengembalikan true bila rect ini sudah digambar di sini;
+ * rect lain jatuh ke gambar dinding generik. Rect tabrakan tidak berubah. */
+function gambarBangunanArea(
+  g: CanvasRenderingContext2D,
+  peta: PetaDunia,
+  d: { x: number; y: number; w: number; h: number },
+): boolean {
+  const px = (x: number, y: number, w: number, h: number, warna: string) => {
+    g.fillStyle = warna
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+  }
+  const bayang = (x: number, y: number, w: number, h: number) => {
+    g.fillStyle = 'rgba(59,42,74,0.20)'
+    g.beginPath()
+    g.ellipse(x + w / 2 + 14, y + h + 6, w / 2, Math.max(6, h * 0.14), -0.05, 0, Math.PI * 2)
+    g.fill()
+  }
+  // Pagar tanaman tepi peta: bingkai hijau hidup, bukan garis cokelat.
+  const tepi = (d.w === peta.lebar && d.h <= 12) || (d.h === peta.tinggi && d.w <= 12)
+  if (tepi && peta.luarRuang) {
+    px(d.x, d.y, d.w, d.h, '#2e6b3e')
+    const acak = mulberry32(d.x * 31 + d.y * 17 + peta.lebar)
+    const langkah = 14
+    for (let t = 6; t < (d.w > d.h ? d.w : d.h); t += langkah) {
+      const lx = d.w > d.h ? d.x + t : d.x + 6
+      const ly = d.w > d.h ? d.y + 6 : d.y + t
+      g.fillStyle = acak() > 0.5 ? '#3f8a52' : '#57a863'
+      g.beginPath(); g.arc(lx, ly, 5 + acak() * 3, 0, Math.PI * 2); g.fill()
+      if (acak() > 0.82) { g.fillStyle = '#e76f9a'; g.beginPath(); g.arc(lx + 2, ly - 2, 2, 0, Math.PI * 2); g.fill() }
+    }
+    return true
+  }
+  // Pohon sudut (rect tabrakan 24x24): tajuk sungguhan.
+  if (d.w === 24 && d.h === 24) {
+    if (!(pixelAktif() && gambarPropPixel(g, 'pohonKecil', d.x + 12, d.y + 26, 0.62))) {
+      gambarPohon(g, d.x + 12, d.y + 4, 21)
+    }
+    return true
+  }
+  if (peta.id === 'gerbang' && d.y === 360 && d.h === 16) {
+    // Pagar besi gerbang sekolah + pilar bata di ujung.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y + 6, d.w, 3, '#37474f')
+    px(d.x, d.y + 12, d.w, 3, '#37474f')
+    for (let bx = d.x + 6; bx < d.x + d.w - 4; bx += 10) px(bx, d.y - 4, 3, 22, '#455a64')
+    for (const ujungX of [d.x - 2, d.x + d.w - 12]) {
+      px(ujungX, d.y - 12, 14, 30, '#b06a4a')
+      px(ujungX - 2, d.y - 16, 18, 6, '#8a4f36')
+      px(ujungX + 2, d.y - 4, 10, 3, 'rgba(255,255,255,0.35)')
+      px(ujungX + 2, d.y + 4, 10, 3, 'rgba(0,0,0,0.18)')
+    }
+    return true
+  }
+  if (peta.id === 'kantin' && d.x === 120 && d.y === 90) {
+    // Warung kantin: dinding krem, atap genting, kanopi belang, jendela
+    // saji gelap hangat dengan toples, papan nama, lampu gantung.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y + 18, d.w, d.h - 18, '#f3e5c3')
+    px(d.x, d.y + d.h - 14, d.w, 14, '#2e7d4f')
+    px(d.x - 6, d.y, d.w + 12, 20, '#a85b3a')
+    for (let tx = d.x - 2; tx < d.x + d.w + 4; tx += 14) px(tx, d.y + 2, 3, 16, 'rgba(0,0,0,0.16)')
+    px(d.x - 6, d.y + 18, d.w + 12, 4, '#7a3f28')
+    // Kanopi belang hijau-krem di atas jendela saji.
+    for (let i = 0; i < 10; i += 1) px(d.x + 12 + i * 14, d.y + 26, 14, 12, i % 2 ? '#fdf6e3' : '#2e7d4f')
+    px(d.x + 12, d.y + 38, 140, 34, '#4a3428')
+    px(d.x + 16, d.y + 42, 132, 26, '#6b4a33')
+    for (let i = 0; i < 4; i += 1) {
+      px(d.x + 24 + i * 34, d.y + 46, 20, 20, 'rgba(191,227,242,0.9)')
+      px(d.x + 24 + i * 34, d.y + 42, 20, 5, '#a13b3b')
+      px(d.x + 29 + i * 34, d.y + 54, 10, 8, '#e8c98a')
+    }
+    px(d.x + 8, d.y + 72, 144, 6, '#8a5a3b')
+    g.fillStyle = '#ffffff'; g.font = fontLabelCanvas(11); g.textAlign = 'center'; g.textBaseline = 'middle'
+    px(d.x + d.w / 2 - 34, d.y + 22, 68, 0, '#000000')
+    g.fillStyle = '#ffffff'
+    g.fillText('KANTIN SEHAT', d.x + d.w / 2, d.y + d.h - 7)
+    for (const lx of [d.x + 26, d.x + d.w - 26]) {
+      px(lx, d.y + 20, 2, 10, '#37474f')
+      g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(lx + 1, d.y + 34, 5, 0, Math.PI * 2); g.fill()
+      g.fillStyle = 'rgba(255,217,138,0.30)'; g.beginPath(); g.arc(lx + 1, d.y + 34, 11, 0, Math.PI * 2); g.fill()
+    }
+    return true
+  }
+  if (peta.id === 'kantin' && d.w === 120 && d.h === 40) {
+    // Meja makan panjang tampak atas: taplak, piring, gelas, bangku.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y - 8, d.w, 7, '#8a5a3b'); px(d.x, d.y + d.h + 1, d.w, 7, '#8a5a3b')
+    px(d.x, d.y, d.w, d.h, '#fdf6e3')
+    px(d.x, d.y, d.w, 6, '#2e7d4f'); px(d.x, d.y + d.h - 6, d.w, 6, '#2e7d4f')
+    for (let i = 0; i < 4; i += 1) {
+      const cx = d.x + 18 + i * 30
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, d.y + 20, 9, 0, Math.PI * 2); g.fill()
+      g.strokeStyle = '#b8a888'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, d.y + 20, 9, 0, Math.PI * 2); g.stroke()
+      g.fillStyle = i % 2 ? '#e8a34b' : '#7fb95c'; g.beginPath(); g.arc(cx, d.y + 20, 5, 0, Math.PI * 2); g.fill()
+      px(cx + 11, d.y + 12, 6, 9, 'rgba(126,200,232,0.85)')
+    }
+    return true
+  }
+  if (peta.id === 'kebun' && d.w === 120 && d.h === 40) {
+    // Bedeng tanah: alur tanah cokelat, baris bibit hijau, ajir bambu.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y, d.w, d.h, '#6b4a33')
+    for (let r = 0; r < 3; r += 1) {
+      px(d.x + 4, d.y + 5 + r * 12, d.w - 8, 7, '#7d5a3e')
+      for (let i = 0; i < 8; i += 1) {
+        const sx = d.x + 12 + i * 14
+        const sy = d.y + 8 + r * 12
+        px(sx, sy - 4, 3, 6, '#4d8a4f')
+        px(sx - 4, sy - 7, 5, 4, '#6fbf5e'); px(sx + 2, sy - 8, 5, 4, '#57a863')
+      }
+    }
+    for (const ax of [d.x + 16, d.x + 58, d.x + 100]) px(ax, d.y - 12, 3, 20, '#c9a86a')
+    g.strokeStyle = 'rgba(201,168,106,0.8)'; g.lineWidth = 1.6
+    g.beginPath(); g.moveTo(d.x + 16, d.y - 8); g.lineTo(d.x + 102, d.y - 8); g.stroke()
+    return true
+  }
+  if (peta.id === 'maggot' && d.x === 140 && d.y === 90) {
+    // Rumah maggot: gudang seng miring, pintu, jendela kawat, papan.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y + 16, d.w, d.h - 16, '#d9c9a3')
+    px(d.x - 6, d.y, d.w + 12, 18, '#7d8a94')
+    for (let tx = d.x - 2; tx < d.x + d.w + 4; tx += 12) px(tx, d.y + 1, 3, 16, 'rgba(0,0,0,0.18)')
+    px(d.x + 14, d.y + 30, 34, 42, '#5d4037')
+    px(d.x + 18, d.y + 34, 26, 16, 'rgba(191,227,242,0.75)')
+    px(d.x + 66, d.y + 30, 40, 30, '#8a9aa5')
+    for (let i = 0; i < 4; i += 1) px(d.x + 70 + i * 9, d.y + 32, 2, 26, 'rgba(38,50,56,0.5)')
+    g.fillStyle = '#0A3323'; g.font = fontLabelCanvas(10); g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText('POS MAGGOT', d.x + d.w / 2, d.y + d.h - 7)
+    return true
+  }
+  if (peta.id === 'maggot' && d.x === 120 && d.y === 330) {
+    // Bak kompos tiga petak: tanah gelap, daun kering, cacing tanah kecil.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y, d.w, d.h, '#8a5a3b')
+    for (let i = 0; i < 3; i += 1) {
+      px(d.x + 5 + i * 32, d.y + 5, 27, d.h - 10, i === 1 ? '#4e342e' : '#5d4037')
+      const acak = mulberry32(900 + i * 13)
+      for (let j = 0; j < 9; j += 1) {
+        g.fillStyle = j % 2 ? '#c98a2e' : '#7fb95c'
+        g.beginPath()
+        g.ellipse(d.x + 10 + i * 32 + acak() * 18, d.y + 10 + acak() * (d.h - 20), 4, 2, acak() * 3, 0, Math.PI * 2)
+        g.fill()
+      }
+    }
+    return true
+  }
+  if (peta.id === 'taman' && d.x === 90 && d.y === 70) {
+    // Kolam teratai: air gradasi, batu tepi, daun teratai, bunga, pantulan.
+    bayang(d.x, d.y, d.w, d.h)
+    const grad = g.createLinearGradient(d.x, d.y, d.x + d.w, d.y + d.h)
+    grad.addColorStop(0, '#5aa7c4'); grad.addColorStop(0.55, '#3b7ea1'); grad.addColorStop(1, '#2e6b8c')
+    g.fillStyle = grad
+    rr(g, d.x, d.y, d.w, d.h, 18); g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2
+    rr(g, d.x + 3, d.y + 3, d.w - 6, d.h - 6, 15); g.stroke()
+    const acak = mulberry32(4242)
+    for (let i = 0; i < 14; i += 1) {
+      const sudut = (i / 14) * Math.PI * 2
+      const bx = d.x + d.w / 2 + Math.cos(sudut) * (d.w / 2 - 2)
+      const by = d.y + d.h / 2 + Math.sin(sudut) * (d.h / 2 - 2)
+      g.fillStyle = i % 2 ? '#b8b0a0' : '#9a927f'
+      g.beginPath(); g.ellipse(bx, by, 8 + acak() * 4, 5 + acak() * 2, sudut, 0, Math.PI * 2); g.fill()
+    }
+    const teratai: [number, number, number][] = [[0.28, 0.36, 13], [0.62, 0.58, 16], [0.8, 0.3, 10], [0.42, 0.74, 11]]
+    for (const [fx, fy, r] of teratai) {
+      const cx = d.x + d.w * fx
+      const cy = d.y + d.h * fy
+      g.fillStyle = '#2e7d4f'
+      g.beginPath(); g.arc(cx, cy, r, 0.35, Math.PI * 2 - 0.35); g.lineTo(cx, cy); g.closePath(); g.fill()
+      g.fillStyle = 'rgba(255,255,255,0.22)'
+      g.beginPath(); g.arc(cx - r * 0.3, cy - r * 0.3, r * 0.45, 0, Math.PI * 2); g.fill()
+    }
+    for (const [fx, fy] of [[0.62, 0.5], [0.3, 0.62]] as const) {
+      const cx = d.x + d.w * fx
+      const cy = d.y + d.h * fy
+      for (let i = 0; i < 5; i += 1) {
+        const sudut = (i / 5) * Math.PI * 2 - Math.PI / 2
+        g.fillStyle = '#f2a7c3'
+        g.beginPath(); g.ellipse(cx + Math.cos(sudut) * 4, cy + Math.sin(sudut) * 4, 4.4, 3, sudut, 0, Math.PI * 2); g.fill()
+      }
+      g.fillStyle = '#f2b705'; g.beginPath(); g.arc(cx, cy, 3, 0, Math.PI * 2); g.fill()
+    }
+    g.strokeStyle = 'rgba(255,233,168,0.55)'; g.lineWidth = 3; g.lineCap = 'round'
+    g.beginPath(); g.moveTo(d.x + 16, d.y + 14); g.lineTo(d.x + 44, d.y + 10); g.stroke()
+    g.beginPath(); g.moveTo(d.x + 58, d.y + d.h - 12); g.lineTo(d.x + 84, d.y + d.h - 16); g.stroke()
+    return true
+  }
+  if (peta.id === 'taman' && d.x === 360 && d.y === 60) {
+    // Lahan panel surya: kerikil + rangka dudukan; panel biru menyusul
+    // digambar gambarPanelSurya bila sudah dibeli.
+    bayang(d.x, d.y, d.w, d.h)
+    px(d.x, d.y, d.w, d.h, '#cbb98a')
+    const acak = mulberry32(777)
+    g.fillStyle = 'rgba(141,110,99,0.55)'
+    for (let i = 0; i < 40; i += 1) {
+      g.beginPath(); g.ellipse(d.x + 6 + acak() * (d.w - 12), d.y + 6 + acak() * (d.h - 12), 2.6, 1.8, 0, 0, Math.PI * 2); g.fill()
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const rx = d.x + 12 + i * 44
+      px(rx, d.y + 12, 36, 30, 'rgba(69,90,100,0.28)')
+      g.strokeStyle = '#455a64'; g.lineWidth = 2.5; g.strokeRect(rx, d.y + 12, 36, 30)
+      px(rx + 15, d.y + 42, 6, 12, '#37474f')
+    }
+    return true
+  }
+  return false
+}
+
 /** Lapisan statis satu peta (P2) — digambar SEKALI ke offscreen canvas
  * saat peta dibuka, lalu tiap frame tinggal `drawImage` (lihat draw()).
  *
@@ -374,119 +585,204 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   const g = c.getContext('2d')
   if (!g) return c
 
-  // Rumput + petak halus. Mode pixel: tile rumput sungguhan.
-  g.fillStyle = '#93cc6f'
+  // Tanah per area (rasa digambar tangan, aset sendiri): tiap peta punya
+  // warna dasar, bercak organik, dan cahaya belang (dapple) sendiri,
+  // bukan tile seragam yang sama di semua tempat. Semua di prerender,
+  // tanpa biaya per frame dan tanpa mengubah tabrakan/mekanik.
+  const TANAH: Record<string, string> = {
+    gerbang: '#8fc96b', kantin: '#e9d9b4', kebun: '#84ba60', maggot: '#90b768', taman: '#7dbd6a',
+  }
+  g.fillStyle = TANAH[peta.id] ?? '#93cc6f'
   g.fillRect(0, 0, peta.lebar, peta.tinggi)
-  const pixelSiap = pixel && isiTilePixel(g, 0, 0, peta.lebar, peta.tinggi, TILE.rumput, 0, 48)
-  const petak = 60
-  g.fillStyle = 'rgba(255,255,255,0.05)'
-  for (let y = 0; y < peta.tinggi; y += petak) {
-    for (let x = 0; x < peta.lebar; x += petak) {
-      if ((x / petak + y / petak) % 2 === 0) g.fillRect(x, y, petak, petak)
+  const dalamRuang = !peta.luarRuang
+  const pixelSiap = !dalamRuang && pixel && isiTilePixel(g, 0, 0, peta.lebar, peta.tinggi, TILE.rumput, 0, 48)
+  const benihTanah = 20261220 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0)
+  const acakTanah = mulberry32(benihTanah)
+  // Bercak warna besar lembut: tanah tidak rata satu warna.
+  const warnaBercak = dalamRuang
+    ? ['rgba(196,154,92,0.10)', 'rgba(255,246,220,0.12)', 'rgba(168,120,72,0.08)']
+    : ['rgba(46,125,50,0.10)', 'rgba(255,224,130,0.10)', 'rgba(90,160,70,0.12)', 'rgba(59,42,74,0.06)']
+  for (let i = 0; i < 30; i += 1) {
+    g.fillStyle = warnaBercak[i % warnaBercak.length]
+    g.beginPath()
+    g.ellipse(acakTanah() * peta.lebar, acakTanah() * peta.tinggi, 34 + acakTanah() * 74, 16 + acakTanah() * 34, acakTanah() * 0.9 - 0.45, 0, Math.PI * 2)
+    g.fill()
+  }
+  if (dalamRuang) {
+    // Lantai kantin: ubin krem hangat + garis nat, bukan rumput.
+    const ubin = 40
+    for (let y = 0; y < peta.tinggi; y += ubin) {
+      for (let x = 0; x < peta.lebar; x += ubin) {
+        if (((x / ubin) + (y / ubin)) % 2 === 0) {
+          g.fillStyle = 'rgba(255,248,225,0.20)'
+          g.fillRect(x, y, ubin, ubin)
+        }
+      }
+    }
+    g.strokeStyle = 'rgba(141,110,99,0.17)'
+    g.lineWidth = 1.5
+    for (let x = 0; x <= peta.lebar; x += ubin) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, peta.tinggi); g.stroke() }
+    for (let y = 0; y <= peta.tinggi; y += ubin) { g.beginPath(); g.moveTo(0, y); g.lineTo(peta.lebar, y); g.stroke() }
+    // Karpet jalur tengah warung, merah bata pudar.
+    g.fillStyle = 'rgba(161,59,59,0.10)'
+    rr(g, peta.lebar / 2 - 54, 36, 108, peta.tinggi - 72, 18); g.fill()
+  } else {
+    // Cahaya belang sore menembus tajuk: bintik emas miring searah
+    // bayangan pohon (ke kanan-bawah), bukan kilau acak.
+    for (let i = 0; i < 26; i += 1) {
+      const lx = acakTanah() * peta.lebar
+      const ly = acakTanah() * peta.tinggi
+      g.fillStyle = 'rgba(255,233,168,0.13)'
+      g.beginPath()
+      g.ellipse(lx, ly, 12 + acakTanah() * 22, 5 + acakTanah() * 7, -0.35, 0, Math.PI * 2)
+      g.fill()
+    }
+    // Daun gugur berkelompok di tepi dan bawah pohon.
+    const warnaDaun = ['#d98e4a', '#c46a42', '#e8b34b', '#a85b3a']
+    for (let i = 0; i < 46; i += 1) {
+      const tepi = acakTanah()
+      const dx = tepi < 0.5 ? acakTanah() * peta.lebar : (acakTanah() < 0.5 ? 18 + acakTanah() * 70 : peta.lebar - 88 + acakTanah() * 70)
+      const dy = tepi < 0.5 ? (acakTanah() < 0.5 ? 18 + acakTanah() * 60 : peta.tinggi - 78 + acakTanah() * 60) : acakTanah() * peta.tinggi
+      g.fillStyle = warnaDaun[i % warnaDaun.length]
+      g.save(); g.translate(dx, dy); g.rotate(acakTanah() * Math.PI)
+      g.beginPath(); g.ellipse(0, 0, 4.5, 2.2, 0, 0, Math.PI * 2); g.fill(); g.restore()
     }
   }
   // Tekstur rumput (benih dari id peta supaya tiap peta stabil):
   // rumpun rumput kecil, bercak hijau gelap, dan bunga-bunga kecil.
   // Digambar sebelum jalan/zona/bangunan, jadi yang tertutup tetap rapi.
-  const acakRumput = mulberry32(20261202 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
-  g.strokeStyle = '#7fb95c'
-  g.lineWidth = 1.5
-  for (let i = 0; i < 110; i += 1) {
-    const tx = acakRumput() * peta.lebar
-    const ty = acakRumput() * peta.tinggi
-    g.beginPath()
-    g.moveTo(tx - 3, ty)
-    g.lineTo(tx - 4, ty - 5)
-    g.moveTo(tx, ty)
-    g.lineTo(tx, ty - 6)
-    g.moveTo(tx + 3, ty)
-    g.lineTo(tx + 4, ty - 5)
-    g.stroke()
-  }
-  g.fillStyle = 'rgba(46,125,50,0.08)'
-  for (let i = 0; i < 16; i += 1) {
-    g.beginPath()
-    g.ellipse(acakRumput() * peta.lebar, acakRumput() * peta.tinggi, 18 + acakRumput() * 22, 10 + acakRumput() * 10, 0, 0, Math.PI * 2)
-    g.fill()
-  }
-  for (let i = 0; i < 18; i += 1) {
-    const fx = acakRumput() * peta.lebar
-    const fy = acakRumput() * peta.tinggi
-    const putih = i % 2 === 0
-    g.fillStyle = putih ? '#ffffff' : '#ffd54a'
-    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]] as const) {
+  if (!dalamRuang) {
+    const acakRumput = mulberry32(20261202 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
+    for (let i = 0; i < 150; i += 1) {
+      const tx = acakRumput() * peta.lebar
+      const ty = acakRumput() * peta.tinggi
+      g.strokeStyle = i % 3 === 0 ? '#a8d97e' : i % 3 === 1 ? '#7fb95c' : '#5da24e'
+      g.lineWidth = 1.6
       g.beginPath()
-      g.arc(fx + dx, fy + dy, 2, 0, Math.PI * 2)
-      g.fill()
+      g.moveTo(tx - 3, ty); g.lineTo(tx - 5, ty - 6)
+      g.moveTo(tx, ty); g.lineTo(tx - 1, ty - 7)
+      g.moveTo(tx + 3, ty); g.lineTo(tx + 5, ty - 5)
+      g.stroke()
     }
-    g.fillStyle = putih ? '#f2b705' : '#ef6c00'
-    g.beginPath()
-    g.arc(fx, fy, 2, 0, Math.PI * 2)
-    g.fill()
+    // Bunga berkelompok, bukan tersebar rata seperti pola.
+    for (let kelompok = 0; kelompok < 7; kelompok += 1) {
+      const kx = 40 + acakRumput() * (peta.lebar - 80)
+      const ky = 40 + acakRumput() * (peta.tinggi - 80)
+      for (let i = 0; i < 6; i += 1) {
+        const fx = kx + (acakRumput() - 0.5) * 44
+        const fy = ky + (acakRumput() - 0.5) * 30
+        g.fillStyle = i % 2 === 0 ? '#ffffff' : '#ffd54a'
+        for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]] as const) {
+          g.beginPath(); g.arc(fx + dx, fy + dy, 2, 0, Math.PI * 2); g.fill()
+        }
+        g.fillStyle = i % 2 === 0 ? '#f2b705' : '#ef6c00'
+        g.beginPath(); g.arc(fx, fy, 2, 0, Math.PI * 2); g.fill()
+      }
+    }
   }
 
-  // Jalan tanah utama (nanti tertutup zona/bangunan bila bersilangan).
-  // Posisi dan lebar tetap; tepi ditegaskan, kerikil, dan garis tengah.
-  g.fillStyle = 'rgba(233,212,166,0.6)'
-  g.fillRect(0, peta.tinggi / 2 - 26, peta.lebar, 52)
-  g.fillRect(peta.lebar / 2 - 26, 0, 52, peta.tinggi)
-  if (pixelSiap) {
-    isiTilePixel(g, 0, peta.tinggi / 2 - 26, peta.lebar, 52, TILE.paving, 0, 48)
-    isiTilePixel(g, peta.lebar / 2 - 26, 0, 52, peta.tinggi, TILE.paving, 0, 48)
-  }
-  const acakJalan = mulberry32(20261203 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
-  g.fillStyle = 'rgba(141,110,99,0.5)'
-  for (let i = 0; i < 60; i += 1) {
+  if (!dalamRuang) {
+    // Jalan paving utama + jalan setapak melengkung (desire path) ke
+    // sudut area, supaya peta tidak terasa grid lurus semata.
+    g.fillStyle = 'rgba(233,212,166,0.6)'
+    g.fillRect(0, peta.tinggi / 2 - 26, peta.lebar, 52)
+    g.fillRect(peta.lebar / 2 - 26, 0, 52, peta.tinggi)
+    if (pixelSiap) {
+      isiTilePixel(g, 0, peta.tinggi / 2 - 26, peta.lebar, 52, TILE.paving, 0, 48)
+      isiTilePixel(g, peta.lebar / 2 - 26, 0, 52, peta.tinggi, TILE.paving, 0, 48)
+      g.fillStyle = 'rgba(233,201,150,0.34)'
+      g.fillRect(0, peta.tinggi / 2 - 26, peta.lebar, 52)
+      g.fillRect(peta.lebar / 2 - 26, 0, 52, peta.tinggi)
+    }
+    g.strokeStyle = 'rgba(233,212,166,0.42)'
+    g.lineCap = 'round'
+    const setapak: [number, number, number, number, number, number][] = [
+      [peta.lebar / 2, peta.tinggi / 2, peta.lebar * 0.28, peta.tinggi * 0.34, 70, 80],
+      [peta.lebar / 2, peta.tinggi / 2, peta.lebar * 0.72, peta.tinggi * 0.66, peta.lebar - 70, peta.tinggi - 80],
+      [peta.lebar / 2, peta.tinggi / 2, peta.lebar * 0.74, peta.tinggi * 0.3, peta.lebar - 80, 76],
+    ]
+    const cermin = peta.id === 'kebun' || peta.id === 'maggot'
+    for (const [ax1, ay1, acx, acy, ax2, ay2] of setapak) {
+      const [x1, y1, cx, cy, x2, y2] = cermin
+        ? [peta.lebar - ax1, ay1, peta.lebar - acx, acy, peta.lebar - ax2, ay2]
+        : [ax1, ay1, acx, acy, ax2, ay2]
+      g.lineWidth = 30
+      g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke()
+      g.strokeStyle = 'rgba(184,155,94,0.35)'; g.lineWidth = 2
+      g.beginPath(); g.moveTo(x1, y1 - 15); g.quadraticCurveTo(cx, cy - 15, x2, y2 - 12); g.stroke()
+      g.strokeStyle = 'rgba(233,212,166,0.42)'
+    }
+    // Batu pijakan di setapak taman/kebun.
+    if (peta.id === 'taman' || peta.id === 'kebun') {
+      for (let i = 0; i < 7; i += 1) {
+        const bx = 110 + i * 82 + (i % 2) * 16
+        const by = peta.tinggi - 96 - (i % 3) * 14
+        g.fillStyle = 'rgba(59,42,74,0.18)'
+        g.beginPath(); g.ellipse(bx + 3, by + 4, 12, 4.5, 0, 0, Math.PI * 2); g.fill()
+        g.fillStyle = 'rgba(207,196,168,0.85)'
+        g.beginPath(); g.ellipse(bx, by, 12, 6, 0.08, 0, Math.PI * 2); g.fill()
+        g.fillStyle = 'rgba(255,255,255,0.35)'
+        g.beginPath(); g.ellipse(bx - 4, by - 2, 6, 2.4, 0.08, 0, Math.PI * 2); g.fill()
+      }
+    }
+    const acakJalan = mulberry32(20261203 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0))
+    g.fillStyle = 'rgba(141,110,99,0.32)'
+    for (let i = 0; i < 34; i += 1) {
+      g.beginPath()
+      g.ellipse(acakJalan() * peta.lebar, peta.tinggi / 2 - 22 + acakJalan() * 44, 2.5, 1.8, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+    for (let i = 0; i < 34; i += 1) {
+      g.beginPath()
+      g.ellipse(peta.lebar / 2 - 22 + acakJalan() * 44, acakJalan() * peta.tinggi, 2.5, 1.8, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+    // Retak paving halus + genangan memantulkan langit sore.
+    g.strokeStyle = 'rgba(110,88,70,0.4)'; g.lineWidth = 1.4
+    for (let i = 0; i < 8; i += 1) {
+      const rx = 60 + acakJalan() * (peta.lebar - 120)
+      const ry = peta.tinggi / 2 - 18 + acakJalan() * 36
+      g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + 14, ry + 4); g.lineTo(rx + 24, ry - 3); g.stroke()
+    }
+    const genangan: [number, number, number][] = peta.id === 'gerbang'
+      ? [[300, 332, 34], [452, 404, 26], [168, 252, 22]]
+      : peta.id === 'taman' ? [[420, 392, 26]] : peta.id === 'kebun' ? [[470, 330, 24]] : []
+    for (const [gx, gy, gr] of genangan) {
+      const grad = g.createLinearGradient(gx - gr, gy, gx + gr, gy)
+      grad.addColorStop(0, 'rgba(126,200,232,0.55)')
+      grad.addColorStop(0.55, 'rgba(255,214,150,0.55)')
+      grad.addColorStop(1, 'rgba(126,200,232,0.45)')
+      g.fillStyle = grad
+      g.beginPath(); g.ellipse(gx, gy, gr, gr * 0.30, -0.06, 0, Math.PI * 2); g.fill()
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.6
+      g.beginPath(); g.ellipse(gx - gr * 0.25, gy - 2, gr * 0.42, gr * 0.13, -0.06, Math.PI * 1.05, Math.PI * 1.75); g.stroke()
+      g.strokeStyle = 'rgba(255,255,255,0.35)'
+      g.beginPath(); g.ellipse(gx + gr * 0.3, gy + 2, gr * 0.3, gr * 0.1, -0.06, 0, Math.PI * 2); g.stroke()
+    }
+    g.strokeStyle = 'rgba(184,155,94,0.55)'
+    g.lineWidth = 2
     g.beginPath()
-    g.ellipse(acakJalan() * peta.lebar, peta.tinggi / 2 - 22 + acakJalan() * 44, 2.5, 1.8, 0, 0, Math.PI * 2)
-    g.fill()
+    g.moveTo(0, peta.tinggi / 2 - 26); g.lineTo(peta.lebar, peta.tinggi / 2 - 26)
+    g.moveTo(0, peta.tinggi / 2 + 26); g.lineTo(peta.lebar, peta.tinggi / 2 + 26)
+    g.moveTo(peta.lebar / 2 - 26, 0); g.lineTo(peta.lebar / 2 - 26, peta.tinggi)
+    g.moveTo(peta.lebar / 2 + 26, 0); g.lineTo(peta.lebar / 2 + 26, peta.tinggi)
+    g.stroke()
   }
-  for (let i = 0; i < 60; i += 1) {
-    g.beginPath()
-    g.ellipse(peta.lebar / 2 - 22 + acakJalan() * 44, acakJalan() * peta.tinggi, 2.5, 1.8, 0, 0, Math.PI * 2)
-    g.fill()
-  }
-  g.strokeStyle = '#b89b5e'
-  g.lineWidth = 2
-  g.beginPath()
-  g.moveTo(0, peta.tinggi / 2 - 26)
-  g.lineTo(peta.lebar, peta.tinggi / 2 - 26)
-  g.moveTo(0, peta.tinggi / 2 + 26)
-  g.lineTo(peta.lebar, peta.tinggi / 2 + 26)
-  g.moveTo(peta.lebar / 2 - 26, 0)
-  g.lineTo(peta.lebar / 2 - 26, peta.tinggi)
-  g.moveTo(peta.lebar / 2 + 26, 0)
-  g.lineTo(peta.lebar / 2 + 26, peta.tinggi)
-  g.stroke()
-  g.strokeStyle = 'rgba(141,110,99,0.45)'
-  g.lineWidth = 2
-  g.setLineDash([14, 12])
-  g.beginPath()
-  g.moveTo(0, peta.tinggi / 2)
-  g.lineTo(peta.lebar, peta.tinggi / 2)
-  g.moveTo(peta.lebar / 2, 0)
-  g.lineTo(peta.lebar / 2, peta.tinggi)
-  g.stroke()
-  g.setLineDash([])
 
   // Zona: area berwarna + label. Di layar sempit, label zona dekoratif
   // (tanpa misi, mis. Plaza / Teras / Taman & Toilet / Pos Data)
   // disembunyikan — warnanya tetap terlihat, hanya teksnya yang hilang.
   for (const z of peta.zona) {
-    g.globalAlpha = 0.2
+    g.globalAlpha = 0.11
     g.fillStyle = z.warna
     rr(g, z.x, z.y, z.w, z.h, 14)
     g.fill()
-    g.globalAlpha = 1
+    g.globalAlpha = 0.26
     g.strokeStyle = z.warna
-    g.lineWidth = 3
+    g.lineWidth = 2
     rr(g, z.x, z.y, z.w, z.h, 14)
     g.stroke()
-    // Bingkai dalam tipis supaya area zona terbaca rapi di atas rumput.
-    g.strokeStyle = 'rgba(255,255,255,0.55)'
-    g.lineWidth = 1.5
-    rr(g, z.x + 5, z.y + 5, z.w - 10, z.h - 10, 10)
-    g.stroke()
+    g.globalAlpha = 1
     if (sempit) continue // HP: label zona diganti HUD lokasi + label NPC/misi dekat
     // Label zona yang sama dengan nama peta (Gerbang/Kantin) tidak digambar:
     // pil titik bab ("Bab 1 · Gerbang") sudah menyebutnya, dua label sama
@@ -514,6 +810,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
   // genting + jendela + pintu; rect sedang (bedeng/meja/kolam) hanya
   // garis dalam + garis papan; dinding tepi tipis hanya kilau tepi.
   for (const d of peta.dinding) {
+    if (gambarBangunanArea(g, peta, d)) continue
     g.fillStyle = '#8d6e63'
     rr(g, d.x, d.y, d.w, d.h, 6)
     g.fill()
@@ -646,7 +943,7 @@ function bangunStatis(peta: PetaDunia, sempit = false, panelSurya = false, pohon
 
   // Pohon hias di tepi peta (benih dari id peta supaya tiap peta beda).
   const benihPohon = 20261124 + [...peta.id].reduce((a, ch) => a + ch.charCodeAt(0), 0)
-  for (const t of posisiPohon(peta, benihPohon)) {
+  for (const t of dalamRuang ? [] : posisiPohon(peta, benihPohon)) {
     if (!(pixelSiap && gambarPropPixel(g, t.r > 20 ? 'pohonBesar' : 'pohonKecil', t.x, t.y + 16, t.r / 22))) {
       gambarPohon(g, t.x, t.y, t.r)
     }
@@ -718,6 +1015,71 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): vo
     g.fillStyle = '#335141'; g.font = fontLabelCanvas(8)
     baris.forEach((b, i) => g.fillText(b, x, y - 6 + i * 9))
   }
+  const kucingTidur = (x: number, y: number, warna = '#e8a34b') => {
+    // Kucing kampung melingkar tidur di tempat hangat (gambar sendiri).
+    bayangan(x, y + 8, 22)
+    g.fillStyle = warna
+    g.beginPath(); g.ellipse(x, y, 17, 9, 0, 0, Math.PI * 2); g.fill()
+    g.beginPath(); g.arc(x + 13, y - 3, 7, 0, Math.PI * 2); g.fill()
+    px(x + 8, y - 12, 4, 5, warna); px(x + 15, y - 12, 4, 5, warna)
+    g.strokeStyle = warna; g.lineWidth = 4; g.lineCap = 'round'
+    g.beginPath(); g.arc(x - 4, y + 2, 14, Math.PI * 0.15, Math.PI * 0.95); g.stroke()
+    g.strokeStyle = 'rgba(90,55,25,0.55)'; g.lineWidth = 1.8
+    for (const dx of [-8, -2, 4]) { g.beginPath(); g.moveTo(x + dx, y - 7); g.lineTo(x + dx + 2, y - 1); g.stroke() }
+    g.strokeStyle = '#5a3720'; g.lineWidth = 1.6
+    g.beginPath(); g.moveTo(x + 10, y - 3); g.lineTo(x + 14, y - 3); g.stroke()
+  }
+  const motor = (x: number, y: number, warna = '#3b7ea1') => {
+    bayangan(x, y + 12, 34)
+    g.strokeStyle = '#263238'; g.lineWidth = 4
+    for (const dx of [-20, 20]) { g.beginPath(); g.arc(x + dx, y + 6, 9, 0, Math.PI * 2); g.stroke() }
+    px(x - 16, y - 8, 30, 9, warna)
+    px(x - 20, y - 13, 18, 6, '#263238')
+    px(x + 12, y - 16, 5, 14, warna)
+    px(x + 16, y - 19, 10, 4, '#263238')
+    px(x - 4, y + 1, 14, 5, '#455a64')
+  }
+  const gerobak = (x: number, y: number) => {
+    bayangan(x, y + 26, 40)
+    px(x - 30, y - 6, 60, 30, '#8a5a3b')
+    px(x - 30, y - 6, 60, 7, '#a9713f')
+    px(x - 24, y - 30, 48, 24, 'rgba(191,227,242,0.75)')
+    px(x - 28, y - 36, 56, 7, '#2e7d4f')
+    for (const dx of [-18, 18]) { g.fillStyle = '#263238'; g.beginPath(); g.arc(x + dx, y + 28, 8, 0, Math.PI * 2); g.fill() }
+    px(x - 16, y - 20, 10, 12, '#e8c98a'); px(x + 2, y - 20, 10, 12, '#e76f9a')
+    g.strokeStyle = '#6d4c41'; g.lineWidth = 3
+    g.beginPath(); g.moveTo(x + 30, y + 8); g.lineTo(x + 46, y + 18); g.stroke()
+  }
+  const lampuTaman = (x: number, y: number) => {
+    bayangan(x, y + 30, 14)
+    px(x - 2, y, 4, 30, '#37474f')
+    g.fillStyle = 'rgba(255,217,138,0.30)'; g.beginPath(); g.arc(x, y - 6, 15, 0, Math.PI * 2); g.fill()
+    g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(x, y - 6, 6, 0, Math.PI * 2); g.fill()
+    px(x - 8, y - 15, 16, 4, '#37474f')
+  }
+  const semak = (x: number, y: number, r = 20) => {
+    bayangan(x, y + r * 0.55, r)
+    for (const [dx, dy, rr2, warna] of [[-r * 0.55, 2, r * 0.62, '#2e7d4f'], [r * 0.5, 3, r * 0.58, '#3f8a52'], [0, -r * 0.32, r * 0.72, '#57a863']] as const) {
+      g.fillStyle = warna; g.beginPath(); g.arc(x + dx, y + dy, rr2, 0, Math.PI * 2); g.fill()
+    }
+    const acak = mulberry32(Math.round(x * 3 + y))
+    for (let i = 0; i < 7; i += 1) {
+      g.fillStyle = i % 2 ? '#e76f9a' : '#ffd54a'
+      g.beginPath(); g.arc(x + (acak() - 0.5) * r * 1.5, y + (acak() - 0.5) * r, 2.4, 0, Math.PI * 2); g.fill()
+    }
+  }
+  const ember = (x: number, y: number, warna = '#3b7ea1') => {
+    bayangan(x, y + 12, 15)
+    px(x - 9, y - 8, 18, 18, warna); px(x - 11, y - 12, 22, 5, warna)
+    px(x - 7, y - 10, 14, 3, 'rgba(191,227,242,0.9)')
+  }
+  const karung = (x: number, y: number, warna = '#c9b189') => {
+    bayangan(x, y + 14, 18)
+    g.fillStyle = warna
+    g.beginPath(); g.ellipse(x, y, 15, 16, 0, 0, Math.PI * 2); g.fill()
+    px(x - 6, y - 20, 12, 7, warna)
+    px(x - 9, y - 4, 18, 4, 'rgba(90,65,40,0.35)')
+  }
   if (peta.id === 'gerbang') {
     // Tiang bendera + umbul-umbul sore, sepeda parkir, pot, bangku.
     bayangan(612, 150, 42); px(610, 54, 4, 96, '#e8e0cc')
@@ -735,16 +1097,40 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): vo
     g.strokeStyle = 'rgba(38,50,56,.65)'; g.lineWidth = 2
     g.beginPath(); g.moveTo(30, 330); g.quadraticCurveTo(72, 342, 116, 330); g.stroke()
     px(42, 334, 14, 18, '#fdf6e3'); px(62, 337, 14, 16, '#7ec8e8'); px(82, 334, 14, 18, '#e76f9a')
+    // Parkir motor guru, gerobak jajanan di luar pagar, kucing tidur
+    // di bawah bangku, semak bunga sudut, lampu halaman.
+    motor(96, 84); motor(158, 84, '#a13b3b')
+    gerobak(648, 330)
+    kucingTidur(548, 318)
+    semak(56, 250, 22); semak(668, 118, 20); semak(452, 96, 18)
+    lampuTaman(216, 330); lampuTaman(512, 330)
+    papan(104, 438, 'SMAN 55', ['Adiwiyata'])
+    g.strokeStyle = 'rgba(38,50,56,0.55)'; g.lineWidth = 2
+    g.beginPath(); g.moveTo(16, 296); g.lineTo(64, 308); g.lineTo(112, 294); g.lineTo(158, 306); g.stroke()
+    g.beginPath(); g.moveTo(16, 308); g.lineTo(64, 320); g.lineTo(112, 306); g.lineTo(158, 318); g.stroke()
+    // Garis kuning-hitam tepi jalan masuk gerbang.
+    for (let i = 0; i < 8; i += 1) px(292 + i * 18, 452, 18, 7, i % 2 ? '#263238' : '#f2b705')
   } else if (peta.id === 'kantin') {
-    papan(128, 150, 'MENU', ['Nasi', 'Es teh', 'Buah'])
+    papan(104, 316, 'MENU', ['Nasi', 'Es teh', 'Buah'])
     bangku(180, 356); bangku(360, 356); bangku(540, 356)
     pot(96, 300); pot(624, 300, '#f2b705')
-    // Etalase warung: toples kerupuk + botol sambal kecil.
-    for (let i = 0; i < 4; i++) { px(250 + i * 34, 118, 22, 28, 'rgba(191,227,242,.85)'); px(250 + i * 34, 112, 22, 6, '#a13b3b'); px(255 + i * 34, 130, 12, 10, '#e8c98a') }
     sepeda(646, 150)
     // Termos es teh + kursi plastik warung.
     px(606, 330, 16, 26, '#a13b3b'); px(609, 324, 10, 7, '#7a2a2a'); px(610, 340, 8, 8, '#fdf6e3')
     px(96, 352, 26, 6, '#3b7ea1'); px(100, 358, 5, 14, '#2e6b8c'); px(113, 358, 5, 14, '#2e6b8c'); px(96, 338, 26, 5, '#3b7ea1')
+    // Galon + dispenser, rak piring, jam dinding, kipas, tanaman gantung.
+    px(560, 196, 18, 30, '#7ec8e8'); px(564, 188, 10, 9, '#3b7ea1')
+    px(556, 226, 26, 20, '#fdf6e3'); px(562, 232, 6, 6, '#a13b3b'); px(572, 232, 6, 6, '#3b7ea1')
+    for (let i = 0; i < 3; i += 1) px(88, 196 + i * 14, 44, 4, '#8a5a3b')
+    for (let i = 0; i < 4; i += 1) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(98 + i * 11, 192, 5, 0, Math.PI * 2); g.fill() }
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(320, 66, 15, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = '#37474f'; g.lineWidth = 2.5; g.beginPath(); g.arc(320, 66, 15, 0, Math.PI * 2); g.stroke()
+    g.lineWidth = 2; g.beginPath(); g.moveTo(320, 66); g.lineTo(320, 56); g.moveTo(320, 66); g.lineTo(328, 70); g.stroke()
+    for (const gx of [150, 490]) {
+      px(gx, 36, 3, 22, '#6d4c41')
+      semak(gx + 2, 66, 14)
+    }
+    kucingTidur(556, 420, '#b8b0a0')
   } else if (peta.id === 'kebun') {
     papan(110, 300, 'KEBUN', ['Siram', 'Pupuk'])
     pot(90, 392); pot(650, 392); bangku(360, 404)
@@ -752,12 +1138,59 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia): vo
     bayangan(610, 310, 36); px(584, 286, 52, 18, '#6d4c41'); px(590, 278, 40, 10, '#4e342e')
     g.fillStyle = '#263238'; g.beginPath(); g.arc(610, 312, 9, 0, Math.PI * 2); g.fill()
     g.strokeStyle = '#8a6a2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(560, 316); g.lineTo(574, 282); g.stroke()
+    // Polybag bibit berbaris, ember siram, selang melingkar, karung
+    // pupuk, orang-orangan kebun kecil, semak sudut.
+    for (let i = 0; i < 6; i += 1) {
+      const bx = 452 + i * 26
+      px(bx, 262, 16, 14, '#263238'); px(bx + 5, 252, 4, 10, '#4d8a4f')
+      px(bx + 1, 248, 6, 5, '#6fbf5e'); px(bx + 9, 249, 6, 5, '#57a863')
+    }
+    ember(250, 330); ember(282, 338, '#e8a34b')
+    g.strokeStyle = '#2e7d4f'; g.lineWidth = 4
+    g.beginPath(); g.arc(120, 350, 20, 0, Math.PI * 2); g.stroke()
+    g.beginPath(); g.arc(120, 350, 12, 0, Math.PI * 2); g.stroke()
+    karung(660, 150); karung(628, 164, '#b89b6e')
+    px(382, 118, 4, 52, '#8a6a2f')
+    px(356, 132, 56, 5, '#8a6a2f')
+    px(368, 122, 32, 26, '#7ec8e8')
+    g.fillStyle = '#e8c98a'; g.beginPath(); g.arc(384, 108, 11, 0, Math.PI * 2); g.fill()
+    px(368, 94, 32, 6, '#c98a2e')
+    semak(56, 250, 20); semak(676, 330, 20)
   } else if (peta.id === 'taman') {
     bangku(150, 300); pot(96, 150); pot(624, 392, '#f2b705'); sepeda(646, 150)
     papan(620, 300, 'TAMAN', ['Jaga', 'air'])
+    // Lampu taman, semak bunga, keran air + ember, kucing di bangku,
+    // batu besar dan rumpun pakis tepi kolam.
+    lampuTaman(300, 300); lampuTaman(560, 150); lampuTaman(120, 440)
+    semak(250, 120, 20); semak(668, 440, 22); semak(420, 452, 18)
+    px(332, 394, 6, 24, '#7d8a94'); px(332, 390, 18, 5, '#8a9aa5'); px(346, 395, 5, 8, '#5d6d77')
+    px(338, 382, 4, 9, '#5d6d77'); px(332, 380, 16, 4, '#a13b3b')
+    px(347, 406, 3, 6, 'rgba(126,200,232,0.9)')
+    ember(356, 424)
+    kucingTidur(150, 316, '#8a7a68')
+    g.fillStyle = '#9a927f'; g.beginPath(); g.ellipse(214, 196, 20, 11, 0.1, 0, Math.PI * 2); g.fill()
+    g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(206, 192, 10, 5, 0.1, 0, Math.PI * 2); g.fill()
   } else if (peta.id === 'maggot') {
     papan(120, 380, 'KOMPOS', ['Sisa', 'daun'])
     pot(640, 392); bangku(360, 404)
+    // Ember sisa makanan, karung daun kering, timbangan, papan jadwal,
+    // semak dan lampu pos.
+    ember(300, 300, '#e8a34b'); ember(336, 312, '#4d8a4f')
+    karung(560, 300); karung(594, 316, '#a8b87a'); karung(528, 320, '#c9b189')
+    px(452, 356, 30, 8, '#37474f'); px(464, 330, 6, 28, '#37474f')
+    g.fillStyle = '#fdf6e3'; g.beginPath(); g.arc(467, 322, 13, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = '#37474f'; g.lineWidth = 2; g.beginPath(); g.arc(467, 322, 13, 0, Math.PI * 2); g.stroke()
+    g.beginPath(); g.moveTo(467, 322); g.lineTo(475, 314); g.stroke()
+    papan(560, 120, 'JADWAL', ['Pakan', 'Panen'])
+    semak(64, 180, 20); semak(596, 440, 20)
+    lampuTaman(250, 180)
+    kucingTidur(180, 440)
+    for (let i = 0; i < 3; i += 1) {
+      const bx = 376 + i * 44
+      bayangan(bx + 18, 352, 24)
+      px(bx, 322, 38, 26, '#263238'); px(bx + 3, 325, 32, 20, '#37474f')
+      px(bx + 6, 328, 26, 6, 'rgba(232,201,138,0.7)')
+    }
   }
 }
 
@@ -1384,6 +1817,90 @@ function warnaTintWaktu(): string {
   if (jam >= 10 && jam < 15) return 'rgba(255,214,140,0.09)'
   if (jam >= 15 && jam < 18) return 'rgba(255,140,60,0.18)'
   return 'rgba(20,40,90,0.18)'
+}
+
+/** Lapisan latar depan + grade cahaya (kedalaman seperti adegan
+ * slice-of-life): tajuk daun menggantung di sudut atas layar, rumput
+ * siluet di tepi bawah, gradasi emas diagonal dan vinyet hangat.
+ * Digambar sesudah aktor, sebelum label, jadi label tetap terbaca dan
+ * HUD/joystick DOM tidak tertutup. Koordinat jendela kamera. */
+function gambarLatarDepanSore(
+  g: CanvasRenderingContext2D,
+  jx: number,
+  jy: number,
+  vw: number,
+  vh: number,
+  detik: number,
+  reduced: boolean,
+  luarRuang: boolean,
+): void {
+  const jam = new Date().getHours()
+  const malam = jam < 5 || jam >= 18
+  // Grade menyatu di atas aktor juga (tint lama hanya di bawah aktor).
+  const grad = g.createLinearGradient(jx, jy, jx + vw, jy + vh)
+  if (malam) {
+    grad.addColorStop(0, 'rgba(24,42,92,0.10)')
+    grad.addColorStop(1, 'rgba(10,18,48,0.16)')
+  } else if (jam >= 15) {
+    grad.addColorStop(0, 'rgba(255,196,96,0.10)')
+    grad.addColorStop(0.55, 'rgba(255,150,70,0.05)')
+    grad.addColorStop(1, 'rgba(120,60,90,0.08)')
+  } else {
+    grad.addColorStop(0, 'rgba(255,230,160,0.07)')
+    grad.addColorStop(1, 'rgba(90,140,90,0.05)')
+  }
+  g.fillStyle = grad
+  g.fillRect(jx, jy, vw, vh)
+  // Vinyet hangat lembut di tepi.
+  const vinyet = g.createRadialGradient(jx + vw / 2, jy + vh / 2, Math.min(vw, vh) * 0.42, jx + vw / 2, jy + vh / 2, Math.max(vw, vh) * 0.78)
+  vinyet.addColorStop(0, 'rgba(40,24,40,0)')
+  vinyet.addColorStop(1, malam ? 'rgba(8,12,36,0.30)' : 'rgba(59,42,74,0.20)')
+  g.fillStyle = vinyet
+  g.fillRect(jx, jy, vw, vh)
+  if (!luarRuang) return
+  const goyang = reduced ? 0 : Math.sin(detik * 0.7) * 2
+  // Tajuk daun sudut atas kiri/kanan, sebagian keluar layar.
+  const tajuk = (cx: number, cy: number, arah: number) => {
+    const daun: [number, number, number, string][] = [
+      [0, 0, 25, 'rgba(30,77,46,0.92)'], [arah * 22, 6, 20, 'rgba(46,107,62,0.92)'], [arah * 9, 18, 18, 'rgba(36,92,54,0.92)'],
+      [arah * 39, -5, 16, 'rgba(46,107,62,0.9)'], [arah * 28, 19, 14, 'rgba(63,138,82,0.9)'], [arah * 48, 12, 11, 'rgba(36,92,54,0.88)'],
+      [arah * 15, 31, 10, 'rgba(46,107,62,0.88)'],
+    ]
+    for (const [dx, dy, r, warna] of daun) {
+      g.fillStyle = warna
+      g.beginPath(); g.arc(cx + dx + goyang * (r / 25), cy + dy, r, 0, Math.PI * 2); g.fill()
+    }
+    g.fillStyle = 'rgba(255,217,138,0.20)'
+    g.beginPath(); g.arc(cx + arah * 26 + goyang, cy + 16, 13, 0, Math.PI * 2); g.fill()
+    // Daun menjuntai.
+    g.strokeStyle = '#245c36'; g.lineWidth = 3; g.lineCap = 'round'
+    for (const dx of [8, 30, 52]) {
+      g.beginPath()
+      g.moveTo(cx + arah * dx, cy + 22)
+      g.quadraticCurveTo(cx + arah * (dx + 3) + goyang, cy + 36, cx + arah * dx + goyang * 1.4, cy + 46)
+      g.stroke()
+      g.fillStyle = '#3f8a52'
+      for (const [ly, lr] of [[30, 4], [38, 4.6], [46, 3.6]] as const) {
+        g.beginPath(); g.ellipse(cx + arah * (dx + 3) + goyang * 1.2, cy + ly, lr, lr * 1.5, arah * 0.5, 0, Math.PI * 2); g.fill()
+        g.beginPath(); g.ellipse(cx + arah * (dx - 3) + goyang * 1.2, cy + ly + 3, lr * 0.85, lr * 1.3, arah * -0.5, 0, Math.PI * 2); g.fill()
+      }
+    }
+  }
+  tajuk(jx - 6, jy - 14, 1)
+  tajuk(jx + vw + 6, jy - 18, -1)
+  // Rumput siluet tepi bawah, jarang dan pendek supaya joystick bersih.
+  g.strokeStyle = malam ? 'rgba(16,40,30,0.6)' : 'rgba(30,77,46,0.38)'
+  g.lineWidth = 2.4; g.lineCap = 'round'
+  const acak = mulberry32(20261221)
+  for (let i = 0; i < 26; i += 1) {
+    const gx = jx + acak() * vw
+    const tinggi = 6 + acak() * 8
+    const miring = (acak() - 0.5) * 7 + goyang * 0.7
+    g.beginPath()
+    g.moveTo(gx, jy + vh + 2)
+    g.quadraticCurveTo(gx + miring * 0.4, jy + vh - tinggi * 0.6, gx + miring, jy + vh - tinggi)
+    g.stroke()
+  }
 }
 
 function gambarNpc(
@@ -3658,7 +4175,7 @@ export function Jelajah({
               const melayang = n.nama === 'Magi' && !reduced ? Math.round(Math.sin(detik * 2.4 + n.x) * 3) : 0
               const berhasil = n.nama === 'Magi'
                 ? gambarSpritePixel(ctx, namaSprite, n.x, n.y + 16 + melayang, 50, 'bawah', false, reduced ? 1 : detik + n.x * 0.01)
-                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 68, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
+                : gambarNpcPixelEkspresif(ctx, n.nama, n.x, n.y + 16, 71, detik, reduced, n.id === dekatId, Math.abs(Math.cos(n.sudut)) > Math.abs(Math.sin(n.sudut)) ? (Math.cos(n.sudut) < 0 ? 'kiri' : 'kanan') : (Math.sin(n.sudut) < 0 ? 'atas' : 'bawah'), !!n.gerak && !reduced, n.fase, {
                   jarak: Math.hypot(p.x - n.x, p.y - n.y),
                   pandangX: Math.max(-1, Math.min(1, (p.x - n.x) / 60)),
                   pandangY: Math.max(-1, Math.min(1, (p.y - n.y) / 60)),
@@ -3717,7 +4234,7 @@ export function Jelajah({
                   : 'cewek'
             gambarBayangan(ctx, p.x, p.y + 15, 14, 5)
             if (
-              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 72, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
+              gambarPemainPixelEkspresif(ctx, namaSprite, p.x, p.y + 16, 75, p.arah, p.bergerak, p.fase, detik, reduced, penampilanPixel, null, !!dekatId, {
                 detikIdle: p.bergerak ? 0 : Math.max(0, detik - diamSejakRef.current),
                 emote: emoteRef.current?.id ?? null,
                 emoteMulai: emoteRef.current?.mulai,
@@ -3759,6 +4276,7 @@ export function Jelajah({
       })
       aktor.sort((a, b) => a.y - b.y)
       for (const a of aktor) a.gambar()
+      gambarLatarDepanSore(ctx, jendelaX, jendelaY, vw, vh, detik, reduced, peta.luarRuang)
       // Lapisan label di ATAS tokoh (audit 18 Des sore): label zona,
       // portal, tanaman, dan bak digambar ulang sesudah aktor supaya
       // tidak tertutup tokoh/semak/pil lain. Label NPC digambar paling

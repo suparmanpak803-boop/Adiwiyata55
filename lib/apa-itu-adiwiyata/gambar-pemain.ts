@@ -27,7 +27,7 @@ export interface PemainState {
  * terlihat "menapak" di tanah, bukan tempelan. Dipakai pemain, NPC, pohon,
  * meja, dan bak di semua peta. */
 export function gambarBayangan(g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) {
-  g.fillStyle = 'rgba(0,0,0,0.25)'
+  g.fillStyle = 'rgba(43,33,57,0.30)'
   g.beginPath()
   g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
   g.fill()
