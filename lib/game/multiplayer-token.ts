@@ -36,7 +36,9 @@ export function buatTokenBareng(userId: string, namaDepan: string): string | nul
 export function verifikasiTokenBareng(token: unknown): IsiTokenBareng | null {
   const kunci = kunciTanda()
   if (!kunci || typeof token !== 'string' || token.length > 512) return null
-  const [isi, tanda] = token.split('.')
+  const bagian = token.split('.')
+  if (bagian.length !== 2) return null
+  const [isi, tanda] = bagian
   if (!isi || !tanda) return null
   const harap = createHmac('sha256', kunci).update(isi).digest()
   let diberi: Buffer
@@ -52,7 +54,7 @@ export function verifikasiTokenBareng(token: unknown): IsiTokenBareng | null {
   } catch {
     return null
   }
-  if (!payload.sub || !payload.nama) return null
+  if (!payload || typeof payload !== 'object' || !payload.sub || !payload.nama) return null
   if (typeof payload.exp !== 'number' || payload.exp < Date.now()) return null
   return { sub: String(payload.sub).slice(0, 24), nama: String(payload.nama).slice(0, 12), exp: payload.exp }
 }

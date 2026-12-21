@@ -1066,6 +1066,46 @@ function milestoneBaru(saveBaru: CampaignSave, saveLama: unknown | null): Milest
       },
     })
   }
+  // Sekolahku Hijau: milestone, fasilitas selesai, dan ending baru
+  // masuk ember kredit yang sama (audit 21 Des: sebelumnya progres
+  // game baru dipercaya penuh dari klien).
+  const msLama = new Set(daftarString(saveLama, ['sekolahHijau', 'ms']))
+  for (const id of daftarString(saveBaru, ['sekolahHijau', 'ms'])) {
+    if (msLama.has(id)) continue
+    hasil.push({
+      kunci: `sh-ms:${id}`,
+      bobot: 1,
+      batalkan: (save) => {
+        if (save.sekolahHijau) save.sekolahHijau.ms = save.sekolahHijau.ms.filter((m) => m !== id)
+      },
+    })
+  }
+  const facLama = isRecord(saveLama) && isRecord(saveLama.sekolahHijau) && isRecord(saveLama.sekolahHijau.fac)
+    ? saveLama.sekolahHijau.fac : {}
+  const facBaru = saveBaru.sekolahHijau?.fac ?? {}
+  for (const [id, e] of Object.entries(facBaru)) {
+    if (e?.status !== 'selesai') continue
+    const lama = facLama[id]
+    if (isRecord(lama) && lama.status === 'selesai') continue
+    hasil.push({
+      kunci: `sh-fac:${id}`,
+      bobot: 2,
+      batalkan: (save) => {
+        if (save.sekolahHijau?.fac[id]) save.sekolahHijau.fac[id] = { status: 'bangun', selesaiHari: save.sekolahHijau.hari + 1 }
+      },
+    })
+  }
+  const endingLamaSh = isRecord(saveLama) && isRecord(saveLama.sekolahHijau)
+    ? saveLama.sekolahHijau.endingTier : null
+  if (saveBaru.sekolahHijau && saveBaru.sekolahHijau.endingTier !== null && endingLamaSh == null) {
+    hasil.push({
+      kunci: 'sh-ending',
+      bobot: 3,
+      batalkan: (save) => {
+        if (save.sekolahHijau) { save.sekolahHijau.endingTier = null; save.sekolahHijau.modeBebas = false }
+      },
+    })
+  }
   return hasil
 }
 
@@ -1269,6 +1309,29 @@ export function cekSimpananServer(
   // Daftar Kecilku kosmetik tanpa koin: hanya id dikenal yang disimpan.
   save.daftarKecil = normalisasiDaftarKecil(save.daftarKecil)
   if (save.sekolahHijau) save.sekolahHijau = normalisasiSekolahHijau(save.sekolahHijau)
+  // Delta ekonomi/hari Sekolahku Hijau dibatasi terhadap simpanan
+  // lama + waktu server berlalu (audit 21 Des). Garis dasar: simpanan
+  // lama yang sudah ada tidak ditagih mundur; kemunculan pertama
+  // dibandingkan ke nilai awal game baru.
+  if (save.sekolahHijau) {
+    const sh = save.sekolahHijau
+    const shLamaMentah = isRecord(saveLama) ? saveLama.sekolahHijau : undefined
+    const shLama = shLamaMentah ? normalisasiSekolahHijau(shLamaMentah) : undefined
+    const menitBerlalu = disimpanPadaLama
+      ? Math.max(0, (now.getTime() - new Date(disimpanPadaLama).getTime()) / 60_000)
+      : 0
+    const dasar = shLama ?? { hari: 1, rp: 50_000, ph: 0, tabungan: 0, dana: 500_000 }
+    const jepitNaik = (nilai: number, lama: number, maksNaik: number) => Math.min(nilai, lama + maksNaik)
+    const hariBaru = jepitNaik(sh.hari, dasar.hari, Math.floor(2 + menitBerlalu * 2))
+    const rpBaru = jepitNaik(sh.rp, dasar.rp, Math.floor(500_000 + menitBerlalu * 100_000))
+    const phBaru = jepitNaik(sh.ph, dasar.ph, Math.floor(200 + menitBerlalu * 20))
+    const tabBaru = jepitNaik(sh.tabungan, dasar.tabungan, Math.floor(500_000 + menitBerlalu * 100_000))
+    const danaBaru = jepitNaik(sh.dana, dasar.dana, Math.floor(1_000_000 + menitBerlalu * 100_000))
+    if (hariBaru !== sh.hari || rpBaru !== sh.rp || phBaru !== sh.ph || tabBaru !== sh.tabungan || danaBaru !== sh.dana) {
+      sh.hari = hariBaru; sh.rp = rpBaru; sh.ph = phBaru; sh.tabungan = tabBaru; sh.dana = danaBaru
+      tandaiJepit('progres')
+    }
+  }
 
   // --- Registri koleksi: hanya id dikenal dan didukung progres. ---
   const babSelesaiLama = CHAPTER_IDS.filter((id) => save.chapters[id]?.done)
@@ -1526,7 +1589,12 @@ export function cekSimpananServer(
       : isRecord(saveLama)
         ? Math.max(0, Math.min(150, Math.floor(saldoAngka(saveLama, 'arkadeKoinHariIni'))))
         : 0
-  if (lamaArkadeTanggal && arkadeTanggalBaru && arkadeTanggalBaru < lamaArkadeTanggal) {
+  if (arkadeTanggalBaru && arkadeTanggalBaru > hariIni) {
+    // Tanggal masa depan tidak boleh mereset penghitung harian.
+    save.arkadeTanggal = lamaArkadeTanggal && lamaArkadeTanggal <= hariIni ? lamaArkadeTanggal : hariIni
+    save.arkadeKoinHariIni = Math.max(arkadeKoinBaru, lamaArkadeTanggal === save.arkadeTanggal ? lamaArkadeKoin : 0)
+    tandaiJepit('progres')
+  } else if (lamaArkadeTanggal && arkadeTanggalBaru && arkadeTanggalBaru < lamaArkadeTanggal) {
     save.arkadeTanggal = lamaArkadeTanggal
     save.arkadeKoinHariIni = lamaArkadeKoin
   } else if (lamaArkadeTanggal && arkadeTanggalBaru === lamaArkadeTanggal) {

@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CampaignProvider, useCampaign } from '@/lib/apa-itu-adiwiyata/context'
 import type { CampaignSave } from '@/lib/apa-itu-adiwiyata/types'
-import { BATAS_KOIN_ARKADE_HARIAN, koinArkade, koinArkadeDiberikan, tanggalHariIni } from '@/lib/apa-itu-adiwiyata/arkade'
 import {
   ADEGAN_PERISTIWA, AKSESORI, BAK, CERITA_SAHABAT, FAKTA_HIJAU, FASILITAS, ITEM, JUDUL_BAB,
   KALIMAT_GURU, KAT_MAPEL, KEJADIAN_ACAK, KOMENTAR_AKSESORI, KOPERASI_BELI, LITTER_JENIS,
@@ -24,9 +23,6 @@ import { DINDING, KUCING, RUANG_RUMAH, objekPeta, posisiPetak, type Objek } from
 import { AUDIO_BAWAAN, aturAudio, audioBerhenti, bgm, sfx, type BgmId, type PengaturanAudio } from './audio'
 import { Kompos, Kuis, Patroli, Pilah, soalAcak } from './minigame'
 import { IkonItem, gambarIkon } from './ikon'
-import { TangkapSampah } from '../tangkap-sampah'
-import { KuisAdiwiyata } from '../kuis-adiwiyata'
-import { Trashketball } from '../trashketball'
 import './sekolah-hijau.css'
 import '../game.css'
 
@@ -338,7 +334,6 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const [npcAktif, setNpcAktif] = useState<string | null>(npcAwal ?? null)
   const [objAktif, setObjAktif] = useState<Objek | null>(() => objAwalId ? objekPeta(gAwal.peta, true).find((o) => o.id === objAwalId) ?? { id: objAwalId, label: objAwalId, x: 0, y: 0, warna: '#888' } : null)
   const [petakAktif, setPetakAktif] = useState<string | null>(petakAwal ?? null)
-  const [arkade, setArkade] = useState<null | 'tangkap' | 'kuis' | 'trashketball'>(null)
   const [duduk, setDuduk] = useState(false)
   const [pos, setPos] = useState({ x: g.x, y: g.y, dir: g.dir })
   const posRef = useRef(pos)
@@ -380,6 +375,14 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   }, [])
   const targetRef = useRef<{ jenis: 'npc' | 'objek' | 'litter' | 'petak' | 'kucing'; id: string; label: string; x: number; y: number } | null>(null)
   const simpanTimer = useRef<number | null>(null)
+  // Keluar game (unmount): hentikan BGM, lepas kunci landscape dan
+  // fullscreen supaya portal tidak tampil mendatar bermusik (audit 21 Des).
+  useEffect(() => () => {
+    audioBerhenti()
+    try { (screen.orientation as ScreenOrientation & { unlock?: () => void }).unlock?.() } catch { /* abaikan */ }
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    if (simpanTimer.current) window.clearTimeout(simpanTimer.current)
+  }, [])
   const [pengaturan, setPengaturan] = useState<Pengaturan>(PENGATURAN_BAWAAN)
   const [audioAktif, setAudioAktif] = useState(false)
   const [ceritaLangkah, setCeritaLangkah] = useState(0)
@@ -1228,23 +1231,6 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
   const skor = skorKomponen(g)
   const ind = skor.ind
   const dow = hariDalamMinggu(g.hari)
-
-  if (arkade && !pratinjau) {
-    const selesai = (game: 'tangkap' | 'kuis' | 'trashketball') => (skorArkade: number) => {
-      if (!save || !dispatch) return
-      const diminta = koinArkade(game, skorArkade)
-      const koin = koinArkadeDiberikan(diminta, save.arkadeTanggal ?? null, save.arkadeKoinHariIni ?? 0, tanggalHariIni())
-      dispatch({ type: 'ARKADE_KOIN', game, skor: skorArkade, koin })
-      beriToast(`Arkade selesai: +${koin} Koin Hijau${koin < diminta ? ` (batas ${BATAS_KOIN_ARKADE_HARIAN}/hari)` : ''}. Aturan dan skor arkade lama tidak berubah.`)
-    }
-    return (
-      <div className="sh-shell">
-        {arkade === 'tangkap' && <TangkapSampah onExit={() => setArkade(null)} onFinished={selesai('tangkap')} />}
-        {arkade === 'kuis' && <KuisAdiwiyata onExit={() => setArkade(null)} onFinished={selesai('kuis')} />}
-        {arkade === 'trashketball' && <Trashketball onExit={() => setArkade(null)} onFinished={selesai('trashketball')} />}
-      </div>
-    )
-  }
 
   if (layar === 'judul') {
     return (
@@ -2488,7 +2474,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           {npc.id === 'bu_sulastri' && g.hari === 32 && (
             <button type="button" className="sh-btn sh-utama" onClick={() => setPanel('penilaian')}>Mulai Hari Penilaian (4 pos)</button>
           )}
-          {npc.id === 'bu_sulastri' && g.hari >= 33 && (
+          {npc.id === 'bu_sulastri' && g.hari >= 33 && g.endingTier === null && !g.modeBebas && (
             <button type="button" className="sh-btn sh-utama" onClick={() => setPanel('ending')}>Dengar pengumuman hasil</button>
           )}
           {npc.id === 'raka' && hati(g, 'raka') >= 6 && (

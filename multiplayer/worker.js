@@ -137,13 +137,13 @@ export class Ruang {
     if (!p || !data || typeof data.t !== "string") return;
     if (data.t === "gerak") {
       const kini = Date.now();
-      const dt = Math.min(0.5, Math.max(0.01, (kini - p.gerakPada) / 1000));
+      const dt = Math.min(0.5, Math.max(0, (kini - p.gerakPada) / 1000));
       p.gerakPada = kini;
       const nx = Number(data.x), ny = Number(data.y);
       if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
       const dx = nx - p.x, dy = ny - p.y;
       const jarak = Math.hypot(dx, dy);
-      const maks = KECEPATAN_MAKS * dt + 6;
+      const maks = KECEPATAN_MAKS * dt + 1;
       if (jarak > maks) {
         p.x += (dx / jarak) * maks;
         p.y += (dy / jarak) * maks;
@@ -172,7 +172,9 @@ export class Ruang {
       const benda = this.misi.benda.find((b) => b.id === data.benda);
       if (!benda || !KATEGORI.includes(data.bak)) return;
       if (Math.hypot(p.x - benda.x, p.y - benda.y) > 84) return;
+      if (Date.now() - (p.pilahSalahPada ?? 0) < 500) return;
       if (data.bak !== benda.kategori) {
+        p.pilahSalahPada = Date.now();
         p.emote = "maaf"; p.emotePada = Date.now();
         this.kirimKe(id, { t: "salah", benda: benda.nama });
         this.siarkan();
@@ -186,7 +188,7 @@ export class Ruang {
       else this.tambahBenda();
       this.siarkan();
     } else if (data.t === "keluarkan") {
-      if (id !== this.hostId || data.target === id) return;
+      if (id !== this.hostId || data.target === id || !this.pemain.has(data.target)) return;
       this.usir(data.target, "dikeluarkan pembuat ruang");
     } else if (data.t === "lapor") {
       if (!this.pemain.has(data.target) || data.target === id) return;
@@ -238,13 +240,17 @@ export class RuangBareng {
 
   async fetch(request) {
     const url = new URL(request.url);
-    const payload = await verifikasiToken(url.searchParams.get("token"));
-    if (!payload) return new Response("token tidak sah", { status: 401 });
+    // Cek murah dulu sebelum callback verifikasi ke situs, supaya
+    // banjir token sampah tidak menghabiskan kuota verifikasi
+    // pemain sah (audit 21 Des).
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("butuh websocket", { status: 426 });
     }
+    if (this.ruang.pemain.size === 0 && this.ruang.kedaluwarsa) this.ruang = new Ruang();
     if (this.ruang.kedaluwarsa) return new Response("ruang kedaluwarsa", { status: 410 });
     if (!this.ruang.bolehGabung()) return new Response("terlalu banyak percobaan", { status: 429 });
+    const payload = await verifikasiToken(url.searchParams.get("token"));
+    if (!payload) return new Response("token tidak sah", { status: 401 });
     let penampilan = {};
     try { penampilan = JSON.parse(url.searchParams.get("tampil") ?? "{}"); } catch {}
     const pasangan = new WebSocketPair();
@@ -255,7 +261,13 @@ export class RuangBareng {
       server.close(4001, hasil === "penuh" ? "ruang penuh (8 pemain)" : "tidak bisa masuk ruang ini");
       return new Response(null, { status: 101, webSocket: klien });
     }
+    let pesanTerakhir = [];
     server.addEventListener("message", (ev) => {
+      if (typeof ev.data !== "string" || ev.data.length > 1024) return;
+      const kini = Date.now();
+      pesanTerakhir = pesanTerakhir.filter((x) => kini - x < 1000);
+      if (pesanTerakhir.length >= 30) return;
+      pesanTerakhir.push(kini);
       try { this.ruang.pesan(payload.sub, JSON.parse(ev.data)); } catch {}
     });
     const pergi = () => {
@@ -268,6 +280,12 @@ export class RuangBareng {
     server.addEventListener("error", pergi);
     if (!this.timer) {
       this.timer = setInterval(() => {
+        if (this.ruang.kedaluwarsa && this.ruang.pemain.size > 0) {
+          for (const ws of this.ruang.soket.values()) { try { ws.close(4004, "ruang kedaluwarsa (2 jam)"); } catch {} }
+          this.ruang = new Ruang();
+          clearInterval(this.timer); this.timer = null;
+          return;
+        }
         if (this.ruang.pemain.size > 0) this.ruang.siarkan();
       }, 200);
     }

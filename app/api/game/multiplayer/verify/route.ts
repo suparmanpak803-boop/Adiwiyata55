@@ -15,7 +15,9 @@ export async function POST(request: Request) {
   if (!(await allowRequest(`multiplayer-verify:${getClientIp(request)}`, 120, 60).catch(() => true))) {
     return NextResponse.json({ error: 'terlalu sering' }, { status: 429, headers: NO_STORE })
   }
-  const body = await request.json().catch(() => null)
+  const teks = await request.text().catch(() => '')
+  if (teks.length > 2048) return NextResponse.json({ error: 'terlalu besar' }, { status: 413, headers: NO_STORE })
+  const body = (() => { try { return JSON.parse(teks) } catch { return null } })()
   const isi = verifikasiTokenBareng(body?.token)
   if (!isi) {
     return NextResponse.json({ error: 'token tidak sah' }, { status: 401, headers: NO_STORE })

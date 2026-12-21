@@ -267,9 +267,9 @@ export async function POST(request: Request) {
       disimpanPadaLama !== undefined &&
       tanggalISO(disimpanPadaLama) === tanggalISO(basisKlien)
     if (
-      !basisCocok &&
       disimpanPadaLama !== undefined &&
-      simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)
+      ((basisKlien !== null && !basisCocok) ||
+        (!basisCocok && simpananServerLebihBaru(save.updatedAt, disimpanPadaLama)))
     ) {
       await client.query('ROLLBACK')
       return NextResponse.json(

@@ -1121,6 +1121,7 @@ const AKSI_TONGGAK = new Set<CampaignAction['type']>([
   'ADD_SPECIES',
   'FINISH_CAMPAIGN',
   'START_NEW',
+  'SET_SEKOLAH_HIJAU',
 ])
 
 const CampaignContext = createContext<CampaignContextValue | null>(null)

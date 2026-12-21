@@ -1,10 +1,14 @@
 import { redirect } from 'next/navigation'
-import { ApaItuAdiwiyata } from '@/components/game/apa-itu-adiwiyata'
+import dynamicImport from 'next/dynamic'
 import { SekolahHijau } from '@/components/game/sekolah-hijau'
 import { wajibVerifikasiBelumTerpenuhi } from '@/lib/auth/access'
 import { getAuth } from '@/lib/auth/server'
 
 export const dynamic = 'force-dynamic'
+
+// Game lama hanya jalur rollback ?sekolah-hijau=0: muat terpisah supaya
+// bundel /game pemain biasa tidak memuat dua game sekaligus (audit 21 Des).
+const ApaItuAdiwiyata = dynamicImport(() => import('@/components/game/apa-itu-adiwiyata').then((m) => m.ApaItuAdiwiyata))
 
 export const metadata = {
   title: { absolute: 'Adiwiyata Simulator: Sekolahku Hijau' },

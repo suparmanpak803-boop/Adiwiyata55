@@ -232,7 +232,7 @@ export function normalisasiSekolahHijau(value: unknown): SekolahHijauSave | unde
       bonusNilai: [0, 1, 2, 3].map((i) => clamp(Number(Array.isArray(v.bonusNilai) ? v.bonusNilai[i] : 0) || 0, 0, 5)),
       endingTier: typeof v.endingTier === 'number' && Number.isInteger(v.endingTier) ? clamp(v.endingTier, 0, 4) : null,
       modeBebas: v.modeBebas === true,
-      diubahPada: typeof v.diubahPada === 'number' && Number.isFinite(v.diubahPada) ? v.diubahPada : 0,
+      diubahPada: typeof v.diubahPada === 'number' && Number.isFinite(v.diubahPada) ? Math.min(v.diubahPada, Date.now() + 300_000) : 0,
     }
   } catch {
     return undefined

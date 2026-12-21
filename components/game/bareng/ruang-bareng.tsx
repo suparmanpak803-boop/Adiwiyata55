@@ -74,6 +74,10 @@ export function RuangBareng() {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data))
   }, [])
 
+  // Tutup soket saat komponen dilepas (navigasi SPA) supaya tidak
+  // jadi pemain hantu di ruang (audit 21 Des).
+  useEffect(() => () => { wsRef.current?.close(); wsRef.current = null }, [])
+
   const gabung = useCallback(async (kodeRuang: string) => {
     setTahap('masuk')
     setPesan(null)
@@ -89,6 +93,7 @@ export function RuangBareng() {
       const ws = new WebSocket(
         `${data.wsUrl}/ruang/${kodeRuang}?token=${encodeURIComponent(data.token)}&tampil=${tampil}`,
       )
+      wsRef.current?.close()
       wsRef.current = ws
       ws.onmessage = (ev) => {
         try {
