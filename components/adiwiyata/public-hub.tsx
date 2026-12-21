@@ -105,6 +105,16 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [lightbox])
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      document.querySelector<HTMLButtonElement>('.adi-menu-toggle')?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menuOpen])
   const title = section === 'beranda' ? 'Beranda' : section === 'tentang' ? 'Tentang Kami' : content.pages[section].title
   const categories = ['Semua', ...Array.from(new Set(content.activities.map((activity) => activity.category)))]
   const visibleActivities = content.activities.filter((activity) => filter === 'Semua' || activity.category === filter)
