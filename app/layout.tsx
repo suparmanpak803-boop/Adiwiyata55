@@ -12,11 +12,17 @@ import './globals.css'
 // --font-sans (isi situs), --font-game-display (judul game),
 // --font-game-sans (isi game), --font-condensed (judul slider, Oswald).
 // Nilai fallback ada di app/globals.css.
-const fontDisplay = Lora({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-display' })
-const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans' })
-const fontGameDisplay = Fredoka({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-game-display', preload: false })
-const fontGameSans = Nunito({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-game-sans', preload: false })
-const fontCondensed = Oswald({ subsets: ['latin'], weight: ['300', '500', '600', '700'], variable: '--font-condensed' })
+// Tanpa daftar weight: kelimanya font variabel, jadi satu berkas per
+// keluarga mencakup semua bobot. Daftar weight membuat next/font
+// menulis @font-face terpisah per bobot yang menunjuk berkas yang
+// sama; di jaringan lambat browser mengunduh berkas itu berulang
+// sebelum cache terisi (terukur font 248-397 KB per halaman publik,
+// audit performa 28 Des 2026). Bobot yang dipakai CSS tetap sama.
+const fontDisplay = Lora({ subsets: ['latin'], variable: '--font-display' })
+const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans' })
+const fontGameDisplay = Fredoka({ subsets: ['latin'], variable: '--font-game-display', preload: false })
+const fontGameSans = Nunito({ subsets: ['latin'], variable: '--font-game-sans', preload: false })
+const fontCondensed = Oswald({ subsets: ['latin'], variable: '--font-condensed' })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.adiwiyata55jkt.my.id'),

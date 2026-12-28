@@ -1,6 +1,15 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { AdiwiyataPortal } from '@/components/adiwiyata/portal'
+import dynamicImport from 'next/dynamic'
+
+// Portal hanya untuk pengguna yang sudah masuk. Impor dinamis supaya
+// tamu di beranda publik tidak ikut mengunduh JS portal (termasuk
+// recharts dashboard monitoring dan panel admin, terukur sekitar
+// 350 KB gzip pada audit performa 28 Des 2026). SSR tetap jalan
+// untuk pengguna masuk; chunk-nya saja yang terpisah.
+const AdiwiyataPortal = dynamicImport(() =>
+  import('@/components/adiwiyata/portal').then((m) => m.AdiwiyataPortal),
+)
 import { AdiwiyataPublicHub } from '@/components/adiwiyata/public-hub'
 import { getPortalUser, wajibVerifikasiBelumTerpenuhi } from '@/lib/auth/access'
 import { getAuth } from '@/lib/auth/server'
