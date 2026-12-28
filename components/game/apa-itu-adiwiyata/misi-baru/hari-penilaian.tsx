@@ -228,8 +228,8 @@ function DekorPenilaianSvg() {
       <g opacity="0.92">
         <rect x="92" y="108" width="216" height="118" rx="9" fill="#fdf3d8" stroke="rgba(62,45,28,0.35)" strokeWidth="2.5" />
         <path d="M80 108 L200 62 L320 108 Z" fill="#a13b3b" stroke="rgba(62,45,28,0.35)" strokeWidth="2.5" />
-        <rect x="158" y="78" width="84" height="20" rx="6" fill="#16324f" />
-        <text x="200" y="93" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">SMAN 55</text>
+        <rect x="140" y="78" width="120" height="20" rx="6" fill="#16324f" />
+        <text x="200" y="93" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">SEKOLAH HIJAU</text>
         {[116, 150, 226, 260].map((x) => [128, 164].map((y) => (
           <rect key={`${x}-${y}`} x={x} y={y} width="24" height="26" rx="4" fill="#bfe3f2" stroke="rgba(62,45,28,0.35)" strokeWidth="2" />
         )))}

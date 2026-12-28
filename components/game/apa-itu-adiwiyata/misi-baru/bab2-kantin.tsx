@@ -1010,7 +1010,7 @@ export function Bab2Kantin({ onExit, onSelesai }: { onExit: () => void; onSelesa
       </div>
       {fase !== 'sampul' && (
         <>
-          <div className="mb-spanduk-kantin" aria-hidden="true">KANTIN SMAN 55</div>
+          <div className="mb-spanduk-kantin" aria-hidden="true">KANTIN SEKOLAH HIJAU</div>
           <div className="mb-etalase" aria-hidden="true">
             <span className="mb123-menu-label">roti</span>
             <span className="mb123-menu-label">mie</span>

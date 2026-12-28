@@ -190,7 +190,10 @@ function resolveBarisExpiry(
 // membuat admin kedaluwarsa otomatis — lib/auth/access.ts hanya
 // memberlakukan masa berlaku untuk petugas. Akun admin — diri sendiri
 // maupun admin lain — tidak pernah diturunkan lewat bulk; akun yang
-// sudah Admin dan diminta admin dilewati. Jenis pengguna TIDAK disentuh
+// sudah Admin dan diminta admin dilewati. Klasifikasi dari snapshot
+// dibentengi upsert bersyarat (WHERE role <> 'admin'), jadi target
+// yang naik jadi admin di tengah pemrosesan tetap tidak tertimpa.
+// Jenis pengguna TIDAK disentuh
 // (upsert di bawah hanya menulis role/className/expiresOn, jadi jenis
 // lama tetap). Email yang belum pernah login tidak ada di
 // neon_auth.user, jadi dilaporkan "tidak ditemukan", bukan dibuatkan akun.
@@ -201,6 +204,12 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
     if (!(await allowRequest(`petugas-massal:${actor.id}`, 10, 60))) throw new UserManagementError('Terlalu banyak pengiriman petugas massal. Coba lagi sebentar.')
     if (!input || typeof input !== 'object' || typeof input.emailText !== 'string') {
       throw new UserManagementError('Daftar email belum diisi.')
+    }
+    // Batas panjang SEBELUM parse: kiriman sah paling besar 100 baris
+    // email|peran|durasi, jadi teks jauh di atas itu ditolak utuh
+    // daripada di-parse dan diecho balik per baris.
+    if (input.emailText.length > 30000) {
+      throw new UserManagementError(`Daftar email terlalu panjang. Maksimal ${BULK_PETUGAS_MAX_EMAILS} email per kiriman, satu email per baris.`)
     }
 
     const { baris, tidakValid } = parseBulkPetugasRows(input.emailText)
@@ -265,13 +274,33 @@ export async function addBulkPetugas(input: { emailText: string; className: stri
       const databaseRole = row.peran === 'admin' ? 'admin' as const : 'officer' as const
       const rowClassName = row.peran === 'admin' ? null : assignedClass
       try {
-        await db
-          .insert(adiwiyataUserRoles)
-          .values({ userId: target.id, role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn, updatedAt: new Date() })
-          .onConflictDoUpdate({
-            target: adiwiyataUserRoles.userId,
-            set: { role: databaseRole, className: rowClassName, expiresOn: expiry.expiresOn, updatedAt: new Date() },
+        // Upsert BERSYARAT, bukan upsert buta dari snapshot di atas:
+        // baris peran yang kini admin tidak pernah diubah bulk, peran
+        // apa pun yang diminta. Bila target naik jadi admin di antara
+        // SELECT snapshot dan upsert ini, syarat WHERE membuat
+        // upsert tidak menulis apa pun (rowCount 0) alih-alih
+        // menurunkannya kembali jadi petugas atau menimpa kelas dan
+        // masa berlaku admin barunya. Promosi petugas/pengunjung ke
+        // admin tetap jalan karena peran lamanya bukan admin.
+        const hasilUpsert = await pool.query(
+          `INSERT INTO public.adiwiyata_user_roles (user_id, role, class_name, expires_on, updated_at)
+           VALUES ($1::uuid, $2, $3, $4::date, now())
+           ON CONFLICT (user_id) DO UPDATE SET
+             role = EXCLUDED.role,
+             class_name = EXCLUDED.class_name,
+             expires_on = EXCLUDED.expires_on,
+             updated_at = now()
+           WHERE public.adiwiyata_user_roles.role <> 'admin'`,
+          [target.id, databaseRole, rowClassName, expiry.expiresOn],
+        )
+        if ((hasilUpsert.rowCount ?? 0) === 0) {
+          ringkasan.dilewati += 1
+          dilewati.push({
+            email,
+            alasan: row.peran === 'admin' ? 'Akun sudah Admin.' : 'Akun admin lain tidak diubah menjadi petugas.',
           })
+          continue
+        }
         // Temuan audit 20: jejak per akun (tanpa email di log).
         await catatAudit(actor.id, 'petugas_massal', {
           targetUserId: target.id,

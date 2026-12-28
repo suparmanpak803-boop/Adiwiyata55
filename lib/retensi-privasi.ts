@@ -32,12 +32,24 @@
 //       CHECK (status IN ('menunggu','dibatalkan','dianonimkan')),
 //     diproses_pada timestamptz
 //   );
+// Penghapusan objek yang gagal TIDAK ditelan (audit 28 Des 2026):
+// kegagalan hapus B2/Blob dicatat ke antrean self-healing
+// public.antrean_hapus_objek (pathname, sumber yang gagal, jumlah
+// percobaan, galat terakhir) dan dicoba lagi pada setiap jalan
+// retensi berikutnya; baris antrean dihapus hanya sesudah objek
+// terkonfirmasi hilang. Baris DB sumber hanya dibersihkan bila objek
+// terkonfirmasi hilang ATAU kegagalannya sudah tercatat di antrean —
+// tidak pernah seolah beres. Bila antrean pun tidak bisa ditulis,
+// baris sumber dipertahankan dan kegagalan dihitung di hasil retensi
+// + log audit retensi_dijalankan. Rollback antrean:
+// DROP TABLE antrean_hapus_objek (objek yang masih antre sesudah itu
+// tidak terlacak lagi, jadi kosongkan dulu lewat retensi).
 // Tabel dibuat sendiri (self-healing) saat pertama dipakai. Cron
 // berkala belum dipasang (di luar wilayah perubahan ini): admin
 // menjalankan POST /api/admin/privasi/retensi; pemilik memutuskan
 // penjadwalan otomatisnya.
-import { del as blobDelete } from '@vercel/blob'
-import { b2DeleteObject, getB2Config } from '@/lib/b2'
+import { BlobNotFoundError, del as blobDelete } from '@vercel/blob'
+import { b2DeleteObjectStrict, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
 import { catatAudit } from '@/lib/audit-log'
 import { isB2FotoKey, isValidB2FotoKey } from '@/lib/foto-profil'
@@ -130,30 +142,147 @@ export async function batalkanHapusAkun(userId: string): Promise<boolean> {
   return Boolean(result?.rowCount)
 }
 
-async function hapusObjekFoto(pathname: string): Promise<void> {
-  // B2 adalah penyimpanan utama; Blob hanya fallback foto lama.
-  // Keduanya best-effort: baris DB tetap dibersihkan pemanggil supaya
-  // retensi tidak macet selamanya pada satu objek yang sudah hilang.
+let ensureAntreanPromise: Promise<boolean> | null = null
+
+export function ensureTabelAntreanHapusObjek(): Promise<boolean> {
+  if (!ensureAntreanPromise) {
+    ensureAntreanPromise = pool
+      .query(
+        `CREATE TABLE IF NOT EXISTS public.antrean_hapus_objek (
+           pathname text PRIMARY KEY,
+           sumber_gagal text NOT NULL DEFAULT '',
+           percobaan integer NOT NULL DEFAULT 1,
+           galat_terakhir text,
+           dibuat_pada timestamptz NOT NULL DEFAULT now(),
+           dicoba_pada timestamptz NOT NULL DEFAULT now()
+         )`,
+      )
+      .then(() => true)
+      .catch((error) => {
+        console.error('[retensi] gagal memastikan tabel antrean_hapus_objek:', error)
+        ensureAntreanPromise = null
+        return false
+      })
+  }
+  return ensureAntreanPromise
+}
+
+export type HasilHapusObjek = {
+  ok: boolean
+  // Sumber yang gagal: 'b2', 'blob', 'b2_tidak_terkonfigurasi', atau
+  // 'format_kunci_tidak_dikenali'. Kosong bila ok.
+  gagal: string[]
+}
+
+// Hapus satu objek dari B2 (utama) dan Blob (fallback foto lama),
+// lalu LAPORKAN kegagalannya — tidak ditelan. Objek yang sudah tidak
+// ada dihitung terkonfirmasi hilang: DeleteObject B2/S3 berhasil
+// untuk kunci yang hilang, dan Blob melempar BlobNotFoundError yang
+// di sini dibaca sebagai "sudah hilang", bukan kegagalan. B2 yang
+// belum terkonfigurasi adalah kegagalan (objeknya mungkin ada di B2
+// dan tidak bisa dibuktikan hilang), bukan diam-diam dianggap beres.
+async function hapusObjekFoto(pathname: string): Promise<HasilHapusObjek> {
+  const gagal: string[] = []
   const { config } = getB2Config()
-  if (config) await b2DeleteObject(config, pathname).catch(() => undefined)
-  await blobDelete(pathname).catch(() => undefined)
+  if (!config) {
+    gagal.push('b2_tidak_terkonfigurasi')
+  } else {
+    await b2DeleteObjectStrict(config, pathname).catch((error) => {
+      console.error(`[retensi] gagal menghapus objek B2 ${pathname}:`, error)
+      gagal.push('b2')
+    })
+  }
+  await blobDelete(pathname).catch((error) => {
+    if (error instanceof BlobNotFoundError) return
+    console.error(`[retensi] gagal menghapus objek Blob ${pathname}:`, error)
+    gagal.push('blob')
+  })
+  return { ok: gagal.length === 0, gagal }
+}
+
+// Catat kegagalan hapus objek ke antrean supaya dicoba lagi pada
+// jalan retensi berikutnya. Mengembalikan false bila catatan tidak
+// bisa ditulis — pemanggil wajib mempertahankan baris DB sumbernya
+// supaya objek tidak menjadi yatim tanpa jejak.
+async function catatAntreanHapusObjek(pathname: string, gagal: string[]): Promise<boolean> {
+  if (!(await ensureTabelAntreanHapusObjek())) return false
+  const hasil = await pool
+    .query(
+      `INSERT INTO public.antrean_hapus_objek (pathname, sumber_gagal, percobaan, galat_terakhir, dicoba_pada)
+       VALUES ($1, $2, 1, $2, now())
+       ON CONFLICT (pathname) DO UPDATE SET
+         sumber_gagal = EXCLUDED.sumber_gagal,
+         percobaan = public.antrean_hapus_objek.percobaan + 1,
+         galat_terakhir = EXCLUDED.galat_terakhir,
+         dicoba_pada = now()`,
+      [pathname, gagal.join(',')],
+    )
+    .catch((error) => {
+      console.error(`[retensi] gagal mencatat antrean hapus objek ${pathname}:`, error)
+      return null
+    })
+  return hasil !== null
+}
+
+// Hapus objek dan pastikan kegagalannya terlacak: true berarti objek
+// terkonfirmasi hilang ATAU kegagalannya sudah tercatat di antrean
+// (akan dicoba lagi), sehingga baris DB sumber aman dibersihkan.
+// false berarti objek belum hilang dan kegagalannya tidak tercatat —
+// pemanggil harus mempertahankan baris sumbernya. Dipakai retensi,
+// anonimisasi akun, dan hapus laporan (lib/laporan-admin.ts).
+export async function hapusObjekFotoTercatat(pathname: string): Promise<{ terlacak: boolean; gagal: string[] }> {
+  const hasil = await hapusObjekFoto(pathname)
+  if (hasil.ok) return { terlacak: true, gagal: [] }
+  const tercatat = await catatAntreanHapusObjek(pathname, hasil.gagal)
+  return { terlacak: tercatat, gagal: hasil.gagal }
+}
+
+function kunciObjekDikenali(pathname: string): boolean {
+  return (
+    KUNCI_FOTO_LAPORAN.test(pathname) ||
+    KUNCI_BUKTI_KADER.test(pathname) ||
+    (isB2FotoKey(pathname) && isValidB2FotoKey(pathname))
+  )
 }
 
 // Anonimkan satu akun di data aplikasi. Tidak menyentuh neon_auth
 // (nama/email login) dan tidak menghapus isi laporan/setoran yang
 // menjadi catatan sekolah — hanya identitasnya yang dilepas.
 export async function anonimkanAkun(userId: string, actorId: string): Promise<void> {
+  // Objek foto dihapus (atau kegagalannya dicatat ke antrean) SEBELUM
+  // identitas dilepas di transaksi bawah: sesudah foto_profil
+  // dikosongkan dan baris bukti dihapus, pathname tidak bisa lagi
+  // ditemukan dari akun ini. Bila ada objek yang gagal dihapus dan
+  // kegagalannya tidak bisa dicatat, anonimisasi dibatalkan dengan
+  // error supaya permintaan tetap 'menunggu' dan dicoba lagi —
+  // bukan selesai seolah foto sudah hilang.
   const fotoProfil = await pool
     .query<{ foto_profil: string | null }>(`SELECT foto_profil FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`, [userId])
     .catch(() => null)
   const kunciFoto = fotoProfil?.rows[0]?.foto_profil
-  if (isB2FotoKey(kunciFoto) && isValidB2FotoKey(kunciFoto)) await hapusObjekFoto(kunciFoto)
+  if (isB2FotoKey(kunciFoto) && isValidB2FotoKey(kunciFoto)) {
+    const hasil = await hapusObjekFotoTercatat(kunciFoto)
+    if (!hasil.terlacak) {
+      throw new Error(`Foto profil gagal dihapus (${hasil.gagal.join(',')}) dan tidak dapat dicatat ke antrean; anonimisasi ditunda.`)
+    }
+  }
 
+  // Semua baris bukti, tanpa LIMIT batch: baris di luar batch lama
+  // ikut terhapus di transaksi bawah, jadi objeknya harus ikut
+  // dicoba dihapus/dicatat di sini, bukan tertinggal yatim diam-diam.
   const bukti = await pool
-    .query<{ pathname: string }>(`SELECT pathname FROM public.kader_bukti_unggahan WHERE user_id = $1 LIMIT $2`, [userId, BATCH])
+    .query<{ pathname: string }>(`SELECT pathname FROM public.kader_bukti_unggahan WHERE user_id = $1`, [userId])
     .catch(() => null)
   for (const row of bukti?.rows ?? []) {
-    if (KUNCI_BUKTI_KADER.test(row.pathname)) await hapusObjekFoto(row.pathname)
+    if (!KUNCI_BUKTI_KADER.test(row.pathname)) {
+      const tercatat = await catatAntreanHapusObjek(row.pathname, ['format_kunci_tidak_dikenali'])
+      if (!tercatat) throw new Error('Bukti kader berformat kunci tidak dikenal dan tidak dapat dicatat ke antrean; anonimisasi ditunda.')
+      continue
+    }
+    const hasil = await hapusObjekFotoTercatat(row.pathname)
+    if (!hasil.terlacak) {
+      throw new Error(`Bukti kader gagal dihapus (${hasil.gagal.join(',')}) dan tidak dapat dicatat ke antrean; anonimisasi ditunda.`)
+    }
   }
 
   const client = await pool.connect()
@@ -215,6 +344,15 @@ export type HasilRetensi = {
   rateLimitBasi: number
   logLama: number
   akunJatuhTempo: number
+  // Kegagalan pada jalan ini (0 pada dry-run): objek/baris yang gagal
+  // dihapus dan akun jatuh tempo yang gagal dianonimkan. Tidak ada
+  // lagi kegagalan yang ditelan diam-diam.
+  penghapusanGagal: number
+  akunGagalDianonimkan: number
+  // Sisa antrean hapus objek sesudah jalan ini (pada dry-run: jumlah
+  // antrean saat ini). Di atas nol berarti masih ada objek yang
+  // belum terkonfirmasi hilang dan akan dicoba lagi.
+  antreanHapusObjek: number
 }
 
 async function hitung(sql: string, params: unknown[] = []): Promise<number> {
@@ -228,6 +366,7 @@ async function hitung(sql: string, params: unknown[] = []): Promise<number> {
 // setoran, atau akun auth.
 export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise<HasilRetensi> {
   await ensureTabelHapusAkun()
+  await ensureTabelAntreanHapusObjek()
   const hasil: HasilRetensi = {
     dryRun,
     fotoYatim: await hitung(
@@ -250,35 +389,102 @@ export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise
     akunJatuhTempo: await hitung(
       `SELECT COUNT(*)::text AS jumlah FROM public.permintaan_hapus_akun WHERE status = 'menunggu' AND jadwal_pada <= now()`,
     ),
+    penghapusanGagal: 0,
+    akunGagalDianonimkan: 0,
+    antreanHapusObjek: await hitung(`SELECT COUNT(*)::text AS jumlah FROM public.antrean_hapus_objek`),
   }
   if (dryRun) return hasil
 
+  // Antrean hapus objek dari jalan sebelumnya dicoba lagi lebih dulu:
+  // objek yang kini terkonfirmasi hilang keluar dari antrean, yang
+  // masih gagal percobaannya bertambah dan tetap terlacak.
+  const antrean = await pool.query<{ pathname: string }>(
+    `SELECT pathname FROM public.antrean_hapus_objek ORDER BY dicoba_pada ASC LIMIT $1`,
+    [BATCH],
+  ).catch(() => null)
+  for (const row of antrean?.rows ?? []) {
+    if (!kunciObjekDikenali(row.pathname)) {
+      hasil.penghapusanGagal += 1
+      await catatAntreanHapusObjek(row.pathname, ['format_kunci_tidak_dikenali'])
+      continue
+    }
+    const hasilHapus = await hapusObjekFoto(row.pathname)
+    if (hasilHapus.ok) {
+      const terhapus = await pool
+        .query(`DELETE FROM public.antrean_hapus_objek WHERE pathname = $1`, [row.pathname])
+        .catch(() => null)
+      if (!terhapus) hasil.penghapusanGagal += 1
+    } else {
+      hasil.penghapusanGagal += 1
+      await catatAntreanHapusObjek(row.pathname, hasilHapus.gagal)
+    }
+  }
+
   // Foto yatim >30 hari (unggahan yang tidak pernah jadi laporan).
+  // Baris DB hanya dihapus bila objek terkonfirmasi hilang atau
+  // kegagalannya tercatat di antrean; selain itu baris dipertahankan
+  // dan kegagalan dihitung, bukan dihapus seolah beres.
   const yatim = await pool.query<{ pathname: string }>(
     `SELECT u.pathname FROM public.laporan_foto_unggahan u
       WHERE u.dibuat_pada < now() - interval '30 days'
         AND NOT EXISTS (SELECT 1 FROM public.laporan_foto f WHERE f.pathname = u.pathname)
+      ORDER BY u.dibuat_pada ASC
       LIMIT $1`,
     [BATCH],
   ).catch(() => null)
   for (const row of yatim?.rows ?? []) {
-    if (KUNCI_FOTO_LAPORAN.test(row.pathname)) await hapusObjekFoto(row.pathname)
-    await pool.query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [row.pathname]).catch(() => undefined)
+    if (!KUNCI_FOTO_LAPORAN.test(row.pathname)) {
+      hasil.penghapusanGagal += 1
+      if (!(await catatAntreanHapusObjek(row.pathname, ['format_kunci_tidak_dikenali']))) continue
+    } else {
+      const hasilHapus = await hapusObjekFotoTercatat(row.pathname)
+      if (hasilHapus.gagal.length > 0) hasil.penghapusanGagal += 1
+      if (!hasilHapus.terlacak) continue
+    }
+    const terhapus = await pool
+      .query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [row.pathname])
+      .catch((error) => {
+        console.error(`[retensi] gagal menghapus baris unggahan yatim ${row.pathname}:`, error)
+        return null
+      })
+    if (!terhapus) hasil.penghapusanGagal += 1
   }
 
   // Foto laporan yang sudah selesai >12 bulan. Isi laporan tetap ada.
+  // Aturan yang sama: baris foto hanya dihapus bila objek
+  // terkonfirmasi hilang atau kegagalannya tercatat di antrean.
   const selesai = await pool.query<{ id: string; pathname: string }>(
     `SELECT f.id::text AS id, f.pathname FROM public.laporan_foto f
        JOIN public.laporan l ON l.id = f.laporan_id
       WHERE l.status = 'selesai' AND l.diselesaikan_pada IS NOT NULL
         AND l.diselesaikan_pada < now() - interval '12 months'
+      ORDER BY l.diselesaikan_pada ASC
       LIMIT $1`,
     [BATCH],
   ).catch(() => null)
   for (const row of selesai?.rows ?? []) {
-    if (KUNCI_FOTO_LAPORAN.test(row.pathname)) await hapusObjekFoto(row.pathname)
-    await pool.query(`DELETE FROM public.laporan_foto WHERE id = $1::bigint`, [row.id]).catch(() => undefined)
-    await pool.query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [row.pathname]).catch(() => undefined)
+    if (!KUNCI_FOTO_LAPORAN.test(row.pathname)) {
+      hasil.penghapusanGagal += 1
+      if (!(await catatAntreanHapusObjek(row.pathname, ['format_kunci_tidak_dikenali']))) continue
+    } else {
+      const hasilHapus = await hapusObjekFotoTercatat(row.pathname)
+      if (hasilHapus.gagal.length > 0) hasil.penghapusanGagal += 1
+      if (!hasilHapus.terlacak) continue
+    }
+    const terhapusFoto = await pool
+      .query(`DELETE FROM public.laporan_foto WHERE id = $1::bigint`, [row.id])
+      .catch((error) => {
+        console.error(`[retensi] gagal menghapus baris foto laporan ${row.pathname}:`, error)
+        return null
+      })
+    if (!terhapusFoto) hasil.penghapusanGagal += 1
+    const terhapusUnggahan = await pool
+      .query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [row.pathname])
+      .catch((error) => {
+        console.error(`[retensi] gagal menghapus baris unggahan foto laporan ${row.pathname}:`, error)
+        return null
+      })
+    if (!terhapusUnggahan) hasil.penghapusanGagal += 1
   }
 
   await pool.query(
@@ -299,10 +505,12 @@ export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise
   ).catch(() => null)
   for (const row of jatuhTempo?.rows ?? []) {
     await anonimkanAkun(row.user_id, actorId).catch((error) => {
+      hasil.akunGagalDianonimkan += 1
       console.error('[retensi] gagal menganonimkan akun jatuh tempo:', error)
     })
   }
 
+  hasil.antreanHapusObjek = await hitung(`SELECT COUNT(*)::text AS jumlah FROM public.antrean_hapus_objek`)
   await catatAudit(actorId, 'retensi_dijalankan', { ...hasil, dryRun: false })
   return hasil
 }

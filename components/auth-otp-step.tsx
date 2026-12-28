@@ -10,7 +10,14 @@ type AuthOtpStepProps = {
   cooldown: number
   /** Pesan awal, mis. kode pertama sudah terkirim. */
   noticeAwal: string
-  onVerify: (code: string) => Promise<'ok' | 'wrong' | 'error'>
+  /**
+   * 'wrong' hanya untuk kode yang memang ditolak sebagai salah;
+   * hanya hasil itu yang mengurangi percobaan. 'error' (429,
+   * server/jaringan, verifikasi keamanan, kode kedaluwarsa) tidak
+   * mengurangi percobaan dan tidak mengunci; pesannya jujur dari
+   * pemanggil (audit 28 Des 2026 wilayah 2, temuan A3).
+   */
+  onVerify: (code: string) => Promise<{ hasil: 'ok' | 'wrong' | 'error'; pesan?: string }>
   onResend: () => Promise<{ ok: boolean; text: string }>
 }
 
@@ -58,7 +65,7 @@ export function AuthOtpStep({ email, cooldown, noticeAwal, onVerify, onResend }:
     terkunciRef.current = true
     setStatus('checking')
     setLiveText('Memeriksa kode.')
-    const hasil = await onVerify(kode)
+    const { hasil, pesan } = await onVerify(kode)
     if (hasil === 'ok') {
       setStatus('verified')
       setPesanSalah('')
@@ -66,21 +73,20 @@ export function AuthOtpStep({ email, cooldown, noticeAwal, onVerify, onResend }:
       bunyiBerhasil()
       return
     }
-    bunyiDitolak()
-    guncang()
     if (hasil === 'error') {
-      const teks = 'Kode verifikasi belum dapat diproses. Periksa kembali atau kirim kode baru.'
+      // Bukan kode salah (429/server/jaringan/kedaluwarsa): percobaan
+      // tidak berkurang, tidak terkunci, tanpa bunyi/guncang penolakan,
+      // dan kode tetap terisi supaya bisa dicoba lagi apa adanya.
+      const teks = pesan || 'Kode verifikasi belum dapat diproses. Periksa kembali atau kirim kode baru.'
       setPesanSalah(teks)
       setLiveText(teks)
-      setStatus('wrong')
-      clearTimerRef.current = setTimeout(() => {
-        setCode('')
-        setStatus('idle')
-        terkunciRef.current = false
-        inputRef.current?.focus()
-      }, 650)
+      setStatus('idle')
+      terkunciRef.current = false
+      inputRef.current?.focus()
       return
     }
+    bunyiDitolak()
+    guncang()
     const tersisa = percobaanTersisa - 1
     setPercobaanTersisa(tersisa)
     if (tersisa <= 0) {

@@ -51,15 +51,29 @@ const rngHari = (hari: number, n: number) => {
  * gambar, tabrakan pemain, dan target interaksi, jadi ketiganya
  * selalu sepakat soal di mana NPC berada. */
 type PosisiVisualNpc = { x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; bergerak: boolean }
-function posisiVisualNpc(
+type RuasNpc = {
+  dari: { x: number; y: number }; ke: { x: number; y: number }
+  jarak: number; jalan: number; dir: PosisiVisualNpc['dir']
+}
+type RuteNpc = { ruas: RuasNpc[]; total: number; geserFase: number } | null
+// Rute waypoint deterministik per (NPC, peta, titik jadwal, tong
+// terpilah): objek peta dan dinding statis, jadi rute yang sama
+// tidak perlu dibangun ulang tiap frame. Yang berubah hanya fase
+// waktu. Cache dibatasi; penuh berarti dikosongkan lalu diisi lagi
+// (hasil bangun ulang identik karena deterministik).
+const cacheRuteNpc = new Map<string, RuteNpc>()
+const MAKS_CACHE_RUTE_NPC = 256
+const KECEPATAN_NPC = 0.55 // tile/detik
+const JEDA_NPC = 1.8 // detik berhenti di tiap titik
+
+function ruteNpc(
   npcId: string,
   pn: { peta: PetaId; x: number; y: number },
-  now: number,
-  kurangiGerakan: boolean,
   tongTerpilah: boolean,
-): PosisiVisualNpc {
-  const diam: PosisiVisualNpc = { x: pn.x, y: pn.y, dir: 'down', bergerak: false }
-  if (kurangiGerakan) return diam
+): RuteNpc {
+  const kunci = `${npcId}|${pn.peta}|${pn.x}|${pn.y}|${tongTerpilah ? 1 : 0}`
+  const tersimpan = cacheRuteNpc.get(kunci)
+  if (tersimpan !== undefined) return tersimpan
   const m = PETA[pn.peta]
   const objek = objekPeta(pn.peta, tongTerpilah)
   const bebas = (x: number, y: number) => {
@@ -95,26 +109,50 @@ function posisiVisualNpc(
     }
     if (ok) rute.push(t)
   }
-  if (rute.length < 2) return diam
-  // Jalan 0,55 tile/detik, berhenti 1,8 detik di tiap titik.
-  const KECEPATAN = 0.55
-  const JEDA = 1.8
-  const ruas = rute.map((t, i) => {
-    const ke = rute[(i + 1) % rute.length]
-    const jarak = Math.hypot(ke.x - t.x, ke.y - t.y)
-    return { dari: t, ke, jarak, jalan: jarak / KECEPATAN }
-  })
-  const total = ruas.reduce((a, r) => a + r.jalan + JEDA, 0)
-  let t = ((now / 1000 + (hash % 97)) % total + total) % total
-  for (const r of ruas) {
-    if (t < JEDA) return { x: r.dari.x, y: r.dari.y, dir: 'down', bergerak: false }
-    t -= JEDA
+  let hasil: RuteNpc = null
+  if (rute.length >= 2) {
+    const ruas = rute.map((t, i) => {
+      const ke = rute[(i + 1) % rute.length]
+      const jarak = Math.hypot(ke.x - t.x, ke.y - t.y)
+      const dx = ke.x - t.x
+      const dy = ke.y - t.y
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
+      return { dari: t, ke, jarak, jalan: jarak / KECEPATAN_NPC, dir } as RuasNpc
+    })
+    hasil = {
+      ruas,
+      total: ruas.reduce((a, r) => a + r.jalan + JEDA_NPC, 0),
+      geserFase: hash % 97,
+    }
+  }
+  if (cacheRuteNpc.size >= MAKS_CACHE_RUTE_NPC) cacheRuteNpc.clear()
+  cacheRuteNpc.set(kunci, hasil)
+  return hasil
+}
+
+function posisiVisualNpc(
+  npcId: string,
+  pn: { peta: PetaId; x: number; y: number },
+  now: number,
+  kurangiGerakan: boolean,
+  tongTerpilah: boolean,
+): PosisiVisualNpc {
+  const diam: PosisiVisualNpc = { x: pn.x, y: pn.y, dir: 'down', bergerak: false }
+  if (kurangiGerakan) return diam
+  const rute = ruteNpc(npcId, pn, tongTerpilah)
+  if (!rute) return diam
+  let t = ((now / 1000 + rute.geserFase) % rute.total + rute.total) % rute.total
+  for (const r of rute.ruas) {
+    if (t < JEDA_NPC) return { x: r.dari.x, y: r.dari.y, dir: 'down', bergerak: false }
+    t -= JEDA_NPC
     if (t < r.jalan) {
       const f = r.jarak === 0 ? 0 : t / r.jalan
-      const dx = r.ke.x - r.dari.x
-      const dy = r.ke.y - r.dari.y
-      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
-      return { x: r.dari.x + dx * f, y: r.dari.y + dy * f, dir, bergerak: true }
+      return {
+        x: r.dari.x + (r.ke.x - r.dari.x) * f,
+        y: r.dari.y + (r.ke.y - r.dari.y) * f,
+        dir: r.dir,
+        bergerak: true,
+      }
     }
     t -= r.jalan
   }

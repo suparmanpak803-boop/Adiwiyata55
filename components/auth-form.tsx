@@ -17,6 +17,12 @@ type AuthFormProps = {
   // D-F06: ditampilkan saat pengguna mendarat dari reset kata sandi
   // (`/sign-in?password-reset=success`, dikirim AuthRecoveryForm).
   passwordResetSuccess?: boolean
+  // Sesi ada tetapi email wajib verifikasi dan belum terverifikasi
+  // (diisi halaman masuk/daftar dari sesi server). Form langsung
+  // membuka langkah OTP untuk email ini, bukan mengembalikan
+  // pengguna ke beranda publik yang tombol Masuknya berputar ke
+  // sini lagi (audit 28 Des 2026 wilayah 2, temuan A2).
+  verifikasiAwalEmail?: string
 }
 
 function getAuthErrorMessage(error: unknown, mode: AuthFormProps['mode']) {
@@ -67,7 +73,7 @@ function getAuthErrorMessage(error: unknown, mode: AuthFormProps['mode']) {
   return 'Layanan autentikasi sedang tidak tersedia. Silakan coba kembali.'
 }
 
-export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) {
+export function AuthForm({ mode, passwordResetSuccess = false, verifikasiAwalEmail }: AuthFormProps) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [googlePending, setGooglePending] = useState(false)
@@ -78,10 +84,18 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
   const [passwordKuat, setPasswordKuat] = useState(false)
   const [sinyalGuncang, setSinyalGuncang] = useState(0)
   const [akunDibuat, setAkunDibuat] = useState(false)
-  const [verificationSent, setVerificationSent] = useState(false)
+  // Bila sesi belum terverifikasi, langkah OTP langsung tampil.
+  // Kode TIDAK dikirim otomatis saat halaman dibuka (kirim digate
+  // Turnstile dan bisa men-spam inbox); pemberitahuan awal jujur
+  // soal itu dan tombol "Kirim ulang" tersedia tanpa jeda.
+  const [verificationSent, setVerificationSent] = useState(Boolean(verifikasiAwalEmail))
   const [verificationComplete, setVerificationComplete] = useState(false)
-  const [verificationEmail, setVerificationEmail] = useState('')
-  const [verificationNotice, setVerificationNotice] = useState('')
+  const [verificationEmail, setVerificationEmail] = useState(verifikasiAwalEmail ?? '')
+  const [verificationNotice, setVerificationNotice] = useState(
+    verifikasiAwalEmail
+      ? 'Email akun ini belum terverifikasi, jadi portal belum bisa dibuka. Masukkan kode verifikasi dari email Anda, atau ketuk "Kirim ulang" untuk meminta kode baru.'
+      : '',
+  )
   // M-04: jeda kirim ulang OTP agar tombol tidak bisa ditekan berulang
   // (spam OTP ke inbox korban / kuras kuota email).
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -154,12 +168,21 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
     ? Boolean(name.trim() && email.trim() && passwordKuat)
     : Boolean(email.trim() && password)
 
-  async function handleVerifyEmail(otp: string): Promise<'ok' | 'wrong' | 'error'> {
-    if (!verificationEmail) return 'error'
+  async function handleVerifyEmail(
+    otp: string,
+  ): Promise<{ hasil: 'ok' | 'wrong' | 'error'; pesan?: string }> {
+    if (!verificationEmail) {
+      return { hasil: 'error', pesan: 'Alamat email verifikasi tidak diketahui. Kembali ke halaman masuk lalu coba lagi.' }
+    }
     try {
       // Verifikasi OTP digate Turnstile di server (temuan 10).
       const turnstileToken = await getTurnstileToken()
-      if (!turnstileToken) return 'error'
+      if (!turnstileToken) {
+        return {
+          hasil: 'error',
+          pesan: 'Verifikasi keamanan belum selesai, jadi kode belum diperiksa. Tunggu kotak verifikasi, lalu ketuk "Verifikasi" lagi.',
+        }
+      }
       const result = await authClient.emailOtp.verifyEmail(
         { email: verificationEmail, otp },
         turnstileFetchOptions(turnstileToken),
@@ -167,16 +190,54 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       // Token terpakai: segarkan untuk percobaan/kirim ulang berikut.
       turnstileRef.current?.reset()
       turnstileTokenRef.current = null
-      if (result.error || !result.data?.status) return 'wrong'
+      if (result.error) {
+        // Hanya kode yang benar-benar ditolak sebagai salah yang
+        // dihitung percobaan gagal (audit 28 Des 2026 A3). Kode
+        // galat email-otp Better Auth: INVALID_OTP (400),
+        // OTP_EXPIRED (400), TOO_MANY_ATTEMPTS (403); proxy situs
+        // menambah 429 TOO_MANY_ATTEMPTS dan 503 AUTH_UNAVAILABLE.
+        // Galat lain (server/jaringan/Turnstile) bukan kode salah.
+        const galat = result.error as { status?: unknown; code?: unknown }
+        if (galat.code === 'INVALID_OTP') return { hasil: 'wrong' }
+        if (galat.code === 'OTP_EXPIRED') {
+          return { hasil: 'error', pesan: 'Kode verifikasi sudah kedaluwarsa. Ketuk "Kirim ulang" untuk meminta kode baru.' }
+        }
+        if (galat.status === 429 || galat.code === 'TOO_MANY_ATTEMPTS') {
+          return {
+            hasil: 'error',
+            pesan: 'Terlalu banyak percobaan verifikasi untuk saat ini. Kode Anda belum tentu salah; tunggu sebentar, lalu coba lagi atau minta kode baru.',
+          }
+        }
+        if (galat.code === 'TURNSTILE_VERIFICATION_FAILED' || galat.code === 'TURNSTILE_NOT_CONFIGURED') {
+          return {
+            hasil: 'error',
+            pesan: 'Verifikasi keamanan gagal, jadi kode belum diperiksa. Muat ulang halaman atau ketuk "Coba lagi" pada kotak verifikasi, lalu coba lagi.',
+          }
+        }
+        return {
+          hasil: 'error',
+          pesan: 'Layanan verifikasi sedang tidak dapat memeriksa kode. Kode Anda belum tentu salah; periksa koneksi lalu coba lagi.',
+        }
+      }
+      if (!result.data?.status) {
+        return {
+          hasil: 'error',
+          pesan: 'Layanan verifikasi belum mengonfirmasi kode. Kode Anda belum tentu salah; coba lagi sebentar.',
+        }
+      }
       // Beri waktu sel hijau dan tombol "Terverifikasi" terlihat
       // sebelum pindah ke layar selesai.
       setTimeout(() => {
         setVerificationSent(false)
         setVerificationComplete(true)
       }, 1000)
-      return 'ok'
+      return { hasil: 'ok' }
     } catch {
-      return 'error'
+      // Jaringan putus / fetch gagal: bukan kode salah.
+      return {
+        hasil: 'error',
+        pesan: 'Koneksi ke layanan verifikasi terputus, jadi kode belum diperiksa. Periksa koneksi lalu ketuk "Verifikasi" lagi.',
+      }
     }
   }
 
@@ -202,9 +263,27 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
       if (result.error) throw result.error
       setResendCooldown(60)
       return { ok: true, text: 'Kode verifikasi baru sudah dikirim. Periksa juga folder spam.' }
-    } catch {
+    } catch (galat) {
+      const rincian = galat as { status?: unknown; code?: unknown } | null
+      if (rincian?.status === 429 || rincian?.code === 'TOO_MANY_ATTEMPTS') {
+        return { ok: false, text: 'Terlalu banyak kode diminta untuk email ini. Kode baru belum dikirim; tunggu sebentar lalu coba lagi.' }
+      }
       return { ok: false, text: 'Kode baru belum berhasil dikirim. Silakan coba lagi.' }
     }
+  }
+
+  // Jalan keluar dari langkah OTP: tanpa ini, sesi belum
+  // terverifikasi yang emailnya tidak bisa diakses akan berputar
+  // beranda -> halaman masuk -> OTP tanpa bisa ganti akun.
+  async function handlePakaiAkunLain() {
+    bunyiKlik(0.5)
+    try {
+      await authClient.signOut()
+    } catch {
+      // Sesi mungkin memang tidak ada (mis. baru daftar); muat ulang
+      // halaman masuk yang memutuskan keadaan sebenarnya.
+    }
+    window.location.replace('/sign-in')
   }
 
   async function handleGoogleSignIn() {
@@ -384,6 +463,11 @@ export function AuthForm({ mode, passwordResetSuccess = false }: AuthFormProps) 
                 widget yang terpasang pada satu waktu. */}
             <TurnstileWidget ref={turnstileRef} onToken={handleTurnstileToken} onStatus={setTurnstileStatus} />
             <p className="auth-turnstile-note">Dilindungi Cloudflare Turnstile.</p>
+            <p className="auth-switch">
+              <button className="auth-otp-resend" onClick={() => void handlePakaiAkunLain()} type="button">
+                Pakai akun lain
+              </button>
+            </p>
           </>
         ) : (
           <>

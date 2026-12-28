@@ -76,6 +76,16 @@ footer.ft-footer {
 }
 .adi-site .adi-header-ringkas { min-height: 60px; box-shadow: 0 8px 24px color-mix(in srgb, #0A3323 10%, transparent); }
 .adi-site .adi-header-sembunyi { transform: translateY(-110%); }
+/* Header sembunyi tidak boleh menelan fokus keyboard (audit 28 Des
+   2026 wilayah 1): begitu Tab masuk ke kontrol header, header
+   kembali terlihat; tanpa ini fokus berada di elemen tak terlihat.
+   aria-hidden/inert sengaja tidak dipakai supaya tautan header tetap
+   bisa dicapai keyboard dan pembaca layar saat halaman tergulir. */
+.adi-site .adi-header-sembunyi:focus-within { transform: none; }
+/* Latar gelap menu mobile: hanya tampil di lebar panel penuh
+   (<=700px), klik menutup menu. Di desktop nav berupa dropdown,
+   latar ini tidak dipakai. */
+.adi-site .adi-nav-latar { display: none; }
 .adi-site .adi-header .adi-brand-mark { transition: width .28s ease, height .28s ease; }
 .adi-site .adi-header-ringkas .adi-brand-mark { width: 34px; height: 34px; }
 .adi-site .adi-main-game {
@@ -103,6 +113,10 @@ footer.ft-footer {
   }
   .adi-site .adi-nav.is-open { transform: translateX(0); visibility: visible; }
   .adi-site .adi-menu-toggle { position: relative; z-index: 41; }
+  .adi-site .adi-nav-latar {
+    display: block; position: fixed; inset: 0; z-index: 39;
+    background: rgba(10, 51, 35, .45);
+  }
 }
 @media (max-width: 560px) {
   .adi-site .adi-header .adi-brand strong { display: none; }

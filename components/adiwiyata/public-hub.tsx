@@ -135,7 +135,22 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
       document.querySelector<HTMLButtonElement>('.adi-menu-toggle')?.focus()
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    // Menu mobile adalah panel setinggi layar: kunci gulir latar
+    // selama terbuka (audit 28 Des 2026 wilayah 1). Hanya di lebar
+    // <=700px; di desktop nav hanya dropdown, gulir tidak dikunci.
+    // Nilai overflow lama dipulihkan persis saat menu ditutup.
+    const lebarMobile = window.matchMedia('(max-width: 700px)')
+    const overflowLama = document.body.style.overflow
+    const terapkanKunci = () => {
+      document.body.style.overflow = lebarMobile.matches ? 'hidden' : overflowLama
+    }
+    terapkanKunci()
+    lebarMobile.addEventListener('change', terapkanKunci)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      lebarMobile.removeEventListener('change', terapkanKunci)
+      document.body.style.overflow = overflowLama
+    }
   }, [menuOpen])
   const title = section === 'beranda' ? 'Beranda' : section === 'tentang' ? 'Tentang Kami' : content.pages[section].title
   const categories = ['Semua', ...Array.from(new Set(content.activities.map((activity) => activity.category)))]
@@ -151,6 +166,9 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
       <button className="adi-menu-toggle" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="adi-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       <nav id="adi-nav" className={menuOpen ? 'adi-nav is-open' : 'adi-nav'} aria-label="Navigasi Adiwiyata">{navigation.map((item) => <Link key={item.id} href={item.id === 'beranda' ? '/adiwiyata' : `/adiwiyata/${item.id}`} aria-current={section === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.id === 'beranda' ? 'Beranda' : item.id === 'tentang' ? item.label : content.pages[item.id].title}</Link>)}{tautanPortal !== '/sign-in' && <Link className="adi-nav-portal" href={tautanPortal}>Portal Adiwiyata <ArrowRight aria-hidden="true" /></Link>}<button className="adi-nav-tema" type="button" aria-pressed={darkMode === true} onClick={toggleTema}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />} {darkMode ? 'Tema terang' : 'Tema gelap'}</button></nav>
     </header>
+    {/* Latar menu mobile (CSS hanya menampilkannya <=700px): ketuk
+        di luar panel menutup menu, sama seperti Escape. */}
+    {menuOpen && <div className="adi-nav-latar" aria-hidden="true" onClick={() => setMenuOpen(false)} />}
 
     {section === 'beranda' ? <>
       <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Adiwiyata SMAN 55 Jakarta</h1>

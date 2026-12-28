@@ -68,7 +68,7 @@ export function Tamat({ onExit }: { onExit: () => void }) {
           </p>
           <p style={{ margin: '4px 0', fontSize: 18, fontWeight: 800 }}>{nama}</p>
           <p className="aia-muted" style={{ margin: '4px 0 0' }}>
-            SMAN 55 Jakarta · {tanggal}
+            Sekolah Hijau Nusantara · {tanggal}
           </p>
           <p style={{ margin: '12px 0 0', fontSize: 14 }}>
             Total Koin Hijau: <strong>{save.coins}</strong> · Lencana: <strong>{save.badges.length}/{LENCANA.length}</strong>

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { AdiwiyataPortal } from '@/components/adiwiyata/portal'
 import { AdiwiyataPublicHub } from '@/components/adiwiyata/public-hub'
-import { getPortalUser } from '@/lib/auth/access'
+import { getPortalUser, wajibVerifikasiBelumTerpenuhi } from '@/lib/auth/access'
+import { getAuth } from '@/lib/auth/server'
 import { getDepositPageData } from '@/app/actions/deposits'
 import { getStatistikProfil } from '@/app/actions/profile'
 import { getSheetsConfigStatus } from '@/app/actions/sheets-config'
@@ -52,6 +54,20 @@ const breadcrumbLd = breadcrumbJsonLd([{ name: 'Beranda', item: `${SITE_URL}/` }
 export default async function Page() {
   const user = await getPortalUser().catch(() => null)
   if (!user) {
+    // Sesi ada tetapi email wajib verifikasi dan belum terverifikasi
+    // (getPortalUser mengembalikan null untuk akun itu): arahkan ke
+    // layar OTP di halaman masuk, jangan tampilkan beranda publik
+    // yang tombol Masuknya berputar tanpa jalan verifikasi
+    // (audit 28 Des 2026 A2). Tamu tanpa sesi dan akun lama sebelum
+    // batas kewajiban tidak terpengaruh; kegagalan membaca sesi
+    // juga tidak mengunci beranda publik.
+    const sesi = await Promise.resolve()
+      .then(() => getAuth().getSession())
+      .then((r) => r.data?.user ?? null)
+      .catch(() => null)
+    if (sesi && wajibVerifikasiBelumTerpenuhi(sesi as { emailVerified?: unknown; createdAt?: unknown })) {
+      redirect('/sign-in')
+    }
     const [documents, content, sliderData] = await Promise.all([
       getAdiwiyataDocuments(),
       getAdiwiyataSiteContent(),

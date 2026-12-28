@@ -342,7 +342,10 @@
   letter-spacing:.08em;text-transform:uppercase;color:#8A4A44;
 }
 .adi-mab dd{margin:3px 0 0;color:var(--adi-muted);font-size:16px;line-height:1.65;overflow-wrap:break-word}
-:root[data-theme='dark'] .adi-mab dt{color:#E3A79D}
+/* #EDB8AC di kartu gelap --adi-white:#335141 = kontras 5,03:1
+   (sebelumnya #E3A79D hanya 4,29:1, di bawah AA 4,5:1 untuk label
+   14px; audit 28 Des 2026 wilayah 1). */
+:root[data-theme='dark'] .adi-mab dt{color:#EDB8AC}
 @media (prefers-reduced-motion:reduce){
   .adi-site *, .adi-site *::before, .adi-site *::after{
     animation:none!important;transition:none!important;scroll-behavior:auto!important;

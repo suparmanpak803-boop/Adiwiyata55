@@ -80,9 +80,9 @@ function GedungSekolah({ x = 200, y = 392, s = 1, malam = false }: { x?: number;
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <rect x="-128" y="-168" width="256" height="168" rx="8" fill={dinding} stroke={GARIS} strokeWidth="2.5" />
       <path d="M-142 -168 L0 -222 L142 -168 Z" fill={atap} stroke={GARIS} strokeWidth="2.5" />
-      <rect x="-52" y="-196" width="104" height="24" rx="6" fill="#16324f" />
-      <text x="0" y="-179" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">
-        SMAN 55
+      <rect x="-66" y="-196" width="132" height="24" rx="6" fill="#16324f" />
+      <text x="0" y="-179" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fdf6e3" fontFamily="inherit">
+        SEKOLAH HIJAU
       </text>
       {[-96, -58, 58, 96].map((jx) =>
         [-138, -92].map((jy) => (

@@ -75,12 +75,22 @@ export async function b2GetObject(config: B2Config, key: string): Promise<{ body
   }
 }
 
+// Hapus yang kegagalannya DILEMPAR ke pemanggil. Dipakai jalur yang
+// wajib membuktikan objek benar-benar hilang sebelum baris datanya
+// dibersihkan (retensi privasi, hapus laporan): kegagalan di sini
+// dicatat ke antrean hapus objek untuk dicoba lagi, bukan ditelan.
+// Menghapus kunci yang sudah tidak ada berhasil di S3/B2, jadi
+// pengulangan aman (idempoten).
+export async function b2DeleteObjectStrict(config: B2Config, key: string): Promise<void> {
+  await getB2Client(config).send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }))
+}
+
 // Hapus best-effort: dipakai membersihkan foto lama setelah ganti foto.
 // Kegagalan di sini tidak boleh menggagalkan unggahan (objek lama yang
 // tertinggal hanya jadi sampah tak terpakai di bucket privat).
 export async function b2DeleteObject(config: B2Config, key: string): Promise<void> {
   try {
-    await getB2Client(config).send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }))
+    await b2DeleteObjectStrict(config, key)
   } catch (error) {
     console.error('[b2] gagal menghapus objek lama:', error)
   }

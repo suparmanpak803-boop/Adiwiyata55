@@ -15,10 +15,14 @@ export async function GET(request: NextRequest) {
   const pathname = request.nextUrl.searchParams.get('pathname') ?? ''
   if (!/^laporan\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(pathname)) return new NextResponse('Not found', { status: 404 })
 
+  // Penanggung jawab hanya berhak selama peran sesinya masih
+  // petugas: petugas yang masa berlakunya habis turun jadi
+  // pengunjung (lib/auth/access.ts) dan tidak lagi bisa membuka
+  // foto laporan tugas lamanya, walau penugasannya belum diganti.
   const allowed = await pool.query(
     `SELECT 1 FROM public.laporan_foto_unggahan WHERE pathname = $1 AND user_id = $2
      UNION ALL SELECT 1 FROM public.laporan_foto f JOIN public.laporan l ON l.id = f.laporan_id
-       WHERE f.pathname = $1 AND (l.user_id = $2 OR $3 = 'admin' OR l.penanggung_jawab = $2) LIMIT 1`,
+       WHERE f.pathname = $1 AND (l.user_id = $2 OR $3 = 'admin' OR ($3 = 'petugas' AND l.penanggung_jawab = $2)) LIMIT 1`,
     [pathname, user.id, user.role],
   )
   if (!allowed.rowCount) return new NextResponse('Not found', { status: 404 })

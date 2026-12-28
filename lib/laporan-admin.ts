@@ -10,9 +10,8 @@
 //   Identitas pelapor anonim tidak ditampilkan").
 // - Sinkronisasi memakai Apps Script action 'sync_laporan' (lihat
 //   apps-script/Code.gs) — handler itu sebelumnya tidak ada.
-import { del } from '@vercel/blob'
-import { b2DeleteObject, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
+import { hapusObjekFotoTercatat } from '@/lib/retensi-privasi'
 import { KATEGORI, STATUS_LABEL } from '@/lib/laporan'
 import { tanggalIsoValid } from '@/lib/hari-sekolah'
 import { getAppsScriptConfig } from '@/lib/sheets-config'
@@ -557,14 +556,24 @@ export async function deleteReport(id: string, user: PortalUser): Promise<void> 
   const photos = await pool.query<{ pathname: string }>(`SELECT pathname FROM public.laporan_foto WHERE laporan_id = $1`, [id])
   const result = await pool.query(`DELETE FROM public.laporan WHERE id = $1`, [id])
   if (!result.rowCount) throw withStatus('Laporan tidak ditemukan.', 404)
-  // Hapus berkas foto (best-effort; kegagalan di sini tidak membatalkan hapus data).
-  // B2 dulu, lalu Blob secara best-effort untuk masa transisi (foto selipan
-  // yang masih tersimpan di Blob ikut terhapus supaya tidak jadi yatim).
-  const { config } = getB2Config()
+  // Hapus berkas foto dari B2 dan Blob transisi. Kegagalan hapus
+  // objek tidak membatalkan hapus laporan, tetapi juga tidak ditelan:
+  // dicatat ke antrean hapus objek (lib/retensi-privasi.ts) untuk
+  // dicoba lagi pada jalan retensi berikutnya. Baris unggahan hanya
+  // dibersihkan bila objek terkonfirmasi hilang atau kegagalannya
+  // sudah tercatat; bila tidak terlacak, barisnya dipertahankan
+  // supaya foto yatimnya tetap ditemukan pembersih retensi.
   for (const photo of photos.rows) {
-    if (config) await b2DeleteObject(config, photo.pathname)
-    await del(photo.pathname).catch(() => undefined)
-    await pool.query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [photo.pathname]).catch(() => undefined)
+    const hasilHapus = await hapusObjekFotoTercatat(photo.pathname)
+    if (!hasilHapus.terlacak) {
+      console.error(
+        `[laporan-admin] foto ${photo.pathname} gagal dihapus (${hasilHapus.gagal.join(',')}) dan tidak dapat dicatat ke antrean; baris unggahan dipertahankan.`,
+      )
+      continue
+    }
+    await pool.query(`DELETE FROM public.laporan_foto_unggahan WHERE pathname = $1`, [photo.pathname]).catch((error) => {
+      console.error(`[laporan-admin] gagal menghapus baris unggahan ${photo.pathname}:`, error)
+    })
   }
   await pool.query(
     `INSERT INTO public.log_aktivitas (actor_id, aksi, detail) VALUES ($1, 'laporan_hapus', $2::jsonb)`,
@@ -687,11 +696,19 @@ export function validSpreadsheetUrl(url: string): boolean {
 }
 
 export async function listStaff(): Promise<{ id: string; name: string; role: string }[]> {
+  // Petugas yang masa berlakunya habis tidak lagi petugas aktif:
+  // sesi mereka sudah turun jadi pengunjung (lib/auth/access.ts),
+  // jadi mereka tidak boleh muncul sebagai calon penanggung jawab
+  // dan tidak lolos validasi penugasan yang memakai daftar ini.
+  // Tanggal dibandingkan dalam WIB, sama seperti access.ts. Masa
+  // berlaku admin hanya tercatat dan tidak diberlakukan (keputusan
+  // pemilik), jadi admin tidak disaring tanggal.
   const result = await pool.query<{ id: string; name: string | null; email: string | null; role: string }>(
     `SELECT u.id::text AS id, u.name, u.email, r.role
        FROM neon_auth."user" u
        JOIN public.adiwiyata_user_roles r ON r.user_id = u.id
       WHERE r.role IN ('admin', 'officer')
+        AND (r.role = 'admin' OR r.expires_on IS NULL OR r.expires_on >= (now() AT TIME ZONE 'Asia/Jakarta')::date)
       ORDER BY u.name ASC NULLS LAST, u.email ASC`,
   )
   return result.rows.map((row) => ({

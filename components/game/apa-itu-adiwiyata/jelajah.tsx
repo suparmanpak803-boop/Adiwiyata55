@@ -92,7 +92,7 @@ interface InteraksiDunia {
 const INTERAKSI_DUNIA: InteraksiDunia[] = [
   { id: 'bangku-gerbang', peta: 'gerbang', x: 590, y: 300, label: 'Duduk di bangku', aksi: 'duduk', toast: 'Duduk sebentar, lihat gerbang sekolah.' },
   { id: 'papan-piket', peta: 'gerbang', x: 642, y: 406, label: 'Baca papan piket', aksi: 'baca', toast: 'Jadwal piket: sapu dan siram tanaman.' },
-  { id: 'papan-sman55', peta: 'gerbang', x: 104, y: 452, label: 'Baca papan sekolah', aksi: 'baca', toast: 'SMAN 55 Jakarta, sekolah Adiwiyata.' },
+  { id: 'papan-sman55', peta: 'gerbang', x: 104, y: 452, label: 'Baca papan sekolah', aksi: 'baca', toast: 'Sekolah Hijau Nusantara, sekolah Adiwiyata.' },
   { id: 'pot-gerbang', peta: 'gerbang', x: 250, y: 162, label: 'Siram pot bunga', aksi: 'siram', toast: 'Pot bunga disiram, segar lagi.' },
   { id: 'sepeda-gerbang', peta: 'gerbang', x: 96, y: 162, label: 'Lihat sepeda', aksi: 'lihat', toast: 'Sepeda parkir rapi di dekat gerbang.' },
   { id: 'bangku-kantin-1', peta: 'kantin', x: 180, y: 370, label: 'Duduk makan', aksi: 'makan', toast: 'Duduk makan di bangku kantin.' },
@@ -1157,7 +1157,7 @@ function gambarDetailIndonesia(g: CanvasRenderingContext2D, peta: PetaDunia, bab
     kucingTidur(548, 318)
     semak(56, 250, 22); semak(668, 118, 20); semak(452, 96, 18)
     lampuTaman(216, 330); lampuTaman(512, 330)
-    papan(104, 438, 'SMAN 55', ['Adiwiyata'])
+    papan(104, 438, 'SEKOLAH', ['Hijau', 'Adiwiyata'])
     g.strokeStyle = 'rgba(38,50,56,0.55)'; g.lineWidth = 2
     g.beginPath(); g.moveTo(16, 296); g.lineTo(64, 308); g.lineTo(112, 294); g.lineTo(158, 306); g.stroke()
     g.beginPath(); g.moveTo(16, 308); g.lineTo(64, 320); g.lineTo(112, 306); g.lineTo(158, 318); g.stroke()

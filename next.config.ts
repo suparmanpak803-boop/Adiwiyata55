@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
   // karena Next menyisipkan skrip/gaya inline dan belum ada nonce
   // per-request di middleware; img-src/media-src sudah dipersempit
   // ke host yang benar-benar dipakai (audit 20 Des 2026 #32).
+  // connect-src memuat host WebSocket Main Bareng secara persis
+  // (tanpa wildcard workers.dev): klien hanya membuka wss ke host
+  // itu (lib/game/multiplayer-token.ts), tidak ada fetch https ke
+  // sana, jadi padanan https tidak ditambahkan (audit 28 Des 2026
+  // bagian 5 temuan 3).
   // Bila login/slider rusak setelah
   // deploy, periksa console browser untuk pelanggaran CSP.
   // Pindah domain (1 Des 2026): alamat Vercel lama dialihkan permanen
@@ -84,12 +89,13 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: blob: https://*.blob.vercel-storage.com https://i.ytimg.com https://lh3.googleusercontent.com",
               "font-src 'self' data:",
               'frame-src https://www.youtube-nocookie.com https://accounts.google.com https://challenges.cloudflare.com',
-              "connect-src 'self' https://*.blob.vercel-storage.com https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com",
+              "connect-src 'self' https://*.blob.vercel-storage.com https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com wss://adiwiyata-ruang-bareng.suparmanpak803.workers.dev",
               "media-src 'self' data: blob: https://*.blob.vercel-storage.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
               "frame-ancestors 'none'",
+              'upgrade-insecure-requests',
             ].join('; '),
           },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },

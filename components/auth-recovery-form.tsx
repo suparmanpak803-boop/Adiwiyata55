@@ -91,7 +91,28 @@ export function AuthRecoveryForm({ mode, token }: AuthRecoveryFormProps) {
       }
     } catch (galat) {
       const kode = (galat as { code?: unknown } | null)?.code
-      if (kode === 'TURNSTILE_VERIFICATION_FAILED' || kode === 'TURNSTILE_NOT_CONFIGURED') {
+      const status = (galat as { status?: unknown } | null)?.status
+      if (status === 429 || kode === 'TOO_MANY_ATTEMPTS') {
+        // Batas kirim tautan per email (429) BUKAN anti-enumerasi:
+        // bucket dihitung dari email yang dikirim, terdaftar atau
+        // tidak, jadi jujur di sini tidak membocorkan status akun.
+        // Jangan tampilkan layar "tautan terkirim" palsu, dan jangan
+        // salahkan tautan saat menyimpan kata sandi baru
+        // (audit 28 Des 2026 wilayah 2, temuan A4).
+        setError(
+          mode === 'request'
+            ? 'Terlalu banyak permintaan tautan untuk email ini. Tautan baru belum dikirim; tunggu sebentar lalu coba lagi.'
+            : 'Terlalu banyak percobaan untuk saat ini. Kata sandi belum diubah; tunggu sebentar lalu coba lagi.',
+        )
+      } else if (
+        mode === 'request' &&
+        (typeof status !== 'number' || status === 0 || status >= 500 || kode === 'AUTH_UNAVAILABLE')
+      ) {
+        // Server/jaringan gagal: tautan belum tentu terkirim,
+        // jangan klaim terkirim. Galat 4xx lain dari layanan auth
+        // tetap disamarkan di bawah demi anti-enumerasi.
+        setError('Layanan pemulihan sedang tidak dapat mengirim tautan. Periksa koneksi lalu coba lagi.')
+      } else if (kode === 'TURNSTILE_VERIFICATION_FAILED' || kode === 'TURNSTILE_NOT_CONFIGURED') {
         // Kegagalan verifikasi keamanan BUKAN anti-enumerasi: jangan
         // tampilkan layar "tautan terkirim" padahal tidak ada yang
         // dikirim.

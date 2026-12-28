@@ -587,8 +587,8 @@ function GerbangSvg() {
       <rect x="18" y="30" width="50" height="18" rx="6" fill="#6e452b" />
       <rect x="352" y="30" width="50" height="18" rx="6" fill="#6e452b" />
       <path d="M43 52 Q210 -14 377 52 L377 74 Q210 16 43 74 Z" fill="#1e4468" />
-      <text x="210" y="52" textAnchor="middle" fontSize="21" fontWeight="900" fill="#fdf6e3" fontFamily="inherit">
-        SMAN 55 JAKARTA
+      <text x="210" y="52" textAnchor="middle" fontSize="17" fontWeight="900" fill="#fdf6e3" fontFamily="inherit">
+        SEKOLAH HIJAU NUSANTARA
       </text>
       {Array.from({ length: 9 }, (_, i) => 78 + i * 33).map((x) => (
         <rect key={x} x={x} y="86" width="7" height="104" rx="3" fill="#33506e" />

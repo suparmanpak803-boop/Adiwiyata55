@@ -25,6 +25,19 @@
 // - Data setoran sampah (adiwiyata_deposits) TIDAK disentuh sama
 //   sekali — riwayat tetap utuh dan bisa dilihat lewat filter periode.
 // - TIDAK ada penghapusan data di mana pun dalam fitur ini.
+// - IDEMPOTEN DAN BERKUNCI (perbaikan audit 28 Des 2026): satu label
+//   tahun ajaran hanya boleh di-rollover sekali. Jalan kedua —
+//   termasuk `paksa: true` — DITOLAK selama cadangan belum
+//   dipulihkan, karena rencana dari kondisi sesudah rollover akan
+//   mengarsipkan kelas XII hasil promosi, mengosongkan kelas
+//   siswanya, dan menimpa cadangan pemulihan yang asli. Satu-satunya
+//   jalan ulang yang sah adalah sesudah "Pulihkan cadangan XI":
+//   itupun wajib `paksa: true`, rencananya dibatasi ke kelas yang
+//   tercatat di ringkasan awal (kelas baru yang ditambah admin
+//   sesudah rollover tidak disentuh), dan cadangan asli tidak
+//   ditimpa. Rollover dan pemulihan memakai advisory lock transaksi
+//   yang sama per label, jadi cron dan pemicu manual yang bersamaan
+//   tidak bisa saling menyalip (check-then-act).
 //
 // Modul ini server-only (mengimpor pool). Dijalankan lewat cron
 // tahunan (/api/cron/tahun-ajaran, 12 Juli 00:00 WIB) atau pemicu
@@ -222,6 +235,18 @@ async function bacaRingkasanTahunAjaran(
   return nilai as RingkasanRollover
 }
 
+// Kunci advisory per label tahun ajaran, dipegang sampai transaksi
+// selesai (pg_advisory_xact_lock). Rollover dan pemulihan cadangan
+// memakai kunci yang sama supaya keduanya tidak berjalan bersamaan
+// untuk label yang sama. Pola sama dengan kunci simpan game
+// (app/api/game/save/route.ts).
+async function kunciLabelTahunAjaran(
+  klien: { query: PoolClient['query'] },
+  tahunAjaran: string,
+): Promise<void> {
+  await klien.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`rollover-tahun-ajaran:${tahunAjaran}`])
+}
+
 function cadanganValid(cadangan: unknown): cadangan is CadanganRollover {
   if (!cadangan || typeof cadangan !== 'object') return false
   const c = cadangan as Record<string, unknown>
@@ -287,6 +312,45 @@ export function rencanakanRollover(
   return { tahunAjaran, tahunAjaranBerakhir: berakhir, renames, archives, archivesX, archivesXII, arsipDipindah, dilewati }
 }
 
+// Membatasi rencana jalan ulang (sesudah cadangan dipulihkan) ke
+// lingkup rollover awal: hanya promosi dan pengarsipan yang tercatat
+// di ringkasan awal. Kelas yang ditambah admin sesudah rollover awal
+// (X baru hasil PPDB, XI baru hasil rolling, XII baru) tidak boleh
+// ikut terpromosi/terarsip hanya karena admin menjalankan ulang.
+// Pemindahan nama arsip hanya dipertahankan untuk kelas X yang memang
+// diarsipkan pada lingkup awal; baris lain yang kini memegang nama
+// tujuan promosi TIDAK dipindah diam-diam — rename akan bentrok
+// primary key dan transaksi gagal utuh, admin menyelesaikan bentrok
+// itu secara sadar dulu.
+export function batasiRencanaKeRingkasanAwal(
+  rencana: RencanaRollover,
+  ringkasanAwal: RingkasanRollover,
+): RencanaRollover {
+  const promosiAwal = new Set(
+    (ringkasanAwal.dipromosikan ?? [])
+      .filter((item) => typeof item?.dari === 'string' && typeof item?.ke === 'string')
+      .map((item) => `${item.dari}->${item.ke}`),
+  )
+  const arsipAwal = new Set((ringkasanAwal.diarsipkan ?? []).filter((nama) => typeof nama === 'string'))
+  const renames = rencana.renames.filter((item) => promosiAwal.has(`${item.dari}->${item.ke}`))
+  const archivesX = rencana.archivesX.filter((nama) => arsipAwal.has(nama))
+  const archivesXII = rencana.archivesXII.filter((nama) => arsipAwal.has(nama))
+  const archives = [...archivesX, ...archivesXII]
+  const namaArsipX = new Set(archivesX)
+  const arsipDipindah = rencana.arsipDipindah.filter((item) => namaArsipX.has(item.dari))
+  const disentuh = new Set([
+    ...renames.map((item) => item.dari),
+    ...archives,
+    ...arsipDipindah.map((item) => item.dari),
+  ])
+  const dilewati = [
+    ...rencana.dilewati,
+    ...rencana.renames.map((item) => item.dari).filter((nama) => !disentuh.has(nama)),
+    ...rencana.archives.filter((nama) => !disentuh.has(nama)),
+  ]
+  return { ...rencana, renames, archives, archivesX, archivesXII, arsipDipindah, dilewati }
+}
+
 // Pratinjau tanpa menulis apa pun: rencana + jumlah peran yang akan
 // berubah + apakah label tahun ajaran ini sudah pernah dijalankan +
 // apakah ada cadangan yang bisa dipulihkan.
@@ -298,10 +362,33 @@ export async function pratinjauPergantianTahunAjaran(
   const kelas = await pool.query<{ name: string; diarsipkan: boolean }>(
     `SELECT name, COALESCE(diarsipkan, false) AS diarsipkan FROM public.adiwiyata_classes WHERE school_id = 'SMAN55' ORDER BY name`,
   )
-  const rencana = rencanakanRollover(
+  const rencanaPenuh = rencanakanRollover(
     kelas.rows.map((row) => ({ nama: row.name, diarsipkan: row.diarsipkan })),
     tahunAjaran,
   )
+  const sudahDijalankan = await cekSudahDijalankan(pool, tahunAjaran)
+  const ringkasan = await bacaRingkasanTahunAjaran(pool, tahunAjaran)
+  const adaCadangan = ringkasan !== null && cadanganValid(ringkasan.cadangan)
+  const sudahDipulihkan = ringkasan?.dipulihkan_pada != null && ringkasan.dipulihkan_pada !== ''
+  // Pratinjau harus menunjukkan yang BENAR-BENAR akan jalan: label
+  // yang sudah di-rollover dan belum dipulihkan tidak bisa dijalankan
+  // lagi (rencana kosong, bukan rencana dari kondisi sesudah
+  // rollover yang akan mengarsipkan XII hasil promosi); sesudah
+  // dipulihkan, rencana dibatasi ke lingkup ringkasan awal, sama
+  // seperti jalankanPergantianTahunAjaran.
+  const rencana = !sudahDijalankan
+    ? rencanaPenuh
+    : sudahDipulihkan && ringkasan
+      ? batasiRencanaKeRingkasanAwal(rencanaPenuh, ringkasan)
+      : {
+          ...rencanaPenuh,
+          renames: [],
+          archives: [],
+          archivesX: [],
+          archivesXII: [],
+          arsipDipindah: [],
+          dilewati: kelas.rows.map((row) => row.name),
+        }
   const peran = await pool.query<{ class_name: string | null; jumlah: string }>(
     `SELECT class_name, COUNT(*)::text AS jumlah FROM public.adiwiyata_user_roles WHERE class_name IS NOT NULL GROUP BY class_name`,
   )
@@ -309,10 +396,6 @@ export async function pratinjauPergantianTahunAjaran(
   const peranDiperbarui = rencana.renames.reduce((total, rename) => total + (jumlahPerKelas.get(rename.dari) ?? 0), 0)
   const lulusanDiputus = rencana.archivesXII.reduce((total, nama) => total + (jumlahPerKelas.get(nama) ?? 0), 0)
   const peranXDikosongkan = rencana.archivesX.reduce((total, nama) => total + (jumlahPerKelas.get(nama) ?? 0), 0)
-  const sudahDijalankan = await cekSudahDijalankan(pool, tahunAjaran)
-  const ringkasan = await bacaRingkasanTahunAjaran(pool, tahunAjaran)
-  const adaCadangan = ringkasan !== null && cadanganValid(ringkasan.cadangan)
-  const sudahDipulihkan = ringkasan?.dipulihkan_pada != null && ringkasan.dipulihkan_pada !== ''
   return {
     ...rencana,
     sudahDijalankan,
@@ -362,8 +445,16 @@ async function ambilCadangan(
 
 // Menjalankan rollover dalam satu transaksi. `klien` hanya dipakai
 // pengujian (diisi koneksi palsu); pemakaian normal memakai pool.
-// Penjaga idempotensi: bila label tahun ajaran sudah tercatat,
-// tolak jalan lagi kecuali `paksa: true` (dicatat di ringkasan).
+// Penjaga idempotensi (audit 28 Des 2026): label yang sudah tercatat
+// DITOLAK jalan lagi, termasuk dengan `paksa: true`, selama
+// cadangannya belum dipulihkan — jalan kedua dari kondisi sesudah
+// rollover akan mengarsipkan XII hasil promosi dan menimpa cadangan.
+// `paksa: true` kini hanya berarti satu hal: jalan ulang sesudah
+// "Pulihkan cadangan XI", dengan rencana dibatasi ke lingkup
+// ringkasan awal dan cadangan asli dipertahankan. Seluruh cek dan
+// tulis berjalan di bawah advisory lock per label, jadi cron dan
+// pemicu manual yang bersamaan antre, bukan saling menyalip; yang
+// kedua melihat label sudah tercatat lalu menolak tanpa menulis.
 export async function jalankanPergantianTahunAjaran(
   opts: { tahunAjaran?: string; paksa?: boolean } = {},
   klien?: PoolClient,
@@ -378,21 +469,46 @@ export async function jalankanPergantianTahunAjaran(
   const milikSendiri = klien === undefined
   try {
     await koneksi.query('BEGIN')
-    if ((await cekSudahDijalankan(koneksi, tahunAjaran)) && !paksa) {
+    await kunciLabelTahunAjaran(koneksi, tahunAjaran)
+    const ringkasanAwal = await bacaRingkasanTahunAjaran(koneksi, tahunAjaran)
+    const sudahTercatat = ringkasanAwal !== null || (await cekSudahDijalankan(koneksi, tahunAjaran))
+    const sudahDipulihkan =
+      ringkasanAwal?.dipulihkan_pada != null && ringkasanAwal.dipulihkan_pada !== ''
+    // Jalan ulang hanya sah sesudah cadangan dipulihkan DAN diminta
+    // eksplisit dengan paksa. Selain itu label yang sudah tercatat
+    // selalu ditolak tanpa menulis apa pun.
+    const jalanUlangSesudahPulih = sudahTercatat && sudahDipulihkan && paksa && ringkasanAwal !== null
+    if (sudahTercatat && !jalanUlangSesudahPulih) {
       await koneksi.query('ROLLBACK')
-      return { ok: false, tahunAjaran, sudahDijalankan: true, error: 'Pergantian tahun ajaran ini sudah pernah dijalankan.' }
+      return {
+        ok: false,
+        tahunAjaran,
+        sudahDijalankan: true,
+        error: sudahDipulihkan
+          ? `Cadangan XI tahun ajaran ${tahunAjaran} sudah dipulihkan. Jalankan ulang hanya dengan pilihan paksa, dan hanya kelas pada rollover awal yang disentuh.`
+          : `Pergantian tahun ajaran ${tahunAjaran} sudah pernah dijalankan dan tidak dapat dijalankan ulang, termasuk dengan paksa, karena kelas XII hasil promosi akan ikut terarsip dan cadangan pemulihan tertimpa. Bila promosi ternyata salah, pulihkan cadangan XI dulu.`,
+      }
     }
     const kelas = await koneksi.query<{ name: string; diarsipkan: boolean }>(
       `SELECT name, COALESCE(diarsipkan, false) AS diarsipkan FROM public.adiwiyata_classes WHERE school_id = 'SMAN55' ORDER BY name`,
     )
-    const rencana = rencanakanRollover(
+    const rencanaPenuh = rencanakanRollover(
       kelas.rows.map((row) => ({ nama: row.name, diarsipkan: row.diarsipkan })),
       tahunAjaran,
     )
+    const rencana =
+      jalanUlangSesudahPulih && ringkasanAwal
+        ? batasiRencanaKeRingkasanAwal(rencanaPenuh, ringkasanAwal)
+        : rencanaPenuh
     // 0. Salinan pengaman (cadangan) — diambil SEBELUM langkah tulis
     //    pertama. Bila transaksi gagal/rollback, cadangan ikut hilang
-    //    (tidak ada ringkasan yang tersimpan).
-    const cadangan = await ambilCadangan(koneksi, rencana)
+    //    (tidak ada ringkasan yang tersimpan). Pada jalan ulang
+    //    sesudah pulih, cadangan ASLI dipertahankan apa adanya:
+    //    cadangan baru dari kondisi kini tidak boleh menimpanya.
+    const cadangan =
+      jalanUlangSesudahPulih && ringkasanAwal && cadanganValid(ringkasanAwal.cadangan)
+        ? ringkasanAwal.cadangan
+        : await ambilCadangan(koneksi, rencana)
     // 1. Pindahkan baris arsip (penghalang nama tujuan + kelas X yang
     //    dibebaskan namanya).
     for (const pindah of rencana.arsipDipindah) {
@@ -462,10 +578,35 @@ export async function jalankanPergantianTahunAjaran(
       )
       peranDiperbarui = hasil.rowCount ?? 0
     }
+    // Pada jalan ulang sesudah pulih, catatan pengarsipan dan
+    // pemindahan nama dari rollover awal dipertahankan (kelas X/XII
+    // awal sudah terarsip, jadi rencana jalan ulang tidak
+    // menghasilkannya lagi); yang diperbarui hanya hasil jalan ini
+    // dan penanda dipulihkan dikosongkan supaya cadangan yang sama
+    // bisa dipulihkan lagi bila perlu.
+    const gabungNama = (awal: string[] | undefined, kini: string[]): string[] => [
+      ...new Set([...(awal ?? []).filter((nama) => typeof nama === 'string'), ...kini]),
+    ]
+    const gabungPindah = (awal: RenameKelas[] | undefined, kini: RenameKelas[]): RenameKelas[] => {
+      const terlihat = new Set<string>()
+      return [...(awal ?? []), ...kini].filter((item) => {
+        if (typeof item?.dari !== 'string' || typeof item?.ke !== 'string') return false
+        const kunci = `${item.dari}->${item.ke}`
+        if (terlihat.has(kunci)) return false
+        terlihat.add(kunci)
+        return true
+      })
+    }
     const ringkasan: RingkasanRollover = {
       dipromosikan: rencana.renames,
-      diarsipkan: rencana.archives,
-      arsipDipindah: rencana.arsipDipindah,
+      diarsipkan:
+        jalanUlangSesudahPulih && ringkasanAwal
+          ? gabungNama(ringkasanAwal.diarsipkan, rencana.archives)
+          : rencana.archives,
+      arsipDipindah:
+        jalanUlangSesudahPulih && ringkasanAwal
+          ? gabungPindah(ringkasanAwal.arsipDipindah, rencana.arsipDipindah)
+          : rencana.arsipDipindah,
       dilewati: rencana.dilewati,
       peranDiperbarui,
       lulusanDiputus,
@@ -474,12 +615,48 @@ export async function jalankanPergantianTahunAjaran(
       dipulihkan_pada: null,
       dipaksa: paksa,
     }
-    await koneksi.query(
-      `INSERT INTO public.arsip_tahun_ajaran (tahun_ajaran, ringkasan)
-         VALUES ($1, $2::jsonb)
-       ON CONFLICT (tahun_ajaran) DO UPDATE SET dijalankan_pada = now(), ringkasan = EXCLUDED.ringkasan`,
-      [tahunAjaran, JSON.stringify(ringkasan)],
-    )
+    if (jalanUlangSesudahPulih) {
+      // Syarat dipulihkan_pada di WHERE adalah penjaga kedua di
+      // samping advisory lock: baris yang belum dipulihkan tidak
+      // pernah tertimpa dari jalur ini.
+      const hasilTulis = await koneksi.query(
+        `UPDATE public.arsip_tahun_ajaran
+            SET dijalankan_pada = now(), ringkasan = $2::jsonb
+          WHERE tahun_ajaran = $1
+            AND ringkasan ->> 'dipulihkan_pada' IS NOT NULL
+            AND ringkasan ->> 'dipulihkan_pada' <> ''`,
+        [tahunAjaran, JSON.stringify(ringkasan)],
+      )
+      if ((hasilTulis.rowCount ?? 0) !== 1) {
+        await koneksi.query('ROLLBACK')
+        return {
+          ok: false,
+          tahunAjaran,
+          sudahDijalankan: true,
+          error: `Pergantian tahun ajaran ${tahunAjaran} sudah pernah dijalankan dan cadangannya belum dipulihkan, jadi tidak dijalankan ulang.`,
+        }
+      }
+    } else {
+      // DO NOTHING, bukan DO UPDATE: ringkasan dan cadangan yang
+      // sudah tercatat tidak pernah ditimpa. Bila baris ternyata
+      // sudah ada (mis. ditulis jalur lain tanpa kunci), seluruh
+      // transaksi dibatalkan supaya tidak ada promosi setengah jalan.
+      const hasilTulis = await koneksi.query(
+        `INSERT INTO public.arsip_tahun_ajaran (tahun_ajaran, ringkasan)
+           VALUES ($1, $2::jsonb)
+         ON CONFLICT (tahun_ajaran) DO NOTHING`,
+        [tahunAjaran, JSON.stringify(ringkasan)],
+      )
+      if ((hasilTulis.rowCount ?? 0) !== 1) {
+        await koneksi.query('ROLLBACK')
+        return {
+          ok: false,
+          tahunAjaran,
+          sudahDijalankan: true,
+          error: `Pergantian tahun ajaran ${tahunAjaran} sudah pernah dijalankan dan tidak dapat dijalankan ulang. Bila promosi ternyata salah, pulihkan cadangan XI dulu.`,
+        }
+      }
+    }
     await koneksi.query('COMMIT')
     return { ok: true, tahunAjaran, ringkasan }
   } catch (error) {
@@ -516,6 +693,9 @@ export async function pulihkanCadanganXI(
   const milikSendiri = klien === undefined
   try {
     await koneksi.query('BEGIN')
+    // Kunci yang sama dengan rollover: pemulihan dan jalan ulang
+    // tidak boleh bersamaan untuk label yang sama.
+    await kunciLabelTahunAjaran(koneksi, tahunAjaran)
     const ringkasan = await bacaRingkasanTahunAjaran(koneksi, tahunAjaran)
     if (!ringkasan || !cadanganValid(ringkasan.cadangan)) {
       await koneksi.query('ROLLBACK')

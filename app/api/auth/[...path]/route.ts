@@ -273,9 +273,12 @@ export async function POST(request: Request, context: AuthRouteContext) {
   if (emailKey && response.status === 401) {
     await incrementBucket(emailKey, EMAIL_BUCKET_WINDOW_SECONDS)
   }
-  // Percobaan OTP yang ditolak Neon Auth (bukan 2xx) menambah bucket
-  // gagal per email; yang berhasil tidak dihitung.
-  if (kunciCekOtp && (response.status < 200 || response.status >= 300)) {
+  // Hanya penolakan kode yang menambah bucket gagal per email:
+  // email-otp Better Auth menjawab INVALID_OTP/OTP_EXPIRED dengan
+  // 400 (401 dijaga-jaga bila layanan auth mengubahnya). Galat
+  // 403 TOO_MANY_ATTEMPTS, 429, dan 5xx server bukan kode salah,
+  // jadi tidak boleh ikut mengunci pengguna (audit 28 Des 2026 A3).
+  if (kunciCekOtp && (response.status === 400 || response.status === 401)) {
     await incrementBucket(kunciCekOtp, CEK_OTP_GAGAL_WINDOW_SECONDS)
   }
   return response
