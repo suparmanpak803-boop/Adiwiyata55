@@ -6,7 +6,7 @@ import { requirePortalRole } from '@/lib/auth/access'
 import { allowRequest } from '@/lib/rate-limit'
 import { db } from '@/lib/db'
 import { adiwiyataEducationVideos, adiwiyataVideoDisplaySettings } from '@/lib/db/schema'
-import { getYouTubeId } from '@/lib/education-videos'
+import { ensureEducationVideoSchema, getYouTubeId } from '@/lib/education-videos'
 import { allowedVideoCategories } from '@/lib/education-video-categories'
 
 export type EducationVideoInput = {
@@ -15,6 +15,7 @@ export type EducationVideoInput = {
   title: string
   category: string
   description: string
+  transkrip: string
   displayOrder: number
   enabled: boolean
 }
@@ -30,7 +31,13 @@ function validateVideoInput(input: EducationVideoInput) {
   if (typeof input.description !== 'string' || input.description.length > 500) throw new Error('Deskripsi maksimal 500 karakter.')
   if (!Number.isInteger(input.displayOrder) || input.displayOrder < 0 || input.displayOrder > 1000) throw new Error('Urutan video harus bilangan bulat 0 sampai 1000.')
   if (typeof input.enabled !== 'boolean') throw new Error('Status tayang video tidak dapat disimpan. Periksa isian, lalu coba lagi.')
-  return { videoId, youtubeUrl, title, category: input.category, description: input.description.trim(), displayOrder: input.displayOrder, enabled: input.enabled }
+  // Galeri Edukasi Hemat: transkrip wajib sebelum video ditayangkan,
+  // supaya siswa bisa belajar dari teks tanpa memutar video. Video
+  // yang masih draf (tidak ditayangkan) boleh belum bertranskrip.
+  const transkrip = typeof input.transkrip === 'string' ? input.transkrip.trim() : ''
+  if (transkrip.length > 20000) throw new Error('Transkrip maksimal 20.000 karakter.')
+  if (input.enabled && transkrip.length < 20) throw new Error('Transkrip wajib diisi (minimal 20 karakter) sebelum video ditayangkan. Simpan sebagai draf dulu bila transkrip belum siap.')
+  return { videoId, youtubeUrl, title, category: input.category, description: input.description.trim(), transkrip, displayOrder: input.displayOrder, enabled: input.enabled }
 }
 
 export async function saveEducationVideo(input: EducationVideoInput) {
@@ -38,6 +45,7 @@ export async function saveEducationVideo(input: EducationVideoInput) {
   // B-04: batas laju perubahan video edukasi (30/jam per admin).
   if (!(await allowRequest(`video-edukasi:${admin.id}`, 30, 3600))) throw new Error('Terlalu banyak perubahan. Coba lagi nanti.')
   const validated = validateVideoInput(input)
+  await ensureEducationVideoSchema()
   const originalVideoId = input.originalVideoId?.trim()
 
   try {
@@ -49,6 +57,7 @@ export async function saveEducationVideo(input: EducationVideoInput) {
           title: validated.title,
           category: validated.category,
           description: validated.description,
+          transkrip: validated.transkrip,
           displayOrder: validated.displayOrder,
           isEnabled: validated.enabled,
           updatedAt: new Date(),
@@ -64,6 +73,7 @@ export async function saveEducationVideo(input: EducationVideoInput) {
           title: validated.title,
           category: validated.category,
           description: validated.description,
+          transkrip: validated.transkrip,
           displayOrder: validated.displayOrder,
           isEnabled: validated.enabled,
           publishedAt: new Date().toISOString().slice(0, 10),
@@ -109,8 +119,10 @@ export async function saveEducationVideoSettings(settings: EducationVideoSetting
   // B-04: batas laju perubahan video edukasi (30/jam per admin).
   if (!(await allowRequest(`video-edukasi:${admin.id}`, 30, 3600))) throw new Error('Terlalu banyak perubahan. Coba lagi nanti.')
   if (!Array.isArray(settings) || settings.length > 300) throw new Error('Daftar pengaturan video tidak dapat diproses. Muat ulang halaman lalu coba lagi.')
-  const rows = await db.select({ videoId: adiwiyataEducationVideos.videoId }).from(adiwiyataEducationVideos)
+  await ensureEducationVideoSchema()
+  const rows = await db.select({ videoId: adiwiyataEducationVideos.videoId, transkrip: adiwiyataEducationVideos.transkrip }).from(adiwiyataEducationVideos)
   const availableIds = new Set(rows.map((row) => row.videoId))
+  const transkripById = new Map(rows.map((row) => [row.videoId, row.transkrip ?? '']))
   const seen = new Set<string>()
   for (const setting of settings) {
     if (!setting || typeof setting !== 'object' || typeof setting.videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(setting.videoId) || !availableIds.has(setting.videoId) || seen.has(setting.videoId)) {
@@ -118,6 +130,11 @@ export async function saveEducationVideoSettings(settings: EducationVideoSetting
     }
     if (typeof setting.enabled !== 'boolean' || !Number.isInteger(setting.displayOrder) || setting.displayOrder < 0 || setting.displayOrder > 1000) {
       throw new Error('Status dan urutan video tidak dapat disimpan. Periksa isian, lalu coba lagi.')
+    }
+    // Transkrip wajib: video tanpa transkrip tidak boleh ditayangkan
+    // lewat pengaturan massal juga.
+    if (setting.enabled && (transkripById.get(setting.videoId) ?? '').trim().length < 20) {
+      throw new Error('Ada video tanpa transkrip yang ditandai tayang. Isi transkripnya dulu lewat Edit, atau sembunyikan video itu.')
     }
     seen.add(setting.videoId)
   }

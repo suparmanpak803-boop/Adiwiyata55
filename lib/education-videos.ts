@@ -20,6 +20,26 @@ export type EducationVideo = {
   order: number
   displayOrder: number
   enabled: boolean
+  // Galeri Edukasi Hemat (28 Des 2026): transkrip teks wajib sebelum
+  // video ditayangkan (ditegakkan di app/actions/education-videos.ts),
+  // supaya siswa bisa belajar tanpa memutar video dan hemat kuota.
+  transkrip: string
+}
+
+// Kolom transkrip aditif; dibuat sendiri (self-healing, pola repo)
+// supaya halaman edukasi tidak gagal sebelum migrasi dijalankan.
+let skemaTranskripSiap: Promise<void> | null = null
+export function ensureEducationVideoSchema(): Promise<void> {
+  if (!skemaTranskripSiap) {
+    skemaTranskripSiap = pool
+      .query(`ALTER TABLE public.adiwiyata_education_videos ADD COLUMN IF NOT EXISTS transkrip text NOT NULL DEFAULT ''`)
+      .then(() => undefined)
+      .catch((error) => {
+        skemaTranskripSiap = null
+        throw error
+      })
+  }
+  return skemaTranskripSiap
 }
 
 export function getYouTubeId(url: string): string {
@@ -40,11 +60,13 @@ type VideoRow = {
   is_enabled: boolean
   setting_enabled: boolean | null
   setting_order: number | null
+  transkrip: string | null
 }
 
 async function fetchVideos(): Promise<EducationVideo[]> {
+  await ensureEducationVideoSchema()
   const result = await pool.query<VideoRow>(
-    `SELECT v.video_id, v.youtube_url, v.title, v.category, v.description, v.duration,
+    `SELECT v.video_id, v.youtube_url, v.title, v.category, v.description, v.duration, v.transkrip,
             v.published_at::text AS published_at, v.display_order, v.is_enabled,
             s.is_enabled AS setting_enabled, s.display_order AS setting_order
        FROM public.adiwiyata_education_videos v
@@ -62,6 +84,7 @@ async function fetchVideos(): Promise<EducationVideo[]> {
     order: row.setting_order ?? row.display_order,
     displayOrder: row.setting_order ?? row.display_order,
     enabled: row.setting_enabled ?? row.is_enabled,
+    transkrip: row.transkrip ?? '',
   }))
 }
 

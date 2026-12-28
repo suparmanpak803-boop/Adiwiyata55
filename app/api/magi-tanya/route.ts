@@ -16,6 +16,7 @@ import { pool } from '@/lib/db'
 import { allowRequest } from '@/lib/rate-limit'
 import { readJsonBody } from '@/lib/request-body'
 import { MAGI_MODEL_DEFAULT, tanyaMagi, validasiPertanyaan } from '@/lib/magi-tanya'
+import { jawabanCacheMagi } from '@/lib/magi-cache'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -94,6 +95,16 @@ export async function POST(request: Request) {
   }
   const pertanyaan = validasi.pertanyaan
 
+  // Cache pertanyaan umum (Galeri Edukasi Hemat): pertanyaan
+  // lingkungan umum yang cocok dijawab terkurasi tanpa memanggil
+  // relay — hemat kuota/token, tidak ada teks siswa dikirim keluar,
+  // dan tidak memakan batas harian. Cache statis, tidak menyimpan
+  // pertanyaan siapa pun.
+  const jawabanCache = jawabanCacheMagi(pertanyaan)
+  if (jawabanCache) {
+    return NextResponse.json({ jawaban: jawabanCache, sumber: 'cache' }, { headers: NO_STORE })
+  }
+
   // Kunci belum disetel: jawab 503 yang jujur SEBELUM memakan kuota
   // rate limit — tanpa membocorkan detail apa pun tentang kunci/env.
   const apiKey = process.env.OPENROUTER_API_KEY || process.env.QZROUTER_API_KEY || process.env.MAGI_API_KEY
@@ -149,5 +160,5 @@ export async function POST(request: Request) {
     completion_tokens: hasil.pemakaian.completion,
     total_tokens: hasil.pemakaian.total,
   })
-  return NextResponse.json({ jawaban: hasil.jawaban }, { headers: NO_STORE })
+  return NextResponse.json({ jawaban: hasil.jawaban, sumber: 'ai' }, { headers: NO_STORE })
 }

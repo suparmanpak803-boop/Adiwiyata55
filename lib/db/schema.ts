@@ -75,6 +75,8 @@ export const adiwiyataEducationVideos = pgTable('adiwiyata_education_videos', {
   category: text('category').notNull().default('Pemilahan Sampah'),
   description: text('description').notNull().default(''),
   duration: text('duration').notNull().default(''),
+  // Galeri Edukasi Hemat: transkrip wajib sebelum video ditayangkan.
+  transkrip: text('transkrip').notNull().default(''),
   publishedAt: date('published_at'),
   displayOrder: integer('display_order').notNull().default(0),
   isEnabled: boolean('is_enabled').notNull().default(true),
