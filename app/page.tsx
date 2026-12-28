@@ -14,6 +14,7 @@ import { getStatistikProfil } from '@/app/actions/profile'
 import { getSheetsConfigStatus } from '@/app/actions/sheets-config'
 import { getEducationVideoAdminList } from '@/lib/education-videos'
 import { getSliderHomepageData } from '@/lib/slider/data'
+import { getProgresTeratai } from '@/lib/progres-teratai'
 import { getAdiwiyataSiteContent } from '@/lib/adiwiyata-site-content.server'
 import { getAdiwiyataDocuments } from '@/lib/documents'
 import { JsonLd, SITE_URL, breadcrumbJsonLd } from '@/lib/seo-schema'
@@ -73,16 +74,17 @@ export default async function Page() {
     if (sesi && wajibVerifikasiBelumTerpenuhi(sesi as { emailVerified?: unknown; createdAt?: unknown })) {
       redirect('/sign-in')
     }
-    const [documents, content, sliderData] = await Promise.all([
+    const [documents, content, sliderData, progresTeratai] = await Promise.all([
       getAdiwiyataDocuments(),
       getAdiwiyataSiteContent(),
       getSliderHomepageData(),
+      getProgresTeratai(),
     ])
     return (
       <>
         <JsonLd data={jsonLd} />
         <JsonLd data={breadcrumbLd} />
-        <AdiwiyataPublicHub documents={documents} content={content} sliderData={sliderData} tautanPortal="/sign-in" />
+        <AdiwiyataPublicHub documents={documents} content={content} sliderData={sliderData} tautanPortal="/sign-in" progresTeratai={progresTeratai} />
       </>
     )
   }

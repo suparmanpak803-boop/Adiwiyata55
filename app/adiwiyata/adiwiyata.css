@@ -351,3 +351,30 @@
     animation:none!important;transition:none!important;scroll-behavior:auto!important;
   }
 }
+
+/* Tahap 2 desain SubQ (28 Des 2026): teratai mekar progres laporan
+   terverifikasi, daun navigasi, riak ketuk tombol. Hanya transform
+   dan opacity; mati pada prefers-reduced-motion. */
+.adi-teratai{width:min(1080px,calc(100% - 64px));margin:34px auto 0;padding:26px 28px;display:flex;align-items:center;gap:28px;border:2px solid #0A3323;border-radius:26px;background:linear-gradient(135deg,#DCE3C9,#F7F4D5 62%);box-shadow:5px 5px 0 #DCE3C9;color:#0A3323}
+.adi-teratai-visual{position:relative;flex:none;width:230px;height:150px;display:grid;place-items:center}
+.adi-teratai-svg{width:220px;height:auto;position:relative;z-index:1}
+.adi-daun{fill:#839958}
+.adi-daun-2{fill:#5b7c61}
+.adi-kelopak{fill:#D3968C;stroke:#8A4A44;stroke-width:1.6;opacity:.45;transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s ease;transform-origin:100px 96px}
+.adi-kelopak.is-mekar{opacity:1}
+.adi-teratai-inti{fill:#E3A72F;stroke:#8A4A44;stroke-width:1.4}
+.adi-teratai-riak{position:absolute;left:50%;bottom:14px;width:150px;height:44px;border:2px solid #105666;border-radius:50%;opacity:.35;transform:translateX(-50%);animation:adi-riak-kolam 3.6s ease-out infinite}
+.adi-teratai-riak-2{animation-delay:1.8s}
+@keyframes adi-riak-kolam{0%{transform:translateX(-50%) scale(.55);opacity:.45}100%{transform:translateX(-50%) scale(1.25);opacity:0}}
+.adi-teratai-teks{min-width:0}
+.adi-teratai-teks h2{margin:7px 0 8px;font:400 clamp(24px,3vw,34px)/1.15 var(--font-display),Georgia,serif;letter-spacing:-.04em}
+.adi-teratai-teks p{margin:0;max-width:620px;color:#335141;font-size:16px;line-height:1.7}
+.adi-teratai-aksi{margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
+:root[data-theme='dark'] .adi-teratai{background:linear-gradient(135deg,#335141,#0A3323 65%);border-color:#839958;box-shadow:5px 5px 0 #105666;color:#F7F4D5}
+:root[data-theme='dark'] .adi-teratai-teks p{color:#C3D1A8}
+@media(max-width:700px){.adi-teratai{width:calc(100% - 32px);flex-direction:column;align-items:flex-start;padding:22px;gap:10px}.adi-teratai-visual{width:100%;height:132px}}
+/* Daun navigasi: penanda daun kecil di tiap tautan menu, terisi
+   rosy pada halaman aktif. Navbar ringkas tidak diganti. */
+.adi-nav a::before{content:"";flex:none;width:13px;height:13px;border-radius:100% 0 100% 0;background:#839958;opacity:.55;transform:rotate(-18deg);transition:transform .2s ease,opacity .2s ease,background .2s ease}
+.adi-nav a:hover::before,.adi-nav a:focus-visible::before{opacity:1;transform:rotate(8deg) scale(1.15)}
+.adi-nav a[aria-current=page]::before{background:#D3968C;opacity:1;transform:rotate(8deg)}

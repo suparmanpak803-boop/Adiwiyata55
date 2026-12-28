@@ -4129,3 +4129,12 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
   .user-admin-lulusan-confirm { grid-template-columns: 1fr; }
   .user-admin-lulusan-actions .secondary-button { width: 100%; }
 }
+
+/* Riak ketuk tombol utama (tahap 2 desain SubQ, 28 Des 2026): satu
+   lingkaran kolam memancar saat tombol ditekan, CSS murni, hanya
+   transform/opacity, mati pada prefers-reduced-motion. */
+.adi-riak{position:relative;overflow:hidden;isolation:isolate}
+.adi-riak::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;opacity:0;transform:translate(-50%,-50%) scale(1);pointer-events:none;z-index:-1}
+.adi-riak:active::after{animation:adi-riak-ketuk .45s ease-out}
+@keyframes adi-riak-ketuk{0%{opacity:.55;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(14)}}
+@media (prefers-reduced-motion:reduce){.adi-riak:active::after{animation:none}}

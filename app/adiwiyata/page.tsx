@@ -3,6 +3,7 @@ import { AdiwiyataPublicHub } from '@/components/adiwiyata/public-hub'
 import { getAdiwiyataDocuments } from '@/lib/documents'
 import { getAdiwiyataSiteContent } from '@/lib/adiwiyata-site-content.server'
 import { getSliderHomepageData } from '@/lib/slider/data'
+import { getProgresTeratai } from '@/lib/progres-teratai'
 import { JsonLd, SITE_URL, breadcrumbJsonLd } from '@/lib/seo-schema'
 import './adiwiyata.css'
 
@@ -46,12 +47,12 @@ const jsonLd = {
 const breadcrumbLd = breadcrumbJsonLd([{ name: 'Beranda', item: `${SITE_URL}/adiwiyata` }])
 
 export default async function AdiwiyataHomePage() {
-  const [documents, content, sliderData] = await Promise.all([getAdiwiyataDocuments(), getAdiwiyataSiteContent(), getSliderHomepageData()])
+  const [documents, content, sliderData, progresTeratai] = await Promise.all([getAdiwiyataDocuments(), getAdiwiyataSiteContent(), getSliderHomepageData(), getProgresTeratai()])
   return (
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbLd} />
-      <AdiwiyataPublicHub documents={documents} content={content} sliderData={sliderData} />
+      <AdiwiyataPublicHub documents={documents} content={content} sliderData={sliderData} progresTeratai={progresTeratai} />
     </>
   )
 }

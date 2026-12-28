@@ -20,6 +20,7 @@ import type { AdiwiyataDocument } from '@/lib/documents'
 import { DEFAULT_ADIWIYATA_SITE_CONTENT, type AdiwiyataSiteContent } from '@/lib/adiwiyata-site-content'
 const StrukturPohon = dynamic(() => import('@/components/adiwiyata/struktur-pohon').then((m) => m.StrukturPohon))
 import type { StrukturPetugas } from '@/lib/struktur-petugas-data'
+import type { ProgresTeratai } from '@/lib/progres-teratai'
 import './header-footer.css'
 
 function FotoPublik({ src, alt, className, width = 800, height = 600 }: { src: string; alt: string; className?: string; width?: number; height?: number }) {
@@ -52,6 +53,44 @@ function BarisMasalahAksiBukti({ item }: { item: AdiwiyataSiteContent['activitie
   </dl>
 }
 
+
+// Tahap 2 desain SubQ: teratai mekar sebagai progres laporan
+// terverifikasi. Delapan kelopak; kelopak terbuka sebanyak serah
+// terima piket yang sudah diverifikasi guru (maksimal 8 tampil,
+// angka aslinya tetap ditulis apa adanya). Data nyata dari server,
+// tanpa angka karangan; bagian ini hilang bila data tidak ada.
+function TerataiMekar({ progres }: { progres: ProgresTeratai }) {
+  const terbuka = Math.min(8, progres.piketTerverifikasi)
+  return <section className="adi-teratai" aria-labelledby="adi-teratai-judul">
+    <div className="adi-teratai-visual" aria-hidden="true">
+      <span className="adi-teratai-riak" /><span className="adi-teratai-riak adi-teratai-riak-2" />
+      <svg viewBox="0 0 200 120" className="adi-teratai-svg" role="presentation">
+        <ellipse cx="52" cy="98" rx="44" ry="13" className="adi-daun" />
+        <ellipse cx="150" cy="102" rx="38" ry="11" className="adi-daun adi-daun-2" />
+        {Array.from({ length: 8 }, (_, i) => {
+          const sudut = -70 + i * 20
+          const mekar = i < terbuka
+          return <path key={i} d="M100 96 C 88 70, 90 44, 100 26 C 110 44, 112 70, 100 96 Z"
+            className={`adi-kelopak${mekar ? ' is-mekar' : ''}`}
+            transform={`rotate(${mekar ? sudut : sudut * 0.18} 100 96)`} />
+        })}
+        <circle cx="100" cy="92" r="7" className="adi-teratai-inti" />
+      </svg>
+    </div>
+    <div className="adi-teratai-teks">
+      <span className="adi-eyebrow">TERATAI PROGRES</span>
+      <h2 id="adi-teratai-judul">Teratai mekar tiap laporan terverifikasi</h2>
+      <p>{progres.piketTerverifikasi > 0
+        ? `${progres.piketTerverifikasi} serah terima piket bak sudah diverifikasi guru${progres.timbangan30Hari > 0 ? ` dan ${progres.timbangan30Hari} catatan timbangan masuk 30 hari terakhir` : ''}. Satu kelopak terbuka untuk tiap laporan terverifikasi.`
+        : 'Kuncupnya masih tertutup: belum ada serah terima piket yang terverifikasi guru. Kelopak pertama terbuka pada laporan terverifikasi pertama.'}</p>
+      <div className="adi-teratai-aksi">
+        <Link className="adi-primary adi-riak" href="/bak">Lihat Lima Bak dan piket <ArrowRight aria-hidden="true" /></Link>
+        <Link className="adi-secondary adi-riak" href="/adiwiyata/program">Program dan kegiatan</Link>
+      </div>
+    </div>
+  </section>
+}
+
 type Section = 'beranda' | 'tentang' | 'profil' | 'program' | 'dokumentasi' | 'struktur' | 'publikasi' | 'dokumen'
 type PublicDocument = Pick<AdiwiyataDocument, 'title' | 'description' | 'url' | 'category'>
 
@@ -77,7 +116,7 @@ const navigation: { id: Section; label: string }[] = [
 ]
 
 
-export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/' }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string }) {
+export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/', progresTeratai = null }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string; progresTeratai?: ProgresTeratai | null }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [headerState, setHeaderState] = useState<'atas' | 'ringkas' | 'sembunyi'>('atas')
   const [darkMode, setDarkMode] = useState<boolean | null>(null)
@@ -162,8 +201,8 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
     <header className={`adi-header adi-header-${headerState}`}>
       <Link className="adi-brand" href="/adiwiyata" aria-label="Adiwiyata 55, beranda"><span className="adi-brand-mark"><AdiwiyataLogoMark /></span><span><strong>Adiwiyata <i>55</i></strong><small>SMAN 55 JAKARTA</small></span></Link>
       <button className="adi-theme-toggle" type="button" aria-label={darkMode ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} aria-pressed={darkMode === true} onClick={toggleTema}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button>
-      <Link className="adi-main-game" href="/game">Main Game</Link>
-      {tautanPortal === '/sign-in' && <Link className="adi-masuk" href="/sign-in">Masuk</Link>}
+      <Link className="adi-main-game adi-riak" href="/game">Main Game</Link>
+      {tautanPortal === '/sign-in' && <Link className="adi-masuk adi-riak" href="/sign-in">Masuk</Link>}
       <SiteSearch />
       <button className="adi-menu-toggle" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} aria-controls="adi-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       <nav id="adi-nav" className={menuOpen ? 'adi-nav is-open' : 'adi-nav'} aria-label="Navigasi Adiwiyata">{navigation.map((item) => <Link key={item.id} href={item.id === 'beranda' ? '/adiwiyata' : `/adiwiyata/${item.id}`} aria-current={section === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.id === 'beranda' ? 'Beranda' : item.id === 'tentang' ? item.label : content.pages[item.id].title}</Link>)}{tautanPortal !== '/sign-in' && <Link className="adi-nav-portal" href={tautanPortal}>Portal Adiwiyata <ArrowRight aria-hidden="true" /></Link>}<button className="adi-nav-tema" type="button" aria-pressed={darkMode === true} onClick={toggleTema}>{darkMode ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />} {darkMode ? 'Tema terang' : 'Tema gelap'}</button></nav>
@@ -175,6 +214,7 @@ export function AdiwiyataPublicHub({ section = 'beranda', documents = [], conten
     {section === 'beranda' ? <>
       <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Adiwiyata SMAN 55 Jakarta</h1>
       <HomeSlider {...sliderData} />
+      {progresTeratai && <TerataiMekar progres={progresTeratai} />}
       <div className="adi-marquee" aria-hidden="true"><div className="adi-marquee-track"><span>PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span><span>PILAH • TANAM • RAWAT • BANK SAMPAH • MAGGOT • KOMPOS •&nbsp;</span></div></div>
       <section className="adi-section" id="kegiatan"><div className="adi-section-heading"><div><span className="adi-eyebrow">{content.home.activitiesEyebrow}</span><h2 aria-label={content.home.activitiesTitle}><WordReveal text={content.home.activitiesTitle} /></h2></div><Link href="/adiwiyata/dokumentasi">{content.home.activitiesLink} <ArrowRight aria-hidden="true" /></Link></div><motion.div className="adi-activity-grid" variants={staggerParent} initial="hidden" whileInView="show" viewport={revealViewport}>{content.activities.slice(0, 3).map((item, index) => <motion.article className={`adi-activity-card activity-${index + 1}${item.images?.length ? ' has-photo' : ''}`} key={item.title} variants={fadeUpChild} whileHover={{ y: -4 }}>{item.images?.[0] ? <FotoPublik className="adi-activity-photo" src={item.images[0]} alt="" /> : null}<span className="adi-card-index" aria-hidden="true">0{index + 1}</span><span className="adi-tag">{item.category}</span><h3>{item.title}</h3><BarisMasalahAksiBukti item={item} /><span className="adi-card-date"><CalendarDays aria-hidden="true" />{item.date}</span>{(() => { const docUrl = documents.find((doc) => doc.title === item.title || (item.title.includes('Drainase') && doc.title.includes('Drainase')))?.url; return docUrl ? <a href={docUrl} target="_blank" rel="noreferrer">Baca dokumen <ArrowRight aria-hidden="true" /></a> : <a href="/adiwiyata/dokumen">Lihat arsip dokumen <ArrowRight aria-hidden="true" /></a> })()}</motion.article>)}</motion.div></section>
       <AliranLimaBak />

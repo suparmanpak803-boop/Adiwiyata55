@@ -120,12 +120,18 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
     >
       {current ? (
         <div className="home-slider-frame" key={current.id}>
+          {/* Tahap 2 performa (28 Des 2026): gambar slider adalah LCP
+              beranda. Di HP cukup lebar 640px kualitas 62 (di balik
+              scrim dan judul besar, tetap tajam di A22), slide pertama
+              prioritas tinggi, slide berikutnya tidak berebut jaringan. */}
           <Image
             src={current.imageUrl}
             alt={current.altText}
             fill
-            sizes="(max-width: 700px) 100vw, 1240px"
+            sizes="(max-width: 700px) 640px, 1240px"
+            quality={62}
             priority={activeIndex === 0}
+            fetchPriority={activeIndex === 0 ? 'high' : 'low'}
             className="home-slider-image"
           />
           <div className="home-slider-overlay" />
@@ -160,7 +166,7 @@ export function HomeSlider({ slides, settings, preview = false, titleAsH1 = fals
                   aria-label={`Tampilkan slide: ${slide.judul ?? `slide ${((activeIndex + offset + 1) % count) + 1}`}`}
                   onClick={() => goTo(activeIndex + offset + 1)}
                 >
-                  <Image src={slide.imageUrl} alt="" fill sizes="(max-width: 700px) 96px, 152px" className="home-slider-card-image" />
+                  <Image src={slide.imageUrl} alt="" fill sizes="(max-width: 700px) 96px, 152px" quality={50} loading="lazy" fetchPriority="low" className="home-slider-card-image" />
                   <span className="home-slider-card-text">
                     <span className="home-slider-card-name">{slide.judul ?? `Slide ${((activeIndex + offset + 1) % count) + 1}`}</span>
                   </span>
@@ -194,7 +200,7 @@ function CtaLink({ slide }: { slide: SliderSlide }) {
   const external = /^https?:\/\//i.test(slide.ctaUrl)
   const internal = slide.ctaUrl.startsWith('/') && !slide.ctaUrl.startsWith('//')
   if (!external && !internal) return null
-  return <a className="home-slider-cta" href={slide.ctaUrl} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+  return <a className="home-slider-cta adi-riak" href={slide.ctaUrl} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
     {slide.ctaTeks}<ArrowUpRight aria-hidden="true" />
   </a>
 }

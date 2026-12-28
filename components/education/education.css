@@ -112,3 +112,20 @@
   min-height: 44px;
   font-weight: 700;
 }
+
+/* Tahap 2 desain SubQ (28 Des 2026): galeri edukasi lebih hidup
+   tanpa mengarang video. Keadaan kosong beriak kolam dan kartu
+   materi teks nyata; label >=14px, target >=44px, gerak hanya
+   transform/opacity dan mati pada reduced-motion. */
+.education-empty-state{position:relative;overflow:hidden}
+.education-empty-state::before,.education-empty-state::after{content:"";position:absolute;left:50%;top:64px;width:190px;height:64px;border:2px solid #105666;border-radius:50%;opacity:.28;transform:translateX(-50%);animation:education-riak 3.8s ease-out infinite;pointer-events:none}
+.education-empty-state::after{animation-delay:1.9s}
+@keyframes education-riak{0%{transform:translateX(-50%) scale(.55);opacity:.4}100%{transform:translateX(-50%) scale(1.5);opacity:0}}
+.education-topik-grid{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;text-align:left}
+.education-topik-card{min-height:44px;padding:18px;display:flex;flex-direction:column;gap:7px;border:2px solid #0A3323;border-radius:22px;background:#DCE3C9;color:#0A3323;text-decoration:none;box-shadow:4px 4px 0 #839958;transition:transform .18s ease}
+.education-topik-card:hover{transform:translateY(-4px)}
+.education-topik-card strong{font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.2}
+.education-topik-card span:last-child{font-size:16px;line-height:1.6;color:#335141}
+.education-topik-label{font-family:'Oswald','Arial Narrow',sans-serif;font-size:14px;font-weight:700;letter-spacing:.08em;color:#8A4A44}
+@media(max-width:700px){.education-topik-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.education-empty-state::before,.education-empty-state::after{animation:none}.education-topik-card{transition:none}.education-topik-card:hover{transform:none}}
