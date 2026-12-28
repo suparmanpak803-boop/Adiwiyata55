@@ -317,3 +317,34 @@
   .adi-section-heading>a:hover svg,.adi-activity-card>a:hover svg,.adi-article-card>a:hover svg,.adi-round-link:hover svg,
   .adi-section-heading>a:focus-visible svg,.adi-activity-card>a:focus-visible svg,.adi-article-card>a:focus-visible svg,.adi-round-link:focus-visible svg{transform:none}
 }
+
+/* Tahap 1 desain SubQ (28 Des 2026): disiplin komponen + kartu
+   program Masalah-Aksi-Bukti. Radius kartu 24px, border 2px hijau,
+   bayangan offset sage, label >=14px, target sentuh >=44px,
+   fokus midnight green, gerak hanya transform/opacity dan mati
+   pada prefers-reduced-motion. Identitas kolam teratai tetap. */
+.adi-activity-card,.adi-article-card,.adi-doc-card,.adi-division-card{
+  border:2px solid var(--adi-green);border-radius:24px;
+  box-shadow:4px 4px 0 var(--sage,#DCE3C9);
+}
+.adi-gallery-card{border:2px solid var(--adi-green);border-radius:22px}
+.adi-profile-strip{border:2px solid var(--adi-green);border-radius:26px;box-shadow:5px 5px 0 var(--sage,#DCE3C9)}
+.adi-site a:focus-visible,.adi-site button:focus-visible{outline:3px solid #105666;outline-offset:3px}
+.adi-filters button{min-height:44px;border-width:2px;font-size:14px}
+.adi-footer-nav a,.adi-footer-contact a,.adi-footer-bottom>a{
+  display:inline-flex;align-items:center;min-height:44px;font-size:14px;
+}
+.adi-gallery-card span{font-size:14px}
+.adi-mab{margin:6px 0 0;display:grid;gap:10px;width:100%}
+.adi-mab>div{padding-top:10px;border-top:1px solid var(--adi-line)}
+.adi-mab dt{
+  font-family:'Oswald','Arial Narrow',sans-serif;font-size:14px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:#8A4A44;
+}
+.adi-mab dd{margin:3px 0 0;color:var(--adi-muted);font-size:16px;line-height:1.65;overflow-wrap:break-word}
+:root[data-theme='dark'] .adi-mab dt{color:#E3A79D}
+@media (prefers-reduced-motion:reduce){
+  .adi-site *, .adi-site *::before, .adi-site *::after{
+    animation:none!important;transition:none!important;scroll-behavior:auto!important;
+  }
+}
