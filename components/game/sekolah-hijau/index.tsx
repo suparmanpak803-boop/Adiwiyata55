@@ -44,6 +44,83 @@ const rngHari = (hari: number, n: number) => {
   return (x >>> 0) / 4294967296
 }
 
+/** Waypoint NPC: tiap tokoh berjalan sungguhan antar titik kecil di
+ * sekitar titik jadwalnya, berhenti sebentar di tiap titik, lalu
+ * lanjut. Rute disaring dari objek solid dan dinding rumah supaya
+ * tidak menembus perabot; posisi hasil fungsi ini yang dipakai
+ * gambar, tabrakan pemain, dan target interaksi, jadi ketiganya
+ * selalu sepakat soal di mana NPC berada. */
+type PosisiVisualNpc = { x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; bergerak: boolean }
+function posisiVisualNpc(
+  npcId: string,
+  pn: { peta: PetaId; x: number; y: number },
+  now: number,
+  kurangiGerakan: boolean,
+  tongTerpilah: boolean,
+): PosisiVisualNpc {
+  const diam: PosisiVisualNpc = { x: pn.x, y: pn.y, dir: 'down', bergerak: false }
+  if (kurangiGerakan) return diam
+  const m = PETA[pn.peta]
+  const objek = objekPeta(pn.peta, tongTerpilah)
+  const bebas = (x: number, y: number) => {
+    if (x < 1.1 || y < 1.3 || x > m.w - 1.7 || y > m.h - 1.7) return false
+    for (const o of objek) {
+      if (x + 0.5 > o.x - 0.28 && x + 0.5 < o.x + (o.w ?? 1) + 0.28
+        && y + 0.5 > o.y - 0.28 && y + 0.5 < o.y + (o.h ?? 1) + 0.28) return false
+    }
+    for (const d of DINDING[pn.peta] ?? []) {
+      if (x + 0.5 > d.x - 0.3 && x + 0.5 < d.x + d.w + 0.3
+        && y + 0.5 > d.y - 0.3 && y + 0.5 < d.y + d.h + 0.3) return false
+    }
+    return true
+  }
+  // Pola rute beda per tokoh: segitiga, bolak-balik, atau kotak kecil.
+  let hash = 0
+  for (const ch of npcId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  const pola: [number, number][][] = [
+    [[0, 0], [1.3, 0], [1.3, 0.9], [0, 0.9]],
+    [[0, 0], [-1.2, 0.3], [0.4, 1.0], [1.2, 0.2]],
+    [[0, 0], [0, 1.1], [1.2, 1.1], [1.2, 0]],
+    [[0, 0], [1.4, 0.4], [0.2, 1.0], [-1.1, 0.4]],
+  ]
+  const calon = pola[hash % pola.length].map(([dx, dy]) => ({ x: pn.x + dx, y: pn.y + dy }))
+  // Titik dan ruas jalan antar titik harus bebas; yang nabrak dibuang.
+  const rute: { x: number; y: number }[] = [{ x: pn.x, y: pn.y }]
+  for (const t of calon.slice(1)) {
+    const dari = rute[rute.length - 1]
+    let ok = bebas(t.x, t.y)
+    for (let i = 1; ok && i < 8; i++) {
+      const f = i / 8
+      ok = bebas(dari.x + (t.x - dari.x) * f, dari.y + (t.y - dari.y) * f)
+    }
+    if (ok) rute.push(t)
+  }
+  if (rute.length < 2) return diam
+  // Jalan 0,55 tile/detik, berhenti 1,8 detik di tiap titik.
+  const KECEPATAN = 0.55
+  const JEDA = 1.8
+  const ruas = rute.map((t, i) => {
+    const ke = rute[(i + 1) % rute.length]
+    const jarak = Math.hypot(ke.x - t.x, ke.y - t.y)
+    return { dari: t, ke, jarak, jalan: jarak / KECEPATAN }
+  })
+  const total = ruas.reduce((a, r) => a + r.jalan + JEDA, 0)
+  let t = ((now / 1000 + (hash % 97)) % total + total) % total
+  for (const r of ruas) {
+    if (t < JEDA) return { x: r.dari.x, y: r.dari.y, dir: 'down', bergerak: false }
+    t -= JEDA
+    if (t < r.jalan) {
+      const f = r.jarak === 0 ? 0 : t / r.jalan
+      const dx = r.ke.x - r.dari.x
+      const dy = r.ke.y - r.dari.y
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
+      return { x: r.dari.x + dx * f, y: r.dari.y + dy * f, dir, bergerak: true }
+    }
+    t -= r.jalan
+  }
+  return diam
+}
+
 function spawnLitter(s: SekolahHijauSave) {
   const titik: [PetaId, number][] = [['halaman', 8], ['kantin', 4], ['kelas', 4], ['kebun', 2]]
   let n = 0
@@ -719,7 +796,9 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             }
             for (const n of NPC) {
               const pn = posisiNpc(n.id, s.hari, s.menit, s.modeBebas)
-              if (pn && pn.peta === s.peta && Math.hypot(pn.x + 0.5 - x, pn.y + 0.5 - y) < 0.62) return true
+              if (!pn || pn.peta !== s.peta) continue
+              const pv = posisiVisualNpc(n.id, pn, now, pengaturanRef.current.kurangiGerakan, s.fac.sr_tong_terpilah.status === 'selesai')
+              if (Math.hypot(pv.x + 0.5 - x, pv.y + 0.5 - y) < 0.62) return true
             }
             return false
           }
@@ -742,7 +821,12 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
         const d = Math.hypot(x - p.x, y - p.y)
         if (d < bestD) { bestD = d; best = { jenis, id, label, x, y } }
       }
-      for (const n of NPC) { const pn = posisiNpc(n.id, s.hari, s.menit, s.modeBebas); if (pn && pn.peta === s.peta) cek('npc', n.id, `Bicara dengan ${n.nama}`, pn.x, pn.y) }
+      for (const n of NPC) {
+        const pn = posisiNpc(n.id, s.hari, s.menit, s.modeBebas)
+        if (!pn || pn.peta !== s.peta) continue
+        const pv = posisiVisualNpc(n.id, pn, now, pengaturanRef.current.kurangiGerakan, s.fac.sr_tong_terpilah.status === 'selesai')
+        cek('npc', n.id, `Bicara dengan ${n.nama}`, pv.x, pv.y)
+      }
       for (const o of objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')) cek('objek', o.id, o.label, o.x + ((o.w ?? 1) - 1) / 2, o.y + ((o.h ?? 1) - 1) / 2)
       for (const l of s.litter) if (l.peta === s.peta) cek('litter', l.id, `Pungut ${namaItem(l.item)}`, l.x, l.y)
       if (s.peta === 'kebun') for (const pl of s.plots) {
@@ -2329,7 +2413,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
           <div><h3>{npc.nama}</h3><p className="sh-kecil">{npc.peran} · Hati {h} · Relasi {rel}/100</p>
             <p className="sh-kecil">{posisiKini ? `Sedang di ${PETA[posisiKini.peta].nama}` : 'Sedang tidak di sekolah'} · {fmtJam(g.menit)} · {g.cuaca}</p></div>
         </div>
-        <AdeganTokoh g={g} aksi="dialog" npcWarna={npc.warna} npcHijab={npc.hijab} npcNama={npc.nama} label={`${g.nama || 'Kamu'} berbicara berhadapan dengan ${npc.nama}`} kurangiGerakan={pengaturan.kurangiGerakan} />
+        <AdeganTokoh g={g} aksi="dialog" npcId={npc.id} npcWarna={npc.warna} npcHijab={npc.hijab} npcNama={npc.nama} npcEkspresi={ekspresi} label={`${g.nama || 'Kamu'} berbicara berhadapan dengan ${npc.nama}`} kurangiGerakan={pengaturan.kurangiGerakan} />
         <p className="sh-dialog-teks">{baris}</p>
         <p className="sh-kecil">{kalimatCuacaNpc(npc.id, g.cuaca)}</p>
         {responsDialog && <p className="sh-jelas">{responsDialog}</p>}
@@ -3147,28 +3231,28 @@ function MagiBesar() {
 }
 type Ekspresi = 'netral' | 'senang' | 'khawatir' | 'kaget' | 'marah' | 'kesal' | 'sedih' | 'terkejut'
 // Ciri potret per tokoh: kulit, rambut, gaya, kacamata/topi
-const CIRI_NPC: Record<string, { kulit: string; rambut: string; gaya: string; kacamata?: boolean; topi?: string }> = {
-  ibu: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' },
-  naya: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'kuncir' },
-  raka: { kulit: '#b57545', rambut: '#14121f', gaya: 'pendek' },
-  nadia: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'hijab', kacamata: true },
-  sari: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' },
-  kevin: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'pendek', kacamata: true },
-  ayu: { kulit: '#e0a878', rambut: '#5e3b24', gaya: 'panjang' },
-  bimo: { kulit: '#b57545', rambut: '#14121f', gaya: 'keriting' },
-  bu_ratna: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab', kacamata: true },
-  pak_kepsek: { kulit: '#b57545', rambut: '#4a4a6a', gaya: 'pendek', kacamata: true },
-  pak_sarpras: { kulit: '#7a4a2a', rambut: '#14121f', gaya: 'pendek', topi: '#8a5a36' },
-  bu_tini: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' },
-  bu_yuni: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'hijab', kacamata: true },
-  pak_joko: { kulit: '#b57545', rambut: '#14121f', gaya: 'pendek', topi: '#f0803c' },
-  bu_sulastri: { kulit: '#e0a878', rambut: '#4a4a6a', gaya: 'hijab', kacamata: true },
-  kak_laras: { kulit: '#f7d6b5', rambut: '#3b2418', gaya: 'hijab' },
+const CIRI_NPC: Record<string, { kulit: string; rambut: string; gaya: string; kacamata?: boolean; topi?: string; khas?: string }> = {
+  ibu: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' , khas: 'celemek' },
+  naya: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'kuncir' , khas: 'pita' },
+  raka: { kulit: '#b57545', rambut: '#14121f', gaya: 'pendek' , khas: 'ikat-kepala' },
+  nadia: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'hijab', kacamata: true , khas: 'papan-klip' },
+  sari: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' , khas: 'pin-daun' },
+  kevin: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'pendek', kacamata: true , khas: 'headphone' },
+  ayu: { kulit: '#e0a878', rambut: '#5e3b24', gaya: 'panjang' , khas: 'pita' },
+  bimo: { kulit: '#b57545', rambut: '#14121f', gaya: 'keriting' , khas: 'hoodie' },
+  bu_ratna: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab', kacamata: true , khas: 'pin-daun' },
+  pak_kepsek: { kulit: '#b57545', rambut: '#4a4a6a', gaya: 'pendek', kacamata: true , khas: 'dasi' },
+  pak_sarpras: { kulit: '#7a4a2a', rambut: '#14121f', gaya: 'pendek', topi: '#8a5a36' , khas: 'kumis' },
+  bu_tini: { kulit: '#e0a878', rambut: '#3b2418', gaya: 'hijab' , khas: 'celemek' },
+  bu_yuni: { kulit: '#f7d6b5', rambut: '#14121f', gaya: 'hijab', kacamata: true , khas: 'kalung-kunci' },
+  pak_joko: { kulit: '#b57545', rambut: '#14121f', gaya: 'pendek', topi: '#f0803c' , khas: 'kumis' },
+  bu_sulastri: { kulit: '#e0a878', rambut: '#4a4a6a', gaya: 'hijab', kacamata: true , khas: 'bros' },
+  kak_laras: { kulit: '#f7d6b5', rambut: '#3b2418', gaya: 'hijab' , khas: 'pin-daun' },
 }
 
 function gambarPotret(
   ctx: CanvasRenderingContext2D, ukuran: number,
-  opsi: { kulit: string; rambut: string; gaya: string; hijab?: string; baju: string; ekspresi: Ekspresi; kacamata?: boolean; topi?: string; accKepala?: string | null; accWajah?: string | null },
+  opsi: { kulit: string; rambut: string; gaya: string; hijab?: string; baju: string; ekspresi: Ekspresi; kacamata?: boolean; topi?: string; khas?: string; accKepala?: string | null; accWajah?: string | null },
 ) {
   const u = ukuran / 48 // satuan pixel potret 48x48
   const px = (x: number, y: number, w: number, h: number, warna: string) => {
@@ -3275,6 +3359,18 @@ function gambarPotret(
   } else {
     px(22, 29, 5, 2, '#7a1f2b')
   }
+  // Ciri khas tokoh supaya potret tidak tertukar antar NPC
+  if (opsi.khas === 'ikat-kepala') { px(13, 9, 22, 4, '#c63b3b'); px(13, 12, 22, 1, '#f6c945') }
+  if (opsi.khas === 'headphone') { px(11, 8, 26, 4, '#16324f'); px(10, 15, 5, 11, '#16324f'); px(33, 15, 5, 11, '#16324f'); px(11, 18, 3, 5, '#4aa3d6'); px(34, 18, 3, 5, '#4aa3d6') }
+  if (opsi.khas === 'pita') { px(30, 5, 6, 5, '#e56b9a'); px(37, 5, 6, 5, '#e56b9a'); px(35, 6, 4, 4, '#f6c945') }
+  if (opsi.khas === 'pin-daun') { px(31, 40, 6, 4, '#5cbf4f'); px(32, 39, 2, 6, '#2f8f46') }
+  if (opsi.khas === 'celemek') { px(17, 40, 14, 8, '#fff8e6'); px(17, 40, 14, 2, '#e56b9a'); px(22, 44, 4, 3, '#f6c945') }
+  if (opsi.khas === 'papan-klip') { px(33, 34, 11, 13, '#c98a5a'); px(35, 36, 7, 9, '#fff8e6'); px(36, 38, 5, 1, '#7a7a9a'); px(36, 41, 5, 1, '#7a7a9a') }
+  if (opsi.khas === 'hoodie') { px(12, 34, 24, 5, 'rgba(20,18,31,0.35)'); px(21, 39, 2, 6, '#f4f1ea'); px(26, 39, 2, 6, '#f4f1ea') }
+  if (opsi.khas === 'dasi') { px(22, 38, 4, 3, '#c63b3b'); px(23, 41, 3, 7, '#c63b3b') }
+  if (opsi.khas === 'kumis') { px(19, 27, 11, 2, 'rgba(20,18,31,0.65)') }
+  if (opsi.khas === 'kalung-kunci') { px(20, 38, 8, 2, '#f6c945'); px(23, 40, 3, 5, '#f6c945') }
+  if (opsi.khas === 'bros') { px(30, 40, 5, 5, '#f6c945'); px(32, 41, 2, 2, '#c63b3b') }
   // Bingkai
   ctx.strokeStyle = '#14121f'
   ctx.lineWidth = Math.max(2, u * 1.5)
@@ -3285,14 +3381,16 @@ function gambarPotret(
  * jurnal, membuka tas, memegang ponsel, membuka peta, berdialog.
  * Tokoh memakai kulit/rambut/hijab pilihan pemain, mata menunduk ke
  * benda yang dipegang, benda beranimasi membuka/berkilau per frame. */
-function AdeganTokoh({ g, aksi, label, kecil, npcWarna, npcHijab, npcNama, kurangiGerakan }: {
+function AdeganTokoh({ g, aksi, label, kecil, npcId, npcWarna, npcHijab, npcNama, npcEkspresi, kurangiGerakan }: {
   g: SekolahHijauSave
   aksi: 'jurnal' | 'tas' | 'ponsel' | 'peta' | 'dialog'
   label: string
   kecil?: boolean
+  npcId?: string
   npcWarna?: string
   npcHijab?: string
   npcNama?: string
+  npcEkspresi?: Ekspresi
   kurangiGerakan?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -3311,8 +3409,8 @@ function AdeganTokoh({ g, aksi, label, kecil, npcWarna, npcHijab, npcNama, kuran
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.imageSmoothingEnabled = false
-    gambarAdeganTokoh(ctx, g, aksi, frame, npcWarna, npcHijab)
-  }, [g, aksi, frame, npcWarna, npcHijab])
+    gambarAdeganTokoh(ctx, g, aksi, frame, npcWarna, npcHijab, npcId, npcEkspresi)
+  }, [g, aksi, frame, npcWarna, npcHijab, npcId, npcEkspresi])
   return (
     <figure className={`sh-adegan${kecil ? ' sh-adegan-kecil' : ''}`}>
       <canvas ref={ref} width={320} height={150} role="img" aria-label={label} />
@@ -3322,7 +3420,7 @@ function AdeganTokoh({ g, aksi, label, kecil, npcWarna, npcHijab, npcNama, kuran
   )
 }
 
-function gambarAdeganTokoh(ctx: CanvasRenderingContext2D, g: SekolahHijauSave, aksi: string, frame: number, npcWarna?: string, npcHijab?: string) {
+function gambarAdeganTokoh(ctx: CanvasRenderingContext2D, g: SekolahHijauSave, aksi: string, frame: number, npcWarna?: string, npcHijab?: string, npcId?: string, npcEkspresi?: Ekspresi) {
   const R = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
   const kulit = KULIT[g.look.kulit]
   const rambut = WARNA_RAMBUT[g.look.warna]
@@ -3501,19 +3599,74 @@ function gambarAdeganTokoh(ctx: CanvasRenderingContext2D, g: SekolahHijauSave, a
     ctx.fillStyle = 'rgba(20,18,31,.25)'; ctx.beginPath(); ctx.ellipse(nx, 132, 42, 8, 0, 0, Math.PI * 2); ctx.fill()
     R(nx - 16, 96, 12, 30, '#2d2b45'); R(nx + 5, 96, 12, 30, '#2d2b45')
     R(nx - 20, 124, 19, 8, '#14121f'); R(nx + 3, 124, 19, 8, '#14121f')
+    // Lengan NPC: satu di sisi badan, satu bergestur saat bicara
+    ctx.strokeStyle = npcWarna ?? '#4aa3d6'; ctx.lineWidth = 12; ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(nx + 20, 68); ctx.lineTo(nx + 30, 92); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(nx - 20, 68); ctx.lineTo(nx - 38, frame % 2 ? 76 : 84); ctx.stroke()
+    ctx.lineCap = 'butt'
+    R(nx + 25, 88, 11, 11, CIRI_NPC[npcId ?? '']?.kulit ?? '#e0a878')
+    R(nx - 44, (frame % 2 ? 70 : 78), 11, 11, CIRI_NPC[npcId ?? '']?.kulit ?? '#e0a878')
     R(nx - 25, 58, 50, 42, 'rgba(20,18,31,.85)')
     R(nx - 22, 61, 44, 37, npcWarna ?? '#4aa3d6')
+    // Ciri tokoh yang sama dengan potret dialog: kulit, gaya rambut,
+    // kacamata, topi, dan ciri khas, bukan tokoh generik.
+    const ciriNpc = CIRI_NPC[npcId ?? ''] ?? { kulit: '#e0a878', rambut: '#14121f', gaya: 'pendek' }
     if (npcHijab) {
       R(nx - 22, 10, 44, 52, 'rgba(20,18,31,.85)')
       R(nx - 19, 13, 38, 36, npcHijab); R(nx - 19, 44, 38, 15, npcHijab)
-      R(nx - 13, 19, 26, 30, '#e0a878')
+      R(nx - 19, 13, 38, 7, 'rgba(255,255,255,.35)')
+      R(nx - 13, 19, 26, 30, ciriNpc.kulit)
     } else {
       R(nx - 19, 14, 38, 40, 'rgba(20,18,31,.85)')
-      R(nx - 16, 17, 32, 34, '#e0a878')
-      R(nx - 18, 11, 36, 15, '#14121f')
+      R(nx - 16, 17, 32, 34, ciriNpc.kulit)
+      if (ciriNpc.gaya === 'panjang') {
+        R(nx - 20, 10, 40, 16, ciriNpc.rambut)
+        R(nx - 22, 12, 9, 48, ciriNpc.rambut); R(nx + 13, 12, 9, 48, ciriNpc.rambut)
+      } else if (ciriNpc.gaya === 'kuncir') {
+        R(nx - 18, 11, 36, 15, ciriNpc.rambut)
+        R(nx + 15, 12, 10, 34, ciriNpc.rambut); R(nx + 13, 8, 13, 9, '#e56b9a')
+      } else if (ciriNpc.gaya === 'keriting') {
+        for (const [dx, dy] of [[-19, 9], [-7, 5], [6, 5], [15, 10], [-21, 19], [16, 19]] as [number, number][]) {
+          ctx.fillStyle = ciriNpc.rambut; ctx.beginPath(); ctx.arc(nx + dx + 6, dy + 8, 9, 0, Math.PI * 2); ctx.fill()
+        }
+      } else {
+        R(nx - 18, 11, 36, 15, ciriNpc.rambut)
+        R(nx - 18, 22, 6, 10, ciriNpc.rambut); R(nx + 12, 22, 6, 10, ciriNpc.rambut)
+      }
     }
-    R(nx - 13, 34, 6, 8, '#14121f'); R(nx + 4, 34, 6, 8, '#14121f')
-    R(nx - 5, 45, 10, 3, '#a14a3a')
+    if (ciriNpc.topi) { R(nx - 17, 4, 34, 10, ciriNpc.topi); R(nx - 22, 13, 44, 5, ciriNpc.topi) }
+    if (ciriNpc.khas === 'ikat-kepala') { R(nx - 18, 18, 36, 7, '#c63b3b') }
+    if (ciriNpc.khas === 'headphone') { R(nx - 20, 12, 40, 6, '#16324f'); R(nx - 23, 24, 8, 18, '#16324f'); R(nx + 15, 24, 8, 18, '#16324f') }
+    if (ciriNpc.khas === 'pita') { R(nx + 8, 6, 10, 8, '#e56b9a'); R(nx + 19, 6, 10, 8, '#e56b9a'); R(nx + 16, 8, 6, 6, '#f6c945') }
+    // Alis, mata, dan mulut mengikuti ekspresi dialog saat ini
+    const eksNpc = npcEkspresi ?? 'netral'
+    if (eksNpc === 'marah' || eksNpc === 'kesal') {
+      R(nx - 14, 29, 8, 3, '#2d2b45'); R(nx - 8, 32, 7, 3, '#2d2b45')
+      R(nx + 7, 29, 8, 3, '#2d2b45'); R(nx + 2, 32, 7, 3, '#2d2b45')
+    } else {
+      const alisYNpc = eksNpc === 'terkejut' || eksNpc === 'kaget' ? 27 : 29
+      R(nx - 14, alisYNpc, 9, 3, '#2d2b45'); R(nx + 5, alisYNpc, 9, 3, '#2d2b45')
+    }
+    const mataHNpc = eksNpc === 'terkejut' || eksNpc === 'kaget' ? 10 : eksNpc === 'sedih' ? 5 : 8
+    R(nx - 13, 34, 6, mataHNpc, '#14121f'); R(nx + 4, 34, 6, mataHNpc, '#14121f')
+    R(nx - 11, 35, 2, 3, '#fff'); R(nx + 6, 35, 2, 3, '#fff')
+    if (ciriNpc.kacamata) {
+      ctx.strokeStyle = '#14121f'; ctx.lineWidth = 2.5
+      ctx.strokeRect(nx - 16, 31, 13, 14); ctx.strokeRect(nx + 1, 31, 13, 14)
+      R(nx - 3, 36, 4, 2, '#14121f')
+    }
+    R(nx - 16, 43, 7, 5, 'rgba(242,167,195,.85)'); R(nx + 8, 43, 7, 5, 'rgba(242,167,195,.85)')
+    if (eksNpc === 'senang') { R(nx - 6, 46, 12, 3, '#7a1f2b'); R(nx - 4, 49, 8, 3, '#c63b3b') }
+    else if (eksNpc === 'terkejut' || eksNpc === 'kaget') R(nx - 4, 45, 9, 9, '#7a1f2b')
+    else if (eksNpc === 'marah') { R(nx - 7, 47, 15, 5, '#7a1f2b'); R(nx - 5, 47, 4, 3, '#fff'); R(nx + 2, 47, 4, 3, '#fff') }
+    else if (eksNpc === 'sedih') { R(nx - 5, 50, 11, 3, '#7a1f2b'); R(nx - 7, 48, 3, 2, '#7a1f2b'); R(nx + 5, 48, 3, 2, '#7a1f2b') }
+    else if (eksNpc === 'kesal' || eksNpc === 'khawatir') R(nx - 5, 48, 12, 3, '#7a1f2b')
+    else R(nx - 5, 46, 10, 3, '#7a1f2b')
+    if (ciriNpc.khas === 'kumis') R(nx - 8, 44, 17, 3, 'rgba(20,18,31,.65)')
+    if (ciriNpc.khas === 'pin-daun') { R(nx + 12, 68, 10, 6, '#5cbf4f'); R(nx + 15, 66, 3, 10, '#2f8f46') }
+    if (ciriNpc.khas === 'celemek') { R(nx - 13, 66, 26, 32, '#fff8e6'); R(nx - 13, 66, 26, 5, '#e56b9a') }
+    if (ciriNpc.khas === 'dasi') { R(nx - 4, 61, 8, 6, '#c63b3b'); R(nx - 3, 67, 6, 16, '#c63b3b') }
+    if (ciriNpc.khas === 'bros') { R(nx + 11, 66, 8, 8, '#f6c945') }
     const dariKamu = frame % 2 === 0
     const gx = dariKamu ? 128 : 168
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#16372a'; ctx.lineWidth = 3
@@ -3541,7 +3694,7 @@ function PotretNpc({ npc, ekspresi }: { npc: (typeof NPC)[number]; ekspresi: Eks
     gambarPotret(ctx, 96, {
       kulit: ciri.kulit, rambut: ciri.rambut, gaya: ciri.gaya,
       hijab: npc.hijab, baju: npc.warna, ekspresi,
-      kacamata: ciri.kacamata, topi: ciri.topi,
+      kacamata: ciri.kacamata, topi: ciri.topi, khas: ciri.khas,
     })
   }, [npc, ekspresi])
   const simbol: Record<Ekspresi, string> = { netral: '', senang: '♥', khawatir: '…', kaget: '!', marah: '!', kesal: '?', sedih: '…', terkejut: '!' }
@@ -5222,32 +5375,18 @@ function gambar(canvas: HTMLCanvasElement | null, s: SekolahHijauSave, pos: { x:
     .filter((e) => e.pn && e.pn.peta === s.peta)
   for (const { n, pn } of jangkarNpc) {
     if (!pn) continue
-    const objekKini = objekPeta(s.peta, s.fac.sr_tong_terpilah.status === 'selesai')
-    const bebas = (x: number, y: number) => {
-      if (x < 1.1 || y < 1.3 || x > m.w - 1.6 || y > m.h - 1.6) return false
-      for (const o of objekKini) {
-        if (x + 0.5 > o.x - 0.25 && x + 0.5 < o.x + (o.w ?? 1) + 0.25 && y + 0.5 > o.y - 0.25 && y + 0.5 < o.y + (o.h ?? 1) + 0.25) return false
-      }
-      if (Math.hypot(x + 0.5 - pos.x, y + 0.5 - pos.y) < 0.75) return false
-      for (const lain of jangkarNpc) {
-        if (lain.n.id !== n.id && lain.pn && Math.hypot(x - lain.pn.x, y - lain.pn.y) < 0.8) return false
-      }
-      return true
-    }
-    let goyang = kurangiGerakan ? 0 : Math.sin(now / 1600 + n.x * 3 + n.y) * 0.35
-    let goyangY = kurangiGerakan ? 0 : Math.cos(now / 2100 + n.y * 2) * 0.25
-    if (!bebas(pn.x + goyang, pn.y + goyangY)) {
-      if (bebas(pn.x + goyang, pn.y)) goyangY = 0
-      else if (bebas(pn.x, pn.y + goyangY)) goyang = 0
-      else { goyang = 0; goyangY = 0 }
-    }
-    const dxPemain = pos.x - (pn.x + goyang + 0.5)
-    const dyPemain = pos.y - (pn.y + goyangY + 0.5)
-    const dirNpc = Math.hypot(dxPemain, dyPemain) < 2.4
+    const pv = posisiVisualNpc(n.id, pn, now, kurangiGerakan, s.fac.sr_tong_terpilah.status === 'selesai')
+    const goyang = pv.x - pn.x
+    const goyangY = pv.y - pn.y
+    const dxPemain = pos.x - (pv.x + 0.5)
+    const dyPemain = pos.y - (pv.y + 0.5)
+    // Saat berhenti dan pemain dekat, NPC menoleh ke pemain; saat
+    // berjalan arah hadap mengikuti arah waypoint-nya.
+    const dirNpc = !pv.bergerak && Math.hypot(dxPemain, dyPemain) < 2.4
       ? (Math.abs(dxPemain) > Math.abs(dyPemain) ? (dxPemain > 0 ? 'right' : 'left') : dyPemain > 0 ? 'down' : 'up')
-      : Math.abs(goyang) > 0.12 ? (goyang > 0 ? 'right' : 'left') : 'down'
+      : pv.dir
     const perempuanNpc = ['ibu', 'naya', 'nadia', 'sari', 'ayu', 'bu_ratna', 'bu_tini', 'bu_yuni', 'bu_sulastri', 'kak_laras'].includes(n.id)
-    antri.push({ y: pn.y + goyangY + 1.05, f: () => tokoh(pn.x + goyang, pn.y + goyangY, n.warna, n.hijab, n.nama, CIRI_NPC[n.id]?.kulit ?? '#e0a878', null, dirNpc, n.id, Math.abs(goyang) > 0.05, CIRI_NPC[n.id]?.gaya ?? 'pendek', CIRI_NPC[n.id]?.rambut ?? '#14121f', perempuanNpc) })
+    antri.push({ y: pv.y + 1.05, f: () => tokoh(pv.x, pv.y, n.warna, n.hijab, n.nama, CIRI_NPC[n.id]?.kulit ?? '#e0a878', null, dirNpc, n.id, pv.bergerak, CIRI_NPC[n.id]?.gaya ?? 'pendek', CIRI_NPC[n.id]?.rambut ?? '#14121f', perempuanNpc) })
     const emote = n.id === 'raka' && (s.inv.gorengan ?? 0) > 0 ? '!'
       : n.id === 'bu_tini' && (s.inv.botol_plastik ?? 0) > 0 ? '?'
       : s.energi < 25 && n.id === 'bu_ratna' ? 'z'
