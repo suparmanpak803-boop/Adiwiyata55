@@ -28,6 +28,7 @@ const ADMIN_LINKS = [
   { href: '/admin/petugas', label: 'Akses Pengguna', Icon: Users },
   { href: '/admin/slider', label: 'Slider beranda', Icon: ImagePlus },
   { href: '/admin/struktur', label: 'Struktur Adiwiyata', Icon: Landmark },
+  { href: '/bak', label: 'Lima Bak dan Kebiasaan', Icon: Leaf },
   { href: '/admin/diagnostik', label: 'Diagnostik', Icon: BarChart3 },
   { href: '/admin/adiwiyata/informasi', label: 'Informasi Adiwiyata', Icon: Settings },
 ] as const

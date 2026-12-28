@@ -65,6 +65,8 @@ const footerLinks: { label: string; href: string; section?: Section }[] = [
   { label: 'Artikel & Berita', href: '/adiwiyata/publikasi', section: 'publikasi' },
   { label: 'Dokumen & Arsip', href: '/adiwiyata/dokumen', section: 'dokumen' },
   { label: 'Video Edukasi', href: '/edukasi' },
+  { label: 'Lima Bak dan Kebiasaan', href: '/bak' },
+  { label: 'Kartu Kebiasaan Rumah', href: '/kartu-rumah' },
   { label: 'Portal Adiwiyata', href: '/' },
   { label: 'Kebijakan Privasi', href: '/privasi' },
 ]
