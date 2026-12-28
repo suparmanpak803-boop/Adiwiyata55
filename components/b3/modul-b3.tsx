@@ -85,6 +85,15 @@ export function ModulB3() {
         <p>Baterai, lampu, obat kedaluwarsa, oli, dan sampah elektronik adalah bak paling berbahaya. Kenali, jangan pegang sembarangan, dan serahkan ke bak B3 atau petugas. Bumi ini kita pinjam dari generasi mendatang.</p>
       </section>
 
+      {/* Placeholder setinggi banner draf selama status dimuat, supaya
+          kartu di bawahnya tidak bergeser saat banner muncul
+          (CLS terukur 0,182 di lab, audit performa 28 Des 2026). */}
+      {!status && !galat && (
+        <div className={styles.bannerSaring} style={{ visibility: 'hidden' }} aria-hidden="true">
+          <strong>Materi draf: perlu disaring guru sebelum dipakai resmi</strong>
+          Isi modul ini materi lingkungan umum, bukan SOP sekolah. Guru perlu menyaringnya dulu sebelum dipakai sebagai bahan ajar resmi atau penilaian. Sampai disaring, pakai modul ini untuk belajar mandiri saja.
+        </div>
+      )}
       {saring && !saring.disaring && (
         <div className={styles.bannerSaring} role="note">
           <strong>Materi draf: perlu disaring guru sebelum dipakai resmi</strong>

@@ -18,11 +18,16 @@ import './globals.css'
 // sama; di jaringan lambat browser mengunduh berkas itu berulang
 // sebelum cache terisi (terukur font 248-397 KB per halaman publik,
 // audit performa 28 Des 2026). Bobot yang dipakai CSS tetap sama.
-const fontDisplay = Lora({ subsets: ['latin'], variable: '--font-display' })
-const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans' })
+// preload: false untuk semua: di halaman dinamis, preload font dan
+// @font-face yang disisipkan ulang saat hidrasi mengunduh berkas yang
+// sama dua kali di jaringan lambat (terukur 184 KB vs 92 KB di /bak,
+// audit performa 28 Des 2026). Tanpa preload, font dimuat sekali
+// lewat CSS dan teks tampil dulu dengan font cadangan (swap).
+const fontDisplay = Lora({ subsets: ['latin'], variable: '--font-display', preload: false })
+const fontSans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', preload: false })
 const fontGameDisplay = Fredoka({ subsets: ['latin'], variable: '--font-game-display', preload: false })
 const fontGameSans = Nunito({ subsets: ['latin'], variable: '--font-game-sans', preload: false })
-const fontCondensed = Oswald({ subsets: ['latin'], variable: '--font-condensed' })
+const fontCondensed = Oswald({ subsets: ['latin'], variable: '--font-condensed', preload: false })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.adiwiyata55jkt.my.id'),
