@@ -86,7 +86,10 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://*.blob.vercel-storage.com https://i.ytimg.com https://lh3.googleusercontent.com",
+              // googletagmanager/google-analytics: piksel <img> GA4
+              // (components/analytics-aman.tsx) — tanpa ini CSP memblokirnya
+              // dan console error muncul (uji otomatis 28 Des 2026).
+              "img-src 'self' data: blob: https://*.blob.vercel-storage.com https://i.ytimg.com https://lh3.googleusercontent.com https://www.googletagmanager.com https://www.google-analytics.com",
               "font-src 'self' data:",
               'frame-src https://www.youtube-nocookie.com https://accounts.google.com https://challenges.cloudflare.com',
               "connect-src 'self' https://*.blob.vercel-storage.com https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com wss://adiwiyata-ruang-bareng.suparmanpak803.workers.dev",
