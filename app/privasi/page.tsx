@@ -467,7 +467,12 @@ export default function HalamanPrivasi() {
               dapat dibatalkan oleh pemilik akun; sesudah tenggang lewat,
               akun, profil, foto profil, dan data game dihapus, sedangkan
               catatan program yang masih diperlukan dipertahankan dalam
-              bentuk anonim atau gabungan. Permintaan memeriksa,
+              bentuk anonim atau gabungan. Pemilik akun yang sudah masuk
+              dapat mengajukan atau membatalkan permintaan itu di{' '}
+              <Link style={gaya.tautan} href="/akun/hapus">
+                halaman Hapus Akun
+              </Link>
+              . Permintaan memeriksa,
               memperbaiki, membatasi, atau menghapus data lain dikirim ke
               email resmi sekolah atau melalui admin, dan sekolah dapat
               meminta verifikasi identitas secukupnya sebelum memprosesnya

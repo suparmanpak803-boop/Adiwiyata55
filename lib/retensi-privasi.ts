@@ -9,19 +9,31 @@
 //      (tabel aditif permintaan_hapus_akun; bisa dibatalkan selama
 //      tenggang). Sesudah tenggang, akun DIANONIMKAN di data aplikasi
 //      (profil dikosongkan, foto profil & bukti kader dihapus, data
-//      game dihapus, nama pelapor/setoran diganti). Baris auth Neon
-//      (nama/email login) TIDAK dihapus dari sini — penghapusan akun
-//      auth butuh jalur admin Neon Auth dan keputusan pemilik, jadi
-//      statusnya jujur 'dianonimkan', bukan 'terhapus'.
+//      game dihapus, nama pelapor/setoran diganti), lalu baris login
+//      Neon Auth (neon_auth."user" + session/account) dicoba dihapus
+//      lewat lib/auth/hapus-akun-auth.ts: API resmi Neon bila
+//      kredensialnya terisi, selain itu SQL lewat DATABASE_URL yang
+//      sama HANYA bila probe membuktikan hak DELETE-nya ada.
+//      Kegagalan hapus auth tidak ditelan: dicatat ke audit
+//      'akun_auth_hapus_gagal', kolom auth_galat diisi, dan akun
+//      dicoba lagi pada jalan retensi berikutnya (jeda 1 hari).
+//      Status permintaan tetap jujur 'dianonimkan'; keberhasilan
+//      hapus login dibuktikan kolom auth_dihapus_pada.
 //   2. Pembersihan retensi yang bisa dijalankan admin (dry-run
 //      bawaan): foto yatim >30 hari, foto laporan selesai >12 bulan,
 //      rate_limits basi, log aktivitas >12 bulan (kecuali jejak peran
 //      dan hapus akun yang dipertahankan), anonimisasi akun jatuh
 //      tempo. Batch terbatas per jalan supaya tidak mengunci tabel.
-//   3. Anonimisasi lulusan: TIDAK otomatis — aplikasi tidak menyimpan
-//      tanggal lulus per akun, jadi tidak ada dasar aman menentukan
-//      siapa lulus 12 bulan lalu. Fungsi anonimkanAkun() siap dipakai
-//      admin per akun begitu datanya ada; jangan menebak dari kelas.
+//   3. Anonimisasi lulusan: TIDAK otomatis dan TIDAK terjadwal.
+//      Sejak 28 Des 2026 tahun lulus per akun dicatat di
+//      adiwiyata_user_roles.tahun_lulus (diisi admin atau rollover,
+//      lib/tahun-lulus.ts). Admin melihat pratinjau calon
+//      (pratinjauAnonimisasiLulusan) lalu mengeksekusi batch terbatas
+//      dengan konfirmasi kuat (eksekusiAnonimisasiLulusan) lewat
+//      POST /api/admin/privasi/lulusan. Definisi 12 bulan: tanggal
+//      lulus dianggap 30 Juni tahun_lulus, calon mulai 1 Juli tahun
+//      berikutnya (lib/lulusan-anonimisasi-shared.ts). Tidak ada cron
+//      yang menganonimkan lulusan; jangan menebak calon dari kelas.
 //
 // Migrasi aditif (rollback: DROP TABLE permintaan_hapus_akun):
 //   CREATE TABLE IF NOT EXISTS public.permintaan_hapus_akun (
@@ -53,6 +65,17 @@ import { b2DeleteObjectStrict, getB2Config } from '@/lib/b2'
 import { pool } from '@/lib/db'
 import { catatAudit } from '@/lib/audit-log'
 import { isB2FotoKey, isValidB2FotoKey } from '@/lib/foto-profil'
+import { ensureKolomTahunLulus } from '@/lib/tahun-lulus'
+import {
+  BATCH_ANONIMISASI_LULUSAN,
+  BATAS_DAFTAR_CALON_LULUSAN,
+  DEFINISI_12_BULAN_LULUSAN,
+  batasTahunLulusCalon,
+  type CalonAnonimisasiLulusan,
+  type HasilEksekusiAnonimisasiLulusan,
+  type PratinjauAnonimisasiLulusan,
+} from '@/lib/lulusan-anonimisasi-shared'
+import { hapusBarisAuthNeon, type HasilHapusAuth } from '@/lib/auth/hapus-akun-auth'
 
 export const TENGGANG_HAPUS_HARI = 30
 const BATCH = 200
@@ -60,7 +83,7 @@ const KUNCI_FOTO_LAPORAN = /^laporan\/[a-f0-9]{32}\.(jpg|png|webp)$/
 const KUNCI_BUKTI_KADER = /^kader-bukti\/[a-f0-9]{32}\.(jpg|png|webp)$/
 // Jejak yang tidak ikut dibersihkan retensi log: perubahan peran dan
 // siklus hapus akun adalah bukti akuntabilitas admin.
-const AKSI_LOG_DIPERTAHANKAN = ['peran_ubah', 'petugas_massal', 'jenis_pengguna_ubah', 'hapus_akun_diminta', 'hapus_akun_dibatalkan', 'akun_dianonimkan', 'retensi_dijalankan']
+const AKSI_LOG_DIPERTAHANKAN = ['peran_ubah', 'petugas_massal', 'jenis_pengguna_ubah', 'hapus_akun_diminta', 'hapus_akun_dibatalkan', 'akun_dianonimkan', 'akun_auth_dihapus', 'akun_auth_hapus_gagal', 'retensi_dijalankan', 'tahun_lulus_ubah', 'lulusan_anonimisasi_dijalankan']
 
 let ensurePromise: Promise<boolean> | null = null
 
@@ -75,6 +98,18 @@ export function ensureTabelHapusAkun(): Promise<boolean> {
            status text NOT NULL DEFAULT 'menunggu' CHECK (status IN ('menunggu','dibatalkan','dianonimkan')),
            diproses_pada timestamptz
          )`,
+      )
+      // Kolom jejak hapus baris login Neon Auth (aditif, self-healing
+      // seperti tabelnya). Baris lama berstatus 'dianonimkan' dengan
+      // auth_dihapus_pada NULL adalah tunggakan hapus login yang akan
+      // dicoba pada jalan retensi berikutnya.
+      .then(() =>
+        pool.query(
+          `ALTER TABLE public.permintaan_hapus_akun
+             ADD COLUMN IF NOT EXISTS auth_dihapus_pada timestamptz,
+             ADD COLUMN IF NOT EXISTS auth_dicoba_pada timestamptz,
+             ADD COLUMN IF NOT EXISTS auth_galat text`,
+        ),
       )
       .then(() => true)
       .catch((error) => {
@@ -245,10 +280,26 @@ function kunciObjekDikenali(pathname: string): boolean {
   )
 }
 
-// Anonimkan satu akun di data aplikasi. Tidak menyentuh neon_auth
-// (nama/email login) dan tidak menghapus isi laporan/setoran yang
-// menjadi catatan sekolah — hanya identitasnya yang dilepas.
-export async function anonimkanAkun(userId: string, actorId: string): Promise<void> {
+export type HasilAnonimkanAkun = {
+  // Hasil percobaan hapus baris login Neon Auth sesudah anonimisasi
+  // data aplikasi tersimpan. ok=false berarti login masih ada dan
+  // alasannya ada di galat (juga tercatat audit + auth_galat).
+  auth: HasilHapusAuth
+}
+
+// Anonimkan satu akun di data aplikasi, lalu coba hapus baris login
+// Neon Auth-nya (lib/auth/hapus-akun-auth.ts). Tidak menghapus isi
+// laporan/setoran yang menjadi catatan sekolah — hanya identitasnya
+// yang dilepas. Kegagalan hapus login TIDAK membatalkan anonimisasi
+// yang sudah tersimpan dan tidak ditelan: tercatat audit, diisi ke
+// auth_galat, dan dicoba lagi jalan retensi berikutnya.
+export async function anonimkanAkun(userId: string, actorId: string): Promise<HasilAnonimkanAkun> {
+  // Penanda dianonimkan_pada (jalur lulusan) dipastikan ada supaya
+  // transaksi di bawah bisa mengisinya; kegagalan DDL di sini tidak
+  // membatalkan anonimisasi jalur hapus akun (penanda bersifat
+  // opsional di transaksi), tetapi jalur lulusan menolak jalan
+  // sebelum sampai sini bila kolomnya tidak bisa dibuat.
+  await ensureKolomTahunLulus()
   // Objek foto dihapus (atau kegagalannya dicatat ke antrean) SEBELUM
   // identitas dilepas di transaksi bawah: sesudah foto_profil
   // dikosongkan dan baris bukti dihapus, pathname tidak bisa lagi
@@ -257,8 +308,16 @@ export async function anonimkanAkun(userId: string, actorId: string): Promise<vo
   // error supaya permintaan tetap 'menunggu' dan dicoba lagi —
   // bukan selesai seolah foto sudah hilang.
   const fotoProfil = await pool
-    .query<{ foto_profil: string | null }>(`SELECT foto_profil FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`, [userId])
+    .query<{ foto_profil: string | null; role: string | null }>(
+      `SELECT foto_profil, role FROM public.adiwiyata_user_roles WHERE user_id = $1 LIMIT 1`,
+      [userId],
+    )
     .catch(() => null)
+  // Peran SEBELUM diturunkan transaksi di bawah: baris login akun yang
+  // masih Admin tidak dihapus dari jalur ini (pagar yang sama dengan
+  // mintaHapusAkun — jangan sampai admin terakhir kehilangan login
+  // lewat anonimisasi). Turunkan peran dulu oleh admin lain.
+  const masihAdmin = fotoProfil?.rows[0]?.role === 'admin'
   const kunciFoto = fotoProfil?.rows[0]?.foto_profil
   if (isB2FotoKey(kunciFoto) && isValidB2FotoKey(kunciFoto)) {
     const hasil = await hapusObjekFotoTercatat(kunciFoto)
@@ -323,6 +382,14 @@ export async function anonimkanAkun(userId: string, actorId: string): Promise<vo
     await opsional(`DELETE FROM public.notifikasi WHERE user_id = $1::text`, [userId])
     await opsional(`UPDATE public.laporan SET nama_pelapor = NULL, anonim = true WHERE user_id = $1::text`, [userId])
     await opsional(`UPDATE public.adiwiyata_deposits SET submitter_name = 'Akun terhapus' WHERE user_id = $1`, [userId])
+    // Penanda sudah dianonimkan: pratinjau calon lulusan menyaring
+    // kolom ini, jadi akun yang sama tidak dianonimkan dua kali.
+    // tahun_lulus dipertahankan sebagai catatan angkatan.
+    await opsional(
+      `UPDATE public.adiwiyata_user_roles SET dianonimkan_pada = now()
+        WHERE user_id = $1 AND dianonimkan_pada IS NULL`,
+      [userId],
+    )
     await client.query(
       `UPDATE public.permintaan_hapus_akun SET status = 'dianonimkan', diproses_pada = now() WHERE user_id = $1`,
       [userId],
@@ -335,6 +402,40 @@ export async function anonimkanAkun(userId: string, actorId: string): Promise<vo
     client.release()
   }
   await catatAudit(actorId, 'akun_dianonimkan', { targetUserId: userId })
+
+  // Baris login Neon Auth dihapus SESUDAH anonimisasi tersimpan,
+  // dalam transaksinya sendiri (savepoint di hapusBarisAuthNeon):
+  // kegagalannya tidak menggagalkan anonimisasi, tetapi juga tidak
+  // hilang diam-diam — audit + auth_galat + coba lagi retensi berikut.
+  const auth: HasilHapusAuth = masihAdmin
+    ? { ok: false, jalur: '', galat: 'akun_masih_admin', sesiDihapus: 0, akunTertautDihapus: 0 }
+    : await hapusBarisAuthNeon(userId)
+  await ensureTabelHapusAkun()
+  await pool
+    .query(
+      `UPDATE public.permintaan_hapus_akun
+          SET auth_dicoba_pada = now(),
+              auth_dihapus_pada = CASE WHEN $2 THEN now() ELSE auth_dihapus_pada END,
+              auth_galat = CASE WHEN $2 THEN NULL ELSE $3 END
+        WHERE user_id = $1`,
+      [userId, auth.ok, auth.galat || null],
+    )
+    .catch((error) => {
+      // Jejak di tabel gagal ditulis; audit di bawah tetap mencatat,
+      // dan auth_dihapus_pada yang kosong membuat retensi mencoba lagi.
+      console.error('[retensi] gagal mencatat hasil hapus auth:', error)
+    })
+  await catatAudit(actorId, auth.ok ? 'akun_auth_dihapus' : 'akun_auth_hapus_gagal', {
+    targetUserId: userId,
+    jalur: auth.jalur || null,
+    galat: auth.galat || null,
+    sesiDihapus: auth.sesiDihapus,
+    akunTertautDihapus: auth.akunTertautDihapus,
+  })
+  if (!auth.ok) {
+    console.error(`[retensi] baris login Neon Auth akun ${userId} belum terhapus: ${auth.galat}`)
+  }
+  return { auth }
 }
 
 export type HasilRetensi = {
@@ -349,6 +450,13 @@ export type HasilRetensi = {
   // lagi kegagalan yang ditelan diam-diam.
   penghapusanGagal: number
   akunGagalDianonimkan: number
+  // Baris login Neon Auth: yang berhasil dihapus pada jalan ini, yang
+  // gagal (alasannya di audit akun_auth_hapus_gagal + auth_galat), dan
+  // tunggakan akun teranonimkan yang loginnya belum terhapus (pada
+  // dry-run: jumlah tunggakan saat ini).
+  authDihapus: number
+  authGagalHapus: number
+  authTertunda: number
   // Sisa antrean hapus objek sesudah jalan ini (pada dry-run: jumlah
   // antrean saat ini). Di atas nol berarti masih ada objek yang
   // belum terkonfirmasi hilang dan akan dicoba lagi.
@@ -362,8 +470,9 @@ async function hitung(sql: string, params: unknown[] = []): Promise<number> {
 
 // Satu jalan retensi. dryRun=true (bawaan) hanya menghitung.
 // Eksekusi dibatasi BATCH baris per kategori per jalan; jalankan
-// berulang sampai hitungan nol. Tidak pernah menghapus isi laporan,
-// setoran, atau akun auth.
+// berulang sampai hitungan nol. Tidak pernah menghapus isi laporan
+// atau setoran; baris login Neon Auth akun jatuh tempo dicoba dihapus
+// (lihat anonimkanAkun) dan kegagalannya dilaporkan, bukan ditelan.
 export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise<HasilRetensi> {
   await ensureTabelHapusAkun()
   await ensureTabelAntreanHapusObjek()
@@ -391,6 +500,12 @@ export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise
     ),
     penghapusanGagal: 0,
     akunGagalDianonimkan: 0,
+    authDihapus: 0,
+    authGagalHapus: 0,
+    authTertunda: await hitung(
+      `SELECT COUNT(*)::text AS jumlah FROM public.permintaan_hapus_akun
+        WHERE status = 'dianonimkan' AND auth_dihapus_pada IS NULL`,
+    ),
     antreanHapusObjek: await hitung(`SELECT COUNT(*)::text AS jumlah FROM public.antrean_hapus_objek`),
   }
   if (dryRun) return hasil
@@ -499,18 +614,217 @@ export async function jalankanRetensi(actorId: string, dryRun: boolean): Promise
     [AKSI_LOG_DIPERTAHANKAN, BATCH * 5],
   ).catch(() => undefined)
 
+  // Akun jatuh tempo BARU plus tunggakan lama yang data aplikasinya
+  // sudah teranonimkan tetapi baris loginnya belum terhapus (termasuk
+  // baris 'dianonimkan' dari sebelum mekanisme ini ada). Anonimisasi
+  // idempotent, jadi menjalankan ulang aman. Percobaan hapus login
+  // yang gagal diberi jeda 1 hari supaya jalan retensi beruntun tidak
+  // membanjiri audit dengan kegagalan yang sama.
   const jatuhTempo = await pool.query<{ user_id: string }>(
     `SELECT user_id::text AS user_id FROM public.permintaan_hapus_akun
-      WHERE status = 'menunggu' AND jadwal_pada <= now() ORDER BY jadwal_pada LIMIT 20`,
+      WHERE (status = 'menunggu' AND jadwal_pada <= now())
+         OR (status = 'dianonimkan' AND auth_dihapus_pada IS NULL
+             AND (auth_dicoba_pada IS NULL OR auth_dicoba_pada < now() - interval '1 day'))
+      ORDER BY jadwal_pada LIMIT 20`,
   ).catch(() => null)
   for (const row of jatuhTempo?.rows ?? []) {
-    await anonimkanAkun(row.user_id, actorId).catch((error) => {
+    const hasilAkun = await anonimkanAkun(row.user_id, actorId).catch((error) => {
       hasil.akunGagalDianonimkan += 1
       console.error('[retensi] gagal menganonimkan akun jatuh tempo:', error)
+      return null
     })
+    if (hasilAkun) {
+      if (hasilAkun.auth.ok) hasil.authDihapus += 1
+      else hasil.authGagalHapus += 1
+    }
   }
+  hasil.authTertunda = await hitung(
+    `SELECT COUNT(*)::text AS jumlah FROM public.permintaan_hapus_akun
+      WHERE status = 'dianonimkan' AND auth_dihapus_pada IS NULL`,
+  )
 
   hasil.antreanHapusObjek = await hitung(`SELECT COUNT(*)::text AS jumlah FROM public.antrean_hapus_objek`)
   await catatAudit(actorId, 'retensi_dijalankan', { ...hasil, dryRun: false })
+  return hasil
+}
+
+// ------------------------------------------------------------------
+// Anonimisasi lulusan (28 Des 2026): pratinjau calon + eksekusi batch
+// oleh admin. TIDAK ada cron/penjadwalan untuk ini dan retensi
+// berkala (jalankanRetensi) TIDAK menyentuh lulusan — satu-satunya
+// jalan adalah aksi admin eksplisit lewat endpoint
+// /api/admin/privasi/lulusan sesudah melihat pratinjau.
+//
+// Syarat calon (sama persis untuk pratinjau dan validasi ulang saat
+// eksekusi, supaya daftar basi tidak bisa menganonimkan akun yang
+// syaratnya sudah berubah):
+//   - tahun_lulus terisi dan <= batasTahunLulusCalon() (definisi 12
+//     bulan di lib/lulusan-anonimisasi-shared.ts),
+//   - belum dianonimkan (dianonimkan_pada kosong dan tidak ada
+//     permintaan hapus akun berstatus 'dianonimkan'),
+//   - peran bukan Admin (admin tidak pernah dianonimkan dari sini),
+//   - jenis pengguna siswa bila kolomnya ada (tahun lulus guru/staff
+//     yang tercatat keliru, mis. wali kelas XII saat rollover, tidak
+//     menjadikan mereka calon).
+// ------------------------------------------------------------------
+
+export class LulusanAnonimisasiError extends Error {}
+
+async function siapkanJalurLulusan(): Promise<{ saringJenis: string }> {
+  if (!(await ensureKolomTahunLulus())) {
+    throw new LulusanAnonimisasiError('Kolom tahun lulus belum siap di database. Jalur anonimisasi lulusan ditahan sampai kolomnya ada.')
+  }
+  if (!(await ensureTabelHapusAkun())) {
+    throw new LulusanAnonimisasiError('Tabel permintaan hapus akun belum siap di database. Jalur anonimisasi lulusan ditahan.')
+  }
+  // Kolom jenis_pengguna ada di migrasi gabungan, tetapi DB lama bisa
+  // saja belum memilikinya; saringan jenis hanya dipasang bila
+  // kolomnya terbukti ada. Fragmen SQL ini statis, bukan masukan.
+  const kolomJenis = await pool
+    .query<{ ada: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'adiwiyata_user_roles'
+            AND column_name = 'jenis_pengguna'
+       ) AS ada`,
+    )
+    .catch(() => null)
+  return {
+    saringJenis: kolomJenis?.rows[0]?.ada ? `AND COALESCE(r.jenis_pengguna, 'siswa') = 'siswa'` : '',
+  }
+}
+
+const SYARAT_CALON_LULUSAN = `
+  r.tahun_lulus IS NOT NULL
+  AND r.tahun_lulus <= $1
+  AND r.dianonimkan_pada IS NULL
+  AND COALESCE(r.role, 'visitor') <> 'admin'
+  AND NOT EXISTS (
+    SELECT 1 FROM public.permintaan_hapus_akun p
+     WHERE p.user_id = r.user_id AND p.status = 'dianonimkan'
+  )`
+
+// Pratinjau calon anonimisasi lulusan untuk admin: hitungan total +
+// daftar terbatas (nama/email hanya untuk admin yang meminta, supaya
+// ia bisa memeriksa siapa yang akan dianonimkan). Tidak menulis apa
+// pun selain DDL self-healing kolomnya.
+export async function pratinjauAnonimisasiLulusan(
+  sekarang: Date = new Date(),
+): Promise<PratinjauAnonimisasiLulusan> {
+  const { saringJenis } = await siapkanJalurLulusan()
+  const batas = batasTahunLulusCalon(sekarang)
+  // Hitungan tidak memakai hitung() yang menelan galat menjadi 0:
+  // total yang salah lebih berbahaya daripada pratinjau yang gagal
+  // dimuat, karena admin mengambil keputusan dari angka ini.
+  const hitungan = await pool.query<{ jumlah: string }>(
+    `SELECT COUNT(*)::text AS jumlah
+       FROM public.adiwiyata_user_roles r
+       JOIN neon_auth."user" u ON u.id = r.user_id
+      WHERE ${SYARAT_CALON_LULUSAN} ${saringJenis}`,
+    [batas],
+  )
+  const total = Number(hitungan.rows[0]?.jumlah ?? 0)
+  const daftar = await pool.query<{
+    user_id: string
+    name: string | null
+    email: string | null
+    tahun_lulus: number
+    role: string | null
+    class_name: string | null
+  }>(
+    `SELECT r.user_id::text AS user_id, u.name, u.email, r.tahun_lulus,
+            r.role, r.class_name
+       FROM public.adiwiyata_user_roles r
+       JOIN neon_auth."user" u ON u.id = r.user_id
+      WHERE ${SYARAT_CALON_LULUSAN} ${saringJenis}
+      ORDER BY r.tahun_lulus ASC, u.name ASC NULLS LAST, u.email ASC
+      LIMIT $2`,
+    [batas, BATAS_DAFTAR_CALON_LULUSAN],
+  )
+  const calon: CalonAnonimisasiLulusan[] = daftar.rows.map((row) => ({
+    userId: row.user_id,
+    nama: row.name ?? row.email ?? '',
+    email: row.email ?? '',
+    tahunLulus: row.tahun_lulus,
+    peran: row.role ?? 'visitor',
+    kelas: row.class_name ?? null,
+  }))
+  return {
+    batasTahunLulus: batas,
+    definisi: DEFINISI_12_BULAN_LULUSAN,
+    total,
+    batasDaftar: BATAS_DAFTAR_CALON_LULUSAN,
+    calon,
+  }
+}
+
+// Eksekusi anonimisasi lulusan untuk daftar akun pilihan admin dari
+// pratinjau. Setiap akun divalidasi ulang terhadap syarat calon pada
+// saat eksekusi; yang tidak lagi memenuhi syarat dilewati dan
+// dilaporkan, bukan dianonimkan. Batch dibatasi
+// BATCH_ANONIMISASI_LULUSAN akun. Konfirmasi kuat dan batas laju
+// ditegakkan endpoint pemanggil; fungsi ini tidak dipanggil cron
+// mana pun. Kegagalan satu akun tidak menggagalkan akun lain dalam
+// batch, dan semuanya tercatat audit (akun_dianonimkan per akun dari
+// anonimkanAkun + ringkasan lulusan_anonimisasi_dijalankan di sini,
+// tanpa nama/email).
+export async function eksekusiAnonimisasiLulusan(
+  actorId: string,
+  userIds: string[],
+  sekarang: Date = new Date(),
+): Promise<HasilEksekusiAnonimisasiLulusan> {
+  const unik = [...new Set(userIds)]
+  if (unik.length === 0) {
+    throw new LulusanAnonimisasiError('Belum ada akun yang dipilih dari pratinjau.')
+  }
+  if (unik.length > BATCH_ANONIMISASI_LULUSAN) {
+    throw new LulusanAnonimisasiError(
+      `Satu eksekusi maksimal ${BATCH_ANONIMISASI_LULUSAN} akun. Ulangi pratinjau untuk batch berikutnya.`,
+    )
+  }
+  if (unik.includes(actorId)) {
+    throw new LulusanAnonimisasiError('Akun Admin yang sedang dipakai tidak dapat dianonimkan dari jalur lulusan.')
+  }
+  const { saringJenis } = await siapkanJalurLulusan()
+  const batas = batasTahunLulusCalon(sekarang)
+  const layak = await pool.query<{ user_id: string }>(
+    `SELECT r.user_id::text AS user_id
+       FROM public.adiwiyata_user_roles r
+       JOIN neon_auth."user" u ON u.id = r.user_id
+      WHERE ${SYARAT_CALON_LULUSAN} ${saringJenis}
+        AND r.user_id = ANY($2::uuid[])`,
+    [batas, unik],
+  )
+  const layakSet = new Set(layak.rows.map((row) => row.user_id))
+  const hasil: HasilEksekusiAnonimisasiLulusan = {
+    batasTahunLulus: batas,
+    diminta: unik.length,
+    berhasil: [],
+    dilewati: unik.filter((userId) => !layakSet.has(userId)),
+    gagal: [],
+    loginBelumTerhapus: [],
+  }
+  for (const userId of unik) {
+    if (!layakSet.has(userId)) continue
+    try {
+      const anonim = await anonimkanAkun(userId, actorId)
+      hasil.berhasil.push(userId)
+      if (!anonim.auth.ok) hasil.loginBelumTerhapus.push(userId)
+    } catch (error) {
+      console.error('[retensi] gagal menganonimkan lulusan:', error)
+      hasil.gagal.push({
+        userId,
+        alasan: error instanceof Error ? error.message : 'Anonimisasi gagal, coba lagi dari pratinjau berikutnya.',
+      })
+    }
+  }
+  await catatAudit(actorId, 'lulusan_anonimisasi_dijalankan', {
+    batasTahunLulus: batas,
+    diminta: hasil.diminta,
+    berhasil: hasil.berhasil.length,
+    dilewati: hasil.dilewati.length,
+    gagal: hasil.gagal.length,
+    loginBelumTerhapus: hasil.loginBelumTerhapus.length,
+  })
   return hasil
 }

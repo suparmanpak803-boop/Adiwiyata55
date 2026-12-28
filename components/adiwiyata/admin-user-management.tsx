@@ -2,14 +2,23 @@
 
 import { useState, useTransition, type FormEvent, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Check, Eye, GraduationCap, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { addBulkPetugas, searchAdminUsers, setJenisPengguna, updateAdminUserRole, type BulkPetugasResult } from '@/app/actions/admin-users'
 import { parseBulkPetugasRows, resolveBulkDurasi } from '@/lib/bulk-petugas'
 import type { ManagedAccount, ManagedPortalRole } from '@/lib/admin-user-management'
 import type { JenisPengguna } from '@/lib/auth/access'
 import { DatePicker } from '@/components/date-picker'
+import {
+  BATCH_ANONIMISASI_LULUSAN,
+  DEFINISI_12_BULAN_LULUSAN,
+  KONFIRMASI_ANONIMKAN_LULUSAN,
+  TAHUN_LULUS_MIN,
+  tahunLulusMaks,
+  type HasilEksekusiAnonimisasiLulusan,
+  type PratinjauAnonimisasiLulusan,
+} from '@/lib/lulusan-anonimisasi-shared'
 
-type AccountDraft = { role: ManagedPortalRole; jenisPengguna: JenisPengguna; className: string; expiresOn: string }
+type AccountDraft = { role: ManagedPortalRole; jenisPengguna: JenisPengguna; className: string; expiresOn: string; tahunLulus: string }
 
 const roleLabels: Record<ManagedPortalRole, string> = {
   admin: 'Admin',
@@ -44,11 +53,20 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
   const [bulkExpires, setBulkExpires] = useState('')
   const [bulkResult, setBulkResult] = useState<Extract<BulkPetugasResult, { success: true }> | null>(null)
   const [bulkPending, startBulk] = useTransition()
+  const [savingTahunId, setSavingTahunId] = useState<string | null>(null)
+  const [saveTahunPending, startSaveTahun] = useTransition()
+  const [pratinjauLulusan, setPratinjauLulusan] = useState<PratinjauAnonimisasiLulusan | null>(null)
+  const [dipilihLulusan, setDipilihLulusan] = useState<string[]>([])
+  const [konfirmasiFrasa, setKonfirmasiFrasa] = useState('')
+  const [konfirmasiJumlah, setKonfirmasiJumlah] = useState('')
+  const [hasilEksekusiLulusan, setHasilEksekusiLulusan] = useState<HasilEksekusiAnonimisasiLulusan | null>(null)
+  const [pratinjauPending, startPratinjau] = useTransition()
+  const [eksekusiPending, startEksekusi] = useTransition()
   const bulkParsed = parseBulkPetugasRows(bulkEmails)
   const bulkToday = new Date().toISOString().slice(0, 10)
 
   function getDraft(account: ManagedAccount): AccountDraft {
-    return drafts[account.id] ?? { role: account.role, jenisPengguna: account.jenisPengguna, className: account.className ?? '', expiresOn: account.expiresOn ?? '' }
+    return drafts[account.id] ?? { role: account.role, jenisPengguna: account.jenisPengguna, className: account.className ?? '', expiresOn: account.expiresOn ?? '', tahunLulus: account.tahunLulus ? String(account.tahunLulus) : '' }
   }
 
   function updateDraft(account: ManagedAccount, change: Partial<AccountDraft>) {
@@ -169,6 +187,108 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
     })
   }
 
+  async function kirimLulusan<T>(init: RequestInit): Promise<T> {
+    const response = await fetch('/api/admin/privasi/lulusan', {
+      ...init,
+      headers: { 'Content-Type': 'application/json' },
+    })
+    const data = (await response.json().catch(() => null)) as { success?: boolean; error?: string } & T | null
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || 'Permintaan belum berhasil. Periksa koneksi, lalu coba lagi.')
+    }
+    return data
+  }
+
+  // Simpan tahun lulus terpisah dari peran/jenis, pola yang sama:
+  // kegagalan salah satu tidak menimpa yang lain. Kosong = hapus catatan.
+  function saveTahunLulus(event: FormEvent<HTMLFormElement>, account: ManagedAccount) {
+    event.preventDefault()
+    const draft = getDraft(account)
+    setSavingTahunId(account.id)
+    setMessage('')
+    setError('')
+    startSaveTahun(async () => {
+      try {
+        const data = await kirimLulusan<{ hasil: { lama: number | null; baru: number | null } }>({
+          method: 'POST',
+          body: JSON.stringify({ aksi: 'tahun_lulus', userId: account.id, tahunLulus: draft.tahunLulus.trim() }),
+        })
+        setAccounts((current) => current.map((item) => item.id === account.id ? { ...item, tahunLulus: data.hasil.baru } : item))
+        setMessage(data.hasil.baru
+          ? `Tahun lulus ${account.name} tercatat ${data.hasil.baru}.`
+          : `Catatan tahun lulus ${account.name} dikosongkan.`)
+        router.refresh()
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Tahun lulus belum berhasil disimpan. Periksa koneksi, lalu coba lagi.')
+      } finally {
+        setSavingTahunId(null)
+      }
+    })
+  }
+
+  function muatPratinjauLulusan(pertahankanHasil: boolean) {
+    // Sesudah eksekusi, pesan hasil dan kotak hasil dipertahankan
+    // sambil pratinjau dimuat ulang untuk batch berikutnya.
+    if (!pertahankanHasil) setMessage('')
+    setError('')
+    if (!pertahankanHasil) setHasilEksekusiLulusan(null)
+    startPratinjau(async () => {
+      try {
+        const data = await kirimLulusan<{ pratinjau: PratinjauAnonimisasiLulusan }>({ method: 'GET' })
+        setPratinjauLulusan(data.pratinjau)
+        setDipilihLulusan([])
+        setKonfirmasiFrasa('')
+        setKonfirmasiJumlah('')
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Pratinjau calon lulusan belum berhasil dimuat. Periksa koneksi, lalu coba lagi.')
+      }
+    })
+  }
+
+  function toggleDipilihLulusan(userId: string, dipilih: boolean) {
+    setError('')
+    setDipilihLulusan((current) => {
+      if (!dipilih) return current.filter((item) => item !== userId)
+      if (current.includes(userId)) return current
+      if (current.length >= BATCH_ANONIMISASI_LULUSAN) {
+        setError(`Satu eksekusi maksimal ${BATCH_ANONIMISASI_LULUSAN} akun. Selesaikan batch ini dulu, lalu muat pratinjau lagi.`)
+        return current
+      }
+      return [...current, userId]
+    })
+  }
+
+  const konfirmasiLengkap = Boolean(pratinjauLulusan)
+    && dipilihLulusan.length > 0
+    && konfirmasiFrasa === KONFIRMASI_ANONIMKAN_LULUSAN
+    && Number(konfirmasiJumlah) === dipilihLulusan.length
+
+  function eksekusiLulusan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!konfirmasiLengkap) return
+    setMessage('')
+    setError('')
+    startEksekusi(async () => {
+      try {
+        const data = await kirimLulusan<{ hasil: HasilEksekusiAnonimisasiLulusan }>({
+          method: 'POST',
+          body: JSON.stringify({
+            aksi: 'eksekusi',
+            userIds: dipilihLulusan,
+            konfirmasi: konfirmasiFrasa,
+            jumlahDikonfirmasi: dipilihLulusan.length,
+          }),
+        })
+        setHasilEksekusiLulusan(data.hasil)
+        setMessage(`Anonimisasi lulusan selesai: ${data.hasil.berhasil.length} akun dianonimkan, ${data.hasil.dilewati.length} dilewati, ${data.hasil.gagal.length} gagal.`)
+        router.refresh()
+        muatPratinjauLulusan(true)
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Anonimisasi lulusan belum berhasil dijalankan. Muat pratinjau lagi sebelum mencoba ulang.')
+      }
+    })
+  }
+
   return (
     <main className="user-admin-page">
       <header className="user-admin-header">
@@ -226,17 +346,74 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
         </div>}
       </section>
 
+      <section className="user-admin-bulk user-admin-lulusan" aria-label="Anonimisasi lulusan">
+        <div className="user-admin-bulk-heading">
+          <span className="user-admin-overview-mark"><GraduationCap aria-hidden="true" /></span>
+          <div>
+            <h2>Anonimisasi lulusan</h2>
+            <p>Data lulusan dianonimkan 12 bulan sesudah lulus, hanya lewat aksi Admin di panel ini. Tidak ada jadwal otomatis. {DEFINISI_12_BULAN_LULUSAN} Akun Admin dan jenis Guru atau Staff TU tidak pernah masuk daftar calon. Tahun lulus tiap akun diisi pada kartu akun di bawah, atau tercatat otomatis saat pergantian tahun ajaran memutus lulusan kelas XII.</p>
+          </div>
+        </div>
+        <div className="user-admin-lulusan-actions">
+          <button className="secondary-button" type="button" disabled={pratinjauPending || eksekusiPending} onClick={() => muatPratinjauLulusan(false)}>
+            <Eye aria-hidden="true" /> {pratinjauPending ? 'Memuat pratinjau…' : pratinjauLulusan ? 'Muat ulang pratinjau calon' : 'Lihat pratinjau calon'}
+          </button>
+          <p>Pratinjau hanya membaca. Belum ada akun yang dianonimkan sampai konfirmasi di bawah dilengkapi dan tombol eksekusi ditekan.</p>
+        </div>
+        {pratinjauLulusan && <div className="user-admin-lulusan-preview">
+          <p><strong>{pratinjauLulusan.total} akun calon</strong> dengan tahun lulus {pratinjauLulusan.batasTahunLulus} atau lebih lama yang belum dianonimkan.{pratinjauLulusan.total > pratinjauLulusan.calon.length ? ` Daftar menampilkan ${pratinjauLulusan.calon.length} pertama dari ${pratinjauLulusan.total}.` : ''}</p>
+          {pratinjauLulusan.calon.length > 0 ? <>
+            <p>Pilih maksimal {BATCH_ANONIMISASI_LULUSAN} akun untuk satu eksekusi. Anonimisasi mengosongkan profil, menghapus foto profil, bukti kader, dan data game, melepas nama pada laporan dan setoran, lalu mencoba menghapus baris loginnya. Tindakan ini tidak dapat dibatalkan dari panel ini.</p>
+            <div className="user-admin-lulusan-list">
+              {pratinjauLulusan.calon.map((calon) => <label className="user-admin-lulusan-item" key={calon.userId}>
+                <input
+                  type="checkbox"
+                  checked={dipilihLulusan.includes(calon.userId)}
+                  disabled={eksekusiPending}
+                  onChange={(event) => toggleDipilihLulusan(calon.userId, event.target.checked)}
+                />
+                <span className="user-admin-lulusan-identity"><strong>{calon.nama}</strong><small>{calon.email}</small></span>
+                <span className="user-admin-role-badge">Lulus {calon.tahunLulus}</span>
+                {calon.peran === 'officer' && <span className="user-admin-role-badge role-petugas">Masih petugas</span>}
+                {calon.kelas && <span className="user-admin-role-badge">{calon.kelas}</span>}
+              </label>)}
+            </div>
+            <form className="user-admin-lulusan-confirm" onSubmit={eksekusiLulusan}>
+              <label className="user-admin-field"><span>Ketik persis: {KONFIRMASI_ANONIMKAN_LULUSAN}</span>
+                <input type="text" value={konfirmasiFrasa} disabled={eksekusiPending} autoComplete="off" onChange={(event) => setKonfirmasiFrasa(event.target.value)} placeholder={KONFIRMASI_ANONIMKAN_LULUSAN} />
+              </label>
+              <label className="user-admin-field"><span>Jumlah akun yang dipilih ({dipilihLulusan.length})</span>
+                <input type="number" inputMode="numeric" min={1} max={BATCH_ANONIMISASI_LULUSAN} value={konfirmasiJumlah} disabled={eksekusiPending} onChange={(event) => setKonfirmasiJumlah(event.target.value)} placeholder="0" />
+              </label>
+              <div className="user-admin-save-wrap">
+                <button className="primary-button user-admin-lulusan-execute" type="submit" disabled={!konfirmasiLengkap || eksekusiPending || pratinjauPending}>
+                  {eksekusiPending ? 'Menganonimkan…' : `Anonimkan ${dipilihLulusan.length > 0 ? `${dipilihLulusan.length} akun terpilih` : 'akun terpilih'}`}
+                </button>
+                <small>Tombol aktif sesudah akun dipilih, frasa diketik persis, dan jumlahnya cocok.</small>
+              </div>
+            </form>
+          </> : <p>Tidak ada calon saat ini. Akun baru menjadi calon sesudah tahun lulusnya tercatat dan masa 12 bulannya genap.</p>}
+        </div>}
+        {hasilEksekusiLulusan && <div className="user-admin-bulk-result" role="status">
+          <p><strong>Hasil eksekusi terakhir:</strong> {hasilEksekusiLulusan.berhasil.length} dianonimkan, {hasilEksekusiLulusan.dilewati.length} dilewati karena tidak lagi memenuhi syarat, {hasilEksekusiLulusan.gagal.length} gagal.</p>
+          {hasilEksekusiLulusan.loginBelumTerhapus.length > 0 && <p>{hasilEksekusiLulusan.loginBelumTerhapus.length} akun sudah dianonimkan di data aplikasi, tetapi baris loginnya belum terhapus. Alasannya tercatat di log audit; tindak lanjuti lewat pengelola teknis, jangan eksekusi ulang batch ini.</p>}
+          {hasilEksekusiLulusan.gagal.length > 0 && <div className="user-admin-bulk-group is-error"><strong>Gagal:</strong><ul>{hasilEksekusiLulusan.gagal.map((item) => <li key={item.userId}>{item.alasan}</li>)}</ul></div>}
+        </div>}
+      </section>
+
       {accounts.length > 0 ? <section className="user-admin-list" aria-label="Daftar akun">
         {accounts.map((account) => {
           const draft = getDraft(account)
           const isSaving = savePending && savingId === account.id
           const isSavingJenis = saveJenisPending && savingJenisId === account.id
+          const isSavingTahun = saveTahunPending && savingTahunId === account.id
           return <article className="user-admin-card" key={account.id}>
             <div className="user-admin-card-heading">
               <span className="user-admin-avatar" aria-hidden="true">{account.name.trim().slice(0, 1).toUpperCase() || '?'}</span>
               <div className="user-admin-identity"><h2>{account.name}</h2><p>{account.email}</p></div>
               <span className="user-admin-role-badge">{jenisLabels[account.jenisPengguna]}</span>
               <span className={`user-admin-role-badge role-${account.role}`}>{roleLabels[account.role]}</span>
+              {account.tahunLulus && <span className="user-admin-role-badge">Lulus {account.tahunLulus}</span>}
             </div>
             <form className="user-admin-controls" onSubmit={(event) => saveAccount(event, account)}>
               <label className="user-admin-field"><span>Peran akun</span><select value={draft.role} disabled={account.id === currentUserId || isSaving} onChange={(event) => updateDraft(account, { role: event.target.value as ManagedPortalRole })}>
@@ -265,6 +442,27 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
               <div className="user-admin-save-wrap">
                 <button className="primary-button" type="submit" disabled={isSaving || isSavingJenis}>
                   {isSavingJenis ? 'Menyimpan…' : <><Check aria-hidden="true" /> Simpan jenis</>}
+                </button>
+              </div>
+            </form>
+            <form className="user-admin-controls user-admin-jenis-controls" onSubmit={(event) => saveTahunLulus(event, account)}>
+              <label className="user-admin-field"><span>Tahun lulus</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={TAHUN_LULUS_MIN}
+                  max={tahunLulusMaks()}
+                  value={draft.tahunLulus}
+                  disabled={isSaving || isSavingJenis || isSavingTahun}
+                  onChange={(event) => updateDraft(account, { tahunLulus: event.target.value })}
+                  placeholder="mis. 2026"
+                  aria-describedby={`tahun-lulus-hint-${account.id}`}
+                />
+                <small id={`tahun-lulus-hint-${account.id}`}>Dasar calon anonimisasi 12 bulan sesudah lulus. Kosongkan lalu simpan untuk menghapus catatan. Akun Admin dan Guru atau Staff TU tidak masuk daftar calon.</small>
+              </label>
+              <div className="user-admin-save-wrap">
+                <button className="primary-button" type="submit" disabled={isSaving || isSavingJenis || isSavingTahun}>
+                  {isSavingTahun ? 'Menyimpan…' : <><Check aria-hidden="true" /> Simpan tahun lulus</>}
                 </button>
               </div>
             </form>

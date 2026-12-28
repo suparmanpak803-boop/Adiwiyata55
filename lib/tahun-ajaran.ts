@@ -22,6 +22,15 @@
 // - Akun siswa tetap ada; keterikatan kelas lulusan dan siswa X
 //   berakhir (class_name dikosongkan). Peran (admin/petugas/
 //   pengunjung) dan expires_on petugas TIDAK diubah.
+// - Saat lulusan XII diputus, tahun lulusnya dicatat ke
+//   adiwiyata_user_roles.tahun_lulus (tahun awal label tahun ajaran
+//   baru: rollover '2027/2028' mencatat 2027) HANYA bila kolomnya ada
+//   dan belum terisi — catatan admin yang sudah ada tidak ditimpa.
+//   Ini dasar pratinjau anonimisasi lulusan 12 bulan sesudah lulus
+//   (lib/retensi-privasi.ts); rollover sendiri tidak menganonimkan
+//   siapa pun. Pemulihan cadangan XI tidak menghapus tahun_lulus
+//   yang sudah tercatat (bisa saja catatan admin), admin mengoreksi
+//   manual di panel Akses Pengguna bila rollover ternyata keliru.
 // - Data setoran sampah (adiwiyata_deposits) TIDAK disentuh sama
 //   sekali — riwayat tetap utuh dan bisa dilihat lewat filter periode.
 // - TIDAK ada penghapusan data di mana pun dalam fitur ini.
@@ -62,6 +71,7 @@
 // dari setoran).
 
 import { pool } from '@/lib/db'
+import { ensureKolomTahunLulus } from '@/lib/tahun-lulus'
 import type { PoolClient } from 'pg'
 
 export type HasilPromosi =
@@ -108,6 +118,10 @@ export type RingkasanRollover = {
   dilewati: string[]
   peranDiperbarui: number
   lulusanDiputus: number // hanya XII
+  // Akun XII yang tahun_lulusnya baru dicatat rollover ini (yang
+  // sudah terisi admin tidak dihitung dan tidak ditimpa). Opsional
+  // supaya ringkasan lama tanpa field ini tetap terbaca.
+  tahunLulusDicatat?: number
   peranXDikosongkan: number // hanya X
   cadangan?: CadanganRollover
   dipulihkan_pada?: string | null
@@ -120,6 +134,9 @@ export type PratinjauRollover = RencanaRollover & {
   sudahDipulihkan: boolean
   peranDiperbarui: number
   lulusanDiputus: number
+  // Tahun lulus yang akan dicatat ke lulusan XII yang belum punya
+  // catatan (tahun awal label tahun ajaran baru).
+  tahunLulusLulusan: number
   peranXDikosongkan: number
   cadangan: { kelasXI: number; kelasX: number; kelasXII: number }
 }
@@ -184,6 +201,14 @@ export function tahunAjaranSebelumnya(label: string): string | null {
   return `${awal - 1}/${awal}`
 }
 
+// Tahun lulus kelas XII yang berakhir saat label baru dimulai:
+// rollover ke '2027/2028' (12 Juli 2027) meluluskan angkatan 2027.
+// Null bila label tidak valid.
+export function tahunLulusDariLabel(label: string): number | null {
+  if (!labelTahunAjaranValid(label)) return null
+  return Number(label.slice(0, 4))
+}
+
 export function labelTahunAjaranValid(label: unknown): label is string {
   if (typeof label !== 'string') return false
   const cocok = POLA_LABEL.exec(label)
@@ -204,6 +229,11 @@ export async function ensureTahunAjaranSchema(): Promise<void> {
       ringkasan jsonb NOT NULL DEFAULT '{}'::jsonb
     );
   `)
+  // Kolom tahun_lulus untuk pencatatan lulusan XII. Best-effort:
+  // kegagalan DDL (mis. peran aplikasi RLS Opsi A tanpa hak DDL dan
+  // migrasi 0011 belum dijalankan) tidak boleh menggagalkan rollover
+  // — pencatatan tahun lulus dilewati, pemutusan kelas tetap jalan.
+  await ensureKolomTahunLulus()
 }
 
 async function cekSudahDijalankan(
@@ -403,6 +433,7 @@ export async function pratinjauPergantianTahunAjaran(
     sudahDipulihkan,
     peranDiperbarui,
     lulusanDiputus,
+    tahunLulusLulusan: tahunLulusDariLabel(tahunAjaran) ?? 0,
     peranXDikosongkan,
     cadangan: { kelasXI: rencana.renames.length, kelasX: rencana.archivesX.length, kelasXII: rencana.archivesXII.length },
   }
@@ -547,12 +578,48 @@ export async function jalankanPergantianTahunAjaran(
     //    UPDATE CASE (bukan UPDATE berurutan) agar baris yang baru
     //    saja diganti namanya tidak ikut terganti lagi.
     let lulusanDiputus = 0
+    let tahunLulusDicatat = 0
     if (rencana.archivesXII.length > 0) {
-      const hasil = await koneksi.query(
-        `UPDATE public.adiwiyata_user_roles SET class_name = NULL WHERE class_name = ANY($1::text[])`,
-        [rencana.archivesXII],
-      )
-      lulusanDiputus = hasil.rowCount ?? 0
+      // Catat tahun lulus lulusan XII yang belum punya catatan, bila
+      // kolomnya ada (ensure di awal bisa gagal pada peran tanpa hak
+      // DDL). COALESCE menjaga catatan admin yang sudah terisi tidak
+      // tertimpa. Bila kolom tidak ada, pemutusan kelas tetap jalan
+      // seperti sebelum jalur lulusan ada.
+      const tahunLulus = tahunLulusDariLabel(tahunAjaran)
+      const kolomTahunLulus = tahunLulus === null
+        ? null
+        : await koneksi.query<{ ada: boolean }>(
+            `SELECT EXISTS (
+               SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'adiwiyata_user_roles'
+                  AND column_name = 'tahun_lulus'
+             ) AS ada`,
+          )
+      if (tahunLulus !== null && kolomTahunLulus?.rows[0]?.ada) {
+        const hasil = await koneksi.query<{ baru_dicatat: boolean }>(
+          `WITH target AS (
+             SELECT user_id, (tahun_lulus IS NULL) AS baru_dicatat
+               FROM public.adiwiyata_user_roles
+              WHERE class_name = ANY($1::text[])
+           )
+           UPDATE public.adiwiyata_user_roles r
+              SET class_name = NULL,
+                  tahun_lulus = COALESCE(r.tahun_lulus, $2),
+                  updated_at = now()
+             FROM target
+            WHERE r.user_id = target.user_id
+           RETURNING target.baru_dicatat`,
+          [rencana.archivesXII, tahunLulus],
+        )
+        lulusanDiputus = hasil.rowCount ?? 0
+        tahunLulusDicatat = hasil.rows.filter((row) => row.baru_dicatat).length
+      } else {
+        const hasil = await koneksi.query(
+          `UPDATE public.adiwiyata_user_roles SET class_name = NULL WHERE class_name = ANY($1::text[])`,
+          [rencana.archivesXII],
+        )
+        lulusanDiputus = hasil.rowCount ?? 0
+      }
     }
     let peranXDikosongkan = 0
     if (rencana.archivesX.length > 0) {
@@ -610,6 +677,7 @@ export async function jalankanPergantianTahunAjaran(
       dilewati: rencana.dilewati,
       peranDiperbarui,
       lulusanDiputus,
+      tahunLulusDicatat,
       peranXDikosongkan,
       cadangan,
       dipulihkan_pada: null,

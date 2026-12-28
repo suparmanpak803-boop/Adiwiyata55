@@ -1,4 +1,4 @@
-// Dibuat otomatis dari db/semua-migrasi.sql (562 baris) — jangan edit manual.
+// Dibuat otomatis dari db/semua-migrasi.sql (700 baris) — jangan edit manual.
 // Dipakai tombol "Perbaiki tabel yang hilang" di /admin/diagnostik untuk
 // menjalankan ulang migrasi idempotent pada database yang dipakai aplikasi.
 // Isi file ini harus selalu sama dengan db/semua-migrasi.sql.
@@ -58,14 +58,9 @@ UPDATE public.adiwiyata_user_roles SET nomor_absen = NULL WHERE nomor_absen > 36
 ALTER TABLE public.adiwiyata_user_roles DROP CONSTRAINT IF EXISTS adiwiyata_user_roles_nomor_absen_check;
 ALTER TABLE public.adiwiyata_user_roles ADD CONSTRAINT adiwiyata_user_roles_nomor_absen_check CHECK (nomor_absen IS NULL OR nomor_absen BETWEEN 1 AND 36);
 ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS jenis_pengguna text NOT NULL DEFAULT 'siswa' CHECK (jenis_pengguna IN ('siswa', 'guru', 'staff_tu'));
--- Foto profil (Fase 1 B2, 8 Des 2026): null = belum ada, 'preset:<id>' =
--- avatar preset, 'foto-profil/<uuid>/<hex>.jpg' = kunci objek di bucket B2.
-ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS foto_profil text;
 -- Nama tampilan (8 Des 2026): null = pakai nama akun; bila diisi, nama ini
 -- tampil di semua perangkat (menggantikan simpanan lokal per-perangkat).
 ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS nama_tampilan text;
--- Tema (8 Des 2026): null = ikut preferensi perangkat; 'gelap'/'terang' = pilihan akun.
-ALTER TABLE public.adiwiyata_user_roles ADD COLUMN IF NOT EXISTS tema text;
 
 -- Kolom paper (Kertas) dan residual (Residu) sudah menjadi kolom numerik terpisah.
 CREATE TABLE IF NOT EXISTS public.adiwiyata_deposits (
@@ -472,13 +467,6 @@ CREATE TABLE IF NOT EXISTS public.laporan_foto_unggahan (
   user_id TEXT NOT NULL,
   dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT now()
 );
--- Foto bukti laporan kinerja kader (unggahan langsung dari form,
--- disimpan di B2 prefix kader-bukti/). Terpisah dari foto laporan.
-CREATE TABLE IF NOT EXISTS public.kader_bukti_unggahan (
-  pathname TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 CREATE TABLE IF NOT EXISTS public.notifikasi (
   id BIGSERIAL PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -576,11 +564,6 @@ CREATE TABLE IF NOT EXISTS public.game_saves (
   diperbarui_pada timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS game_saves_user_idx ON public.game_saves (user_id);
--- Penanda harian anti-curang (P1 audit 18 Des 2026): total kenaikan
--- saldo yang sudah diberikan per hari WIB. Route simpanan juga
--- membuat kolom ini sendiri (self-healing); baris ini untuk jalur
--- perbaikan admin supaya skemanya lengkap.
-ALTER TABLE public.game_saves ADD COLUMN IF NOT EXISTS penanda_harian jsonb;
 INSERT INTO public.game_settings (game_key) VALUES ('simpan_server')
   ON CONFLICT (game_key) DO NOTHING;
 
@@ -691,4 +674,32 @@ CREATE TABLE IF NOT EXISTS public.modul_b3_saring (
 );
 INSERT INTO public.modul_b3_saring (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ALTER TABLE public.adiwiyata_education_videos ADD COLUMN IF NOT EXISTS transkrip text NOT NULL DEFAULT '';
+
+-- ---------- migrations/0011_tahun_lulus.sql ----------
+-- Jalur anonimisasi lulusan (28 Des 2026). Aditif dan idempotent;
+-- aplikasi juga membuat kolom ini sendiri (ensureKolomTahunLulus di
+-- lib/tahun-lulus.ts). Sesudah RLS Opsi A, jalankan berkas ini di SQL
+-- Editor Neon karena peran aplikasi tidak punya hak DDL.
+--
+-- tahun_lulus: tahun lulus per akun, diisi admin di panel Akses
+-- Pengguna atau dicatat rollover tahun ajaran saat lulusan XII
+-- diputus dari kelasnya (hanya bila masih kosong). Definisi 12
+-- bulan: tanggal lulus dianggap 30 Juni tahun_lulus, calon
+-- anonimisasi mulai 1 Juli tahun berikutnya
+-- (lib/lulusan-anonimisasi-shared.ts). Eksekusi anonimisasi hanya
+-- aksi admin eksplisit berkonfirmasi, tanpa cron.
+-- dianonimkan_pada: penanda akun sudah dianonimkan (diisi
+-- anonimkanAkun), supaya calon yang sama tidak muncul dua kali.
+-- tahun_lulus dipertahankan sesudah anonimisasi sebagai catatan
+-- angkatan.
+-- Rollback: ALTER TABLE public.adiwiyata_user_roles
+--   DROP COLUMN tahun_lulus, DROP COLUMN dianonimkan_pada;
+ALTER TABLE public.adiwiyata_user_roles
+  ADD COLUMN IF NOT EXISTS tahun_lulus smallint
+    CHECK (tahun_lulus IS NULL OR tahun_lulus BETWEEN 1980 AND 2100);
+ALTER TABLE public.adiwiyata_user_roles
+  ADD COLUMN IF NOT EXISTS dianonimkan_pada timestamptz;
+CREATE INDEX IF NOT EXISTS adiwiyata_user_roles_tahun_lulus_idx
+  ON public.adiwiyata_user_roles (tahun_lulus)
+  WHERE tahun_lulus IS NOT NULL AND dianonimkan_pada IS NULL;
 `

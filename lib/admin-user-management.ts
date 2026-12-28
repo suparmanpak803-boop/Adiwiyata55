@@ -4,6 +4,7 @@
 // app/actions/admin-users.ts: admin->admin, officer->petugas,
 // visitor->pengunjung. Peran lain / tanpa baris peran = pengunjung.
 import { pool } from '@/lib/db'
+import { ensureKolomTahunLulus } from '@/lib/tahun-lulus'
 import type { JenisPengguna } from '@/lib/auth/access'
 
 export type ManagedPortalRole = 'admin' | 'petugas' | 'pengunjung'
@@ -16,6 +17,9 @@ export type ManagedAccount = {
   jenisPengguna: JenisPengguna
   className: string | null
   expiresOn: string | null
+  // Tahun lulus tercatat (jalur anonimisasi lulusan); null = belum
+  // dicatat atau kolomnya belum ada di database.
+  tahunLulus: number | null
 }
 
 function toJenisPengguna(dbValue: string | null | undefined): JenisPengguna {
@@ -65,6 +69,19 @@ export async function getManagedAccounts(search?: string): Promise<ManagedAccoun
   } catch {
     // Kolom belum ada di DB live: semua akun memakai fallback siswa.
   }
+  // Tahun lulus dibaca terpisah dengan pola yang sama: kolom dibuat
+  // self-healing, kegagalannya tidak menggagalkan daftar akun.
+  const tahunLulusByUserId = new Map<string, number | null>()
+  if (await ensureKolomTahunLulus()) {
+    try {
+      const tahunLulus = await pool.query<{ user_id: string; tahun_lulus: number | null }>(
+        `SELECT user_id::text AS user_id, tahun_lulus FROM public.adiwiyata_user_roles`,
+      )
+      for (const row of tahunLulus.rows) tahunLulusByUserId.set(row.user_id, row.tahun_lulus ?? null)
+    } catch {
+      // Kolom belum terbaca: semua akun tampil belum tercatat.
+    }
+  }
   return result.rows.map((row) => ({
     id: row.id,
     name: row.name ?? row.email ?? '',
@@ -73,5 +90,6 @@ export async function getManagedAccounts(search?: string): Promise<ManagedAccoun
     jenisPengguna: jenisByUserId.get(row.id) ?? 'siswa',
     className: row.class_name ?? null,
     expiresOn: row.expires_on ?? null,
+    tahunLulus: tahunLulusByUserId.get(row.id) ?? null,
   }))
 }

@@ -16,6 +16,7 @@ import {
   Pencil,
   Recycle,
   Sun,
+  Trash2,
   X,
 } from 'lucide-react'
 import { saveKelasProfil, saveNamaTampilan, savePresetFotoProfil } from '@/app/actions/profile'
@@ -849,6 +850,10 @@ export default function UserProfileDropdown({
               Kelola Akun Google
               <small>Kata sandi diatur di akun Google, bukan di situs ini.</small>
             </span>
+          </a>
+          <a className="upd-menu-btn upd-menu-link" href="/akun/hapus">
+            <Trash2 size={16} aria-hidden="true" />
+            <span className="upd-menu-btn-text">Hapus Akun</span>
           </a>
         </section>
 
