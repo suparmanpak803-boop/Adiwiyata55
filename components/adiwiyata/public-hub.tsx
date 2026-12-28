@@ -116,7 +116,7 @@ const navigation: { id: Section; label: string }[] = [
 ]
 
 
-export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/', progresTeratai = null }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string; progresTeratai?: ProgresTeratai | null }) {
+export function AdiwiyataPublicHub({ section = 'beranda', documents = [], content = DEFAULT_ADIWIYATA_SITE_CONTENT, sliderData = { slides: [], settings: { intervalDetik: 5, transisi: 'fade', autoplay: true, tampilPanah: true, tampilDots: true } }, structure = null, tautanPortal = '/portal', progresTeratai = null }: { section?: Section; documents?: PublicDocument[]; content?: AdiwiyataSiteContent; sliderData?: SliderPageData; structure?: StrukturPetugas | null; tautanPortal?: string; progresTeratai?: ProgresTeratai | null }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [headerState, setHeaderState] = useState<'atas' | 'ringkas' | 'sembunyi'>('atas')
   const [darkMode, setDarkMode] = useState<boolean | null>(null)

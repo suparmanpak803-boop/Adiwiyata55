@@ -300,7 +300,7 @@ export function AuthForm({ mode, passwordResetSuccess = false, verifikasiAwalEma
         return
       }
       const result = await authClient.signIn.social(
-        { provider: 'google', callbackURL: '/' },
+        { provider: 'google', callbackURL: '/portal' },
         turnstileFetchOptions(turnstileToken),
       )
       if (result.error) setError(getAuthErrorMessage(result.error, mode))
@@ -411,7 +411,7 @@ export function AuthForm({ mode, passwordResetSuccess = false, verifikasiAwalEma
         return
       }
 
-      router.replace('/')
+      router.replace('/portal')
       router.refresh()
     } catch (authError) {
       setError(getAuthErrorMessage(authError, mode))

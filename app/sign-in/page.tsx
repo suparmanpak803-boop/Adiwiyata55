@@ -22,7 +22,7 @@ export default async function SignInPage({ searchParams }: { searchParams?: Prom
   // Tampilkan langkah verifikasi langsung (audit 28 Des 2026 A2).
   const wajibVerifikasi = Boolean(penggunaSesi && wajibVerifikasiBelumTerpenuhi(penggunaSesi))
   const emailBelumTerverifikasi = wajibVerifikasi ? penggunaSesi?.email ?? undefined : undefined
-  if (penggunaSesi && !wajibVerifikasi) redirect('/')
+  if (penggunaSesi && !wajibVerifikasi) redirect('/portal')
 
   // D-F06: teruskan penanda reset berhasil ke AuthForm agar pesan
   // sukses tampil setelah pengguna mendarat dari reset kata sandi.

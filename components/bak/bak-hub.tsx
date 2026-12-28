@@ -339,7 +339,7 @@ export function BakHub({ sudahMasuk }: { sudahMasuk: boolean }) {
           )}
         </section>
       )}
-      <p className={styles.tautanBawah}><a href="/b3">Modul Limbah B3</a> · <a href="/">Kembali ke portal Adiwiyata</a> · <a href="/privasi">Kebijakan Privasi</a></p>
+      <p className={styles.tautanBawah}><a href="/b3">Modul Limbah B3</a> · <a href="/portal">Kembali ke portal Adiwiyata</a> · <a href="/privasi">Kebijakan Privasi</a></p>
     </main>
   )
 }

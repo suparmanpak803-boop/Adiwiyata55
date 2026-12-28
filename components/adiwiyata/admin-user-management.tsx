@@ -292,7 +292,7 @@ export function AdminUserManagement({ initialAccounts, classes, currentUserId }:
   return (
     <main className="user-admin-page">
       <header className="user-admin-header">
-        <a className="slider-admin-back" href="/"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
+        <a className="slider-admin-back" href="/portal"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
         <div className="slider-admin-title-row">
           <span className="slider-admin-mark"><ShieldCheck aria-hidden="true" /></span>
           <div><span className="eyebrow">PENGATURAN ADMIN</span><h1>Akses Pengguna</h1></div>

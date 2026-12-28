@@ -50,7 +50,7 @@ export function PenandaMuat({ judul }: { judul: string }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', maxWidth: 320 }}>
           <div style={{ fontSize: 14, lineHeight: 1.5 }}>Memuatnya lebih lama dari biasa. Periksa koneksi, lalu coba muat ulang.</div>
           <button type="button" onClick={() => window.location.reload()} style={{ minHeight: 44, padding: '10px 22px', borderRadius: 10, border: '3px solid #0a3323', background: '#ffd75e', color: '#0a3323', fontWeight: 900, fontSize: 15 }}>Muat ulang</button>
-          <a href="/" style={{ color: '#eaf3ff', fontSize: 14 }}>Kembali ke portal</a>
+          <a href="/portal" style={{ color: '#eaf3ff', fontSize: 14 }}>Kembali ke portal</a>
         </div>
       )}
       <style>{GAYA_ANIMASI}</style>

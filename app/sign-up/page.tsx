@@ -20,7 +20,7 @@ export default async function SignUpPage() {
   // emailnya wajib verifikasi tetapi belum terverifikasi diarahkan
   // ke langkah OTP, bukan berputar lewat beranda publik.
   const wajibVerifikasi = Boolean(penggunaSesi && wajibVerifikasiBelumTerpenuhi(penggunaSesi))
-  if (penggunaSesi && !wajibVerifikasi) redirect('/')
+  if (penggunaSesi && !wajibVerifikasi) redirect('/portal')
 
   return (
     <AuthForm

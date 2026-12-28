@@ -226,7 +226,7 @@ export function StrukturEditor({ data }: { data: StrukturPetugas }) {
   return (
     <main className="information-admin-page struktur-admin-page" aria-labelledby="struktur-admin-title">
       <header className="information-admin-heading">
-        <Link className="information-back-link" href="/"><ArrowLeft aria-hidden="true" /> Kembali ke portal</Link>
+        <Link className="information-back-link" href="/portal"><ArrowLeft aria-hidden="true" /> Kembali ke portal</Link>
         <span className="information-admin-mark"><Leaf aria-hidden="true" /></span>
         <span className="eyebrow">PENGELOLAAN KONTEN · ADMIN</span>
         <h1 id="struktur-admin-title">Struktur Adiwiyata</h1>

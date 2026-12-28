@@ -149,7 +149,7 @@ export function InformationAdminPanel({ initialContent, asMain = true }: { initi
   return (
     <Tag className="information-admin-page" aria-labelledby="information-admin-title">
       <header className="information-admin-heading">
-        <Link className="information-back-link" href="/"><ArrowLeft aria-hidden="true" /> Kembali ke portal</Link>
+        <Link className="information-back-link" href="/portal"><ArrowLeft aria-hidden="true" /> Kembali ke portal</Link>
         <span className="information-admin-mark"><Leaf aria-hidden="true" /></span>
         <span className="eyebrow">PENGELOLAAN KONTEN · ADMIN</span>
         <h1 id="information-admin-title">Informasi Adiwiyata</h1>

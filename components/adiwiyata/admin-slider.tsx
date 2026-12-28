@@ -258,7 +258,7 @@ export function AdminSlider({ data }: { data: SliderPageData }) {
   return (
     <main className="slider-admin-page">
       <header className="slider-admin-header">
-        <a className="slider-admin-back" href="/"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
+        <a className="slider-admin-back" href="/portal"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
         <div className="slider-admin-title-row"><span className="slider-admin-mark"><Leaf aria-hidden="true" /></span><div><span className="eyebrow">PENGELOLAAN BERANDA</span><h1>Slider Beranda</h1></div></div>
         <p>Atur cerita visual dan jadwal tayang slider Beranda.</p>
         <div className="slider-admin-header-actions"><button type="button" className="secondary-button" onClick={() => setPreview(true)}><Eye aria-hidden="true" /> Pratinjau</button><button type="button" className="primary-button" onClick={beginCreate}><Plus aria-hidden="true" /> Tambah Slide</button></div>

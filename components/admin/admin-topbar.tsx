@@ -65,7 +65,7 @@ export function AdminTopbar() {
             <a className="brand-emblem" href="/adiwiyata-logo.png" target="_blank" rel="noreferrer" aria-label="Lihat logo Adiwiyata di tab baru">
               <AdiwiyataLogoMark />
             </a>
-            <a className="brand-text" href="/" aria-label="Adiwiyata 55, kembali ke portal">
+            <a className="brand-text" href="/portal" aria-label="Adiwiyata 55, kembali ke portal">
               <span>
                 <strong>
                   Adiwiyata <span>55</span>
@@ -90,7 +90,7 @@ export function AdminTopbar() {
               </button>
             </div>
             <nav>
-              <a className="drawer-link" href="/">
+              <a className="drawer-link" href="/portal">
                 <Leaf aria-hidden="true" />
                 <span>Beranda portal</span>
                 <ArrowRight className="drawer-arrow" aria-hidden="true" />

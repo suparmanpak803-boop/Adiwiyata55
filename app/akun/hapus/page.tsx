@@ -504,7 +504,7 @@ export default function HalamanHapusAkun() {
           )}
 
           <nav style={gaya.tautanBaris} aria-label="Tautan lain">
-            <Link href="/" style={gaya.tautan}>
+            <Link href="/portal" style={gaya.tautan}>
               Kembali ke portal
             </Link>
             <Link href="/privasi" style={gaya.tautan}>

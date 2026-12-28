@@ -398,7 +398,7 @@ function Shell() {
             {gate.alasan === 'belum-login'
               ? <a className="sh-btn sh-utama" href="/sign-in">Masuk</a>
               : <button type="button" className="sh-btn sh-utama" onClick={muatUlang}>Coba lagi</button>}
-            <Link className="sh-btn" href="/">Kembali ke portal</Link>
+            <Link className="sh-btn" href="/portal">Kembali ke portal</Link>
           </section>
         </div>
       )
@@ -1389,7 +1389,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
             <button type="button" className="sh-btn" onClick={() => setPanel('bantuan')}>Cara Bermain</button>
             <button type="button" className="sh-btn" onClick={() => setPanel('tentang')}>Tentang</button>
             <Link className="sh-btn" href="/game/bareng">Main Bareng</Link>
-            <Link className="sh-btn" href="/">Portal</Link>
+            <Link className="sh-btn" href="/portal">Portal</Link>
           </div>
           <div className="sh-episode-grid" aria-label="Daftar episode">
             <div className="sh-episode aktif"><strong>Episode 1 · Sekolahku Hijau</strong><span>33 hari · 5 bab · {g.mulai ? `hari ${g.hari}` : 'belum mulai'}</span></div>
@@ -1608,7 +1608,7 @@ function Dunia({ gAwal, pratinjau, simpanLokal, save, dispatch, statusSinkron, s
               <button type="button" className="sh-btn" title="Ke Judul" onClick={() => { setPanel(null); setLayar('judul') }}><IkonItem id="daun" ukuran={20} label="" />Judul</button>
               <Link className="sh-btn" title="Main bareng teman 2-8 pemain" href="/game/bareng"><IkonItem id="daun" ukuran={20} label="" />Bareng</Link>
             </div>
-            <Link className="sh-btn sh-keluar-portal" href="/">Keluar ke Portal</Link>
+            <Link className="sh-btn sh-keluar-portal" href="/portal">Keluar ke Portal</Link>
           </div>
         )
       case 'bazar': return panelBazar()

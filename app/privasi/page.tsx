@@ -509,7 +509,7 @@ export default function HalamanPrivasi() {
               baru.
             </p>
             <p style={gaya.teks}>
-              <Link style={gaya.tautan} href="/">
+              <Link style={gaya.tautan} href="/portal">
                 Kembali ke portal Adiwiyata
               </Link>
             </p>

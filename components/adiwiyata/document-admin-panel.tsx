@@ -56,7 +56,7 @@ export function DocumentAdminPanel({ documents }: { documents: AdiwiyataDocument
 
   return (
     <main className="document-admin-page" aria-labelledby="document-admin-title">
-      <a href="/" className="slider-admin-back"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
+      <a href="/portal" className="slider-admin-back"><ArrowLeft aria-hidden="true" /> Kembali ke portal</a>
       <header className="document-admin-heading">
         <div><span className="eyebrow">PENGELOLAAN KONTEN · ADMIN</span><h1 id="document-admin-title">Dokumen & arsip</h1><p>Tambahkan berkas kegiatan agar warga sekolah dapat membuka dan mengunduhnya dari halaman Adiwiyata.</p></div>
         <span className="document-admin-count"><strong>{documentCount}</strong> dokumen publik</span>

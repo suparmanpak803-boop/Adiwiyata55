@@ -82,7 +82,7 @@ export function KartuRumah() {
           </div>
         </section>
       )}
-      <p className={styles.tautanBawah}><a href="/">Portal Adiwiyata SMAN 55 Jakarta</a> · <a href="/privasi">Kebijakan Privasi</a></p>
+      <p className={styles.tautanBawah}><a href="/portal">Portal Adiwiyata SMAN 55 Jakarta</a> · <a href="/privasi">Kebijakan Privasi</a></p>
     </main>
   )
 }
