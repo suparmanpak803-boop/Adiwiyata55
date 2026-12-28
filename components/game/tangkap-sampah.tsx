@@ -403,7 +403,7 @@ export function TangkapSampah({ onExit, onFinished }: { onExit: () => void; onFi
   if (stage === 'judul') {
     return (
       <section className="game-stage tg-stage" aria-labelledby="tangkap-judul">
-        <span className="tg-kicker">ARKADE · SMAN 55</span>
+        <span className="tg-kicker">ARKADE · SEKOLAH HIJAU NUSANTARA</span>
         <h2 id="tangkap-judul" className="tg-judul">TANGKAP<br /><em>SAMPAH</em></h2>
         <p className="game-hint">Tangkap sampah yang jatuh dan masukkan ke bak yang tepat sebelum waktu habis.</p>
         <CaraMainTangkapSampah />

@@ -815,7 +815,7 @@ export function Trashketball({ onExit, onFinished }: { onExit: () => void; onFin
   if (stage === 'judul') {
     return (
       <section className="game-stage tb-stage" aria-labelledby="trashketball-judul">
-        <span className="tb-kicker">ARKADE · SMAN 55</span>
+        <span className="tb-kicker">ARKADE · SEKOLAH HIJAU NUSANTARA</span>
         <h2 id="trashketball-judul" className="tb-judul">TRASH<br /><em>KET</em><span className="tb-judul-bola">BALL</span></h2>
         <p className="game-hint">Jawab bak sampah yang benar, lalu lempar sampah itu ke baknya. Makin jauh garis lemparnya, makin besar poinnya.</p>
         <CaraMainTrashketball />

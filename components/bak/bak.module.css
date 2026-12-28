@@ -9,6 +9,10 @@
 .kartu h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; margin: 0 0 8px; }
 .kartu h3 { font-size: 18px; margin: 18px 0 8px; }
 .kecil { font-size: 14px; color: #335141; }
+/* Tautan navigasi bawah halaman: target sentuh 44px (uji otomatis
+   28 Des 2026 menemukan tautan inline setinggi 18px di HP). */
+.tautanBawah { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: #335141; }
+.tautanBawah a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .label { display: block; font-size: 14px; font-weight: 700; margin: 12px 0 6px; }
 .input, .select { width: 100%; min-height: 44px; padding: 10px 12px; border: 2px solid #839958; border-radius: 12px; font-size: 16px; background: #FFFFFF; color: #0A3323; box-sizing: border-box; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }

@@ -212,7 +212,7 @@ export function ModulB3() {
         </form>
       </section>
 
-      <p className={bak.kecil}>
+      <p className={bak.tautanBawah}>
         <a href="/bak">Lima Bak dan Kebiasaan</a> · <a href="/edukasi">Video Edukasi</a> · <a href="/privasi">Kebijakan Privasi</a>
       </p>
     </main>

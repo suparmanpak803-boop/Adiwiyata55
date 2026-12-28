@@ -172,7 +172,7 @@ export function KuisAdiwiyata({ onExit, onFinished }: { onExit: () => void; onFi
   if (stage === 'judul') {
     return (
       <section className="game-stage kz-stage" aria-labelledby="kuis-judul">
-        <span className="kz-kicker">ARKADE · SMAN 55</span>
+        <span className="kz-kicker">ARKADE · SEKOLAH HIJAU NUSANTARA</span>
         <h2 id="kuis-judul" className="kz-judul">KUIS<br /><em>ADIWIYATA</em></h2>
         <p className="game-hint">Jawab soal tentang sekolah hijau. Makin banyak benar, makin banyak Koin Hijau.</p>
         <CaraMainKuis />

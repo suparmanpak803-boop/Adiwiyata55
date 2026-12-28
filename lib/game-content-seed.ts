@@ -86,7 +86,7 @@ const SEED_QUESTIONS: {
     opsi: ['Lomba kebersihan kelas', 'Program sekolah peduli dan berbudaya lingkungan', 'Nama ekstrakurikuler olahraga', 'Nama kantin sekolah'],
     jawaban: 'b',
     penjelasan: 'Adiwiyata adalah program sekolah yang peduli dan berbudaya lingkungan.',
-    kategori: 'Kegiatan Adiwiyata SMAN 55',
+    kategori: 'Kegiatan Adiwiyata',
     tingkat: 'mudah',
   },
   {
