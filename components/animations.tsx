@@ -31,8 +31,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { animate, motion, MotionConfig, useInView, useScroll, useSpring } from 'motion/react'
-import Lenis from 'lenis'
+import { animate, motion, MotionConfig, useInView } from 'motion/react'
 
 export const ANIM_EASE = [0.22, 1, 0.36, 1] as const
 export const ANIM_DURATION = 0.5
@@ -69,27 +68,6 @@ export function Reveal({ children, className }: { children: ReactNode; className
       {children}
     </motion.div>
   )
-}
-
-/** Bilah progres gulir (tugas animasi e, 2 Des 2026): garis tipis di
- *  atas halaman, terisi lewat scaleX sesuai posisi gulir (transform
- *  saja). Dipasang di layout publik + portal; TIDAK tampil di game
- *  dan halaman masuk/daftar/pemulihan (di sana bilah tidak relevan
- *  dan halaman masuk tidak boleh diubah). Dekoratif (aria-hidden);
- *  di prefers-reduced-motion disembunyikan lewat CSS. */
-export function ScrollProgress() {
-  const pathname = usePathname()
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 })
-  const hidden =
-    pathname == null ||
-    pathname.startsWith('/game') ||
-    pathname.startsWith('/sign-in') ||
-    pathname.startsWith('/sign-up') ||
-    pathname.startsWith('/forgot-password') ||
-    pathname.startsWith('/reset-password')
-  if (hidden) return null
-  return <motion.div className="anim-scroll-progress" style={{ scaleX }} aria-hidden="true" />
 }
 
 export const staggerParent = {
@@ -136,7 +114,9 @@ function formatId(value: number, decimals: number): string {
  *  elemen pembungkus (h1/h2 di pemakai) supaya screen reader tetap
  *  membaca kalimat utuh; kata-kata di sini aria-hidden. */
 export function WordReveal({ text, className }: { text: string; className?: string }) {
+  const reduced = usePrefersReducedMotion()
   const words = text.split(/\s+/).filter(Boolean)
+  if (reduced) return <span className={className} aria-hidden="true">{text}</span>
   return (
     <motion.span
       className={className}
@@ -253,56 +233,10 @@ export function ProgressFill({ ratio }: { ratio: number }) {
   )
 }
 
-function LenisRunner() {
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let lenis: Lenis | null = null
-    let raf = 0
-    let previousScrollBehavior = ''
 
-    const start = () => {
-      if (lenis) return
-      // Lenis mengambil alih penghalusan scroll; matikan
-      // scroll-behavior: smooth dari CSS supaya tidak ganda.
-      previousScrollBehavior = document.documentElement.style.scrollBehavior
-      document.documentElement.style.scrollBehavior = 'auto'
-      lenis = new Lenis({ duration: 0.8, smoothWheel: true, syncTouch: false })
-      const loop = (time: number) => {
-        lenis?.raf(time)
-        raf = requestAnimationFrame(loop)
-      }
-      raf = requestAnimationFrame(loop)
-    }
-
-    const stop = () => {
-      cancelAnimationFrame(raf)
-      lenis?.destroy()
-      lenis = null
-      document.documentElement.style.scrollBehavior = previousScrollBehavior
-    }
-
-    const sync = () => {
-      if (media.matches) stop()
-      else start()
-    }
-
-    sync()
-    media.addEventListener('change', sync)
-    return () => {
-      media.removeEventListener('change', sync)
-      stop()
-    }
-  }, [])
-  return null
-}
-
-/** Pasang di root layout membungkus {children}: mengaktifkan
- *  reducedMotion="user" untuk semua komponen Motion + Lenis. */
-export function SiteMotion({ children }: { children: ReactNode }) {
-  return (
-    <MotionConfig reducedMotion="user">
-      {children}
-      <LenisRunner />
-    </MotionConfig>
-  )
+/** Pembungkus reducedMotion="user" untuk halaman yang masih memakai
+ *  motion langsung (portal, tentang). Root layout tidak lagi
+ *  memasangnya supaya beranda tamu bebas motion/lenis. */
+export function KonfigMotion({ children }: { children: ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>
 }

@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { ArrowUpRight, Pause, Play } from 'lucide-react'
-import { WordReveal } from '@/components/animations'
+import { WordReveal } from '@/components/animasi-ringan'
 import type { SliderPageData, SliderSlide } from '@/lib/slider/data'
 
 export function HomeSlider({ slides, settings, preview = false, titleAsH1 = false }: SliderPageData & { preview?: boolean; titleAsH1?: boolean }) {

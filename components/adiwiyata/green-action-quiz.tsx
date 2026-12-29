@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Leaf, RotateCcw } from 'lucide-react'
-import { ProgressFill } from '@/components/animations'
+import { ProgressFill } from '@/components/animasi-ringan'
 
 const questions = [
   {

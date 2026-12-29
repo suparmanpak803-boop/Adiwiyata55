@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { useKurungFokus } from '@/components/focus-trap'
 import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
-import { CountUp, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
+import { CountUp, KonfigMotion, WordReveal, fadeUpChild, revealViewport, staggerParent } from '@/components/animations'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -33,13 +33,19 @@ import { FAKTA_HARIAN, faktaHariIni } from '@/lib/fakta-harian'
 const EDU_SECTION_ICONS: Record<string, typeof Leaf> = { sprout: Sprout, landmark: Landmark, handshake: Handshake, recycle: Recycle }
 import { DEFAULT_ADIWIYATA_SITE_CONTENT } from '@/lib/adiwiyata-site-content'
 import type { AdiwiyataSiteContent } from '@/lib/adiwiyata-site-content'
-import { InformationAdminPanel } from '@/components/adiwiyata/information-admin-panel'
-import { DepositWorkspace } from '@/components/adiwiyata/deposit-workspace'
-import { MonitoringDashboard } from '@/components/adiwiyata/monitoring-dashboard'
 import UserProfileDropdown from '@/components/adiwiyata/user-profile-dropdown'
-import { SheetsSettingsPanel } from '@/components/adiwiyata/sheets-settings-panel'
-import { ClassDirectory } from '@/components/adiwiyata/class-directory'
-import { EducationVideoSettingsPanel } from '@/components/adiwiyata/education-video-settings-panel'
+// Panel non-beranda dimuat malas (usul Antigravity 29 Des 2026): tampilan
+// awal portal hanya beranda, jadi recharts (di MonitoringDashboard) dan
+// lima panel lain tidak ikut JS awal /portal. Chunk-nya baru diunduh
+// saat menu terkait dibuka.
+import dynamic from 'next/dynamic'
+const PanelMemuat = () => <p role="status" style={{ fontSize: 15, padding: '24px 0' }}>Memuat panel...</p>
+const InformationAdminPanel = dynamic(() => import('@/components/adiwiyata/information-admin-panel').then((m) => m.InformationAdminPanel), { loading: PanelMemuat })
+const DepositWorkspace = dynamic(() => import('@/components/adiwiyata/deposit-workspace').then((m) => m.DepositWorkspace), { loading: PanelMemuat })
+const MonitoringDashboard = dynamic(() => import('@/components/adiwiyata/monitoring-dashboard').then((m) => m.MonitoringDashboard), { loading: PanelMemuat })
+const SheetsSettingsPanel = dynamic(() => import('@/components/adiwiyata/sheets-settings-panel').then((m) => m.SheetsSettingsPanel), { loading: PanelMemuat })
+const ClassDirectory = dynamic(() => import('@/components/adiwiyata/class-directory').then((m) => m.ClassDirectory), { loading: PanelMemuat })
+const EducationVideoSettingsPanel = dynamic(() => import('@/components/adiwiyata/education-video-settings-panel').then((m) => m.EducationVideoSettingsPanel), { loading: PanelMemuat })
 import type { getDepositPageData } from '@/app/actions/deposits'
 import { saveTema } from '@/app/actions/profile'
 import { authClient } from '@/lib/auth/client'
@@ -466,17 +472,18 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
   const drawerAdminNav = drawerNav.filter((item) => ADMIN_NAV_IDS.includes(item.id))
 
   return (
+    <KonfigMotion>
     <main className="portal-shell" id="isi-utama" tabIndex={-1}>
       <header className="topbar">
         <div className="topbar-inner">
           <button className="icon-button menu-trigger" aria-label="Buka menu navigasi" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu /></button>
-          <div className="brand-lockup"><a className="brand-emblem" href="/" aria-label="Kembali ke beranda Adiwiyata"><AdiwiyataLogoMark /></a><button type="button" className="brand-text" onClick={() => selectView('beranda')} aria-label="Adiwiyata 55 SMAN 55 Jakarta, kembali ke beranda"><span><strong>Adiwiyata <span>55</span></strong><small>SMAN 55 JAKARTA</small></span></button></div>
+          <div className="brand-lockup"><a className="brand-emblem" href="/portal" aria-label="Kembali ke beranda portal Adiwiyata"><AdiwiyataLogoMark /></a><button type="button" className="brand-text" onClick={() => selectView('beranda')} aria-label="Adiwiyata 55 SMAN 55 Jakarta, kembali ke beranda"><span><strong>Adiwiyata <span>55</span></strong><small>SMAN 55 JAKARTA</small></span></button></div>
           <nav className="desktop-nav" aria-label="Navigasi utama"><a className="nav-link" href="/adiwiyata">INFORMASI ADIWIYATA</a><a className="nav-link" href="/adiwiyata/tentang">TENTANG KAMI</a>{visibleNavigation(user.role).map((item) => <button aria-current={view === item.id ? 'page' : undefined} className={view === item.id ? 'nav-link active' : 'nav-link'} key={item.id} onClick={() => selectView(item.id)}>{item.label}</button>)}</nav>
           <div className="topbar-actions"><UserProfileDropdown user={profileUser} displayName={displayName} onDisplayNameChange={handleDisplayNameChange} classes={depositData.classes} dark={dark ?? false} onToggleDark={handleToggleDark} onSignOut={() => { void handleSignOut() }} onOpenClassHistory={handleOpenClassHistory} profileStats={profileStats ?? null} onClassSaved={handleClassSaved} /></div>
         </div>
       </header>
 
-      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} aria-current={view === item.id ? 'page' : undefined} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} aria-current={view === item.id ? 'page' : undefined} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); window.dispatchEvent(new CustomEvent('buka-tanya-magi')) }}><MessageCircleQuestion aria-hidden="true" /><span>Tanya Magi</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button><a className="drawer-link" href="/bak"><Leaf aria-hidden="true" /><span>LIMA BAK DAN KEBIASAAN</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/b3"><Leaf aria-hidden="true" /><span>MODUL LIMBAH B3</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/kartu-rumah"><BookOpen aria-hidden="true" /><span>KARTU KEBIASAAN RUMAH</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/" aria-label="Kembali ke beranda Adiwiyata"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
+      {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)}><aside ref={drawerRef} className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu navigasi" data-lenis-prevent onClick={(event) => event.stopPropagation()}><div className="drawer-header"><span className="eyebrow">MENU UTAMA</span><button className="icon-button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X /></button></div><nav><a className="drawer-link" href="/adiwiyata"><Leaf aria-hidden="true" /><span>INFORMASI ADIWIYATA</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/adiwiyata/tentang"><BookOpen aria-hidden="true" /><span>TENTANG KAMI</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a>{drawerMainNav.map((item) => { const Icon = item.icon; return <button key={item.id} aria-current={view === item.id ? 'page' : undefined} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}{drawerAdminNav.length > 0 && <div className="drawer-group"><span className="drawer-group-label"><ShieldCheck aria-hidden="true" />MENU ADMIN</span>{drawerAdminNav.map((item) => { const Icon = item.icon; return <button key={item.id} aria-current={view === item.id ? 'page' : undefined} className={view === item.id ? 'drawer-link active' : 'drawer-link'} onClick={() => selectView(item.id)}><Icon aria-hidden="true" /><span>{item.label}</span></button> })}</div>}<button className="drawer-link" onClick={() => { setDrawerOpen(false); window.dispatchEvent(new CustomEvent('buka-tanya-magi')) }}><MessageCircleQuestion aria-hidden="true" /><span>Tanya Magi</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button><a className="drawer-link" href="/bak"><Leaf aria-hidden="true" /><span>LIMA BAK DAN KEBIASAAN</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/b3"><Leaf aria-hidden="true" /><span>MODUL LIMBAH B3</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><a className="drawer-link" href="/kartu-rumah"><BookOpen aria-hidden="true" /><span>KARTU KEBIASAAN RUMAH</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></a><button className="drawer-link" onClick={() => { setDrawerOpen(false); setGuideOpen(true) }}><CircleHelp aria-hidden="true" /><span>Panduan</span><ArrowRight className="drawer-arrow" aria-hidden="true" /></button></nav><div className="drawer-footer"><a className="brand-emblem" href="/portal" aria-label="Kembali ke beranda portal Adiwiyata"><AdiwiyataLogoMark /></a><span>Peduli lingkungan,<br />mulai dari sekolah.</span></div></aside></div>}
 
       {view === 'pengaturan' ? <SheetsSettingsPanel initialUrl={sheetsConfig?.url ?? ''} initiallyConfigured={sheetsConfig?.configured ?? false} /> : view === 'video' ? <EducationVideoSettingsPanel data={educationVideoData ?? { videos: [], error: null }} /> : view === 'informasi' ? <InformationAdminPanel initialContent={adiwiyataContent ?? DEFAULT_ADIWIYATA_SITE_CONTENT} asMain={false} /> : view === 'monitoring' ? <MonitoringDashboard summary={depositData.sheetsSummary} initialError={depositData.sheetsError} classes={depositData.classes} role={user.role} initialClassName={monitoringClassFilter} /> : view === 'setoran' ? <DepositWorkspace data={depositData} defaultClassName={profileUser.className} /> : view === 'kelas' ? <ClassDirectory classes={depositData.classes} isAdmin={user.role === 'admin'} /> : view === 'syaratpetugas' ? <SyaratPetugasView /> : <>
         <section className="hero-section pond-hero" onPointerDown={riakKolam}>
@@ -523,9 +530,10 @@ export function AdiwiyataPortal({ user, depositData, sheetsConfig, educationVide
         <section className="story-cta" aria-labelledby="story-cta-title"><span className="eyebrow">FAKTA HARI INI</span><h2 id="story-cta-title" aria-label={fakta}><WordReveal text={fakta} /></h2><p>Gerakan ini butuh kamu. Mainkan gamenya, kirim laporanmu, dan ajak kelasmu memilah lebih baik minggu ini.</p><div className="hero-actions"><button className="primary-button" onClick={() => selectView('main')}>Main Adiwiyata Simulator <ArrowRight aria-hidden="true" /></button><button className="text-button" onClick={() => selectView('laporan')}>Kirim Laporan <ArrowRight aria-hidden="true" /></button></div></section>
       </>}
 
-      <footer className="site-footer"><div className="footer-brand"><a className="brand-emblem" href="/" aria-label="Kembali ke beranda Adiwiyata"><AdiwiyataLogoMark /></a><span><strong>SMAN 55 Jakarta</strong><small>PROGRAM ADIWIYATA</small></span></div><p>Merawat lingkungan dimulai dari kebiasaan bersama.</p><a href="/privasi">Kebijakan Privasi</a><span className="footer-mark">ADIWIYATA <span>·</span> JAKARTA</span></footer>
+      <footer className="site-footer"><div className="footer-brand"><a className="brand-emblem" href="/portal" aria-label="Kembali ke beranda portal Adiwiyata"><AdiwiyataLogoMark /></a><span><strong>SMAN 55 Jakarta</strong><small>PROGRAM ADIWIYATA</small></span></div><p>Merawat lingkungan dimulai dari kebiasaan bersama.</p><a href="/privasi">Kebijakan Privasi</a><span className="footer-mark">ADIWIYATA <span>·</span> JAKARTA</span></footer>
 
       {guideOpen && <GuideDialog role={user.role} onClose={() => setGuideOpen(false)} />}
     </main>
+    </KonfigMotion>
   )
 }

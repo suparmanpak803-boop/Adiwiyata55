@@ -128,3 +128,14 @@ footer.ft-footer {
   .adi-site .adi-header, .adi-site .adi-nav, .adi-site .adi-main-game { transition: none; }
   .adi-site .adi-header-sembunyi { transform: none; }
 }
+
+/* GPU HP kentang (usul Antigravity 29 Des 2026): backdrop blur header
+   sticky dimatikan di layar kecil, latar dibuat lebih pekat supaya
+   teks di bawahnya tetap tidak mengganggu keterbacaan. */
+@media (max-width: 700px) {
+  .adi-site .adi-header {
+    background: color-mix(in srgb, var(--adi-paper) 97%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

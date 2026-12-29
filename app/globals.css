@@ -4138,3 +4138,13 @@ h1, h2, h3, .education-heading strong, .bento-card > strong,
 .adi-riak:active::after{animation:adi-riak-ketuk .45s ease-out}
 @keyframes adi-riak-ketuk{0%{opacity:.55;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(14)}}
 @media (prefers-reduced-motion:reduce){.adi-riak:active::after{animation:none}}
+
+/* GPU HP kentang (usul Antigravity 29 Des 2026): blur topbar portal
+   dimatikan di layar kecil, latar lebih pekat sebagai gantinya. */
+@media (max-width: 700px) {
+  .topbar {
+    background: color-mix(in srgb, var(--background) 98%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

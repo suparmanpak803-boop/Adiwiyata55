@@ -117,6 +117,7 @@ export function MagiMelayang() {
 
   const tampil =
     pathname === '/' ||
+    pathname === '/portal' ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/adiwiyata') ||
     pathname === '/edukasi' ||

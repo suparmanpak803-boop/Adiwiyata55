@@ -50,7 +50,23 @@ export function getSliderToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 }
 
-export async function ensureSliderSchema(): Promise<void> {
+// Memo per proses: DDL idempotent ini cukup jalan sekali per instance
+// server hangat, bukan 8 query CREATE TABLE tiap kunjungan beranda
+// (usul Antigravity 29 Des 2026). Kegagalan tidak dimemo supaya
+// kunjungan berikutnya mencoba lagi.
+let skemaSliderSiap: Promise<void> | null = null
+
+export function ensureSliderSchema(): Promise<void> {
+  if (!skemaSliderSiap) {
+    skemaSliderSiap = buatSkemaSlider().catch((error) => {
+      skemaSliderSiap = null
+      throw error
+    })
+  }
+  return skemaSliderSiap
+}
+
+async function buatSkemaSlider(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS public.slider_slides (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -124,8 +140,9 @@ function toSlide(row: SlideRow): SliderSlide {
   }
 }
 
+// Pemanggil (getAdminSliderData/getSliderHomepageData) sudah
+// memastikan skema; di sini tidak diulang.
 async function readSettings(): Promise<SliderSettings> {
-  await ensureSliderSchema()
   const result = await pool.query<{
     interval_detik: number
     transisi: string

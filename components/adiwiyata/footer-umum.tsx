@@ -32,6 +32,7 @@ export function FooterUmum() {
   const pathname = usePathname()
   if (
     pathname === '/' ||
+    pathname === '/portal' ||
     pathname === '/edukasi' ||
     pathname.startsWith('/adiwiyata') ||
     pathname.startsWith('/game') ||

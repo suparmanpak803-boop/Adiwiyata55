@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Fredoka, Lora, Nunito, Oswald, Plus_Jakarta_Sans } from 'next/font/google'
-import { ScrollProgress, SiteMotion } from '@/components/animations'
+import { ScrollProgress, SiteMotion } from '@/components/site-motion'
 import { LazyGlobal } from '@/components/lazy-global'
 import { AnalyticsAman } from '@/components/analytics-aman'
 import { FooterUmum } from '@/components/adiwiyata/footer-umum'
