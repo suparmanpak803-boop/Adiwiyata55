@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
@@ -30,6 +31,14 @@ const TAUTAN_FOOTER: { label: string; href: string }[] = [
 
 export function FooterUmum() {
   const pathname = usePathname()
+  // Tahun hanya diisi sesudah mount: halaman statis di-prerender saat
+  // build, jadi tahun di HTML bisa beda dari tahun klien sesudah
+  // pergantian tahun dan memicu hydration mismatch React #418
+  // (terbukti 2 Jan 2027 di /b3 dan /akun/hapus, HTML bertahun 2026).
+  const [tahun, setTahun] = useState<number | null>(null)
+  useEffect(() => {
+    setTahun(new Date().getFullYear())
+  }, [])
   if (
     pathname === '/' ||
     pathname === '/portal' ||
@@ -79,7 +88,7 @@ export function FooterUmum() {
         </address>
       </div>
       <div className="ft-bottom">
-        <p>© {new Date().getFullYear()} Adiwiyata SMAN 55 Jakarta</p>
+        <p>©{tahun ? ` ${tahun}` : ''} Adiwiyata SMAN 55 Jakarta</p>
         <Link href="/sign-in">
           Masuk portal Adiwiyata <ArrowRight aria-hidden="true" />
         </Link>
